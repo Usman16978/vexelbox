@@ -1,0 +1,9 @@
+# never deploy local-only helpers or notes
+airdrop-relay.py
+*.py
+__pycache__/
+*.pyc
+*.log
+*.bak
+DEPLOY.md
+.vercelignore

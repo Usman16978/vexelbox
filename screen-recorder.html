@@ -1,0 +1,2692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-06-recorder-1" />
+<title>Screen Recorder, Upload Editor, Voiceover &amp; GIF — Free</title>
+<meta name="description" content="Record screen, facecam and mic, or upload an existing MP4/WebM/MOV. Trim, speed, crop, blur, dub a voiceover, then export video, animated GIF or audio — free, in your browser." />
+<link rel="canonical" href="https://vexelbox.com/screen-recorder" />
+<meta property="og:title" content="Screen Recorder, Upload Editor, Voiceover &amp; GIF" />
+<meta property="og:description" content="Record or upload video, then trim, speed, crop, blur, add voiceover and export video, GIF or audio locally." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/screen-recorder" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Screen and Webcam Recorder Studio","url":"https://vexelbox.com/screen-recorder","applicationCategory":"MultimediaApplication","operatingSystem":"Any","featureList":["Screen plus mic recording","Screen plus facecam bubble plus mic","Camera only mode","Upload MP4 WebM MOV to edit","Always-on-top floating pause and stop dock","Document Picture-in-Picture","Visual trim timeline and middle cut editor","Playback speed 0.5x to 2x with pitch preservation","Microphone voiceover dubbing","Mute original audio","Aspect ratio cropper","Privacy blur overlay","Video export","Animated GIF export with FPS and width","WAV and MP3 audio extraction"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Utilities","item":"https://vexelbox.com/#more"},{"@type":"ListItem","position":3,"name":"Screen & Cam Recorder","item":"https://vexelbox.com/screen-recorder"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does the recorder upload my video?","acceptedAnswer":{"@type":"Answer","text":"No. Screen, camera and microphone streams are combined in your browser and saved locally."}},{"@type":"Question","name":"Can I pause and stop from another tab?","acceptedAnswer":{"@type":"Answer","text":"Yes. In screen modes the recorder opens an always-on-top floating dock using the Document Picture-in-Picture API when supported."}},{"@type":"Question","name":"Does camera only mode ask to share my screen?","acceptedAnswer":{"@type":"Answer","text":"No. Camera only mode calls getUserMedia and never calls getDisplayMedia."}},{"@type":"Question","name":"Can I cut mistakes out of the middle of a recording?","acceptedAnswer":{"@type":"Answer","text":"Yes. Split the timeline at the playhead, select the middle segment, delete it, and the preview skips it automatically."}},{"@type":"Question","name":"Can I crop and blur sensitive information?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose a preset or free crop box, drag blur rectangles over private details, then export a clean MP4 or WebM."}},{"@type":"Question","name":"Are microphone and system audio both recorded?","acceptedAnswer":{"@type":"Answer","text":"Yes. A Web Audio mixer combines the microphone and shared tab or system audio into one track, and single-source recordings use the raw mic track for reliability."}}]}</script>
+<style>
+.rec-mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
+.rec-mode{display:flex;flex-direction:column;gap:5px;text-align:left;padding:16px;border:1.5px solid var(--card-border);border-radius:14px;background:var(--bg2);color:var(--text);font-family:var(--sans);cursor:pointer;transition:border-color .16s,background .16s,box-shadow .16s,transform .16s}
+.rec-mode .mi{font-size:24px;line-height:1}
+.rec-mode b{font-size:12px;letter-spacing:.01em}
+.rec-mode small{font-size:10.5px;line-height:1.45;color:var(--sub)}
+.rec-mode:hover{border-color:var(--accent);transform:translateY(-1px)}
+.rec-mode.on{border-color:var(--accent);background:var(--panel);box-shadow:0 0 0 3px rgba(224,64,42,.12)}
+.rec-mode:disabled{opacity:.55;cursor:not-allowed;transform:none}
+@media(max-width:860px){.rec-mode-grid{grid-template-columns:1fr}}
+.rec-options{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-top:16px;padding:14px;border:1.5px dashed var(--card-border);border-radius:12px;background:var(--bg2)}
+.rec-options.off{opacity:.55}
+.rec-options label.lbl{margin-bottom:4px}
+.rec-options select{min-width:140px}
+.rec-timer{font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.08em;font-size:16px}
+.rec-stage{position:relative;border:1.5px solid var(--card-border);border-radius:16px;overflow:hidden;background:#0D0B09;min-height:340px;display:grid;place-items:center;margin-top:16px}
+#recCanvas{display:none;max-width:100%;max-height:62vh;width:auto;height:auto;background:#000}
+#recPreview{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;background:#000}
+#countdown{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--disp);font-weight:400;font-size:clamp(84px,17vw,150px);color:#fff;background:rgba(20,17,16,.74);z-index:6;line-height:1}
+.rec-idle{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:44px 22px;color:#F2EADB}
+.rec-idle .big{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:24px;box-shadow:0 10px 30px rgba(224,64,42,.35)}
+.rec-idle b{font-size:13px;letter-spacing:.04em}
+.rec-idle span{font-size:10.5px;color:rgba(242,234,219,.62);max-width:36ch;line-height:1.5}
+.rec-live-card{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:46px 22px;color:#F2EADB}
+.rec-live-card .dot{width:14px;height:14px;border-radius:50%;background:#E0402A;box-shadow:0 0 0 6px rgba(224,64,42,.16);animation:recBlink 1.1s steps(2,start) infinite}
+.rec-live-card .bigtimer{font-family:var(--disp);font-weight:400;font-size:clamp(36px,7vw,58px);letter-spacing:.04em;font-variant-numeric:tabular-nums;line-height:1}
+.rec-live-card .chip{font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;border:1.5px solid rgba(242,234,219,.22);border-radius:999px;padding:5px 11px;color:rgba(242,234,219,.82)}
+.rec-live-card p{font-size:10.5px;line-height:1.5;color:rgba(242,234,219,.62);max-width:42ch}
+.mic-meter{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.mic-meter .lbl{margin:0;white-space:nowrap}
+.mic-track{flex:1;min-width:150px;max-width:300px;height:8px;border-radius:999px;background:var(--border);overflow:hidden}
+#micBar{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold),var(--accent));transition:width .08s linear}
+.rec-float-dock{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid rgba(242,234,219,.24);border-radius:999px;background:#141413;color:#F2EADB;box-shadow:0 14px 40px rgba(0,0,0,.38);font-family:var(--sans)}
+.rec-float-dock .dot{width:9px;height:9px;border-radius:50%;background:#E0402A;animation:recBlink 1.1s steps(2,start) infinite}
+.rec-float-dock .dockcam{width:58px;height:58px;border-radius:50%;overflow:hidden;border:1.5px solid rgba(242,234,219,.32);background:#000;flex:none}
+.rec-float-dock .dockcam video{width:100%;height:100%;object-fit:cover;display:block}
+.rec-float-dock .time{min-width:48px;text-align:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.rec-float-dock button{width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(242,234,219,.3);background:transparent;color:#F2EADB;font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:background .15s,color .15s}
+.rec-float-dock button:hover{background:#F2EADB;color:#141413}
+.rec-float-dock #dockStop{background:#E0402A;border-color:#E0402A;color:#fff}
+.rec-float-dock #dockStop:hover{background:#C73520;color:#fff}
+.rec-note{font-size:10px;color:var(--sub);margin-top:8px;line-height:1.5}
+@keyframes recBlink{50%{opacity:.25}}
+@media(max-width:520px){.rec-float-dock{right:10px;bottom:10px;padding:6px 8px;gap:6px}.rec-float-dock .time{min-width:42px;font-size:12px}.rec-float-dock button{width:31px;height:31px}.rec-stage{min-height:270px}}
+
+/* ---------- post-recording studio ---------- */
+.studio-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.studio-kicker{font-size:9px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:6px}
+.studio-title{font-family:var(--disp);font-weight:400;font-size:clamp(26px,4vw,38px);line-height:1;letter-spacing:.01em}
+.studio-badges{display:flex;gap:8px;flex-wrap:wrap}
+.studio-badges span{font-size:10px;font-weight:700;letter-spacing:.06em;padding:6px 10px;border:1.5px solid var(--card-border);border-radius:999px;background:var(--bg2);color:var(--sub)}
+.studio-timeline-wrap{margin-top:18px}
+.studio-timeline{position:relative;height:88px;border:1.5px solid var(--card-border);border-radius:12px;overflow:hidden;background:#0D0B09;cursor:crosshair;touch-action:none;user-select:none}
+.studio-timeline:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.tl-thumbs{position:absolute;inset:0;display:flex;opacity:.72;pointer-events:none}
+.tl-thumb{flex:1;min-width:0;background-size:cover;background-position:center;border-right:1px solid rgba(242,234,219,.09);background-color:#1B1613}
+.tl-segments{position:absolute;inset:0;pointer-events:none}
+.tl-seg{position:absolute;top:0;bottom:0;border-left:2px solid rgba(242,234,219,.28);border-right:2px solid rgba(242,234,219,.14);background:rgba(31,122,107,.10);transition:box-shadow .15s,background .15s}
+.tl-seg.cut{background:repeating-linear-gradient(45deg,rgba(224,64,42,.5) 0 9px,rgba(20,17,16,.68) 9px 18px);border-color:rgba(224,64,42,.7)}
+.tl-seg.sel{box-shadow:inset 0 0 0 2px var(--gold)}
+.tl-ticks{position:absolute;left:0;right:0;bottom:0;height:18px;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(13,11,9,.75))}
+.tl-tick{position:absolute;bottom:3px;transform:translateX(-50%);font-size:8px;font-weight:700;letter-spacing:.05em;color:rgba(242,234,219,.7);white-space:nowrap}
+.tl-trim-mask{position:absolute;top:0;bottom:0;background:rgba(13,11,9,.72);pointer-events:none;z-index:3}
+.tl-handle{position:absolute;top:-2px;bottom:-2px;width:13px;border-radius:4px;background:var(--accent);border:2px solid #F2EADB;z-index:8;cursor:ew-resize;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.tl-handle.left{margin-left:-6px}
+.tl-handle.right{margin-left:-6px}
+.tl-handle::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:3px;height:22px;border-radius:2px;background:rgba(255,255,255,.72)}
+.tl-playhead{position:absolute;top:-6px;bottom:-6px;width:2px;background:#F2EADB;z-index:9;pointer-events:none;box-shadow:0 0 8px rgba(0,0,0,.6)}
+.tl-playhead span{position:absolute;top:-3px;left:50%;transform:translateX(-50%);width:11px;height:11px;border-radius:50%;background:#F2EADB;border:2px solid var(--accent)}
+.tl-times{display:flex;justify-content:space-between;margin-top:6px;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--sub);font-variant-numeric:tabular-nums}
+.studio-cut-row{margin-top:12px}
+.studio-tools{margin-top:4px;padding-top:2px;border-top:1px dashed var(--card-border)}
+.studio-player{position:relative;margin:18px auto 0;width:100%;max-width:100%;background:#000;border:1.5px solid var(--card-border);border-radius:14px;overflow:hidden;box-shadow:0 12px 34px rgba(0,0,0,.16)}
+#studioVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.studio-preview-note{position:absolute;left:8px;bottom:8px;z-index:2;font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 7px;border-radius:999px;background:rgba(13,11,9,.72);color:rgba(242,234,219,.8);pointer-events:none}
+.crop-layer{position:absolute;inset:0;z-index:5;cursor:crosshair;touch-action:none}
+.crop-box{position:absolute;border:2px solid #F2EADB;box-shadow:0 0 0 9999px rgba(13,11,9,.66);background:rgba(255,255,255,.015);touch-action:none;cursor:move}
+.crop-box::before{content:'';position:absolute;left:33.33%;top:0;bottom:0;border-left:1px dashed rgba(242,234,219,.35)}
+.crop-box::after{content:'';position:absolute;left:66.66%;top:0;bottom:0;border-left:1px dashed rgba(242,234,219,.35)}
+.ch{position:absolute;width:15px;height:15px;background:var(--accent);border:2px solid #F2EADB;border-radius:4px;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.ch.nw{left:-8px;top:-8px;cursor:nwse-resize}
+.ch.ne{right:-8px;top:-8px;cursor:nesw-resize}
+.ch.sw{left:-8px;bottom:-8px;cursor:nesw-resize}
+.ch.se{right:-8px;bottom:-8px;cursor:nwse-resize}
+.blur-layer{position:absolute;inset:0;z-index:7;pointer-events:none}
+.blur-layer.active{pointer-events:auto;cursor:crosshair;background:rgba(224,64,42,.03)}
+.blur-box{position:absolute;border:1.5px dashed rgba(242,234,219,.75);border-radius:4px;background:rgba(242,234,219,.06);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none;overflow:visible}
+.blur-layer.active .blur-box{pointer-events:auto;cursor:move}
+.blur-box .bdel{position:absolute;right:-9px;top:-9px;width:20px;height:20px;border-radius:50%;border:1.5px solid #F2EADB;background:var(--accent);color:#fff;font-size:12px;line-height:1;display:none;place-items:center;cursor:pointer;z-index:2}
+.blur-layer.active .blur-box.sel .bdel{display:grid}
+.blur-box.draft{border-style:solid;pointer-events:none}
+.studio-export-row{margin-top:16px;align-items:center}
+.trim-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:9px 11px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2)}
+.trim-bar label{display:flex;align-items:center;gap:6px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);flex:1;min-width:190px}
+.trim-bar input[type=range]{flex:1;min-width:90px;accent-color:var(--accent)}
+.trim-bar b{font-size:10px;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.trim-meta{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
+.speed-row,.audio-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.speed-pill{border:1.5px solid var(--card-border);border-radius:999px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:10px;font-weight:700;padding:6px 11px;cursor:pointer}
+.speed-pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.speed-pill:disabled{opacity:.5;cursor:not-allowed}
+.audio-row .checkline{margin:0;white-space:nowrap}
+.voice-status{font-size:9px;color:var(--sub);flex:1;min-width:160px}
+#voiceoverPreview{width:100%;height:34px;margin-top:7px}
+.studio-more-card{margin-top:12px;padding:10px 12px;border:1.5px dashed var(--card-border);border-radius:12px;background:var(--bg2)}
+.studio-more-card .row{margin:0;gap:6px;align-items:center}
+.studio-more-card .lbl{margin:0;white-space:nowrap}
+.studio-more-card select{width:auto;min-width:92px}
+.export-progress{margin-top:12px;padding:12px;border:1.5px solid var(--card-border);border-radius:12px;background:var(--bg2)}
+.export-track{height:10px;border-radius:999px;background:var(--border);overflow:hidden}
+#exportBar{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--accent));transition:width .18s ease}
+.export-progress .note{display:block;margin-top:7px}
+.export-result{margin-top:16px;padding-top:16px;border-top:1px solid var(--card-border)}
+#exportVideo{display:block;width:100%;max-height:52vh;background:#000;border-radius:12px;border:1.5px solid var(--card-border)}
+@media(max-width:640px){
+  .studio-timeline{height:72px}
+  .studio-head{gap:10px}
+  .studio-badges span{font-size:9px;padding:4px 8px}
+  .studio-cut-row .note{flex-basis:100%}
+  .studio-tools .row{gap:8px}
+  #cropPreset{width:100%}
+  .trim-bar label{min-width:100%}
+  .studio-more-card .row{gap:6px}
+  .studio-more-card select{min-width:0;flex:1}
+}
+</style>
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text">
+        <b class="brand-name">VEXELBOX</b>
+        <span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span>
+      </span>
+    </a>
+  <nav class="nav"></nav>
+</div></header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Utilities</a> / Screen Recorder</div>
+      <h1>Screen, facecam &amp; floating controls.</h1>
+      <p class="lead">Record your screen with mic, add a facecam bubble, or record the camera only. Then trim, cut middle mistakes, crop, blur private info and export a clean video — all in your browser.</p>
+    </div>
+
+    <section class="panel">
+      <div style="font-size:9px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--accent)">Step 1 — Pick a recording mode</div>
+      <div class="rec-mode-grid" role="radiogroup" aria-label="Recording mode">
+        <button class="rec-mode on" type="button" data-mode="screen" role="radio" aria-checked="true">
+          <span class="mi">🖥️</span><b>Screen + Mic</b>
+          <small>Full screen, system audio and your microphone. The camera is never opened.</small>
+        </button>
+        <button class="rec-mode" type="button" data-mode="bubble" role="radio" aria-checked="false">
+          <span class="mi">🎥</span><b>Screen + Facecam + Mic</b>
+          <small>Screen plus a circular or rounded facecam bubble and microphone audio.</small>
+        </button>
+        <button class="rec-mode" type="button" data-mode="camera" role="radio" aria-checked="false">
+          <span class="mi">🤳</span><b>Camera Only</b>
+          <small>Webcam and mic only. No screen share prompt is ever shown in this mode.</small>
+        </button>
+      </div>
+
+      <div class="rec-options" id="bubbleOptions">
+        <div><label class="lbl" for="bubbleShape">Bubble shape</label>
+          <select class="field" id="bubbleShape"><option value="circle">⭕ Circle</option><option value="square">⬜ Rounded square</option></select>
+        </div>
+        <div><label class="lbl" for="bubbleCorner">Bubble corner</label>
+          <select class="field" id="bubbleCorner"><option value="br">Bottom-Right</option><option value="bl">Bottom-Left</option></select>
+        </div>
+        <div><label class="lbl" for="bubbleSize">Bubble size</label>
+          <select class="field" id="bubbleSize"><option value="sm">Small</option><option value="md">Medium</option><option value="lg" selected>Large</option></select>
+        </div>
+        <span class="note" id="bubbleNote">Shape, corner and size apply to Screen + Facecam mode.</span>
+      </div>
+
+      <div class="row" style="margin-top:16px;align-items:center">
+        <button class="btn pri" type="button" id="startBtn">⏺ Start recording</button>
+        <label class="btn" for="videoUpload" style="cursor:pointer">📂 Upload Video to Edit (MP4 / WebM / MOV)</label>
+        <input type="file" id="videoUpload" accept="video/mp4,video/webm,video/quicktime,video/x-m4v,video/*" hidden>
+        <button class="btn" type="button" id="pauseBtn" disabled>⏸ Pause</button>
+        <button class="btn" type="button" id="stopBtn" disabled>⏹ Stop &amp; save</button>
+        <span class="rec-timer" id="timer">00:00</span>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="mic-meter hide" id="micRow"><span class="lbl">🎙️ Mic level</span><div class="mic-track"><i id="micBar"></i></div><span class="note" style="flex-basis:100%;font-size:9.5px;margin:0">Speak during the 3-second countdown — the meter should move.</span></div>
+      <div class="rec-note" id="pipNote">A floating pause / stop dock opens automatically while recording.</div>
+
+      <div class="rec-stage" id="recStage" aria-live="polite">
+        <div class="rec-idle" id="recIdle"><div class="big">▶</div><b>Ready when you are</b><span>Pick a mode above, then press Start recording. A 3-2-1 countdown gives you time to switch tabs.</span></div>
+        <div class="rec-live-card hide" id="recLiveCard">
+          <div class="dot"></div>
+          <div class="bigtimer" id="stageTimer">00:00</div>
+          <div class="chip" id="recordingMode">Screen + Mic</div>
+          <p>🔴 Recording in progress. The screen mirror stays hidden here — use the floating dock to pause or stop from any tab.</p>
+        </div>
+        <div id="countdown" class="hide">3</div>
+        <canvas id="recCanvas" width="1280" height="720" aria-hidden="true"></canvas>
+        <video id="recPreview" class="hide" controls playsinline></video>
+        <video id="srcScreen" autoplay muted playsinline style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px"></video>
+        <video id="srcCam" autoplay muted playsinline style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px"></video>
+      </div>
+
+      <div class="row hide" id="afterRow" style="margin-top:14px;align-items:center">
+        <a class="btn pri" id="downloadRec" download="vexelbox-recording.mp4">⬇ Download video</a>
+        <button class="btn ghost" type="button" id="againBtn">↺ Record again</button>
+        <span class="note" id="fileInfo"></span>
+      </div>
+      <div class="note" style="margin-top:10px">Everything stays on this device. Screen and camera permissions are requested only for the mode you choose.</div>
+    </section>
+
+    <section class="panel hide" id="studioPanel" aria-label="Post-recording studio">
+      <div class="studio-head">
+        <div>
+          <div class="studio-kicker">Post-recording studio</div>
+          <h2 class="studio-title">Cut. Crop. Blur. Export.</h2>
+          <p class="note" id="studioInfo">Recording ready.</p>
+        </div>
+        <div class="studio-badges">
+          <span id="studioKept">Kept 00:00</span>
+          <span id="studioCut">Cut 00:00</span>
+        </div>
+      </div>
+
+      <div class="studio-timeline-wrap">
+        <div class="studio-timeline" id="studioTimeline" role="slider" tabindex="0" aria-label="Video timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="tl-thumbs" id="tlThumbs"></div>
+          <div class="tl-segments" id="tlSegments"></div>
+          <div class="tl-ticks" id="tlTicks"></div>
+          <div class="tl-trim-mask left" id="tlMaskL"></div>
+          <div class="tl-trim-mask right" id="tlMaskR"></div>
+          <div class="tl-handle left" id="tlTrimStart" title="Drag to trim the start"></div>
+          <div class="tl-handle right" id="tlTrimEnd" title="Drag to trim the end"></div>
+          <div class="tl-playhead" id="tlPlayhead"><span></span></div>
+        </div>
+        <div class="tl-times"><span id="tlCurrent">00:00</span><span id="tlTotal">00:00</span></div>
+      </div>
+
+      <div class="trim-bar">
+        <label>Start <input type="range" id="trimStartRange" min="0" max="100" step="0.1" value="0"><b id="trimStartLabel">00:00.0</b></label>
+        <label>End <input type="range" id="trimEndRange" min="0" max="100" step="0.1" value="100"><b id="trimEndLabel">00:00.0</b></label>
+        <span class="trim-meta" id="trimLenLabel">Duration 00:00.0</span>
+      </div>
+
+      <div class="speed-row">
+        <span class="lbl" style="margin:0">Playback speed</span>
+        <button class="speed-pill on" type="button" data-speed="0.5">0.5x</button>
+        <button class="speed-pill" type="button" data-speed="1">1x</button>
+        <button class="speed-pill" type="button" data-speed="1.25">1.25x</button>
+        <button class="speed-pill" type="button" data-speed="1.5">1.5x</button>
+        <button class="speed-pill" type="button" data-speed="2">2x</button>
+      </div>
+
+      <div class="audio-row">
+        <label class="checkline"><input type="checkbox" id="muteOriginal"> Mute original audio</label>
+        <button class="btn ghost" type="button" id="voiceoverBtn">🎙️ Record Voiceover Over Video</button>
+        <span class="voice-status" id="voiceoverInfo">No voiceover recorded.</span>
+        <button class="btn ghost hide" type="button" id="clearVoiceover">Clear voiceover</button>
+      </div>
+      <audio id="voiceoverPreview" class="hide" controls></audio>
+
+      <div class="row studio-cut-row">
+        <button class="btn" type="button" id="splitBtn">✂️ Split at Playhead</button>
+        <button class="btn ghost" type="button" id="deleteSegBtn">🗑️ Delete Segment</button>
+        <button class="btn ghost" type="button" id="resetCutsBtn">↺ Reset cuts</button>
+        <span class="note" id="tlHint">Drag the red handles to trim. Split twice to delete a middle mistake.</span>
+      </div>
+
+      <div class="studio-tools">
+        <div class="row">
+          <button class="btn" type="button" id="cropToggle">📐 Crop Frame</button>
+          <select class="field" id="cropPreset" aria-label="Crop preset">
+            <option value="full">Full Original</option>
+            <option value="clean">16:9 Clean Content (hide browser tabs)</option>
+            <option value="vertical">9:16 Reels / Shorts Vertical</option>
+            <option value="custom">Free Custom Crop</option>
+          </select>
+          <button class="btn" type="button" id="blurToggle">🔒 Blur Sensitive Info</button>
+          <button class="btn ghost" type="button" id="clearBlurBtn">Clear blurs</button>
+          <span class="note" id="toolHint">Pick a crop preset, or activate blur and drag over emails, keys or names.</span>
+        </div>
+      </div>
+
+      <div class="studio-player" id="studioPlayer">
+        <video id="studioVideo" controls playsinline preload="metadata"></video>
+        <div class="crop-layer hide" id="cropLayer" aria-hidden="true">
+          <div class="crop-box" id="cropBox">
+            <span class="ch nw" data-handle="nw"></span><span class="ch ne" data-handle="ne"></span>
+            <span class="ch sw" data-handle="sw"></span><span class="ch se" data-handle="se"></span>
+          </div>
+        </div>
+        <div class="blur-layer" id="blurLayer" aria-hidden="true"></div>
+        <div class="studio-preview-note">Preview skips deleted segments automatically.</div>
+      </div>
+
+      <div class="row studio-export-row">
+        <button class="btn pri" type="button" id="exportBtn">⬇ Export Final Video</button>
+        <a class="btn" id="downloadOriginal" download="vexelbox-recording.mp4">⬇ Download Original</a>
+        <button class="btn ghost" type="button" id="studioNewBtn">↺ New recording</button>
+        <span class="note" id="exportInfo"></span>
+      </div>
+
+      <div class="studio-more-card">
+        <div class="row">
+          <span class="lbl">Animated GIF</span>
+          <select class="field" id="gifFps" aria-label="GIF frames per second">
+            <option value="10">10 fps</option>
+            <option value="15" selected>15 fps</option>
+            <option value="24">24 fps</option>
+          </select>
+          <select class="field" id="gifWidth" aria-label="GIF width">
+            <option value="480" selected>480px</option>
+            <option value="720">720px</option>
+            <option value="0">Original</option>
+          </select>
+          <button class="btn" type="button" id="exportGif">🖼️ Export GIF</button>
+          <a class="btn hide" id="gifDownload" download="vexelbox-animation.gif">⬇ Download GIF</a>
+          <span class="note" id="gifInfo"></span>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <span class="lbl">Audio only</span>
+          <select class="field" id="audioFormat" aria-label="Audio format">
+            <option value="wav">WAV</option>
+            <option value="mp3">MP3</option>
+          </select>
+          <button class="btn" type="button" id="extractAudio">🎵 Extract Audio</button>
+          <span class="note" id="audioInfo"></span>
+        </div>
+      </div>
+
+      <div class="export-progress hide" id="exportProgress">
+        <div class="export-track"><i id="exportBar"></i></div>
+        <span class="note" id="exportStatus">Preparing export…</span>
+      </div>
+
+      <div class="export-result hide" id="exportResult">
+        <video id="exportVideo" controls playsinline></video>
+        <div class="row">
+          <a class="btn pri" id="exportDownload" download="vexelbox-recording-edited.mp4">⬇ Download edited video</a>
+          <span class="note" id="exportMeta"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>Three isolated modes</h2>
+      <p><b>Screen + Mic</b> captures the screen and system audio, then mixes your microphone into the same track. <b>Screen + Facecam</b> adds a bubble in your chosen shape, corner and size — small, medium or large. <b>Camera Only</b> never calls the screen-share API.</p>
+      <h2>Floating dock</h2>
+      <p>When recording the screen, VexelBox opens a compact always-on-top dock with a live timer and pause / stop buttons. It stays visible over other tabs and desktop apps. If your browser does not support Document Picture-in-Picture, a bottom-right in-page dock plus the standard webcam Picture-in-Picture is used instead.</p>
+      <h2>Clear audio</h2>
+      <p>The Web Audio mixer combines microphone audio and shared tab or system audio into a single destination, so voice and video sound stay in sync. The mic meter shows your live input level.</p>
+      <h2>Post-recording studio</h2>
+      <p>The moment you stop — or upload an MP4, WebM or MOV — the studio opens with a visual timeline, precise start/end trim sliders, playback speed pills and a live preview. Split at the playhead and delete a middle mistake; the preview skips every deleted range. Crop to 16:9, 9:16 or a free box, drag frosted blur rectangles over private details, then export the stitched result.</p>
+      <h2>Voiceover, speed and score</h2>
+      <p>Set 0.5x, 1x, 1.25x, 1.5x or 2x speed for the preview and the exported video. Mute the original soundtrack, then record a microphone voiceover over the video with noise suppression on by default. The voiceover is mixed into the export, and pitch is preserved on speed changes.</p>
+      <h2>Video, GIF or audio</h2>
+      <p>Export the edited video as WebM or MP4 depending on browser support, create an animated GIF at 10/15/24 fps and 480px/720px/original width, or extract the trimmed audio as WAV or MP3. Every render happens locally; the GIF and MP3 encoders load only when you use them.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Is my recording uploaded?</summary><p>No. It is composited and saved in your browser.</p></details>
+        <details><summary>Can I edit an existing video?</summary><p>Yes. Use <b>Upload Video to Edit</b> for MP4, WebM or MOV, then use the same trim, speed, crop, blur, voiceover and export tools.</p></details>
+        <details><summary>Can I pause from another tab?</summary><p>Yes. Use the always-on-top floating dock in screen modes.</p></details>
+        <details><summary>Does Camera Only ask for screen access?</summary><p>No. It only calls the camera and microphone API.</p></details>
+        <details><summary>Can I delete a middle section?</summary><p>Yes. Split at the playhead, select the middle segment and delete it; the preview and export stitch the kept parts.</p></details>
+        <details><summary>Can I blur private information?</summary><p>Yes. Activate Blur Sensitive Info and drag over emails, API keys, phone numbers or names; the blur is burned into the export.</p></details>
+        <details><summary>Can I add a voiceover?</summary><p>Yes. Record Voiceover Over Video uses the microphone with noise suppression, plays the video while you narrate, and mixes the voiceover into the export. Use headphones for the cleanest mix.</p></details>
+        <details><summary>Can I export a GIF or audio only?</summary><p>Yes. GIF export offers 10/15/24 fps and 480px/720px/original width. Audio extraction offers WAV and MP3.</p></details>
+        <details><summary>Which video format is downloaded?</summary><p>WebM when the browser supports it, otherwise MP4. The export panel shows the exact format and size.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const MODE_LABEL = { screen:'Screen + Mic', bubble:'Screen + Facecam + Mic', camera:'Camera Only' };
+  const MP4_MIMES = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4'];
+  const WEBM_MIMES = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+
+  const S = {
+    mode:'screen', state:'idle', aborted:false, finishing:false, cancelling:false,
+    displayStream:null, camStream:null, micStream:null,
+    screenVideo:null, camVideo:null, canvas:null, ctx:null, canvasStream:null, recorderStream:null,
+    audioCtx:null, mixedStream:null, analyser:null, meterData:null, meterInt:0, directAudioTrack:null, keepAlive:null, micPeak:0, hasMic:false,
+    recorder:null, chunks:[], mime:'', lastUrl:'',
+    accumulated:0, startedAt:0, timerInt:0, drawTimer:0, readers:[], latestCamFrame:null, latestScreenFrame:null, pumpActive:false,
+    pip:null, floatDock:null, countdownOpen:false
+  };
+
+  const ST = {
+    blob:null, url:'', ext:'webm', duration:0, vw:0, vh:0,
+    segments:[], trimStart:0, trimEnd:0, selected:null, nextId:1,
+    crop:{ x:0, y:0, w:1, h:1 }, cropActive:false, blurActive:false, blurs:[], blurNext:1,
+    playerW:0, playerH:0, previewTimer:0, previewSeeking:false,
+    thumbVideo:null, thumbToken:0, exportUrl:'', exporting:false, exportCancel:false,
+    selectedBlur:null, blurDraft:null, blurDraftEl:null, blurDrag:null, cropDrag:null,
+    timelineDragging:false, trimDrag:null, blurCanvas:null, openToken:0, infoLock:0,
+    speed:1, muteOriginal:false,
+    voiceBlob:null, voiceUrl:'', voiceMime:'', voiceRecording:false, voiceStream:null,
+    voiceRecorder:null, voiceChunks:[], voiceTimer:0, voiceStartedAt:0, voiceDiscard:false
+  };
+
+  function status(msg, cls){
+    const e = $('status'); e.textContent = msg || '';
+    e.className = 'status' + (cls ? ' ' + cls : '');
+  }
+  function fmt(total){
+    total = Math.max(0, Math.floor(total));
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    const p = n => String(n).padStart(2, '0');
+    return h ? h + ':' + p(m) + ':' + p(s) : p(m) + ':' + p(s);
+  }
+  function fmtTenths(total){
+    total = Math.max(0, Number(total) || 0);
+    const m = Math.floor(total / 60), s = total - m * 60;
+    return String(m).padStart(2, '0') + ':' + s.toFixed(1).padStart(4, '0');
+  }
+  function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+  function whenMetadata(video){
+    if(video.videoWidth) return Promise.resolve();
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => { if(done) return; done = true; clearTimeout(t); resolve(); };
+      const t = setTimeout(finish, 2200);
+      video.addEventListener('loadedmetadata', finish, { once:true });
+      video.addEventListener('resize', finish, { once:true });
+    });
+  }
+  async function attachVideo(el, stream){
+    el.srcObject = stream;
+    el.muted = true;
+    el.playsInline = true;
+    try { await el.play(); } catch(e) {}
+    await whenMetadata(el);
+    return el;
+  }
+  function micConstraints(){
+    return { echoCancellation:true, noiseSuppression:true, autoGainControl:true };
+  }
+  function setMode(mode){
+    if(S.state !== 'idle') return;
+    S.mode = mode;
+    document.querySelectorAll('[data-mode]').forEach(b => {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    const bubble = mode === 'bubble';
+    $('bubbleOptions').classList.toggle('off', !bubble);
+    $('bubbleShape').disabled = !bubble;
+    $('bubbleCorner').disabled = !bubble;
+    $('bubbleSize').disabled = !bubble;
+    $('bubbleNote').textContent = bubble ? 'Circle fills the bubble; rounded square shows your full camera frame. Size applies live.' : 'Shape, corner and size apply to Screen + Facecam mode.';
+    status('');
+  }
+  function setState(state){
+    S.state = state;
+    const busy = state !== 'idle';
+    $('startBtn').disabled = busy;
+    document.querySelectorAll('[data-mode]').forEach(b => { b.disabled = busy; });
+    $('pauseBtn').disabled = !(state === 'recording' || state === 'paused');
+    $('stopBtn').disabled = !(state === 'recording' || state === 'paused' || state === 'countdown' || state === 'preparing');
+    $('pauseBtn').textContent = state === 'paused' ? '▶ Resume' : '⏸ Pause';
+    const bubble = S.mode === 'bubble';
+    $('bubbleShape').disabled = busy || !bubble;
+    $('bubbleCorner').disabled = busy || !bubble;
+    $('bubbleSize').disabled = busy || !bubble;
+    updateSurfaces();
+  }
+  function updateSurfaces(){
+    const text = fmt(elapsedMs() / 1000);
+    $('timer').textContent = text;
+    $('stageTimer').textContent = text;
+    if(S.floatDock && !S.floatDock.classList.contains('hide')){
+      const t = S.floatDock.querySelector('.time'); if(t) t.textContent = text;
+      const p = S.floatDock.querySelector('#dockPause'); if(p) p.textContent = S.state === 'paused' ? '▶' : '⏸';
+    }
+    if(S.pip){
+      try{
+        const d = S.pip.document;
+        const t = d.getElementById('pipTimer'); if(t) t.textContent = text;
+        const p = d.getElementById('pipPause'); if(p) p.textContent = S.state === 'paused' ? '▶' : '⏸';
+        const l = d.getElementById('pipLabel');
+        if(l) l.textContent = S.state === 'paused' ? 'PAUSED' : (S.state === 'recording' ? 'RECORDING' : 'READY');
+        const dot = d.getElementById('pipDot');
+        if(dot) dot.classList.toggle('paused', S.state === 'paused');
+      }catch(e){}
+    }
+  }
+  function elapsedMs(){
+    if(S.state === 'recording') return S.accumulated + (performance.now() - S.startedAt);
+    return S.accumulated;
+  }
+  function startTimer(){
+    clearInterval(S.timerInt);
+    S.timerInt = setInterval(updateSurfaces, 250);
+    updateSurfaces();
+  }
+  function stopTimer(){ clearInterval(S.timerInt); S.timerInt = 0; }
+
+  function primeAudio(){
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      if(!S.audioCtx) S.audioCtx = new AC();
+      if(S.audioCtx.state === 'suspended') S.audioCtx.resume().catch(() => {});
+    }catch(e){ S.audioCtx = null; }
+  }
+
+  async function acquire(){
+    const md = navigator.mediaDevices;
+    if(!md || !md.getUserMedia) throw new Error('unsupported');
+
+    if(S.mode === 'camera'){
+      S.camStream = await md.getUserMedia({ video:{ width:{ ideal:1280 }, height:{ ideal:720 }, facingMode:'user' }, audio:micConstraints() });
+      S.camVideo = await attachVideo($('srcCam'), S.camStream);
+      return;
+    }
+
+    S.displayStream = await md.getDisplayMedia({ video:true, audio:true });
+    if(!S.displayStream || !S.displayStream.getVideoTracks().length){
+      throw new Error('no-screen');
+    }
+    S.screenVideo = await attachVideo($('srcScreen'), S.displayStream);
+
+    if(S.mode === 'bubble'){
+      S.camStream = await md.getUserMedia({ video:{ width:{ ideal:640 }, height:{ ideal:480 }, facingMode:'user' }, audio:micConstraints() });
+      S.camVideo = await attachVideo($('srcCam'), S.camStream);
+    } else {
+      S.micStream = await md.getUserMedia({ audio:micConstraints() });
+    }
+
+    const track = S.displayStream.getVideoTracks()[0];
+    if(track){ track.addEventListener('ended', onShareEnded); }
+  }
+
+  function buildCanvas(){
+    let w = 1280, h = 720;
+    if(S.mode !== 'camera' && S.screenVideo && S.screenVideo.videoWidth){
+      w = S.screenVideo.videoWidth; h = S.screenVideo.videoHeight;
+    } else if(S.camVideo && S.camVideo.videoWidth){
+      w = S.camVideo.videoWidth; h = S.camVideo.videoHeight;
+    }
+    const scale = Math.min(1, 1920 / Math.max(w, h));
+    w = Math.max(2, Math.round(w * scale / 2) * 2);
+    h = Math.max(2, Math.round(h * scale / 2) * 2);
+    S.canvas.width = w; S.canvas.height = h;
+    S.ctx = S.canvas.getContext('2d');
+  }
+
+  function sourceReady(src){
+    if(!src) return false;
+    if(typeof src.displayWidth === 'number') return src.displayWidth > 0 && src.displayHeight > 0;
+    return src.readyState >= 2 && src.videoWidth > 0 && src.videoHeight > 0;
+  }
+  function sourceSize(src){
+    if(!src) return { w:0, h:0 };
+    return { w: src.videoWidth || src.displayWidth || 0, h: src.videoHeight || src.displayHeight || 0 };
+  }
+  function drawCover(video, dx, dy, dw, dh){
+    if(!sourceReady(video)) return;
+    const size = sourceSize(video);
+    const vw = size.w, vh = size.h;
+    const s = Math.max(dw / vw, dh / vh);
+    const sw = dw / s, sh = dh / s;
+    S.ctx.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, dx, dy, dw, dh);
+  }
+  function drawContain(video, dx, dy, dw, dh){
+    if(!sourceReady(video)) return;
+    const size = sourceSize(video);
+    const vw = size.w, vh = size.h;
+    const s = Math.min(dw / vw, dh / vh);
+    const sw = vw * s, sh = vh * s;
+    // Dark letterbox so the full camera frame stays visible.
+    S.ctx.fillStyle = '#141413';
+    S.ctx.fillRect(dx, dy, dw, dh);
+    S.ctx.drawImage(video, dx + (dw - sw) / 2, dy + (dh - sh) / 2, sw, sh);
+  }
+  function bubblePath(x, y, size, shape){
+    const c = S.ctx;
+    c.beginPath();
+    if(shape === 'square'){
+      const r = Math.round(size * 0.28);
+      c.moveTo(x + r, y);
+      c.arcTo(x + size, y, x + size, y + size, r);
+      c.arcTo(x + size, y + size, x, y + size, r);
+      c.arcTo(x, y + size, x, y, r);
+      c.arcTo(x, y, x + size, y, r);
+      c.closePath();
+    } else {
+      c.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
+      c.closePath();
+    }
+  }
+  function drawBubble(camSource){
+    const cam = camSource || S.camVideo;
+    if(!sourceReady(cam)) return;
+    const c = S.ctx, w = S.canvas.width, h = S.canvas.height;
+    const shape = $('bubbleShape').value;
+    const corner = $('bubbleCorner').value;
+    const sizeKey = $('bubbleSize').value;
+    const sizeFactor = sizeKey === 'sm' ? 0.28 : (sizeKey === 'md' ? 0.36 : 0.45);
+    const size = Math.round(Math.min(w, h) * sizeFactor);
+    const margin = Math.round(Math.min(w, h) * 0.035);
+    const x = corner === 'bl' ? margin : w - size - margin;
+    const y = h - size - margin;
+
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.5)';
+    c.shadowBlur = Math.round(size * 0.14);
+    c.shadowOffsetY = Math.round(size * 0.03);
+    c.fillStyle = '#141413';
+    bubblePath(x, y, size, shape);
+    c.fill();
+    c.restore();
+
+    c.save();
+    bubblePath(x, y, size, shape);
+    c.clip();
+    if(shape === 'square') drawContain(cam, x, y, size, size);
+    else drawCover(cam, x, y, size, size);
+    c.restore();
+
+    c.save();
+    bubblePath(x, y, size, shape);
+    c.lineWidth = Math.max(3, Math.round(size * 0.035));
+    c.strokeStyle = '#F2EADB';
+    c.stroke();
+    c.restore();
+  }
+  function renderFrame(screenSource, camSource){
+    const c = S.ctx;
+    if(!c) return;
+    const w = S.canvas.width, h = S.canvas.height;
+    c.fillStyle = '#0D0B09';
+    c.fillRect(0, 0, w, h);
+    if(S.mode === 'camera'){
+      drawCover(camSource || S.camVideo, 0, 0, w, h);
+      return;
+    }
+    drawCover(screenSource || S.screenVideo, 0, 0, w, h);
+    if(S.mode === 'bubble') drawBubble(camSource || S.camVideo);
+  }
+  function pumpTrack(track, onFrame){
+    try{
+      const processor = new MediaStreamTrackProcessor({ track: track });
+      const reader = processor.readable.getReader();
+      S.readers.push(reader);
+      (async () => {
+        try{
+          while(S.pumpActive){
+            const result = await reader.read();
+            if(result.done || !result.value) break;
+            onFrame(result.value);
+          }
+        }catch(e){}
+      })();
+      return true;
+    }catch(e){ return false; }
+  }
+  function startDraw(){
+    stopDraw();
+    S.pumpActive = true;
+    renderFrame();
+    const primary = S.mode === 'camera'
+      ? (S.camStream && S.camStream.getVideoTracks()[0])
+      : (S.displayStream && S.displayStream.getVideoTracks()[0]);
+    let pumped = false;
+    if(primary && window.MediaStreamTrackProcessor){
+      pumped = pumpTrack(primary, frame => {
+        if(S.mode === 'camera'){
+          const old = S.latestCamFrame;
+          S.latestCamFrame = frame;
+          renderFrame(null, frame);
+          if(old){ try{ old.close(); }catch(e){} }
+        }else{
+          const old = S.latestScreenFrame;
+          S.latestScreenFrame = frame;
+          renderFrame(frame, S.latestCamFrame);
+          if(old){ try{ old.close(); }catch(e){} }
+        }
+      });
+    }
+    if(pumped && S.mode === 'bubble'){
+      const camTrack = S.camStream && S.camStream.getVideoTracks()[0];
+      if(camTrack && window.MediaStreamTrackProcessor){
+        pumpTrack(camTrack, frame => {
+          const old = S.latestCamFrame;
+          S.latestCamFrame = frame;
+          if(old){ try{ old.close(); }catch(e){} }
+        });
+      }
+    }
+    if(pumped){
+      // Paint the latest decoded frame periodically so a static screen still
+      // produces a steady stream instead of a frozen capture.
+      S.drawTimer = setInterval(() => renderFrame(S.latestScreenFrame, S.latestCamFrame), 250);
+    }else{
+      S.drawTimer = setInterval(renderFrame, 33);
+    }
+  }
+  function stopDraw(){
+    S.pumpActive = false;
+    clearInterval(S.drawTimer); S.drawTimer = 0;
+    S.readers.forEach(reader => { try{ const p = reader.cancel(); if(p && p.catch) p.catch(() => {}); }catch(e){} });
+    S.readers = [];
+    if(S.latestCamFrame){ try{ S.latestCamFrame.close(); }catch(e){} S.latestCamFrame = null; }
+    if(S.latestScreenFrame){ try{ S.latestScreenFrame.close(); }catch(e){} S.latestScreenFrame = null; }
+  }
+
+  async function buildMixer(){
+    S.micPeak = 0;
+    S.analyser = null; S.meterData = null;
+    S.mixedStream = null; S.directAudioTrack = null; S.hasMic = false;
+    const micStream = (S.micStream && S.micStream.getAudioTracks().length) ? S.micStream
+      : (S.camStream && S.camStream.getAudioTracks().length ? S.camStream : null);
+    const micTrack = micStream ? micStream.getAudioTracks()[0] : null;
+    const sysTrack = S.displayStream ? S.displayStream.getAudioTracks()[0] : null;
+    S.hasMic = !!micTrack;
+    if(!micTrack && !sysTrack) return null;
+
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC){
+      S.directAudioTrack = micTrack || sysTrack;
+      return null;
+    }
+    if(!S.audioCtx){
+      try{ S.audioCtx = new AC(); }catch(e){ S.audioCtx = null; }
+    }
+    if(!S.audioCtx){
+      S.directAudioTrack = micTrack || sysTrack;
+      return null;
+    }
+    const ctx = S.audioCtx;
+    try{ await Promise.race([ctx.resume().catch(() => {}), sleep(800)]); }catch(e){}
+
+    // Live mic meter is independent of the recording path.
+    if(micTrack){
+      try{
+        const micMeterSource = ctx.createMediaStreamSource(new MediaStream([micTrack]));
+        S.analyser = ctx.createAnalyser();
+        S.analyser.fftSize = 512;
+        S.meterData = new Uint8Array(S.analyser.fftSize);
+        micMeterSource.connect(S.analyser);
+        startMeter();
+      }catch(e){}
+    }
+
+    if(micTrack && sysTrack){
+      // Both voice and shared system audio: one real mixed destination.
+      try{
+        const dest = ctx.createMediaStreamDestination();
+        const master = ctx.createDynamicsCompressor();
+        master.threshold.value = -18;
+        master.knee.value = 18;
+        master.ratio.value = 3;
+        master.attack.value = .003;
+        master.release.value = .25;
+        master.connect(dest);
+
+        const micSource = ctx.createMediaStreamSource(new MediaStream([micTrack]));
+        const micGain = ctx.createGain();
+        micGain.gain.value = 1.3;
+        micSource.connect(micGain);
+        micGain.connect(master);
+
+        const sysSource = ctx.createMediaStreamSource(new MediaStream([sysTrack]));
+        const sysGain = ctx.createGain();
+        sysGain.gain.value = 1;
+        sysSource.connect(sysGain);
+        sysGain.connect(master);
+
+        S.mixedStream = dest.stream;
+        keepAlive(ctx);
+      }catch(e){
+        S.mixedStream = null;
+        S.directAudioTrack = micTrack || sysTrack;
+      }
+    }else{
+      // Single source: record the raw track directly. This is the most reliable
+      // path for voice in every browser and keeps working if the tab is hidden.
+      S.directAudioTrack = micTrack || sysTrack;
+    }
+
+    try{ await Promise.race([ctx.resume().catch(() => {}), sleep(500)]); }catch(e){}
+    return S.mixedStream;
+  }
+  function keepAlive(ctx){
+    try{
+      if(S.keepAlive) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = 40;
+      gain.gain.value = 0.000001; // inaudible, keeps the context active while hidden
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      S.keepAlive = osc;
+    }catch(e){}
+  }
+  function startMeter(){
+    clearInterval(S.meterInt);
+    $('micRow').classList.remove('hide');
+    const tick = () => {
+      if(!S.analyser || !S.meterData) return;
+      S.analyser.getByteTimeDomainData(S.meterData);
+      let sum = 0;
+      for(let i = 0; i < S.meterData.length; i++){
+        const v = (S.meterData[i] - 128) / 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / S.meterData.length);
+      if(rms > S.micPeak) S.micPeak = rms;
+      const pct = Math.min(100, Math.round(rms * 280));
+      $('micBar').style.width = pct + '%';
+    };
+    tick();
+    S.meterInt = setInterval(tick, 100);
+  }
+  function stopMeter(){
+    clearInterval(S.meterInt); S.meterInt = 0;
+    $('micBar').style.width = '0%';
+    $('micRow').classList.add('hide');
+  }
+
+  function pickMime(){
+    if(!window.MediaRecorder) return '';
+    const list = MP4_MIMES.concat(WEBM_MIMES);
+    for(let i = 0; i < list.length; i++){
+      try{ if(MediaRecorder.isTypeSupported(list[i])) return list[i]; }catch(e){}
+    }
+    return '';
+  }
+  function pickExportMime(){
+    if(!window.MediaRecorder) return '';
+    const list = WEBM_MIMES.concat(MP4_MIMES);
+    for(let i = 0; i < list.length; i++){
+      try{ if(MediaRecorder.isTypeSupported(list[i])) return list[i]; }catch(e){}
+    }
+    return '';
+  }
+  function startRecorder(){
+    S.canvasStream = S.canvas.captureStream(30);
+    const tracks = S.canvasStream.getVideoTracks().slice();
+    let audioTrack = null;
+    if(S.mixedStream && S.mixedStream.getAudioTracks().length){
+      audioTrack = S.mixedStream.getAudioTracks()[0];
+    }else if(S.directAudioTrack){
+      audioTrack = S.directAudioTrack;
+    }else{
+      audioTrack = (S.micStream && S.micStream.getAudioTracks()[0])
+        || (S.camStream && S.camStream.getAudioTracks()[0])
+        || (S.displayStream && S.displayStream.getAudioTracks()[0])
+        || null;
+    }
+    if(audioTrack) tracks.push(audioTrack);
+    S.recorderStream = new MediaStream(tracks);
+    S.chunks = [];
+    const mime = pickMime();
+    const options = { videoBitsPerSecond: S.mode === 'camera' ? 2500000 : 4000000, audioBitsPerSecond: 128000 };
+    if(mime) options.mimeType = mime;
+    try{
+      S.recorder = new MediaRecorder(S.recorderStream, options);
+    }catch(e){
+      try{ S.recorder = new MediaRecorder(S.recorderStream); }
+      catch(err){ throw new Error('recorder'); }
+    }
+    S.mime = S.recorder.mimeType || mime || 'video/webm';
+    S.recorder.ondataavailable = e => { if(e.data && e.data.size) S.chunks.push(e.data); };
+    S.recorder.onstop = finishRecording;
+    S.recorder.onerror = () => { status('The recorder stopped unexpectedly. Please try again.', 'err'); stopRecording(); };
+    S.recorder.start(1000);
+  }
+
+  function showRecordingUI(){
+    $('recIdle').classList.add('hide');
+    $('recPreview').classList.add('hide');
+    $('recPreview').style.display = 'none';
+    $('recCanvas').style.display = 'none';
+    $('recLiveCard').classList.remove('hide');
+    $('recordingMode').textContent = MODE_LABEL[S.mode];
+    $('afterRow').classList.add('hide');
+    if(S.analyser) $('micRow').classList.remove('hide');
+  }
+
+  function togglePause(){
+    if(!S.recorder) return;
+    if(S.state === 'recording'){
+      try{ S.recorder.pause(); }catch(e){ return; }
+      S.accumulated += performance.now() - S.startedAt;
+      setState('paused');
+      status('Paused — the timer is stopped. Resume from here or the floating dock.', 'ok');
+    }else if(S.state === 'paused'){
+      S.startedAt = performance.now();
+      try{ S.recorder.resume(); }catch(e){ return; }
+      setState('recording');
+      status('Recording again. The floating dock stays available.', 'ok');
+    }
+  }
+
+  function stopRecording(){
+    if(S.state === 'preparing' || S.state === 'countdown'){
+      cancelFlow();
+      return;
+    }
+    if(!S.recorder || S.finishing) return;
+    if(S.state !== 'recording' && S.state !== 'paused') return;
+    S.finishing = true;
+    if(S.state === 'recording') S.accumulated += performance.now() - S.startedAt;
+    S.state = 'stopping';
+    updateSurfaces();
+    stopTimer();
+    try{
+      if(S.recorder.state !== 'inactive') S.recorder.stop();
+      else finishRecording();
+    }catch(e){ finishRecording(); }
+  }
+  function cancelFlow(){
+    if(S.cancelling) return;
+    S.cancelling = true;
+    S.aborted = true;
+    stopTimer();
+    stopDraw();
+    stopMeter();
+    teardownStreams();
+    closeAudio();
+    closePip();
+    hideFloatDock();
+    if(S.countdownOpen){ $('countdown').classList.add('hide'); S.countdownOpen = false; }
+    $('recLiveCard').classList.add('hide');
+    $('recIdle').classList.remove('hide');
+    setState('idle');
+    status('Recording cancelled.', 'ok');
+    S.cancelling = false;
+  }
+  function finishRecording(){
+    S.finishing = false;
+    S.recorder = null;
+    stopTimer(); stopDraw(); stopMeter();
+    closePip();
+    hideFloatDock();
+    const finalSeconds = Math.floor(S.accumulated / 1000);
+    const type = (S.mime || (S.chunks[0] && S.chunks[0].type) || 'video/webm');
+    const baseType = type.indexOf('mp4') >= 0 ? 'video/mp4' : 'video/webm';
+    const blob = new Blob(S.chunks, { type: baseType });
+    S.chunks = [];
+    teardownStreams();
+    closeAudio();
+
+    if(!blob.size){
+      $('recLiveCard').classList.add('hide');
+      $('recIdle').classList.remove('hide');
+      setState('idle');
+      status('No video data was captured. Try recording again.', 'err');
+      return;
+    }
+
+    if(S.lastUrl){ try{ URL.revokeObjectURL(S.lastUrl); }catch(e){} }
+    const url = URL.createObjectURL(blob);
+    S.lastUrl = url;
+    const ext = baseType === 'video/mp4' ? 'mp4' : 'webm';
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+
+    $('recPreview').src = url;
+    $('recPreview').classList.add('hide');
+    $('recPreview').style.display = 'none';
+    $('recCanvas').style.display = 'none';
+    $('recLiveCard').classList.add('hide');
+    $('recIdle').classList.add('hide');
+    $('downloadRec').href = url;
+    $('downloadRec').download = 'vexelbox-recording-' + stamp + '.' + ext;
+    $('downloadRec').textContent = '⬇ Download .' + ext;
+    const sizeText = blob.size < 1048576
+      ? Math.max(1, Math.round(blob.size / 1024)) + ' KB'
+      : (blob.size / 1048576).toFixed(1) + ' MB';
+    $('fileInfo').textContent = sizeText + ' · ' + ext.toUpperCase() + ' · ' + fmt(finalSeconds) + ' · ' + MODE_LABEL[S.mode] + (S.hasMic ? ' · mic ' + (S.micPeak < 0.004 ? 'silent' : 'live') : ' · no mic');
+    $('afterRow').classList.add('hide');
+    setState('idle');
+    if(S.hasMic && S.micPeak < 0.004){
+      status('Recording saved, but no microphone signal was detected. Check your mic input and try again.', 'err');
+    }else if(!S.hasMic){
+      status('Recording saved without a microphone track. Check mic permission in the browser.', 'err');
+    }else{
+      status('Recording saved — trim, crop, blur or export it in the studio below.', 'ok');
+    }
+    try{ window.focus(); }catch(e){}
+    openStudio(url, blob, ext, stamp).catch(() => {});
+  }
+
+  function teardownStreams(){
+    if(S.canvasStream){ S.canvasStream.getTracks().forEach(t => { try{ t.stop(); }catch(e){} }); S.canvasStream = null; }
+    if(S.recorderStream){ S.recorderStream.getTracks().forEach(t => { try{ t.stop(); }catch(e){} }); S.recorderStream = null; }
+    [S.displayStream, S.camStream, S.micStream].forEach(stream => {
+      if(stream) stream.getTracks().forEach(t => { try{ t.stop(); }catch(e){} });
+    });
+    S.displayStream = null; S.camStream = null; S.micStream = null;
+    if($('srcScreen')) $('srcScreen').srcObject = null;
+    if($('srcCam')) $('srcCam').srcObject = null;
+    const dockCam = document.getElementById('dockCamVideo');
+    if(dockCam) dockCam.srcObject = null;
+    S.screenVideo = null; S.camVideo = null;
+  }
+  function closeAudio(){
+    if(S.keepAlive){ try{ S.keepAlive.stop(); }catch(e){} S.keepAlive = null; }
+    if(S.audioCtx){ try{ S.audioCtx.close(); }catch(e){} S.audioCtx = null; }
+    S.mixedStream = null; S.analyser = null; S.meterData = null; S.directAudioTrack = null;
+  }
+
+  function onShareEnded(){
+    if(S.finishing || S.cancelling) return;
+    if(S.state === 'preparing' || S.state === 'countdown'){
+      cancelFlow();
+      status('Screen sharing ended before recording started.', 'err');
+      return;
+    }
+    if(S.state === 'recording' || S.state === 'paused'){
+      status('Screen sharing ended — saving your recording…', 'ok');
+      stopRecording();
+    }
+  }
+
+  /* ================= post-recording studio ================= */
+  function studioClamp(v, min, max){ return Math.min(max, Math.max(min, v)); }
+  function waitVideoReady(video){
+    if(video.readyState >= 1 && isFinite(video.duration) && video.duration > 0) return Promise.resolve();
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => { if(done) return; done = true; clearTimeout(timer); resolve(); };
+      const timer = setTimeout(finish, 3500);
+      video.addEventListener('loadedmetadata', finish, { once:true });
+      video.addEventListener('canplay', finish, { once:true });
+    });
+  }
+  async function resolveVideoDuration(video){
+    await waitVideoReady(video);
+    let d = video.duration;
+    if(isFinite(d) && d > 0) return d;
+    try{
+      const before = video.currentTime || 0;
+      video.currentTime = 1e101;
+      await new Promise(resolve => {
+        let done = false;
+        const finish = () => { if(done) return; done = true; clearTimeout(timer); video.removeEventListener('durationchange', finish); video.removeEventListener('timeupdate', finish); resolve(); };
+        const timer = setTimeout(finish, 1800);
+        video.addEventListener('durationchange', finish);
+        video.addEventListener('timeupdate', finish);
+      });
+      d = video.duration;
+      if(!isFinite(d) || d <= 0){
+        const t = video.currentTime;
+        if(isFinite(t) && t > 0) d = t;
+      }
+      try{ video.currentTime = Math.min(before, isFinite(d) && d > 0 ? d - 0.01 : 0); }catch(e){}
+    }catch(e){ d = 0; }
+    return isFinite(d) && d > 0 ? d : 0;
+  }
+  function seekMedia(video, t){
+    return new Promise(resolve => {
+      let done = false;
+      const max = isFinite(video.duration) && video.duration > 0 ? video.duration : (ST.duration || 0);
+      const target = Math.max(0, Math.min(t, Math.max(0, max - 0.001)));
+      if(Math.abs(video.currentTime - target) < 0.015) return resolve();
+      const finish = () => {
+        if(done) return;
+        done = true;
+        clearTimeout(timer);
+        video.removeEventListener('seeked', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, 1600);
+      video.addEventListener('seeked', finish);
+      try{ video.currentTime = target; }catch(e){ finish(); }
+    });
+  }
+  function stopPreviewMonitor(){
+    clearInterval(ST.previewTimer);
+    ST.previewTimer = 0;
+  }
+  function closeStudio(){
+    ST.exportCancel = true;
+    ST.openToken++;
+    stopPreviewMonitor();
+    cancelVoiceover();
+    if(ST.voiceUrl){ try{ URL.revokeObjectURL(ST.voiceUrl); }catch(e){} }
+    ST.voiceUrl = ''; ST.voiceBlob = null; ST.voiceMime = '';
+    ST.speed = 1; ST.muteOriginal = false;
+    $('muteOriginal').checked = false;
+    $('voiceoverPreview').classList.add('hide');
+    try{ $('voiceoverPreview').removeAttribute('src'); }catch(e){}
+    $('voiceoverInfo').textContent = 'No voiceover recorded.';
+    $('clearVoiceover').classList.add('hide');
+    $('voiceoverBtn').textContent = '🎙️ Record Voiceover Over Video';
+    $('gifDownload').classList.add('hide');
+    $('gifInfo').textContent = '';
+    $('audioInfo').textContent = '';
+    ST.thumbToken++;
+    const v = $('studioVideo');
+    if(v){ try{ v.pause(); }catch(e){} v.removeAttribute('src'); try{ v.load(); }catch(e){} }
+    if(ST.thumbVideo){ try{ ST.thumbVideo.remove(); }catch(e){} ST.thumbVideo = null; }
+    const ex = $('exportVideo');
+    if(ex){ try{ ex.pause(); }catch(e){} try{ ex.removeAttribute('src'); ex.load(); }catch(e){} }
+    if(ST.exportUrl){ try{ URL.revokeObjectURL(ST.exportUrl); }catch(e){} ST.exportUrl = ''; }
+    $('studioPanel').classList.add('hide');
+    $('exportResult').classList.add('hide');
+    $('exportProgress').classList.add('hide');
+    $('exportBar').style.width = '0%';
+    $('tlThumbs').innerHTML = '';
+    $('tlSegments').innerHTML = '';
+    $('tlTicks').innerHTML = '';
+    $('blurLayer').innerHTML = '';
+    $('cropLayer').classList.add('hide');
+    ST.segments = []; ST.blurs = []; ST.selected = null; ST.selectedBlur = null;
+    ST.duration = 0; ST.exporting = false;
+  }
+  async function openStudio(url, blob, ext, stamp, sourceLabel){
+    closeStudio();
+    const token = ST.openToken;
+    ST.blob = blob; ST.url = url; ST.ext = ext;
+    ST.exportCancel = false;
+    ST.nextId = 1; ST.blurNext = 1;
+    ST.crop = { x:0, y:0, w:1, h:1 };
+    ST.cropActive = false; ST.blurActive = false;
+    ST.infoLock = 0;
+    ST.playerW = 0; ST.playerH = 0;
+    const v = $('studioVideo');
+    v.src = url;
+    v.load();
+    $('studioPanel').classList.remove('hide');
+    $('recStage').classList.add('hide');
+    $('afterRow').classList.add('hide');
+    $('exportResult').classList.add('hide');
+    $('exportProgress').classList.add('hide');
+    $('exportInfo').textContent = 'Trim, speed, voiceover, blur or GIF — export only when ready.';
+    const baseName = blob && blob.name ? String(blob.name).replace(/\.[^.]+$/, '') : 'vexelbox-recording-' + (stamp || new Date().toISOString().replace(/[:.]/g, '-').slice(0,19));
+    $('downloadOriginal').href = url;
+    $('downloadOriginal').download = baseName + '.' + ext;
+    $('studioInfo').textContent = 'Loading timeline…';
+    const resolvedDuration = await resolveVideoDuration(v);
+    if(token !== ST.openToken) return;
+    ST.duration = resolvedDuration > 0 ? resolvedDuration : 0;
+    ST.vw = v.videoWidth || 1280;
+    ST.vh = v.videoHeight || 720;
+    initSegments();
+    setSpeed(1, false);
+    const sizeText = blob && blob.size
+      ? (blob.size < 1048576 ? Math.max(1, Math.round(blob.size / 1024)) + ' KB' : (blob.size / 1048576).toFixed(1) + ' MB')
+      : '';
+    $('studioInfo').textContent = sizeText + ' · ' + ext.toUpperCase() + ' · ' + fmtTenths(ST.duration) + ' · ' + (sourceLabel || MODE_LABEL[S.mode] || 'Video') + (S.hasMic ? ' · mic live' : '');
+    try{ v.currentTime = 0; }catch(e){}
+    v.playbackRate = 1;
+    v.preservesPitch = true;
+    v.muted = false;
+    sizeStudioPlayer();
+    renderStudio();
+    startPreviewMonitor();
+    generateThumbnails().catch(() => {});
+    setTimeout(() => { try{ $('studioPanel').scrollIntoView({ behavior:'smooth', block:'start' }); }catch(e){} }, 140);
+  }
+  function initSegments(){
+    const dur = Math.max(0.05, ST.duration || 0.05);
+    ST.nextId = 1;
+    const firstId = ST.nextId++;
+    ST.segments = [{ id:firstId, start:0, end:dur, kept:true }];
+    ST.selected = firstId;
+    ST.trimStart = 0;
+    ST.trimEnd = dur;
+    ST.selectedBlur = null;
+  }
+  function setSpeed(s, silent){
+    ST.speed = Math.max(0.25, Math.min(4, Number(s) || 1));
+    const v = $('studioVideo');
+    if(v){
+      v.playbackRate = ST.speed;
+      v.preservesPitch = true;
+      v.mozPreservesPitch = true;
+      v.webkitPreservesPitch = true;
+    }
+    document.querySelectorAll('[data-speed]').forEach(b => {
+      b.classList.toggle('on', Math.abs((Number(b.dataset.speed) || 1) - ST.speed) < 0.001);
+    });
+    syncTrimControls();
+    if(!silent) updateStudioButtons();
+  }
+  function syncTrimControls(){
+    const dur = Math.max(0, ST.duration || 0);
+    const s = $('trimStartRange'), e = $('trimEndRange');
+    if(s){ s.max = String(Math.max(0.1, dur)); s.value = String(ST.trimStart); }
+    if(e){ e.max = String(Math.max(0.1, dur)); e.value = String(ST.trimEnd); }
+    $('trimStartLabel').textContent = fmtTenths(ST.trimStart);
+    $('trimEndLabel').textContent = fmtTenths(ST.trimEnd);
+    $('trimLenLabel').textContent = 'Out ' + fmtTenths((ST.trimEnd - ST.trimStart) / (ST.speed || 1));
+  }
+  function keptRanges(){
+    const arr = [];
+    ST.segments.forEach(seg => {
+      if(!seg.kept) return;
+      const s = Math.max(seg.start, ST.trimStart);
+      const e = Math.min(seg.end, ST.trimEnd);
+      if(e - s > 0.02) arr.push({ start:s, end:e });
+    });
+    arr.sort((a,b) => a.start - b.start);
+    const merged = [];
+    arr.forEach(r => {
+      const last = merged[merged.length - 1];
+      if(last && r.start <= last.end + 0.02) last.end = Math.max(last.end, r.end);
+      else merged.push({ start:r.start, end:r.end });
+    });
+    return merged;
+  }
+  function totalKept(){
+    return keptRanges().reduce((sum, r) => sum + Math.max(0, r.end - r.start), 0);
+  }
+  function segmentAt(t){
+    return ST.segments.find(seg => seg.kept && t >= seg.start - 0.01 && t <= seg.end + 0.01) || null;
+  }
+  function updatePlayhead(){
+    const v = $('studioVideo');
+    const dur = ST.duration || 0;
+    const t = v ? Math.min(v.currentTime || 0, dur) : 0;
+    const pct = dur ? (t / dur) * 100 : 0;
+    $('tlPlayhead').style.left = pct + '%';
+    $('tlCurrent').textContent = fmt(t);
+    $('studioTimeline').setAttribute('aria-valuemax', String(Math.round(dur)));
+    $('studioTimeline').setAttribute('aria-valuenow', String(Math.round(t)));
+  }
+  function renderStudio(){
+    renderTimeline();
+    renderCrop();
+    renderBlurs();
+    updateStudioButtons();
+  }
+  function renderTimeline(){
+    const dur = ST.duration || 1;
+    const segLayer = $('tlSegments');
+    segLayer.innerHTML = '';
+    ST.segments.forEach(seg => {
+      const d = document.createElement('div');
+      d.className = 'tl-seg ' + (seg.kept ? 'kept' : 'cut') + (seg.id === ST.selected ? ' sel' : '');
+      d.style.left = ((seg.start / dur) * 100) + '%';
+      d.style.width = (Math.max(0.0015, (seg.end - seg.start) / dur) * 100) + '%';
+      d.dataset.id = String(seg.id);
+      d.title = fmt(seg.start) + ' – ' + fmt(seg.end) + (seg.kept ? ' (kept)' : ' (deleted)');
+      segLayer.appendChild(d);
+    });
+    $('tlMaskL').style.width = ((ST.trimStart / dur) * 100) + '%';
+    $('tlMaskR').style.left = ((ST.trimEnd / dur) * 100) + '%';
+    $('tlMaskR').style.width = (Math.max(0, 1 - ST.trimEnd / dur) * 100) + '%';
+    $('tlTrimStart').style.left = ((ST.trimStart / dur) * 100) + '%';
+    $('tlTrimEnd').style.left = ((ST.trimEnd / dur) * 100) + '%';
+    let ticks = '';
+    const step = Math.max(1, Math.ceil(dur / 8));
+    for(let t = step; t < dur - 0.05 && t < step * 12; t += step){
+      ticks += '<span class="tl-tick" style="left:' + ((t / dur) * 100) + '%">' + fmt(t) + '</span>';
+    }
+    $('tlTicks').innerHTML = ticks;
+    $('tlTotal').textContent = fmt(dur);
+    updatePlayhead();
+    syncTrimControls();
+    renderCutsInfo();
+  }
+  function renderCutsInfo(){
+    const kept = totalKept();
+    const cut = Math.max(0, (ST.duration || 0) - kept);
+    $('studioKept').textContent = 'Kept ' + fmt(kept);
+    $('studioCut').textContent = 'Cut ' + fmt(cut);
+    const sel = ST.segments.find(s => s.id === ST.selected);
+    if(sel) $('tlHint').textContent = 'Selected ' + fmt(sel.start) + ' – ' + fmt(sel.end) + (sel.kept ? '' : ' · deleted');
+    else $('tlHint').textContent = 'Drag the red handles to trim. Split twice to delete a middle mistake.';
+    updateStudioButtons();
+  }
+  function updateStudioButtons(){
+    const t = $('studioVideo').currentTime || 0;
+    const withinTrim = t > ST.trimStart + 0.06 && t < ST.trimEnd - 0.06;
+    const splitSeg = withinTrim ? ST.segments.find(s => s.kept && t > s.start + 0.06 && t < s.end - 0.06) : null;
+    const sel = ST.segments.find(s => s.id === ST.selected && s.kept);
+    let canDelete = false;
+    if(sel){
+      const overlap = Math.max(0, Math.min(sel.end, ST.trimEnd) - Math.max(sel.start, ST.trimStart));
+      canDelete = overlap > 0.02 && totalKept() - overlap > 0.12;
+    }
+    $('splitBtn').disabled = ST.exporting || !splitSeg;
+    $('deleteSegBtn').disabled = ST.exporting || !sel || !canDelete;
+    $('resetCutsBtn').disabled = ST.exporting;
+    $('cropToggle').disabled = ST.exporting;
+    $('blurToggle').disabled = ST.exporting;
+    $('clearBlurBtn').disabled = ST.exporting || !ST.blurs.length;
+    $('cropPreset').disabled = ST.exporting;
+    $('exportBtn').disabled = ST.exporting;
+    $('studioNewBtn').disabled = ST.exporting;
+    $('exportGif').disabled = ST.exporting;
+    $('extractAudio').disabled = ST.exporting;
+    $('voiceoverBtn').disabled = ST.exporting;
+    $('muteOriginal').disabled = ST.exporting;
+    $('clearVoiceover').disabled = ST.exporting || !ST.voiceUrl;
+    $('clearVoiceover').classList.toggle('hide', !ST.voiceUrl);
+    $('gifFps').disabled = ST.exporting;
+    $('gifWidth').disabled = ST.exporting;
+    $('audioFormat').disabled = ST.exporting;
+    $('trimStartRange').disabled = ST.exporting || ST.voiceRecording;
+    $('trimEndRange').disabled = ST.exporting || ST.voiceRecording;
+    document.querySelectorAll('[data-speed]').forEach(b => { b.disabled = ST.exporting || ST.voiceRecording; });
+    $('downloadOriginal').style.opacity = ST.exporting ? '.45' : '';
+    $('downloadOriginal').style.pointerEvents = ST.exporting ? 'none' : '';
+    if(!ST.exporting && Date.now() > (ST.infoLock || 0)){
+      const edited = hasEdits();
+      $('exportInfo').textContent = edited
+        ? 'Edited export will render ' + keptRanges().length + ' segment(s), speed, crop, blur' + (ST.voiceUrl ? ', voiceover' : '') + (ST.muteOriginal ? ', original muted' : '') + '.'
+        : 'No edits yet — Export downloads the original instantly.';
+    }
+  }
+  function seekPreviewTo(t){
+    const v = $('studioVideo');
+    if(!v || !ST.duration) return;
+    const target = Math.max(0, Math.min(ST.duration - 0.01, t));
+    updatePlayheadAt(target);
+    if(ST.previewSeeking) return;
+    ST.previewSeeking = true;
+    const done = () => {
+      if(!ST.previewSeeking) return;
+      ST.previewSeeking = false;
+      v.removeEventListener('seeked', done);
+    };
+    v.addEventListener('seeked', done);
+    try{ v.currentTime = target; }catch(e){ done(); }
+    setTimeout(done, 700);
+  }
+  function updatePlayheadAt(t){
+    const dur = ST.duration || 1;
+    $('tlPlayhead').style.left = (Math.max(0, Math.min(dur, t)) / dur * 100) + '%';
+    $('tlCurrent').textContent = fmt(t);
+  }
+  function startPreviewMonitor(){
+    stopPreviewMonitor();
+    ST.previewTimer = setInterval(() => {
+      if(ST.exporting) return;
+      const v = $('studioVideo');
+      if(!v || !ST.duration) return;
+      updatePlayheadAt(v.currentTime);
+      if(performance.now() - (ST.lastBtnAt || 0) > 220){
+        ST.lastBtnAt = performance.now();
+        updateStudioButtons();
+      }
+      if(v.paused || ST.previewSeeking) return;
+      const ranges = keptRanges();
+      if(!ranges.length){ v.pause(); return; }
+      const t = v.currentTime;
+      if(t < ST.trimStart - 0.03){ seekPreviewTo(ST.trimStart); return; }
+      if(t >= ST.trimEnd - 0.03){ v.pause(); try{ v.currentTime = Math.max(0, ST.trimEnd - 0.01); }catch(e){} return; }
+      let containing = null, next = null;
+      for(const r of ranges){
+        if(t >= r.start - 0.02 && t < r.end - 0.02){ containing = r; break; }
+        if(r.start > t){ next = r; break; }
+      }
+      if(!containing){
+        if(next) seekPreviewTo(next.start);
+        else v.pause();
+      }
+    }, 90);
+  }
+  function sizeStudioPlayer(){
+    const el = $('studioPlayer');
+    if(!el) return;
+    const ar = ST.vw && ST.vh ? ST.vw / ST.vh : 16 / 9;
+    const parentW = el.parentElement ? el.parentElement.clientWidth : 900;
+    const maxW = Math.min(parentW || 900, 900);
+    const maxH = Math.min(window.innerHeight * 0.62, 640);
+    let w = maxW, h = w / ar;
+    if(h > maxH){ h = maxH; w = h * ar; }
+    w = Math.max(180, Math.round(w));
+    h = Math.max(140, Math.round(h));
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    ST.playerW = w; ST.playerH = h;
+  }
+  async function generateThumbnails(){
+    const token = ++ST.thumbToken;
+    const box = $('tlThumbs');
+    box.innerHTML = '';
+    if(!ST.url) return;
+    const temp = document.createElement('video');
+    temp.muted = true; temp.playsInline = true; temp.preload = 'auto'; temp.src = ST.url;
+    temp.style.cssText = 'position:fixed;left:-12000px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.appendChild(temp);
+    ST.thumbVideo = temp;
+    try{ await waitVideoReady(temp); }catch(e){}
+    const dur = ST.duration || temp.duration || 0;
+    if(!dur) { try{ temp.remove(); }catch(e){} return; }
+    const count = Math.min(12, Math.max(4, Math.round(dur / 5) + 2));
+    const c = document.createElement('canvas');
+    c.width = 160; c.height = 90;
+    const ctx = c.getContext('2d');
+    for(let i = 0; i < count; i++){
+      if(token !== ST.thumbToken) break;
+      await seekMedia(temp, dur * (i + 0.5) / count);
+      if(token !== ST.thumbToken) break;
+      ctx.fillStyle = '#1B1613'; ctx.fillRect(0, 0, 160, 90);
+      if(temp.videoWidth && temp.videoHeight){
+        const s = Math.max(160 / temp.videoWidth, 90 / temp.videoHeight);
+        const sw = 160 / s, sh = 90 / s;
+        try{ ctx.drawImage(temp, (temp.videoWidth - sw) / 2, (temp.videoHeight - sh) / 2, sw, sh, 0, 0, 160, 90); }catch(e){}
+      }
+      let data = '';
+      try{ data = c.toDataURL('image/jpeg', 0.55); }catch(e){}
+      const d = document.createElement('div');
+      d.className = 'tl-thumb';
+      if(data) d.style.backgroundImage = 'url("' + data + '")';
+      box.appendChild(d);
+    }
+    try{ temp.pause(); temp.remove(); }catch(e){}
+    if(ST.thumbVideo === temp) ST.thumbVideo = null;
+  }
+  function hasEdits(){
+    const ranges = keptRanges();
+    if(ranges.length > 1) return true;
+    const r = ranges[0];
+    if(!r) return true;
+    if(r.start > 0.03 || r.end < (ST.duration || 0) - 0.05) return true;
+    const c = ST.crop;
+    if(c.x > 0.002 || c.y > 0.002 || c.w < 0.998 || c.h < 0.998) return true;
+    if(ST.blurs.length) return true;
+    if(Math.abs(ST.speed - 1) > 0.001) return true;
+    if(ST.muteOriginal) return true;
+    if(ST.voiceUrl) return true;
+    return false;
+  }
+  function cropFractionForPreset(value){
+    const va = (ST.vw || 16) / (ST.vh || 9);
+    if(value === 'full') return { x:0, y:0, w:1, h:1 };
+    if(value === 'clean'){
+      const target = 16 / 9;
+      let w, h;
+      if(va >= target){ h = 0.92; w = h * target / va; }
+      else { w = 0.92; h = w * va / target; }
+      return { x: studioClamp((1 - w) / 2, 0, 1), y: studioClamp(Math.min(0.07, 1 - h), 0, 1), w, h };
+    }
+    if(value === 'vertical'){
+      const target = 9 / 16;
+      let w, h;
+      if(va >= target){ h = 1; w = h * target / va; }
+      else { w = 1; h = w * va / target; }
+      return { x: studioClamp((1 - w) / 2, 0, 1), y: studioClamp((1 - h) / 2, 0, 1), w, h };
+    }
+    return { ...ST.crop };
+  }
+  function applyCropPreset(value){
+    if(value === 'custom'){
+      ST.cropActive = true;
+      $('cropPreset').value = 'custom';
+    }else{
+      ST.crop = cropFractionForPreset(value);
+      ST.cropActive = value !== 'full';
+      $('cropPreset').value = value;
+    }
+    if(ST.cropActive){
+      ST.blurActive = false;
+      $('blurToggle').classList.remove('pri');
+      $('blurLayer').classList.remove('active');
+      $('cropToggle').classList.add('pri');
+    }else{
+      $('cropToggle').classList.remove('pri');
+    }
+    renderCrop();
+    renderBlurs();
+    updateStudioButtons();
+  }
+  function renderCrop(){
+    const layer = $('cropLayer');
+    layer.classList.toggle('hide', !ST.cropActive);
+    layer.setAttribute('aria-hidden', ST.cropActive ? 'false' : 'true');
+    const box = $('cropBox');
+    box.style.left = (ST.crop.x * 100) + '%';
+    box.style.top = (ST.crop.y * 100) + '%';
+    box.style.width = (ST.crop.w * 100) + '%';
+    box.style.height = (ST.crop.h * 100) + '%';
+    if(ST.cropActive){
+      const ow = Math.max(2, Math.round(ST.vw * ST.crop.w));
+      const oh = Math.max(2, Math.round(ST.vh * ST.crop.h));
+      $('toolHint').textContent = 'Crop output: ' + ow + ' × ' + oh + ' px. Drag the box or its corners; choose a preset for Reels, Shorts or clean 16:9.';
+    }else if(!ST.blurActive){
+      $('toolHint').textContent = 'Pick a crop preset, or activate blur and drag over emails, keys or names.';
+    }
+    $('cropToggle').classList.toggle('pri', ST.cropActive);
+  }
+  function renderBlurs(){
+    const layer = $('blurLayer');
+    layer.innerHTML = '';
+    layer.classList.toggle('active', ST.blurActive);
+    ST.blurs.forEach(b => {
+      const d = document.createElement('div');
+      d.className = 'blur-box' + (b.id === ST.selectedBlur ? ' sel' : '');
+      d.dataset.id = String(b.id);
+      d.style.left = (b.x * 100) + '%';
+      d.style.top = (b.y * 100) + '%';
+      d.style.width = (b.w * 100) + '%';
+      d.style.height = (b.h * 100) + '%';
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'bdel'; del.textContent = '×'; del.title = 'Remove blur';
+      del.addEventListener('click', ev => {
+        ev.preventDefault(); ev.stopPropagation();
+        ST.blurs = ST.blurs.filter(x => x.id !== b.id);
+        if(ST.selectedBlur === b.id) ST.selectedBlur = null;
+        renderBlurs(); updateStudioButtons();
+      });
+      d.appendChild(del);
+      d.addEventListener('pointerdown', ev => startBlurMove(ev, b));
+      layer.appendChild(d);
+    });
+    layer.classList.toggle('active', ST.blurActive);
+    if(ST.blurActive) $('toolHint').textContent = 'Drag a rectangle over sensitive info. Drag existing boxes to move them, or × to remove.';
+    else if(!ST.cropActive) $('toolHint').textContent = 'Pick a crop preset, or activate blur and drag over emails, keys or names.';
+  }
+  function startTimelineSeek(e){
+    if(ST.exporting) return;
+    const timeline = $('studioTimeline');
+    const rect = timeline.getBoundingClientRect();
+    const t = studioClamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1) * ST.duration;
+    const v = $('studioVideo');
+    try{ v.pause(); }catch(err){}
+    seekPreviewTo(t);
+    const seg = segmentAt(t);
+    if(seg){ ST.selected = seg.id; renderTimeline(); }
+    ST.timelineDragging = true;
+    try{ timeline.setPointerCapture(e.pointerId); }catch(err){}
+  }
+  function seekFromClientX(clientX){
+    const timeline = $('studioTimeline');
+    const rect = timeline.getBoundingClientRect();
+    const t = studioClamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1) * ST.duration;
+    seekPreviewTo(t);
+  }
+  function startTrimDrag(e, which){
+    if(ST.exporting) return;
+    e.preventDefault(); e.stopPropagation();
+    const v = $('studioVideo');
+    try{ v.pause(); }catch(err){}
+    ST.trimDrag = which;
+    const handle = which === 'start' ? $('tlTrimStart') : $('tlTrimEnd');
+    try{ handle.setPointerCapture(e.pointerId); }catch(err){}
+  }
+  function moveTrim(e, which){
+    if(ST.trimDrag !== which || ST.exporting) return;
+    const rect = $('studioTimeline').getBoundingClientRect();
+    const t = studioClamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1) * ST.duration;
+    if(which === 'start') ST.trimStart = Math.min(t, ST.trimEnd - 0.15);
+    else ST.trimEnd = Math.max(t, ST.trimStart + 0.15);
+    ST.trimStart = studioClamp(ST.trimStart, 0, ST.duration);
+    ST.trimEnd = studioClamp(ST.trimEnd, 0, ST.duration);
+    renderTimeline();
+  }
+  function endTrim(which){
+    if(ST.trimDrag !== which) return;
+    ST.trimDrag = null;
+    seekPreviewTo(which === 'start' ? ST.trimStart : Math.max(0, ST.trimEnd - 0.05));
+    renderStudio();
+  }
+  function startCropDrag(e){
+    if(!ST.cropActive || ST.exporting) return;
+    e.preventDefault(); e.stopPropagation();
+    const handle = e.target.getAttribute && e.target.getAttribute('data-handle');
+    ST.cropDrag = {
+      mode: handle ? 'resize' : 'move',
+      handle: handle || '',
+      startX: e.clientX, startY: e.clientY,
+      base: { ...ST.crop },
+      rect: $('studioPlayer').getBoundingClientRect()
+    };
+    try{ $('cropLayer').setPointerCapture(e.pointerId); }catch(err){}
+  }
+  function moveCrop(e){
+    const d = ST.cropDrag;
+    if(!d || ST.exporting) return;
+    const dx = (e.clientX - d.startX) / Math.max(1, d.rect.width);
+    const dy = (e.clientY - d.startY) / Math.max(1, d.rect.height);
+    const min = 0.06;
+    if(d.mode === 'move'){
+      ST.crop = {
+        x: studioClamp(d.base.x + dx, 0, 1 - d.base.w),
+        y: studioClamp(d.base.y + dy, 0, 1 - d.base.h),
+        w: d.base.w, h: d.base.h
+      };
+    }else{
+      let l = d.base.x, r = d.base.x + d.base.w, t = d.base.y, b = d.base.y + d.base.h;
+      if(d.handle.indexOf('w') >= 0) l = Math.min(d.base.x + dx, r - min);
+      if(d.handle.indexOf('e') >= 0) r = Math.max(d.base.x + d.base.w + dx, l + min);
+      if(d.handle.indexOf('n') >= 0) t = Math.min(d.base.y + dy, b - min);
+      if(d.handle.indexOf('s') >= 0) b = Math.max(d.base.y + d.base.h + dy, t + min);
+      l = studioClamp(l, 0, 1 - min); r = studioClamp(r, l + min, 1);
+      t = studioClamp(t, 0, 1 - min); b = studioClamp(b, t + min, 1);
+      ST.crop = { x:l, y:t, w:r - l, h:b - t };
+    }
+    $('cropPreset').value = 'custom';
+    renderCrop();
+    updateStudioButtons();
+  }
+  function endCropDrag(){ ST.cropDrag = null; }
+  function startBlurMove(e, box){
+    if(!ST.blurActive || ST.exporting) return;
+    e.preventDefault(); e.stopPropagation();
+    ST.selectedBlur = box.id;
+    ST.blurDrag = {
+      id: box.id, startX: e.clientX, startY: e.clientY,
+      base: { ...box }, rect: $('studioPlayer').getBoundingClientRect()
+    };
+    try{ $('blurLayer').setPointerCapture(e.pointerId); }catch(err){}
+    renderBlurs();
+  }
+  function startBlurDraw(e){
+    if(!ST.blurActive || ST.exporting) return;
+    if(e.target.closest && e.target.closest('.blur-box')) return;
+    e.preventDefault();
+    const rect = $('studioPlayer').getBoundingClientRect();
+    const x = studioClamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+    const y = studioClamp((e.clientY - rect.top) / Math.max(1, rect.height), 0, 1);
+    ST.blurDraft = { sx:x, sy:y, x, y, w:0, h:0, rect };
+    const draft = document.createElement('div');
+    draft.className = 'blur-box draft';
+    $('blurLayer').appendChild(draft);
+    ST.blurDraftEl = draft;
+    try{ $('blurLayer').setPointerCapture(e.pointerId); }catch(err){}
+  }
+  function moveBlur(e){
+    if(ST.exporting) return;
+    if(ST.blurDraft){
+      const d = ST.blurDraft;
+      const x = studioClamp((e.clientX - d.rect.left) / Math.max(1, d.rect.width), 0, 1);
+      const y = studioClamp((e.clientY - d.rect.top) / Math.max(1, d.rect.height), 0, 1);
+      const left = Math.min(d.sx, x), top = Math.min(d.sy, y);
+      const w = Math.abs(x - d.sx), h = Math.abs(y - d.sy);
+      d.x = left; d.y = top; d.w = w; d.h = h;
+      if(ST.blurDraftEl){
+        ST.blurDraftEl.style.left = (left * 100) + '%';
+        ST.blurDraftEl.style.top = (top * 100) + '%';
+        ST.blurDraftEl.style.width = (w * 100) + '%';
+        ST.blurDraftEl.style.height = (h * 100) + '%';
+      }
+    }else if(ST.blurDrag){
+      const d = ST.blurDrag;
+      const dx = (e.clientX - d.startX) / Math.max(1, d.rect.width);
+      const dy = (e.clientY - d.startY) / Math.max(1, d.rect.height);
+      const b = ST.blurs.find(x => x.id === d.id);
+      if(b){
+        b.x = studioClamp(d.base.x + dx, 0, 1 - b.w);
+        b.y = studioClamp(d.base.y + dy, 0, 1 - b.h);
+        renderBlurs();
+      }
+    }
+  }
+  function endBlur(){
+    if(ST.blurDraft){
+      const d = ST.blurDraft;
+      if(d.w > 0.02 && d.h > 0.02){
+        const box = { id: ST.blurNext++, x:d.x, y:d.y, w:d.w, h:d.h };
+        ST.blurs.push(box);
+        ST.selectedBlur = box.id;
+      }
+      if(ST.blurDraftEl){ try{ ST.blurDraftEl.remove(); }catch(e){} }
+      ST.blurDraft = null; ST.blurDraftEl = null;
+      renderBlurs();
+      updateStudioButtons();
+    }
+    ST.blurDrag = null;
+  }
+  function toggleCropTool(){
+    if(ST.exporting) return;
+    ST.cropActive = !ST.cropActive;
+    if(ST.cropActive){
+      ST.blurActive = false;
+      $('blurToggle').classList.remove('pri');
+      $('blurLayer').classList.remove('active');
+    }
+    renderCrop(); renderBlurs(); updateStudioButtons();
+  }
+  function toggleBlurTool(){
+    if(ST.exporting) return;
+    ST.blurActive = !ST.blurActive;
+    if(ST.blurActive){
+      ST.cropActive = false;
+      $('cropToggle').classList.remove('pri');
+      $('cropLayer').classList.add('hide');
+    }
+    renderCrop(); renderBlurs(); updateStudioButtons();
+  }
+  function splitAtPlayhead(){
+    if(ST.exporting) return;
+    const v = $('studioVideo');
+    const t = v.currentTime || 0;
+    if(t <= ST.trimStart + 0.08 || t >= ST.trimEnd - 0.08) return;
+    const seg = ST.segments.find(s => s.kept && t > s.start + 0.06 && t < s.end - 0.06);
+    if(!seg) return;
+    const right = { id: ST.nextId++, start:t, end:seg.end, kept:true };
+    seg.end = t;
+    const idx = ST.segments.indexOf(seg);
+    ST.segments.splice(idx + 1, 0, right);
+    ST.selected = right.id;
+    renderStudio();
+  }
+  function deleteSelectedSegment(){
+    if(ST.exporting) return;
+    const seg = ST.segments.find(s => s.id === ST.selected && s.kept);
+    if(!seg) return;
+    const overlap = Math.max(0, Math.min(seg.end, ST.trimEnd) - Math.max(seg.start, ST.trimStart));
+    if(totalKept() - overlap < 0.12){
+      $('tlHint').textContent = 'Keep at least one segment before exporting.';
+      return;
+    }
+    seg.kept = false;
+    ST.selected = null;
+    const v = $('studioVideo');
+    if(v.currentTime >= seg.start - 0.05 && v.currentTime <= seg.end + 0.05){
+      const ranges = keptRanges();
+      const next = ranges.find(r => r.start >= seg.end - 0.02) || ranges.find(r => r.start > v.currentTime);
+      if(next) seekPreviewTo(next.start); else try{ v.pause(); }catch(e){}
+    }
+    renderStudio();
+  }
+  function resetCuts(){
+    if(ST.exporting) return;
+    initSegments();
+    renderStudio();
+  }
+  function downloadOriginal(){
+    if(ST.exporting || !ST.url) return;
+    const a = $('downloadOriginal');
+    if(a && a.href){
+      $('exportProgress').classList.add('hide');
+      a.click();
+      ST.infoLock = Date.now() + 3500;
+      $('exportInfo').textContent = 'Original downloaded instantly — no re-encoding needed.';
+    }
+  }
+  function stopVoiceover(){
+    if(!ST.voiceRecording) return;
+    try{ ST.voiceRecorder.stop(); }catch(e){}
+    const v = $('studioVideo'); if(v){ try{ v.pause(); }catch(e){} }
+  }
+  function cancelVoiceover(){
+    if(!ST.voiceRecorder && !ST.voiceRecording) return;
+    ST.voiceDiscard = true;
+    try{ ST.voiceRecorder.stop(); }catch(e){}
+    ST.voiceRecording = false;
+    clearInterval(ST.voiceTimer); ST.voiceTimer = 0;
+    if(ST.voiceStream){ ST.voiceStream.getTracks().forEach(t => { try{ t.stop(); }catch(e){} }); ST.voiceStream = null; }
+  }
+  function clearVoiceover(){
+    if(ST.voiceRecording) cancelVoiceover();
+    if(ST.voiceUrl){ try{ URL.revokeObjectURL(ST.voiceUrl); }catch(e){} }
+    ST.voiceUrl = ''; ST.voiceBlob = null; ST.voiceMime = '';
+    $('voiceoverPreview').classList.add('hide');
+    try{ $('voiceoverPreview').removeAttribute('src'); }catch(e){}
+    $('voiceoverInfo').textContent = 'No voiceover recorded.';
+    $('clearVoiceover').classList.add('hide');
+    updateStudioButtons();
+  }
+  async function toggleVoiceover(){
+    if(ST.exporting) return;
+    if(ST.voiceRecording){ stopVoiceover(); return; }
+    if(!ST.url) return;
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints() });
+      ST.voiceStream = stream;
+      ST.voiceChunks = [];
+      ST.voiceDiscard = false;
+      const mime = ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+      let rec;
+      try{ rec = new MediaRecorder(stream, mime ? { mimeType:mime, audioBitsPerSecond:128000 } : { audioBitsPerSecond:128000 }); }
+      catch(e){ rec = new MediaRecorder(stream); }
+      ST.voiceRecorder = rec;
+      rec.ondataavailable = e => { if(e.data && e.data.size) ST.voiceChunks.push(e.data); };
+      rec.onstop = () => {
+        const discard = ST.voiceDiscard;
+        ST.voiceDiscard = false;
+        stream.getTracks().forEach(t => { try{ t.stop(); }catch(e){} });
+        ST.voiceStream = null;
+        ST.voiceRecording = false;
+        clearInterval(ST.voiceTimer); ST.voiceTimer = 0;
+        $('voiceoverBtn').textContent = '🎙️ Record Voiceover Over Video';
+        if(discard){ ST.voiceRecorder = null; ST.voiceChunks = []; return; }
+        const outBlob = new Blob(rec._chunks || [], { type: rec.mimeType || mime || 'audio/webm' });
+        ST.voiceChunks = [];
+        if(ST.voiceUrl){ try{ URL.revokeObjectURL(ST.voiceUrl); }catch(e){} }
+        ST.voiceBlob = outBlob;
+        ST.voiceUrl = URL.createObjectURL(outBlob);
+        ST.voiceMime = outBlob.type;
+        const audio = $('voiceoverPreview');
+        audio.src = ST.voiceUrl;
+        audio.classList.remove('hide');
+        $('voiceoverInfo').textContent = 'Voiceover ready — it will mix into the export.';
+        $('clearVoiceover').classList.remove('hide');
+        ST.voiceRecorder = null;
+        updateStudioButtons();
+      };
+      rec._chunks = ST.voiceChunks;
+      rec.start(250);
+      ST.voiceRecording = true;
+      ST.voiceStartedAt = Date.now();
+      $('voiceoverBtn').textContent = '⏹ Stop Voiceover';
+      $('voiceoverInfo').textContent = 'Recording voiceover… use headphones for a clean mix.';
+      setSpeed(1);
+      const v = $('studioVideo');
+      try{ v.currentTime = ST.trimStart; }catch(e){}
+      v.muted = ST.muteOriginal;
+      try{ await v.play(); }catch(e){}
+      clearInterval(ST.voiceTimer);
+      ST.voiceTimer = setInterval(() => {
+        if(!ST.voiceRecording) return;
+        $('voiceoverInfo').textContent = 'Recording voiceover · ' + fmtTenths((Date.now() - ST.voiceStartedAt) / 1000) + ' — use headphones.';
+        if(v.currentTime >= ST.trimEnd - 0.02 || v.paused) stopVoiceover();
+      }, 200);
+    }catch(e){
+      ST.voiceRecording = false;
+      if(ST.voiceStream){ ST.voiceStream.getTracks().forEach(t => { try{ t.stop(); }catch(e){} }); ST.voiceStream = null; }
+      $('voiceoverBtn').textContent = '🎙️ Record Voiceover Over Video';
+      $('voiceoverInfo').textContent = 'Microphone permission was denied.';
+      status('Microphone permission was denied. Voiceover needs mic access.', 'err');
+    }
+  }
+  function loadScriptOnce(src, globalName){
+    return new Promise((resolve, reject) => {
+      if(globalName && window[globalName]) return resolve(window[globalName]);
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = () => resolve(globalName ? window[globalName] : true);
+      s.onerror = () => reject(new Error('script'));
+      document.head.appendChild(s);
+    });
+  }
+  async function loadLame(){
+    if(window.lamejs && window.lamejs.Mp3Encoder) return window.lamejs;
+    try{ await loadScriptOnce('https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js', 'lamejs'); }catch(e){}
+    if(window.lamejs && window.lamejs.Mp3Encoder) return window.lamejs;
+    await loadScriptOnce('https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.all.js', 'lamejs');
+    return window.lamejs || null;
+  }
+  function writeWavString(view, offset, text){
+    for(let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
+  }
+  function encodeWav(buffer, start, length){
+    const ch = Math.min(2, buffer.numberOfChannels || 1);
+    const sr = buffer.sampleRate;
+    const n = Math.max(1, Math.floor(length * sr));
+    const s0 = Math.max(0, Math.floor(start * sr));
+    const dataBytes = n * ch * 2;
+    const ab = new ArrayBuffer(44 + dataBytes);
+    const view = new DataView(ab);
+    writeWavString(view, 0, 'RIFF');
+    view.setUint32(4, 36 + dataBytes, true);
+    writeWavString(view, 8, 'WAVE');
+    writeWavString(view, 12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, ch, true);
+    view.setUint32(24, sr, true);
+    view.setUint32(28, sr * ch * 2, true);
+    view.setUint16(32, ch * 2, true);
+    view.setUint16(34, 16, true);
+    writeWavString(view, 36, 'data');
+    view.setUint32(40, dataBytes, true);
+    const channels = [];
+    for(let c = 0; c < ch; c++) channels.push(buffer.getChannelData(c));
+    let o = 44;
+    for(let i = 0; i < n; i++){
+      for(let c = 0; c < ch; c++){
+        const v = Math.max(-1, Math.min(1, channels[c][s0 + i] || 0));
+        view.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7FFF, true);
+        o += 2;
+      }
+    }
+    return new Blob([ab], { type:'audio/wav' });
+  }
+  async function encodeMp3(buffer, start, length){
+    const lame = await loadLame();
+    if(!lame || !lame.Mp3Encoder) throw new Error('mp3');
+    const ch = Math.min(2, buffer.numberOfChannels || 1);
+    const sr = buffer.sampleRate;
+    const n = Math.max(1, Math.floor(length * sr));
+    const s0 = Math.max(0, Math.floor(start * sr));
+    const left = buffer.getChannelData(0);
+    const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
+    const l16 = new Int16Array(n), r16 = new Int16Array(n);
+    for(let i = 0; i < n; i++){
+      const a = Math.max(-1, Math.min(1, left[s0 + i] || 0));
+      const b = Math.max(-1, Math.min(1, right[s0 + i] || 0));
+      l16[i] = a < 0 ? a * 0x8000 : a * 0x7FFF;
+      r16[i] = b < 0 ? b * 0x8000 : b * 0x7FFF;
+    }
+    const enc = new lame.Mp3Encoder(ch, sr, 128);
+    const parts = [];
+    const block = 1152;
+    for(let i = 0; i < n; i += block){
+      const lb = l16.subarray(i, Math.min(n, i + block));
+      const rb = r16.subarray(i, Math.min(n, i + block));
+      const out = ch > 1 ? enc.encodeBuffer(lb, rb) : enc.encodeBuffer(lb);
+      if(out.length) parts.push(new Uint8Array(out));
+    }
+    const tail = enc.flush();
+    if(tail.length) parts.push(new Uint8Array(tail));
+    return new Blob(parts, { type:'audio/mpeg' });
+  }
+  async function extractAudioOnly(){
+    if(ST.exporting || !ST.blob) return;
+    const fmt = $('audioFormat').value;
+    ST.exporting = true; updateStudioButtons();
+    $('audioInfo').textContent = 'Decoding audio…';
+    setExportProgress(0, 'Reading audio track…');
+    $('exportProgress').classList.remove('hide');
+    let ac = null;
+    try{
+      const ab = await ST.blob.arrayBuffer();
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const decoded = await ac.decodeAudioData(ab.slice(0));
+      const start = Math.max(0, Math.min(decoded.duration, ST.trimStart));
+      const end = Math.max(start + 0.05, Math.min(decoded.duration, ST.trimEnd));
+      const len = Math.max(0.05, end - start);
+      $('audioInfo').textContent = 'Encoding ' + fmt.toUpperCase() + '…';
+      setExportProgress(45, 'Encoding audio…');
+      let blob, ext;
+      if(fmt === 'mp3'){
+        try{ blob = await encodeMp3(decoded, start, len); ext = 'mp3'; }
+        catch(e){ blob = encodeWav(decoded, start, len); ext = 'wav'; $('audioInfo').textContent = 'MP3 encoder unavailable — saved WAV instead.'; }
+      }else{ blob = encodeWav(decoded, start, len); ext = 'wav'; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'vexelbox-audio-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0,19) + '.' + ext;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => { try{ URL.revokeObjectURL(url); }catch(e){} }, 6000);
+      setExportProgress(100, 'Audio extracted.');
+      $('audioInfo').textContent = 'Audio ready — .' + ext + ' · ' + fmtTenths(len);
+      ST.infoLock = Date.now() + 3000;
+    }catch(e){
+      $('audioInfo').textContent = 'Could not extract audio from this video.';
+      setExportProgress(0, 'Audio extraction failed.');
+    }finally{
+      if(ac) try{ ac.close(); }catch(e){}
+      ST.exporting = false; updateStudioButtons();
+    }
+  }
+  function drawSourceFrame(ev, canvas, ctx, outW, outH){
+    const W = ST.vw || ev.videoWidth || 1280;
+    const H = ST.vh || ev.videoHeight || 720;
+    const sx = ST.crop.x * W, sy = ST.crop.y * H;
+    const sw = Math.max(1, ST.crop.w * W), sh = Math.max(1, ST.crop.h * H);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, outW, outH);
+    if(ev.readyState >= 2){
+      try{ ctx.drawImage(ev, sx, sy, sw, sh, 0, 0, outW, outH); }catch(e){}
+    }
+    ST.blurs.forEach(b => drawBlurBox(ctx, canvas, b, outW, outH));
+  }
+  function gifDimensions(preset){
+    const cw = Math.max(1, (ST.vw || 1280) * ST.crop.w);
+    const ch = Math.max(1, (ST.vh || 720) * ST.crop.h);
+    const w = preset > 0 ? preset : Math.round(cw);
+    return { w:Math.max(2, Math.round(w)), h:Math.max(2, Math.round(w * ch / cw)) };
+  }
+  async function exportGif(){
+    if(ST.exporting || !ST.url) return;
+    const ranges = keptRanges();
+    const sourceTotal = ranges.reduce((s, r) => s + Math.max(0, r.end - r.start), 0);
+    if(!ranges.length || sourceTotal < 0.1){ $('gifInfo').textContent = 'Keep at least one segment first.'; return; }
+    const fps = Number($('gifFps').value) || 15;
+    const dims = gifDimensions(Number($('gifWidth').value) || 0);
+    const speed = ST.speed || 1;
+    const outTotal = sourceTotal / speed;
+    const frameCount = Math.max(1, Math.min(300, Math.round(outTotal * fps)));
+    ST.exporting = true; ST.exportCancel = false; updateStudioButtons();
+    $('gifInfo').textContent = 'Preparing GIF…';
+    $('gifDownload').classList.add('hide');
+    $('exportProgress').classList.remove('hide');
+    setExportProgress(0, 'Preparing GIF…');
+    let gv = null, gif = null, gifenc = null;
+    try{
+      gifenc = await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm');
+      const { GIFEncoder, quantize, applyPalette } = gifenc;
+      gif = GIFEncoder();
+      gv = document.createElement('video');
+      gv.src = ST.url; gv.muted = true; gv.playsInline = true; gv.preload = 'auto';
+      gv.style.cssText = 'position:fixed;left:-12000px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+      document.body.appendChild(gv);
+      await waitVideoReady(gv);
+      const canvas = document.createElement('canvas');
+      canvas.width = dims.w; canvas.height = dims.h;
+      const ctx = canvas.getContext('2d', { willReadFrequently:true });
+      const segOut = ranges.map(r => ({ start:r.start, end:r.end, out:(r.end - r.start) / speed }));
+      const totalOut = segOut.reduce((s, r) => s + r.out, 0);
+      for(let i = 0; i < frameCount; i++){
+        if(ST.exportCancel) break;
+        const targetOut = (i / frameCount) * totalOut;
+        let acc = 0, chosen = segOut[segOut.length - 1];
+        for(const r of segOut){ if(targetOut <= acc + r.out + 0.0001){ chosen = r; break; } acc += r.out; }
+        const sourceT = chosen.start + Math.min(chosen.end - chosen.start, (targetOut - acc) * speed);
+        await seekMedia(gv, sourceT);
+        drawSourceFrame(gv, canvas, ctx, dims.w, dims.h);
+        const data = ctx.getImageData(0, 0, dims.w, dims.h).data;
+        const palette = quantize(data, 256);
+        const index = applyPalette(data, palette);
+        gif.writeFrame(index, dims.w, dims.h, { palette, delay: Math.round(1000 / fps) });
+        if(i % 3 === 0 || i === frameCount - 1) setExportProgress(((i + 1) / frameCount) * 100, 'Rendering GIF · ' + (i + 1) + ' / ' + frameCount + ' frames');
+      }
+      gif.finish();
+      const blob = new Blob([gif.bytes()], { type:'image/gif' });
+      const url = URL.createObjectURL(blob);
+      if($('gifDownload').href){ try{ URL.revokeObjectURL($('gifDownload').href); }catch(e){} }
+      $('gifDownload').href = url;
+      $('gifDownload').download = 'vexelbox-animation-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0,19) + '.gif';
+      $('gifDownload').classList.remove('hide');
+      $('gifDownload').click();
+      $('gifInfo').textContent = dims.w + '×' + dims.h + ' · ' + fps + ' fps · ' + (blob.size < 1048576 ? Math.round(blob.size / 1024) + ' KB' : (blob.size / 1048576).toFixed(1) + ' MB');
+      setExportProgress(100, 'GIF ready — download started.');
+      ST.infoLock = Date.now() + 3000;
+    }catch(e){
+      $('gifInfo').textContent = 'GIF encoder could not load. Check your connection and try again.';
+      setExportProgress(0, 'GIF export failed.');
+    }finally{
+      if(gv){ try{ gv.pause(); gv.removeAttribute('src'); gv.load(); gv.remove(); }catch(e){} }
+      ST.exporting = false; updateStudioButtons();
+    }
+  }
+  function setExportProgress(pct, text){
+    $('exportBar').style.width = Math.max(0, Math.min(100, pct)) + '%';
+    if(text) $('exportStatus').textContent = text;
+  }
+  function outputDimensions(){
+    let w = Math.max(2, Math.round(ST.vw * ST.crop.w));
+    let h = Math.max(2, Math.round(ST.vh * ST.crop.h));
+    const max = 1920;
+    const scale = Math.min(1, max / Math.max(w, h));
+    w = Math.max(2, Math.round(w * scale / 2) * 2);
+    h = Math.max(2, Math.round(h * scale / 2) * 2);
+    return { w, h };
+  }
+  function drawBlurBox(ctx, canvas, box, outW, outH){
+    const cw = ST.crop.w * ST.vw, ch = ST.crop.h * ST.vh;
+    const ox = ST.crop.x * ST.vw, oy = ST.crop.y * ST.vh;
+    let x = ((box.x * ST.vw) - ox) / cw * outW;
+    let y = ((box.y * ST.vh) - oy) / ch * outH;
+    let w = (box.w * ST.vw) / cw * outW;
+    let h = (box.h * ST.vh) / ch * outH;
+    x = Math.max(0, Math.min(outW, x)); y = Math.max(0, Math.min(outH, y));
+    w = Math.max(0, Math.min(outW - x, w)); h = Math.max(0, Math.min(outH - y, h));
+    if(w < 2 || h < 2) return;
+    const pad = Math.max(6, Math.round(Math.min(outW, outH) * 0.015));
+    const sx = Math.max(0, Math.floor(x - pad)), sy = Math.max(0, Math.floor(y - pad));
+    const sw = Math.min(outW - sx, Math.ceil(w + pad * 2)), sh = Math.min(outH - sy, Math.ceil(h + pad * 2));
+    if(sw < 2 || sh < 2) return;
+    const tmp = (ST.blurCanvas || (ST.blurCanvas = document.createElement('canvas')));
+    const tctx = tmp.getContext('2d');
+    tmp.width = sw; tmp.height = sh;
+    tctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    try{ ctx.filter = 'blur(14px)'; }catch(e){}
+    ctx.drawImage(tmp, 0, 0, sw, sh, sx, sy, sw, sh);
+    try{ ctx.filter = 'none'; }catch(e){}
+    ctx.fillStyle = 'rgba(20,17,16,.06)';
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
+  async function exportEdited(){
+    if(ST.exporting || !ST.url) return;
+    const ranges = keptRanges();
+    const sourceTotal = ranges.reduce((s, r) => s + Math.max(0, r.end - r.start), 0);
+    const speed = ST.speed || 1;
+    const total = sourceTotal / speed;
+    if(!ranges.length || sourceTotal < 0.1){
+      $('exportStatus').textContent = 'Keep at least one segment before exporting.';
+      return;
+    }
+    ST.exporting = true; ST.exportCancel = false;
+    updateStudioButtons();
+    $('exportProgress').classList.remove('hide');
+    $('exportResult').classList.add('hide');
+    setExportProgress(0, 'Preparing export…');
+    try{ $('studioVideo').pause(); }catch(e){}
+
+    const out = outputDimensions();
+    const canvas = document.createElement('canvas');
+    canvas.width = out.w; canvas.height = out.h;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    if('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+
+    const ev = document.createElement('video');
+    ev.src = ST.url; ev.playsInline = true; ev.preload = 'auto'; ev.muted = false;
+    ev.style.cssText = 'position:fixed;left:-12000px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.appendChild(ev);
+
+    let ac = null, audioDest = null, audioSource = null, origGain = null, vo = null, voSource = null, voGain = null;
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(AC){
+        ac = new AC();
+        ac.resume().catch(() => {});
+        audioSource = ac.createMediaElementSource(ev);
+        audioDest = ac.createMediaStreamDestination();
+        origGain = ac.createGain();
+        origGain.gain.value = ST.muteOriginal ? 0 : 1;
+        audioSource.connect(origGain);
+        origGain.connect(audioDest);
+        if(ST.voiceUrl){
+          vo = document.createElement('audio');
+          vo.src = ST.voiceUrl; vo.preload = 'auto'; vo.playsInline = true;
+          vo.style.cssText = 'position:fixed;left:-12000px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+          document.body.appendChild(vo);
+          voSource = ac.createMediaElementSource(vo);
+          voGain = ac.createGain();
+          voGain.gain.value = 1;
+          voSource.connect(voGain);
+          voGain.connect(audioDest);
+          vo.playbackRate = speed;
+          vo.preservesPitch = true;
+          vo.mozPreservesPitch = true;
+          vo.webkitPreservesPitch = true;
+        }
+      }
+    }catch(e){ audioDest = null; }
+
+    let canvasStream = null, outStream = null, recorder = null, drawInt = 0, chunks = [];
+    let stopped = null;
+    try{
+      // Unlock playback inside the click gesture, then seek for deterministic frames.
+      ev.play().catch(() => {});
+      await waitVideoReady(ev);
+      try{ ev.pause(); }catch(e){}
+      ev.playbackRate = speed;
+      ev.preservesPitch = true;
+      ev.mozPreservesPitch = true;
+      ev.webkitPreservesPitch = true;
+      const draw = () => {
+        drawSourceFrame(ev, canvas, ctx, out.w, out.h);
+      };
+      canvasStream = canvas.captureStream(30);
+      const tracks = canvasStream.getVideoTracks().slice();
+      if(audioDest && audioDest.stream.getAudioTracks().length) tracks.push(audioDest.stream.getAudioTracks()[0]);
+      outStream = new MediaStream(tracks);
+      const mime = pickExportMime();
+      const opts = { videoBitsPerSecond: 6000000, audioBitsPerSecond: 192000 };
+      if(mime) opts.mimeType = mime;
+      try{ recorder = new MediaRecorder(outStream, opts); }
+      catch(e){ recorder = new MediaRecorder(outStream); }
+      recorder.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+      stopped = new Promise(resolve => { recorder.onstop = resolve; });
+      const finalMime = recorder.mimeType || mime || 'video/webm';
+      const ext = finalMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+
+      draw();
+      drawInt = setInterval(draw, 1000 / 30);
+      let done = 0;
+      for(let i = 0; i < ranges.length; i++){
+        if(ST.exportCancel) break;
+        const seg = ranges[i];
+        await seekMedia(ev, seg.start);
+        draw();
+        if(i === 0){
+          recorder.start(1000);
+          if(vo){ try{ vo.currentTime = 0; vo.play().catch(() => {}); }catch(e){} }
+        }else{
+          try{ recorder.resume(); }catch(e){}
+          if(vo){ try{ vo.play().catch(() => {}); }catch(e){} }
+        }
+        try{ await ev.play(); }catch(e){}
+        await new Promise(resolve => {
+          let settled = false;
+          let safety = 0;
+          const tick = () => {
+            if(settled) return;
+            if(ST.exportCancel){ finish(); return; }
+            const t = ev.currentTime;
+            const localSource = Math.max(0, Math.min(seg.end - seg.start, t - seg.start));
+            const local = localSource / speed;
+            const current = done + local;
+            setExportProgress((current / total) * 100, 'Rendering ' + Math.round((current / total) * 100) + '% · ' + fmtTenths(current) + ' / ' + fmtTenths(total));
+            if(ev.ended || t >= seg.end - 0.04) finish();
+          };
+          const finish = () => {
+            if(settled) return;
+            settled = true;
+            clearInterval(int);
+            clearTimeout(safety);
+            ev.removeEventListener('ended', finish);
+            resolve();
+          };
+          const int = setInterval(tick, 40);
+          safety = setTimeout(finish, Math.max(6000, ((seg.end - seg.start) / speed) * 1000 + 8000));
+          ev.addEventListener('ended', finish, { once:true });
+          tick();
+        });
+        try{ ev.pause(); }catch(e){}
+        done += (seg.end - seg.start) / speed;
+        setExportProgress((done / total) * 100, 'Rendering ' + Math.round((done / total) * 100) + '% · ' + fmtTenths(done) + ' / ' + fmtTenths(total));
+        if(i < ranges.length - 1){
+          try{ if(recorder.state === 'recording') recorder.pause(); }catch(e){}
+          if(vo){ try{ vo.pause(); }catch(e){} }
+        }
+      }
+      if(vo){ try{ vo.pause(); }catch(e){} }
+      try{ if(recorder.state !== 'inactive') recorder.stop(); }catch(e){}
+      await Promise.race([stopped, new Promise(resolve => setTimeout(resolve, 8000))]);
+      clearInterval(drawInt); drawInt = 0;
+      try{ ev.pause(); }catch(e){}
+      const blob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
+      if(!blob.size) throw new Error('empty-export');
+      if(ST.exportUrl){ try{ URL.revokeObjectURL(ST.exportUrl); }catch(e){} }
+      ST.exportUrl = URL.createObjectURL(blob);
+      $('exportVideo').src = ST.exportUrl;
+      $('exportResult').classList.remove('hide');
+      $('exportDownload').href = ST.exportUrl;
+      $('exportDownload').download = 'vexelbox-recording-edited-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0,19) + '.' + ext;
+      $('exportDownload').textContent = '⬇ Download edited .' + ext;
+      $('exportMeta').textContent = (blob.size < 1048576 ? Math.round(blob.size / 1024) + ' KB' : (blob.size / 1048576).toFixed(1) + ' MB') + ' · ' + ext.toUpperCase() + ' · ' + fmtTenths(total) + ' · ' + out.w + '×' + out.h;
+      setExportProgress(100, 'Export complete — download or preview your edited video.');
+      $('exportInfo').textContent = 'Edited video ready.';
+    }catch(err){
+      setExportProgress(0, 'Could not finish the export. Try again or download the original.');
+    }finally{
+      clearInterval(drawInt);
+      try{ if(recorder && recorder.state !== 'inactive') recorder.stop(); }catch(e){}
+      try{ ev.pause(); }catch(e){}
+      try{ ev.removeAttribute('src'); ev.load(); ev.remove(); }catch(e){}
+      if(canvasStream) canvasStream.getTracks().forEach(t => { try{ t.stop(); }catch(e){} });
+      if(outStream) outStream.getTracks().forEach(t => { try{ t.stop(); }catch(e){} });
+      if(vo){ try{ vo.pause(); vo.removeAttribute('src'); vo.load(); vo.remove(); }catch(e){} }
+      if(ac) ac.close().catch(() => {});
+      ST.exporting = false;
+      updateStudioButtons();
+      if(!$('exportResult').classList.contains('hide')){
+        ST.infoLock = Date.now() + 5000;
+        $('exportInfo').textContent = 'Edited video ready.';
+        setTimeout(() => { try{ $('exportResult').scrollIntoView({ behavior:'smooth', block:'center' }); }catch(e){} }, 150);
+      }
+    }
+  }
+  function exportFinal(){
+    if(ST.exporting) return;
+    if(!hasEdits()){
+      downloadOriginal();
+      return;
+    }
+    exportEdited().catch(() => {
+      ST.exporting = false;
+      updateStudioButtons();
+      $('exportStatus').textContent = 'Could not export. Try again or download the original.';
+    });
+  }
+  function studioBind(){
+    const timeline = $('studioTimeline');
+    timeline.addEventListener('pointerdown', startTimelineSeek);
+    timeline.addEventListener('pointermove', e => {
+      if(ST.timelineDragging){ seekFromClientX(e.clientX); }
+      if(e.target === $('tlTrimStart')) moveTrim(e, 'start');
+      else if(e.target === $('tlTrimEnd')) moveTrim(e, 'end');
+    });
+    timeline.addEventListener('pointerup', () => {
+      ST.timelineDragging = false;
+      if(ST.trimDrag){ const w = ST.trimDrag; ST.trimDrag = null; endTrim(w); }
+    });
+    timeline.addEventListener('pointercancel', () => {
+      ST.timelineDragging = false;
+      if(ST.trimDrag){ const w = ST.trimDrag; ST.trimDrag = null; endTrim(w); }
+    });
+    timeline.addEventListener('keydown', e => {
+      if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+        e.preventDefault();
+        const v = $('studioVideo');
+        seekPreviewTo((v.currentTime || 0) + (e.key === 'ArrowLeft' ? -1 : 1));
+      }
+    });
+    $('tlTrimStart').addEventListener('pointerdown', e => startTrimDrag(e, 'start'));
+    $('tlTrimEnd').addEventListener('pointerdown', e => startTrimDrag(e, 'end'));
+    $('tlTrimStart').addEventListener('pointermove', e => moveTrim(e, 'start'));
+    $('tlTrimEnd').addEventListener('pointermove', e => moveTrim(e, 'end'));
+    $('tlTrimStart').addEventListener('pointerup', () => endTrim('start'));
+    $('tlTrimEnd').addEventListener('pointerup', () => endTrim('end'));
+    $('splitBtn').addEventListener('click', splitAtPlayhead);
+    $('deleteSegBtn').addEventListener('click', deleteSelectedSegment);
+    $('resetCutsBtn').addEventListener('click', resetCuts);
+    $('exportBtn').addEventListener('click', exportFinal);
+    $('downloadOriginal').addEventListener('click', e => { if(ST.exporting) e.preventDefault(); });
+    $('studioNewBtn').addEventListener('click', () => { if(!ST.exporting) $('againBtn').click(); });
+    $('cropToggle').addEventListener('click', toggleCropTool);
+    $('cropPreset').addEventListener('change', () => applyCropPreset($('cropPreset').value));
+    $('blurToggle').addEventListener('click', toggleBlurTool);
+    $('clearBlurBtn').addEventListener('click', () => {
+      if(ST.exporting) return;
+      ST.blurs = []; ST.selectedBlur = null; renderBlurs(); updateStudioButtons();
+    });
+    $('cropBox').addEventListener('pointerdown', startCropDrag);
+    $('cropLayer').addEventListener('pointermove', moveCrop);
+    $('cropLayer').addEventListener('pointerup', endCropDrag);
+    $('cropLayer').addEventListener('pointercancel', endCropDrag);
+    $('blurLayer').addEventListener('pointerdown', startBlurDraw);
+    $('blurLayer').addEventListener('pointermove', moveBlur);
+    $('blurLayer').addEventListener('pointerup', endBlur);
+    $('blurLayer').addEventListener('pointercancel', endBlur);
+    $('studioVideo').addEventListener('play', () => {
+      const v = $('studioVideo');
+      const ranges = keptRanges();
+      if(!ranges.length){ v.pause(); return; }
+      const t = v.currentTime;
+      if(t >= ST.trimEnd - 0.05){ seekPreviewTo(ranges[0].start); return; }
+      const inRange = ranges.some(r => t >= r.start - 0.02 && t < r.end - 0.02);
+      if(!inRange){
+        const next = ranges.find(r => r.start > t) || ranges[0];
+        seekPreviewTo(next.start);
+      }
+    });
+    $('studioVideo').addEventListener('seeked', updatePlayhead);
+    $('trimStartRange').addEventListener('input', () => {
+      if(ST.exporting) return;
+      const v = Number($('trimStartRange').value) || 0;
+      ST.trimStart = Math.max(0, Math.min(v, ST.trimEnd - 0.1));
+      renderTimeline();
+      seekPreviewTo(ST.trimStart);
+    });
+    $('trimEndRange').addEventListener('input', () => {
+      if(ST.exporting) return;
+      const v = Number($('trimEndRange').value) || 0;
+      ST.trimEnd = Math.max(ST.trimStart + 0.1, Math.min(v, ST.duration || v));
+      renderTimeline();
+      seekPreviewTo(ST.trimEnd);
+    });
+    document.querySelectorAll('[data-speed]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if(ST.exporting) return;
+        if(ST.voiceRecording){ status('Stop the voiceover before changing speed.', 'err'); return; }
+        setSpeed(Number(btn.dataset.speed) || 1);
+      });
+    });
+    $('muteOriginal').addEventListener('change', () => {
+      ST.muteOriginal = $('muteOriginal').checked;
+      const v = $('studioVideo');
+      if(v) v.muted = ST.muteOriginal;
+      updateStudioButtons();
+    });
+    $('voiceoverBtn').addEventListener('click', toggleVoiceover);
+    $('clearVoiceover').addEventListener('click', clearVoiceover);
+    $('exportGif').addEventListener('click', exportGif);
+    $('extractAudio').addEventListener('click', extractAudioOnly);
+    $('videoUpload').addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if(!f) return;
+      if(S.state !== 'idle'){ status('Stop the current recording before uploading a video.', 'err'); return; }
+      const okType = /^video\//.test(f.type || '') || /\.(mp4|webm|mov|m4v|ogv|mkv)$/i.test(f.name);
+      if(!okType){ status('Please choose an MP4, WebM or MOV video file.', 'err'); return; }
+      let ext = (f.name.split('.').pop() || 'mp4').toLowerCase();
+      if(!/^(mp4|webm|mov|m4v|ogv|mkv)$/.test(ext)) ext = /webm/i.test(f.type) ? 'webm' : 'mp4';
+      status('Loading video into the studio…');
+      try{
+        const url = URL.createObjectURL(f);
+        await openStudio(url, f, ext, '', 'Uploaded video');
+        if(!ST.duration){
+          status('Could not read that video. Try an MP4 or WebM file.', 'err');
+          closeStudio();
+          return;
+        }
+        status('Video loaded — trim, speed, voiceover, blur or export.', 'ok');
+      }catch(err){
+        status('Could not load that video. Try another MP4, WebM or MOV file.', 'err');
+      }
+    });
+    window.addEventListener('resize', () => {
+      if(!$('studioPanel').classList.contains('hide')) sizeStudioPlayer();
+    });
+  }
+
+  /* ---------- floating dock (Document Picture-in-Picture) ---------- */
+  function pipCss(){
+    return 'html,body{margin:0;height:100%;background:#141413;color:#F2EADB;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}' +
+      '.dock{height:100%;box-sizing:border-box;padding:10px;display:flex;flex-direction:column;gap:8px}' +
+      '.dock.compact{flex-direction:row;align-items:center;gap:10px;padding:12px 14px}' +
+      '.camwrap{position:relative;flex:1;min-height:0;border-radius:18px;overflow:hidden;background:#000;border:2px solid #E0402A}' +
+      '.camwrap video{width:100%;height:100%;object-fit:cover;display:block}' +
+      '.live{display:flex;align-items:center;gap:8px;min-width:0}' +
+      '.dot{width:10px;height:10px;border-radius:50%;background:#E0402A;animation:blink 1.1s steps(2,start) infinite;flex:none}' +
+      '.dot.paused{animation:none;opacity:.4}' +
+      '.time{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.03em;line-height:1}' +
+      '.meta{display:flex;flex-direction:column;gap:3px;min-width:0}' +
+      '.label{font-size:8px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:rgba(242,234,219,.55);white-space:nowrap}' +
+      '.btns{display:flex;gap:8px;margin-left:auto}' +
+      '.btns button{width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(242,234,219,.32);background:transparent;color:#F2EADB;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center}' +
+      '.btns button:hover{background:#F2EADB;color:#141413}' +
+      '.btns #pipStop{background:#E0402A;border-color:#E0402A;color:#fff}' +
+      '.btns #pipStop:hover{background:#C73520;color:#fff}' +
+      '@keyframes blink{50%{opacity:.25}}' +
+      '@media(prefers-reduced-motion:reduce){.dot{animation:none}}';
+  }
+  function openPip(withCam){
+    if(!('documentPictureInPicture' in window)) return Promise.resolve(null);
+    let promise;
+    try{
+      promise = window.documentPictureInPicture.requestWindow({ width: withCam ? 280 : 320, height: withCam ? 312 : 112 });
+    }catch(e){ return Promise.resolve(null); }
+    return promise.then(win => {
+      if(S.aborted || S.state === 'idle' || S.state === 'stopping'){
+        try{ win.close(); }catch(e){}
+        return null;
+      }
+      S.pip = win;
+      try{
+        renderPip(win, withCam);
+      }catch(e){
+        try{ win.close(); }catch(err){}
+        S.pip = null;
+        return null;
+      }
+      win.addEventListener('pagehide', () => {
+        if(S.pip === win) S.pip = null;
+        if(S.state === 'recording' || S.state === 'paused' || S.state === 'preparing' || S.state === 'countdown') showFloatDock();
+      });
+      return win;
+    }).catch(() => null);
+  }
+  function renderPip(win, withCam){
+    const doc = win.document;
+    doc.title = 'VexelBox Recorder';
+    doc.head.innerHTML = '<meta charset="utf-8"><title>VexelBox Recorder</title><style>' + pipCss() + '</style>';
+    doc.body.innerHTML = withCam
+      ? '<div class="dock"><div class="camwrap"><video id="pipCam" autoplay muted playsinline></video></div><div class="live"><span class="dot" id="pipDot"></span><span class="time" id="pipTimer">00:00</span><span class="meta"><span class="label" id="pipLabel">READY</span></span><span class="btns"><button id="pipPause" type="button" aria-label="Pause recording" title="Pause">⏸</button><button id="pipStop" type="button" aria-label="Stop and save recording" title="Stop and save">⏹</button></span></div></div>'
+      : '<div class="dock compact"><span class="dot" id="pipDot"></span><span class="time" id="pipTimer">00:00</span><span class="meta"><span class="label" id="pipLabel">READY</span></span><span class="btns"><button id="pipPause" type="button" aria-label="Pause recording" title="Pause">⏸</button><button id="pipStop" type="button" aria-label="Stop and save recording" title="Stop and save">⏹</button></span></div>';
+    const pause = doc.getElementById('pipPause');
+    const stop = doc.getElementById('pipStop');
+    if(pause) pause.onclick = () => togglePause();
+    if(stop) stop.onclick = () => stopRecording();
+    try{
+      // The PiP window stays visible, so its own timer keeps the clock live
+      // even when the recorder tab is hidden or throttled.
+      win.setInterval(() => { updateSurfaces(); }, 250);
+    }catch(e){}
+    syncPipCam();
+    updateSurfaces();
+  }
+  function syncPipCam(){
+    if(!S.pip || !S.camStream) return;
+    try{
+      const v = S.pip.document.getElementById('pipCam');
+      if(v && v.srcObject !== S.camStream){
+        v.srcObject = S.camStream;
+        v.play().catch(() => {});
+      }
+    }catch(e){}
+  }
+  function closePip(){
+    if(!S.pip) return;
+    const win = S.pip; S.pip = null;
+    try{ win.close(); }catch(e){}
+  }
+
+  /* ---------- in-page fallback dock ---------- */
+  function showFloatDock(){
+    if(!S.floatDock){
+      const dock = document.createElement('div');
+      dock.className = 'rec-float-dock';
+      dock.id = 'recFloatDock';
+      dock.innerHTML = '<span class="dockcam hide" id="dockCamWrap"><video id="dockCamVideo" autoplay muted playsinline></video></span>' +
+        '<span class="dot"></span><span class="time">00:00</span>' +
+        '<button id="dockPause" type="button" title="Pause" aria-label="Pause recording">⏸</button>' +
+        '<button id="dockStop" type="button" title="Stop and save" aria-label="Stop and save recording">⏹</button>' +
+        '<button id="dockPip" class="hide" type="button" title="Open always-on-top dock" aria-label="Open always-on-top dock">🪟</button>' +
+        '<button id="dockCam" class="hide" type="button" title="Float facecam" aria-label="Float facecam">📌</button>';
+      document.body.appendChild(dock);
+      S.floatDock = dock;
+      dock.querySelector('#dockPause').onclick = () => togglePause();
+      dock.querySelector('#dockStop').onclick = () => stopRecording();
+      dock.querySelector('#dockPip').onclick = () => manualOpenPip();
+      dock.querySelector('#dockCam').onclick = () => requestCamPip();
+    }
+    const camBtn = S.floatDock.querySelector('#dockCam');
+    const showCam = (S.mode === 'bubble' || S.mode === 'camera') && document.pictureInPictureEnabled;
+    camBtn.classList.toggle('hide', !showCam);
+    const camWrap = S.floatDock.querySelector('#dockCamWrap');
+    const camFeed = S.floatDock.querySelector('#dockCamVideo');
+    const showFeed = S.mode === 'bubble' || S.mode === 'camera';
+    camWrap.classList.toggle('hide', !showFeed || !S.camStream);
+    if(showFeed && S.camStream && camFeed && camFeed.srcObject !== S.camStream){
+      camFeed.srcObject = S.camStream;
+      camFeed.play().catch(() => {});
+    }
+    const pipBtn = S.floatDock.querySelector('#dockPip');
+    pipBtn.classList.toggle('hide', !('documentPictureInPicture' in window));
+    S.floatDock.classList.remove('hide');
+    updateSurfaces();
+  }
+  async function manualOpenPip(){
+    if(!('documentPictureInPicture' in window) || S.pip) return;
+    const win = await openPip(S.mode !== 'screen');
+    await sleep(150);
+    if(win && S.pip && S.pip === win){
+      hideFloatDock();
+      syncPipCam();
+      status('Always-on-top floating dock opened. You can pause or stop from any tab.', 'ok');
+    }else{
+      status('The always-on-top window could not stay open here. Use this floating dock instead.', '');
+    }
+  }
+  function hideFloatDock(){ if(S.floatDock) S.floatDock.classList.add('hide'); }
+  function requestCamPip(){
+    if(!S.camVideo || !document.pictureInPictureEnabled) return;
+    try{
+      const p = S.camVideo.requestPictureInPicture();
+      if(p && p.catch) p.catch(() => {});
+    }catch(e){}
+  }
+
+  async function runCountdown(){
+    S.countdownOpen = true;
+    $('countdown').classList.remove('hide');
+    for(let n = 3; n > 0; n--){
+      if(S.aborted) break;
+      $('countdown').textContent = n;
+      await sleep(760);
+    }
+    $('countdown').classList.add('hide');
+    S.countdownOpen = false;
+    if(S.aborted) throw new Error('cancelled');
+  }
+
+  async function startFlow(){
+    if(S.state !== 'idle') return;
+    if(ST.exporting){ status('Wait for the edited export to finish before starting a new recording.'); return; }
+    closeStudio();
+    $('recStage').classList.remove('hide');
+    S.aborted = false; S.finishing = false; S.accumulated = 0;
+    if(S.lastUrl){ try{ URL.revokeObjectURL(S.lastUrl); }catch(e){} }
+    S.lastUrl = '';
+    $('recIdle').classList.add('hide');
+    $('recLiveCard').classList.add('hide');
+    $('afterRow').classList.add('hide');
+    $('recPreview').classList.add('hide');
+    $('recPreview').style.display = 'none';
+    if($('recPreview').src){ try{ $('recPreview').removeAttribute('src'); $('recPreview').load(); }catch(e){} }
+    setState('preparing');
+    status('Requesting permission for ' + MODE_LABEL[S.mode] + '…');
+
+    primeAudio();
+
+    try{
+      await acquire();
+      if(S.aborted) throw new Error('cancelled');
+      const pipPromise = openPip(S.mode !== 'screen');
+      buildCanvas();
+      startDraw();
+      await buildMixer();
+      if(S.aborted) throw new Error('cancelled');
+      setState('countdown');
+      status(S.hasMic ? 'Mic is live — speak to test it. Recording starts in 3…' : 'Starting in 3…');
+      await runCountdown();
+      if(S.aborted) throw new Error('cancelled');
+      startRecorder();
+      S.accumulated = 0;
+      S.startedAt = performance.now();
+      showRecordingUI();
+      setState('recording');
+      startTimer();
+
+      const pipWin = await pipPromise;
+      if(S.aborted){ if(pipWin) closePip(); return; }
+      if(pipWin && S.pip){
+        syncPipCam();
+        status('Recording. Use the floating always-on-top dock to pause or stop.', 'ok');
+      }else{
+        showFloatDock();
+        if(S.mode === 'bubble' || S.mode === 'camera') requestCamPip();
+        status(S.mode === 'camera'
+          ? 'Recording. Use the floating dock at the bottom-right to pause or stop.'
+          : 'Recording. Use the floating dock at the bottom-right, or tap 🪟 for an always-on-top window.', 'ok');
+      }
+    }catch(err){
+      if(S.aborted){
+        S.aborted = false;
+        teardownStreams(); closeAudio(); closePip(); hideFloatDock();
+        if($('recPreview').classList.contains('hide')) $('recIdle').classList.remove('hide');
+        setState('idle');
+        return;
+      }
+      closePip(); hideFloatDock();
+      stopTimer(); stopDraw(); stopMeter(); teardownStreams(); closeAudio();
+      $('countdown').classList.add('hide');
+      $('recLiveCard').classList.add('hide');
+      $('recIdle').classList.remove('hide');
+      setState('idle');
+      status(friendlyError(err), 'err');
+    }
+  }
+
+  function friendlyError(err){
+    const name = err && err.name;
+    if(name === 'NotAllowedError' || name === 'SecurityError') return 'Permission denied. Allow screen, camera and mic access, then try again.';
+    if(name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'No camera or microphone was found on this device.';
+    if(name === 'NotReadableError' || name === 'TrackStartError') return 'The camera or microphone is already in use by another app. Close it and try again.';
+    if(name === 'AbortError') return 'Capture was cancelled.';
+    if(err && err.message === 'no-screen') return 'No screen was selected. Choose a screen or window and try again.';
+    if(err && err.message === 'recorder') return 'This browser could not start the recorder. Try Chrome or Edge.';
+    if(err && err.message === 'unsupported') return 'Screen recording is not supported in this browser. Try Chrome or Edge.';
+    return 'Could not start recording. Check permissions and try again.';
+  }
+
+  /* ---------- wiring ---------- */
+  S.canvas = $('recCanvas');
+  S.canvas.width = 1280; S.canvas.height = 720;
+  S.ctx = S.canvas.getContext('2d');
+
+  document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.addEventListener('click', () => setMode(btn.dataset.mode));
+  });
+  $('startBtn').addEventListener('click', startFlow);
+  $('pauseBtn').addEventListener('click', togglePause);
+  $('stopBtn').addEventListener('click', stopRecording);
+  $('againBtn').addEventListener('click', () => {
+    if(ST.exporting) return;
+    closeStudio();
+    $('recStage').classList.remove('hide');
+    $('afterRow').classList.add('hide');
+    $('recPreview').classList.add('hide');
+    $('recPreview').style.display = 'none';
+    if($('recPreview').src){ try{ $('recPreview').removeAttribute('src'); $('recPreview').load(); }catch(e){} }
+    $('recIdle').classList.remove('hide');
+    S.accumulated = 0; S.startedAt = 0;
+    setState('idle');
+    $('timer').textContent = '00:00';
+    $('stageTimer').textContent = '00:00';
+    status('');
+  });
+  studioBind();
+
+  $('pipNote').textContent = ('documentPictureInPicture' in window)
+    ? 'An always-on-top floating dock opens automatically. In facecam modes your webcam stays visible in the dock while you record.'
+    : 'This browser uses a bottom-right floating dock with your webcam bubble, plus standard webcam Picture-in-Picture where available. Tap 🪟 to try an always-on-top window.';
+  window.addEventListener('beforeunload', e => {
+    if(S.state === 'recording' || S.state === 'paused'){
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    try{ if(S.recorder && S.recorder.state !== 'inactive') S.recorder.stop(); }catch(e){}
+    teardownStreams(); closeAudio();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if(S.audioCtx && S.audioCtx.state === 'suspended' && (S.state === 'recording' || S.state === 'paused')){
+      S.audioCtx.resume().catch(() => {});
+    }
+  });
+
+  setMode('screen');
+  setState('idle');
+})();
+</script>
+<script src="./enhance.js?v=40" defer></script>
+</body>
+</html>

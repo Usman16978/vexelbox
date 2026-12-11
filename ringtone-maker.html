@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-07-ringtone-1" />
+<title>MP3 Cutter &amp; Ringtone Maker — Speed, Pitch &amp; Voice</title>
+<meta name="description" content="Cut any song into a ringtone, hide a secret voice, reverse speech or generate a name ringtone. Speed, pitch, voice presets and WAV export - free and on-device." />
+<link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
+<meta property="og:title" content="MP3 Cutter &amp; Ringtone Maker — Speed, Pitch &amp; Voice" />
+<meta property="og:description" content="Cut any song into a ringtone, hide a secret voice, reverse speech or generate a name ringtone. Speed, pitch, voice presets and WAV export - free and on-device." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/ringtone-maker" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#F2EADB" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MP3 Cutter and Ringtone Maker","url":"https://vexelbox.com/ringtone-maker","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Audio trimming","Separate speed and pitch","Voice presets","WAV export","Hidden voice steganography","Reverse speech","Name ringtone DJ"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Utilities","item":"https://vexelbox.com/#extra"},{"@type":"ListItem","position":3,"name":"MP3 Cutter and Ringtone Maker","item":"https://vexelbox.com/ringtone-maker"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How long can the ringtone be?","acceptedAnswer":{"@type":"Answer","text":"As long as the audio. A 20–40 second section works best."}},{"@type":"Question","name":"Can I download MP3?","acceptedAnswer":{"@type":"Answer","text":"Not yet. Export is 16-bit WAV, which every phone supports."}},{"@type":"Question","name":"Is audio uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Everything runs on-device with the Web Audio API."}}]}</script>
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<script src="./persist.js?v=42"></script>
+<style>
+.rt-tabs{display:flex;gap:5px;flex-wrap:wrap;padding:5px;border:1.5px solid var(--card-border);border-radius:14px;background:var(--bg2);margin-bottom:12px}
+.rt-tabs button{border:0;border-radius:10px;background:transparent;color:var(--sub);font-family:var(--sans);font-size:10px;font-weight:700;padding:9px 11px;cursor:pointer}
+.rt-tabs button.on{background:var(--ink,#141110);color:var(--cream,#F2EADB);box-shadow:0 2px 0 rgba(20,17,16,.25)}
+.rt-pane{display:none}.rt-pane.on{display:block}
+.rt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.rt-card{border:1.5px solid var(--card-border);border-radius:14px;background:var(--panel);padding:13px;min-width:0}
+.rt-card h3{font-family:var(--disp);font-weight:400;font-size:18px;margin-bottom:4px}
+.rt-card .sub{font-size:9px;color:var(--sub);line-height:1.5;margin-bottom:9px}
+.rt-card .btn,.rt-card .lbl{font-size:9px}
+.rt-card .field{font-size:11px}
+.rt-file{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:9px;color:var(--sub)}
+.rt-card audio{width:100%;margin-top:8px}
+.rt-card .status{min-height:16px;margin-top:7px;font-size:10px}
+.rt-card .status.ok{color:var(--teal)}.rt-card .status.err{color:var(--accent)}
+.rt-tag{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--card-border);border-radius:999px;padding:3px 7px;font-size:8px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub);background:var(--bg2)}
+@media(max-width:820px){.rt-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text">
+        <b class="brand-name">VEXELBOX</b>
+        <span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span>
+      </span>
+    </a>
+    <nav class="nav"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Audio</a> / Ringtone Maker</div>
+      <h1>Cut audio. Make a ringtone.</h1>
+      <p class="lead">Upload a song, trim it, change speed and pitch, hide a secret voice, reverse speech or generate a name ringtone. Everything exports as WAV on-device.</p>
+    </div>
+
+    <section class="panel" aria-label="Audio cutter">
+    <div class="rt-tabs" role="tablist" aria-label="Audio tools">
+      <button class="on" type="button" data-rtab="cutter">✂️ Ringtone Cutter</button>
+      <button type="button" data-rtab="secret">🕵️ Secret Voice</button>
+      <button type="button" data-rtab="reverse">⏪ Reverse Spy</button>
+      <button type="button" data-rtab="dj">🎧 Name Ringtone DJ</button>
+    </div>
+    <div class="rt-pane on" id="rtPaneCutter">
+      <div class="drop" id="drop">
+        <div class="big">🎵</div>
+        <b>Drop an audio file here</b>
+        <small>or click to choose · MP3 / WAV / M4A / OGG</small>
+      </div>
+      <input type="file" id="file" accept="audio/*" hidden>
+
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+
+      <div id="editor" class="hide" style="margin-top:14px">
+        <canvas id="wave" style="width:100%;height:120px;display:block;border:2px solid var(--text);border-radius:10px;background:var(--bg2);cursor:crosshair"></canvas>
+        <div class="pmeta" style="margin-top:8px">
+          <span id="timeInfo">0:00 – 0:00</span>
+          <b id="durInfo">—</b>
+        </div>
+
+        <div class="row">
+          <div style="flex:1;min-width:160px">
+            <label class="lbl" for="startR">Start <b id="startT">0:00</b></label>
+            <input type="range" id="startR" min="0" max="1000" value="0">
+          </div>
+          <div style="flex:1;min-width:160px">
+            <label class="lbl" for="endR">End <b id="endT">0:00</b></label>
+            <input type="range" id="endR" min="0" max="1000" value="1000">
+          </div>
+        </div>
+
+        <div class="row">
+          <div style="flex:1;min-width:140px">
+            <label class="lbl" for="speed">Speed <b id="speedV">1.00×</b></label>
+            <input type="range" id="speed" min="50" max="200" value="100">
+          </div>
+          <div style="flex:1;min-width:140px">
+            <label class="lbl" for="pitch">Pitch <b id="pitchV">0 st</b></label>
+            <input type="range" id="pitch" min="-12" max="12" value="0">
+          </div>
+          <div style="flex:1;min-width:140px">
+            <label class="lbl" for="vol">Volume <b id="volV">100%</b></label>
+            <input type="range" id="vol" min="10" max="200" value="100">
+          </div>
+        </div>
+
+        <div class="row">
+          <div style="flex:1;min-width:160px">
+            <label class="lbl" for="voice">Voice preset</label>
+            <select class="field" id="voice">
+              <option value="normal">Normal</option>
+              <option value="chipmunk">Chipmunk (high)</option>
+              <option value="deep">Deep bass (low)</option>
+              <option value="monster">Monster</option>
+              <option value="robot">Robot</option>
+              <option value="echo">Echo</option>
+              <option value="phone">Telephone</option>
+              <option value="radio">Radio</option>
+            </select>
+          </div>
+          <div style="flex:1;min-width:160px">
+            <label class="lbl" for="mix">Music / Vocals</label>
+            <select class="field" id="mix">
+              <option value="original">Original mix</option>
+              <option value="vocal">Vocals — reduce music</option>
+              <option value="instrumental">Music — reduce vocals</option>
+              <option value="bass">Bass boost</option>
+              <option value="treble">Treble boost</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn" id="play">▶ Preview</button>
+          <button class="btn pri" id="make">Make ringtone ⬇</button>
+          <button class="btn ghost" id="reset">Reset</button>
+        </div>
+
+        <audio id="player" controls class="hide" style="width:100%;margin-top:12px"></audio>
+        <div class="status ok" id="outInfo"></div>
+        <div class="note" style="margin-top:8px">Music/Vocals uses center-channel isolation on stereo tracks: Vocals keeps the center and cuts wide instruments, Music cancels the center vocal. It works best on stereo songs with a centered voice — it is not AI stem separation.</div>
+      </div>
+    </div>
+
+    <div class="rt-pane" id="rtPaneSecret">
+      <div class="rt-grid">
+        <div class="rt-card">
+          <h3>🕵️ Hide a voice in music</h3>
+          <p class="sub">Pick a music track and a short voice message. The voice is modulated onto a 17.5 kHz carrier and embedded in the exported WAV.</p>
+          <div class="rt-file"><label class="btn" for="svMusic">Choose music</label><input id="svMusic" type="file" accept="audio/*" hidden><span id="svMusicName">No music selected.</span></div>
+          <div class="rt-file"><label class="btn" for="svVoice">Choose voice</label><input id="svVoice" type="file" accept="audio/*" hidden><span id="svVoiceName">No voice selected.</span></div>
+          <div class="row" style="margin-top:9px"><button class="btn pri" type="button" id="svEncode" disabled>Embed secret voice</button><button class="btn ghost" type="button" id="svClear">Clear</button></div>
+          <audio id="svPlayer" controls class="hide"></audio>
+          <button class="btn hide" type="button" id="svDownload" style="margin-top:7px">Download encoded WAV ⬇</button>
+          <div class="status" id="svStatus"></div>
+        </div>
+        <div class="rt-card">
+          <h3>Decode hidden voice</h3>
+          <p class="sub">Upload a track made by this tool. The decoder extracts and plays the hidden message.</p>
+          <div class="rt-file"><label class="btn" for="svDecodeFile">Choose encoded track</label><input id="svDecodeFile" type="file" accept="audio/*" hidden><span id="svDecodeName">No track selected.</span></div>
+          <div class="row" style="margin-top:9px"><button class="btn" type="button" id="svDecode" disabled>Decode hidden voice</button></div>
+          <audio id="svDecodePlayer" controls></audio>
+          <button class="btn hide" type="button" id="svDecodeDownload" style="margin-top:7px">Download decoded WAV ⬇</button>
+          <div class="status" id="svDecodeStatus"></div>
+          <div class="note" style="margin-top:7px">Use WAV or high-bitrate audio. Heavy MP3 compression can remove the 17.5 kHz carrier.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rt-pane" id="rtPaneReverse">
+      <div class="rt-grid">
+        <div class="rt-card">
+          <h3>⏪ Reverse-speech spy challenge</h3>
+          <p class="sub">Upload or record a voice, reverse it instantly, then un-reverse it to reveal the original.</p>
+          <div class="rt-file"><label class="btn" for="rvFile">Choose audio</label><input id="rvFile" type="file" accept="audio/*" hidden><span id="rvName">No audio selected.</span></div>
+          <div class="row" style="margin-top:7px"><button class="btn" type="button" id="rvRecord">🎙️ Record 8s</button><button class="btn pri" type="button" id="rvMake" disabled>Reverse audio</button></div>
+          <audio id="rvReversed" controls></audio>
+          <button class="btn" type="button" id="rvReveal" disabled style="margin-top:7px">Un-reverse &amp; reveal</button>
+          <audio id="rvOriginal" controls></audio>
+          <button class="btn hide" type="button" id="rvDownload" style="margin-top:7px">Download reversed WAV ⬇</button>
+          <div class="status" id="rvStatus"></div>
+        </div>
+        <div class="rt-card">
+          <h3>How it works</h3>
+          <p class="sub">Reverse speech is a classic spy-game trick. The audio is played backwards — un-reverse it to hear the hidden message.</p>
+          <div class="note">Everything stays on your device. Recording asks for microphone permission only when you press Record.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rt-pane" id="rtPaneDj">
+      <div class="rt-grid">
+        <div class="rt-card">
+          <h3>🎧 Custom Name-Ringtone DJ</h3>
+          <p class="sub">Type a name or phrase. Its letters drive the melody, then the preset adds beat, bass drop or a robotic voice lead.</p>
+          <label class="lbl" for="djName">Name / phrase</label><input class="field" id="djName" placeholder="e.g. VEXELBOX" maxlength="32" style="width:100%">
+          <label class="lbl" for="djPreset" style="margin-top:7px">Preset</label><select class="field" id="djPreset" style="width:100%"><option value="voice">Voice lead</option><option value="beat">Trap beat</option><option value="bass">Bass drop</option><option value="robot">Robot voice</option></select>
+          <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="djMake">Generate ringtone ⬇</button></div>
+          <audio id="djPlayer" controls></audio>
+          <button class="btn hide" type="button" id="djDownload" style="margin-top:7px">Download WAV ⬇</button>
+          <div class="status" id="djStatus"></div>
+        </div>
+        <div class="rt-card">
+          <h3>Name → melody</h3>
+          <p class="sub">A = low note, Z = high note. The name loops as a catchy lead while the preset adds drums and bass. Export is a phone-ready WAV.</p>
+          <div class="note">Try short names for the catchiest ringtone: “Ali”, “Sana”, “Vexel”, “Boss”.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+    <section class="prose">
+      <h2>How to make a ringtone</h2>
+      <ol><li>Choose an audio file.</li><li>Use the Start and End sliders to pick the part you want.</li><li>Set speed, pitch, volume, voice and music/vocals.</li><li>Press Preview, then Make ringtone and download the WAV.</li></ol>
+      <h2>Speed vs pitch</h2>
+      <p><b>Speed</b> changes how fast the audio plays, so the length changes too. <b>Pitch</b> changes the tone of the voice without changing the length, using a granular shifter.</p>
+      <h2>Voice presets</h2>
+      <ul><li><b>Chipmunk</b> — higher pitch, normal length.</li><li><b>Deep bass</b> — lower pitch, normal length.</li><li><b>Monster</b> — low pitch with echo.</li><li><b>Robot</b> — mechanical ring modulation.</li><li><b>Echo</b> — a hall-like tail.</li><li><b>Telephone</b> / <b>Radio</b> — narrow band tone.</li></ul>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>How long can the ringtone be?</summary><p>As long as the audio. A 20–40 second section works best.</p></details>
+        <details><summary>Can I download MP3?</summary><p>Not yet. Export is 16-bit WAV, which every phone supports.</p></details>
+        <details><summary>Is audio uploaded?</summary><p>No. Everything runs on-device with the Web Audio API.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+const $ = id => document.getElementById(id);
+let audioCtx = null;
+let buffer = null;
+let peaks = null;
+let selStart = 0, selEnd = 1;
+let dur = 0;
+let lastURL = null;
+
+function setStatus(msg, cls){
+  const el = $('status');
+  el.textContent = msg || '';
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+function fmt(t){
+  const m = Math.floor(t/60), s = Math.floor(t%60);
+  return m + ':' + String(s).padStart(2,'0');
+}
+
+$('drop').onclick = ()=> $('file').click();
+$('drop').addEventListener('dragover', e=>{ e.preventDefault(); $('drop').style.background = 'var(--gold)'; });
+$('drop').addEventListener('dragleave', ()=> $('drop').style.background = '');
+$('drop').addEventListener('drop', e=>{
+  e.preventDefault(); $('drop').style.background = '';
+  const f = e.dataTransfer.files[0];
+  if(f) load(f);
+});
+$('file').onchange = e=>{ const f = e.target.files[0]; if(f) load(f); };
+
+async function load(file){
+  if(!file.type.startsWith('audio/')){ setStatus('Choose an audio file (MP3/WAV/M4A).', 'err'); return; }
+  setStatus('Decoding audio…');
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const ab = await file.arrayBuffer();
+    buffer = await audioCtx.decodeAudioData(ab);
+    dur = buffer.duration;
+    selStart = 0;
+    selEnd = Math.min(dur, 40);
+    $('editor').classList.remove('hide');
+    $('durInfo').textContent = 'Total ' + fmt(dur);
+    syncSliders();
+    computePeaks();
+    drawWave();
+    setStatus('Ready — pick a section and press Make ringtone.', 'ok');
+  }catch(err){
+    console.warn(err);
+    setStatus('Could not decode the audio. Try another file.', 'err');
+  }
+}
+
+function computePeaks(){
+  const ch = buffer.getChannelData(0);
+  const n = 700;
+  peaks = new Float32Array(n);
+  const step = Math.max(1, Math.floor(ch.length/n));
+  for(let i=0;i<n;i++){
+    let max = 0;
+    const base = i*step;
+    for(let j=0;j<step;j+=4){
+      const v = Math.abs(ch[base+j] || 0);
+      if(v > max) max = v;
+    }
+    peaks[i] = max;
+  }
+}
+
+function drawWave(){
+  const cv = $('wave');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  if(!peaks) return;
+
+  const n = peaks.length;
+  const bw = W/n;
+  ctx.fillStyle = '#C9BCA6';
+  for(let i=0;i<n;i++){
+    const h = Math.max(1, peaks[i]*H*0.9);
+    ctx.fillRect(i*bw, (H-h)/2, Math.max(1,bw-0.5), h);
+  }
+
+  const x0 = selStart/dur*W, x1 = selEnd/dur*W;
+  ctx.fillStyle = 'rgba(20,17,16,.35)';
+  ctx.fillRect(0,0,x0,H);
+  ctx.fillRect(x1,0,W-x1,H);
+
+  ctx.strokeStyle = '#E0402A';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x0,0); ctx.lineTo(x0,H); ctx.moveTo(x1,0); ctx.lineTo(x1,H); ctx.stroke();
+
+  ctx.fillStyle = '#E0402A';
+  ctx.fillRect(x0-4,0,8,10);
+  ctx.fillRect(x1-4,H-10,8,10);
+
+  $('timeInfo').textContent = fmt(selStart) + ' – ' + fmt(selEnd) + '  (' + (selEnd-selStart).toFixed(1) + 's)';
+}
+
+function syncSliders(){
+  $('startR').value = Math.round(selStart/dur*1000);
+  $('endR').value = Math.round(selEnd/dur*1000);
+  $('startT').textContent = fmt(selStart);
+  $('endT').textContent = fmt(selEnd);
+}
+
+$('startR').oninput = ()=>{
+  let v = +$('startR').value/1000*dur;
+  if(v > selEnd - 0.3) v = Math.max(0, selEnd - 0.3);
+  selStart = v;
+  $('startT').textContent = fmt(selStart);
+  drawWave();
+};
+$('endR').oninput = ()=>{
+  let v = +$('endR').value/1000*dur;
+  if(v < selStart + 0.3) v = Math.min(dur, selStart + 0.3);
+  selEnd = v;
+  $('endT').textContent = fmt(selEnd);
+  drawWave();
+};
+$('wave').addEventListener('click', e=>{
+  if(!buffer) return;
+  const r = $('wave').getBoundingClientRect();
+  const t = (e.clientX - r.left)/r.width*dur;
+  if(Math.abs(t - selStart) < Math.abs(t - selEnd)) selStart = Math.min(t, selEnd-0.3);
+  else selEnd = Math.max(t, selStart+0.3);
+  syncSliders(); drawWave();
+});
+
+$('speed').oninput = ()=> $('speedV').textContent = (+$('speed').value/100).toFixed(2) + '×';
+$('pitch').oninput = ()=>{ const v=+$('pitch').value; $('pitchV').textContent = (v>0?'+':'') + v + ' st'; };
+$('vol').oninput = ()=> $('volV').textContent = $('vol').value + '%';
+
+$('voice').onchange = ()=>{
+  const v = $('voice').value;
+  const map = {
+    normal:   {speed:100, pitch:0},
+    chipmunk: {speed:100, pitch:8},
+    deep:     {speed:100, pitch:-5},
+    monster:  {speed:100, pitch:-8},
+    robot:    {speed:100, pitch:0},
+    echo:     {speed:100, pitch:0},
+    phone:    {speed:100, pitch:0},
+    radio:    {speed:100, pitch:0}
+  };
+  const m = map[v] || map.normal;
+  $('speed').value = m.speed; $('speedV').textContent = (m.speed/100).toFixed(2) + '×';
+  $('pitch').value = m.pitch; $('pitchV').textContent = (m.pitch>0?'+':'') + m.pitch + ' st';
+};
+
+$('reset').onclick = ()=>{
+  if(!buffer) return;
+  selStart = 0; selEnd = dur;
+  $('speed').value = 100; $('speedV').textContent = '1.00×';
+  $('pitch').value = 0; $('pitchV').textContent = '0 st';
+  $('vol').value = 100; $('volV').textContent = '100%';
+  $('voice').value = 'normal';
+  $('mix').value = 'original';
+  syncSliders(); drawWave();
+};
+
+function makeFilter(ctx, type, freq, gain, Q){
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  if(gain != null) f.gain.value = gain;
+  if(Q != null) f.Q.value = Q;
+  return f;
+}
+
+async function renderSelection(){
+  if(!buffer) return null;
+  const speed = +$('speed').value/100;
+  const gain = +$('vol').value/100;
+  const voice = $('voice').value;
+  const mix = $('mix').value;
+  const useMS = (mix === 'vocal' || mix === 'instrumental') && buffer.numberOfChannels >= 2;
+
+  const len = Math.max(1, Math.floor((selEnd - selStart)/speed * buffer.sampleRate));
+  const ctx = new OfflineAudioContext(useMS ? 2 : 1, len, buffer.sampleRate);
+
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.playbackRate.value = speed;
+
+  let node = src;
+
+  if(voice === 'phone'){
+    node = node.connect(makeFilter(ctx, 'bandpass', 1400, null, 0.9));
+  } else if(voice === 'radio'){
+    node = node.connect(makeFilter(ctx, 'bandpass', 1800, null, 0.7));
+    node = node.connect(makeFilter(ctx, 'highpass', 300, null, 0.7));
+  }
+
+  if(!useMS){
+    if(mix === 'vocal'){
+      node = node.connect(makeFilter(ctx, 'peaking', 2200, 7, 1.1));
+      node = node.connect(makeFilter(ctx, 'highpass', 120, null, 0.7));
+    } else if(mix === 'instrumental'){
+      node = node.connect(makeFilter(ctx, 'peaking', 2200, -16, 1.4));
+    } else if(mix === 'bass'){
+      node = node.connect(makeFilter(ctx, 'lowshelf', 140, 9));
+    } else if(mix === 'treble'){
+      node = node.connect(makeFilter(ctx, 'highshelf', 6000, 9));
+    }
+  }
+
+  const g = ctx.createGain();
+  g.gain.value = gain;
+  node.connect(g).connect(ctx.destination);
+
+  src.start(0, selStart, selEnd - selStart);
+  const out = await ctx.startRendering();
+
+  let data;
+  if(useMS){
+    const L = out.getChannelData(0);
+    const R = out.getChannelData(1);
+    data = new Float32Array(L.length);
+    if(mix === 'instrumental'){
+      for(let i=0;i<L.length;i++) data[i] = (L[i] - R[i]) * 0.5;            // cancel center vocal
+    } else {
+      for(let i=0;i<L.length;i++) data[i] = (L[i] + R[i]) * 0.5 - 0.85 * ((L[i] - R[i]) * 0.5); // keep center vocal
+    }
+  } else {
+    data = out.getChannelData(0);
+  }
+
+  const semis = +$('pitch').value;
+  if(semis !== 0) data = pitchShift(data, out.sampleRate, semis);
+
+  if(voice === 'robot'){
+    for(let i=0;i<data.length;i++){
+      data[i] *= Math.sin(2*Math.PI*32*i/out.sampleRate);
+    }
+  } else if(voice === 'echo' || voice === 'monster'){
+    const d = Math.floor(out.sampleRate*0.18);
+    const fb = voice === 'monster' ? 0.42 : 0.32;
+    for(let i=data.length-1;i>=d;i--) data[i] = Math.max(-1, Math.min(1, data[i] + data[i-d]*fb));
+  }
+
+  return { data, sampleRate: out.sampleRate };
+}
+
+function pitchShift(data, sampleRate, semitones){
+  const ratio = Math.pow(2, semitones/12);
+  const grain = Math.floor(sampleRate * 0.06);
+  const step = Math.floor(grain / 2);
+  const out = new Float32Array(data.length);
+  const win = new Float32Array(grain);
+  for(let i=0;i<grain;i++) win[i] = 0.5 - 0.5*Math.cos(2*Math.PI*i/(grain-1));
+
+  for(let pos=0; pos + grain < data.length; pos += step){
+    for(let i=0;i<grain;i++){
+      const src = pos + Math.floor(i*ratio);
+      if(src >= data.length) break;
+      out[pos+i] += data[src] * win[i];
+    }
+  }
+  let max = 0;
+  for(let i=0;i<out.length;i++){ const a = Math.abs(out[i]); if(a>max) max=a; }
+  if(max > 1) for(let i=0;i<out.length;i++) out[i] /= max;
+  return out;
+}
+
+$('play').onclick = async ()=>{
+  const out = await renderSelection();
+  if(!out) return;
+  const blob = encodeWAV(out.data, out.sampleRate);
+  if(lastURL) URL.revokeObjectURL(lastURL);
+  lastURL = URL.createObjectURL(blob);
+  const p = $('player');
+  p.src = lastURL;
+  p.classList.remove('hide');
+  p.play().catch(()=>{});
+};
+
+$('make').onclick = async ()=>{
+  const out = await renderSelection();
+  if(!out){ setStatus('Load audio first.', 'err'); return; }
+  const blob = encodeWAV(out.data, out.sampleRate);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'vexelbox-ringtone.wav';
+  document.body.appendChild(a); a.click(); a.remove();
+  $('outInfo').textContent = 'Downloaded — ' + (blob.size/1024).toFixed(0) + ' KB WAV';
+};
+
+function encodeWAV(data, sampleRate){
+  const num = data.length;
+  const ab = new ArrayBuffer(44 + num*2);
+  const view = new DataView(ab);
+  const ws = (o,s)=>{ for(let i=0;i<s.length;i++) view.setUint8(o+i, s.charCodeAt(i)); };
+  ws(0,'RIFF'); view.setUint32(4, 36+num*2, true); ws(8,'WAVE');
+  ws(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,1,true);
+  view.setUint32(24,sampleRate,true); view.setUint32(28,sampleRate*2,true); view.setUint16(32,2,true); view.setUint16(34,16,true);
+  ws(36,'data'); view.setUint32(40,num*2,true);
+  let o = 44;
+  for(let i=0;i<num;i++){
+    let s = Math.max(-1, Math.min(1, data[i]));
+    view.setInt16(o, s < 0 ? s*0x8000 : s*0x7FFF, true);
+    o += 2;
+  }
+  return new Blob([view], {type:'audio/wav'});
+}
+
+window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
+</script>
+  <script src="./enhance.js?v=40" defer></script>
+<script>
+/* VEXELBOX ringtone lab additions */
+(function(){
+  const $=id=>document.getElementById(id);
+  function ac(){ if(!window.audioCtx){window.audioCtx=new (window.AudioContext||window.webkitAudioContext)();} return window.audioCtx; }
+  async function decodeFile(file){ const ab=await file.arrayBuffer(); return ac().decodeAudioData(ab); }
+  function mono(buf){ const out=new Float32Array(buf.length); const ch=buf.numberOfChannels; for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<buf.length;i++)out[i]+=d[i]/ch;} return out; }
+  function resample(data,from,to){ if(from===to)return data; const n=Math.max(1,Math.floor(data.length*to/from)),out=new Float32Array(n); for(let i=0;i<n;i++){const p=i*from/to,idx=Math.floor(p),frac=p-idx,a=data[idx]||0,b=data[Math.min(data.length-1,idx+1)]||a;out[i]=a+(b-a)*frac;} return out; }
+  function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6000);}
+  function setStatus(id,msg,cls){const e=$(id);e.textContent=msg||'';e.className='status'+(cls?' '+cls:'');}
+  function play(id,url){const a=$(id);a.src=url;a.classList.remove('hide');}
+  /* tabs */
+  document.querySelectorAll('[data-rtab]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('[data-rtab]').forEach(x=>x.classList.toggle('on',x===b));
+    ['cutter','secret','reverse','dj'].forEach(n=>{const p=$('rtPane'+n[0].toUpperCase()+n.slice(1));if(p)p.classList.toggle('on',n===b.dataset.rtab);});
+  });
+
+  /* secret voice steganography */
+  let svMusicFile=null,svVoiceFile=null,svDecodeFile=null,svOutUrl='',svDecodeUrl='';
+  $('svMusic').onchange=e=>{svMusicFile=e.target.files[0]||null;$('svMusicName').textContent=svMusicFile?svMusicFile.name:'No music selected.';syncSV();};
+  $('svVoice').onchange=e=>{svVoiceFile=e.target.files[0]||null;$('svVoiceName').textContent=svVoiceFile?svVoiceFile.name:'No voice selected.';syncSV();};
+  function syncSV(){ $('svEncode').disabled=!(svMusicFile&&svVoiceFile); }
+  $('svClear').onclick=()=>{svMusicFile=null;svVoiceFile=null;$('svMusic').value='';$('svVoice').value='';$('svMusicName').textContent='No music selected.';$('svVoiceName').textContent='No voice selected.';$('svDownload').classList.add('hide');$('svPlayer').classList.add('hide');setStatus('svStatus','');syncSV();};
+  $('svEncode').onclick=async()=>{
+    if(!svMusicFile||!svVoiceFile)return;$('svEncode').disabled=true;setStatus('svStatus','Embedding voice…');
+    try{
+      const music=await decodeFile(svMusicFile),voice=await decodeFile(svVoiceFile);const sr=music.sampleRate;
+      if(sr<40000)throw new Error('sample rate');
+      const m=mono(music),v=resample(mono(voice),voice.sampleRate,sr);
+      const out=new Float32Array(m.length);let peak=0;
+      for(let i=0;i<m.length;i++){const carrier=Math.sin(2*Math.PI*17500*i/sr);const sample=m[i]*0.9+carrier*v[i%v.length]*0.14;out[i]=sample;peak=Math.max(peak,Math.abs(sample));}
+      if(peak>1)for(let i=0;i<out.length;i++)out[i]/=peak;
+      const blob=encodeWAV(out,sr);if(svOutUrl)URL.revokeObjectURL(svOutUrl);svOutUrl=URL.createObjectURL(blob);play('svPlayer',svOutUrl);$('svDownload').classList.remove('hide');setStatus('svStatus','Voice embedded — download or send the encoded WAV.','ok');
+    }catch(e){console.warn(e);setStatus('svStatus','Could not embed. Use a music file with 44.1/48 kHz sample rate.','err');}
+    finally{syncSV();}
+  };
+  $('svDownload').onclick=()=>{if(svOutUrl)fetch(svOutUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-secret-voice.wav'));};
+  $('svDecodeFile').onchange=e=>{svDecodeFile=e.target.files[0]||null;$('svDecodeName').textContent=svDecodeFile?svDecodeFile.name:'No track selected.';$('svDecode').disabled=!svDecodeFile;};
+  $('svDecode').onclick=async()=>{
+    if(!svDecodeFile)return;$('svDecode').disabled=true;setStatus('svDecodeStatus','Decoding…');
+    try{
+      const buf=await decodeFile(svDecodeFile);const sr=buf.sampleRate;if(sr<40000)throw new Error('rate');
+      const m=mono(buf),out=new Float32Array(m.length),alpha=1-Math.exp(-2*Math.PI*3500/sr);let lp=0,peak=0;
+      for(let i=0;i<m.length;i++){const demod=m[i]*Math.sin(2*Math.PI*17500*i/sr);lp+=alpha*(demod-lp);out[i]=lp;peak=Math.max(peak,Math.abs(lp));}
+      if(peak<0.00002){setStatus('svDecodeStatus','No hidden voice found. This track may be compressed or not encoded.','err');$('svDecode').disabled=false;return;}
+      for(let i=0;i<out.length;i++)out[i]=out[i]/peak*0.85;
+      const blob=encodeWAV(out,sr);if(svDecodeUrl)URL.revokeObjectURL(svDecodeUrl);svDecodeUrl=URL.createObjectURL(blob);play('svDecodePlayer',svDecodeUrl);$('svDecodeDownload').classList.remove('hide');setStatus('svDecodeStatus','Hidden voice decoded — press play.','ok');
+    }catch(e){console.warn(e);setStatus('svDecodeStatus','Could not decode this file. Use an encoded WAV.','err');}
+    finally{$('svDecode').disabled=!svDecodeFile;}
+  };
+  $('svDecodeDownload').onclick=()=>{if(svDecodeUrl)fetch(svDecodeUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-decoded-voice.wav'));};
+
+  /* reverse spy */
+  let rvBuffer=null,rvRevUrl='',rvRec=null;
+  async function loadRv(file){if(!file)return;try{rvBuffer=await decodeFile(file);$('rvName').textContent=file.name;$('rvMake').disabled=false;$('rvReveal').disabled=true;setStatus('rvStatus','Ready — press Reverse audio.','ok');}catch(e){setStatus('rvStatus','Could not decode that audio.','err');}}
+  $('rvFile').onchange=e=>loadRv(e.target.files[0]);
+  $('rvMake').onclick=()=>{
+    if(!rvBuffer)return;const src=mono(rvBuffer),rev=new Float32Array(src.length);for(let i=0;i<src.length;i++)rev[i]=src[src.length-1-i];
+    if(rvRevUrl)URL.revokeObjectURL(rvRevUrl);rvRevUrl=URL.createObjectURL(encodeWAV(rev,rvBuffer.sampleRate));play('rvReversed',rvRevUrl);$('rvReveal').disabled=false;$('rvDownload').classList.remove('hide');setStatus('rvStatus','Reversed — play it, then reveal.','ok');
+  };
+  $('rvReveal').onclick=()=>{
+    if(!rvBuffer)return;const src=mono(rvBuffer),rev=new Float32Array(src.length);for(let i=0;i<src.length;i++)rev[i]=src[src.length-1-i];
+    const url=URL.createObjectURL(encodeWAV(rev,rvBuffer.sampleRate));play('rvOriginal',url);setStatus('rvStatus','Un-reversed — the original message is revealed.','ok');
+  };
+  $('rvDownload').onclick=()=>{if(rvRevUrl)fetch(rvRevUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-reversed.wav'));};
+  $('rvRecord').onclick=async()=>{
+    if(rvRec){try{rvRec.stop()}catch(e){}return;}
+    try{const stream=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true,autoGainControl:true}});const chunks=[];const rec=new MediaRecorder(stream);rvRec=rec;rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=async()=>{rvRec=null;stream.getTracks().forEach(t=>t.stop());try{const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});rvBuffer=await ac().decodeAudioData(await blob.arrayBuffer());$('rvName').textContent='Recorded voice';$('rvMake').disabled=false;setStatus('rvStatus','8-second recording ready — reverse it.','ok');}catch(e){setStatus('rvStatus','Could not decode the recording.','err');}};rec.start();setStatus('rvStatus','Recording 8 seconds… press the button again to stop early.');setTimeout(()=>{if(rvRec)try{rvRec.stop()}catch(e){}},8000);}catch(e){setStatus('rvStatus','Microphone permission was denied.','err');}
+  };
+
+  /* name ringtone DJ */
+  function noteFor(ch){const n=ch.toUpperCase().charCodeAt(0);const scale=[0,2,3,5,7,8,10];if(n>=65&&n<=90)return 220*Math.pow(2,(scale[(n-65)%7]+12*Math.floor((n-65)/7))/12);return 220;}
+  $('djMake').onclick=()=>{
+    const name=($('djName').value.trim()||'VEXEL').toUpperCase(),preset=$('djPreset').value,sr=44100,dur=6,len=Math.floor(sr*dur),out=new Float32Array(len);
+    const notes=[...name].map(noteFor);const step=Math.floor(sr*0.16);
+    for(let i=0;i<len;i++){
+      const ni=Math.floor(i/step)%notes.length,t=i%step,env=Math.min(1,t/(sr*.015))*Math.exp(-t/(sr*.13));
+      const f=notes[ni],ph=2*Math.PI*f*t/sr;let lead=Math.sin(ph)+0.25*Math.sin(ph*2);
+      if(preset==='robot')lead=Math.sin(ph)*Math.sin(2*Math.PI*40*i/sr)+0.2*Math.sin(ph*3);
+      out[i]+=lead*env*0.35;
+      if(preset==='beat'||preset==='bass'){
+        const bt=i%(sr*.5);if(bt<sr*.09){const e=Math.exp(-bt/(sr*.025));out[i]+=Math.sin(2*Math.PI*(110-bt/sr*500)*bt/sr)*e*0.45;}
+        const ht=i%(sr*.25);if(ht<sr*.025)out[i]+=(Math.random()*2-1)*Math.exp(-ht/(sr*.006))*0.09;
+      }
+      if(preset==='bass'&&i>sr*.8&&i<sr*2.4){const tt=(i-sr*.8)/sr,bf=130*Math.exp(-tt*.55);out[i]+=Math.sin(2*Math.PI*bf*tt)*Math.max(0,1-tt/1.6)*0.5;}
+    }
+    let peak=0;for(let i=0;i<len;i++)peak=Math.max(peak,Math.abs(out[i]));if(peak>1)for(let i=0;i<len;i++)out[i]/=peak;
+    const blob=encodeWAV(out,sr),url=URL.createObjectURL(blob);play('djPlayer',url);$('djDownload').classList.remove('hide');$('djDownload').onclick=()=>dlBlob(blob,'vexelbox-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-ringtone.wav');setStatus('djStatus','Ringtone generated from “'+name+'”.','ok');
+  };
+})();
+</script>
+</body>
+</html>

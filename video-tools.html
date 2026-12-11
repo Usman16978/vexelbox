@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-07-video-chaos-1" />
+<title>Video Compressor &amp; MP3 Extractor — Free Online</title>
+<meta name="description" content="Compress video, extract MP3/WAV, or render viral chaos memes: credits drop, To Be Continued sepia freeze and bass-boosted shock zoom. 100% local." />
+<link rel="canonical" href="https://vexelbox.com/video-tools" />
+<meta property="og:title" content="Video Compressor &amp; MP3 Extractor" />
+<meta property="og:description" content="Shrink video or extract audio locally in your browser." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/video-tools" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Video Compressor and MP3 Extractor","url":"https://vexelbox.com/video-tools","applicationCategory":"MultimediaApplication","operatingSystem":"Any","featureList":["MP4 MOV WebM compression","WhatsApp size preset","MP3 audio extraction","WAV fallback","Chaos meme clips","Credits drop","To Be Continued sepia freeze","Bass-boosted shock zoom"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Utilities","item":"https://vexelbox.com/#more"},{"@type":"ListItem","position":3,"name":"Video Compressor & MP3","item":"https://vexelbox.com/video-tools"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is the video uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Compression and audio extraction run in your browser."}},{"@type":"Question","name":"Which formats are supported?","acceptedAnswer":{"@type":"Answer","text":"MP4, MOV and WebM for compression; audio is exported as MP3 or WAV."}},{"@type":"Question","name":"What is the WhatsApp preset?","acceptedAnswer":{"@type":"Answer","text":"It targets a compact H.264 MP4 with reduced resolution and bitrate for sharing."}},{"@type":"Question","name":"Why is the first run slow?","acceptedAnswer":{"@type":"Answer","text":"The FFmpeg engine downloads once from a CDN, then runs locally."}}]}</script>
+<style>
+.vid-drop{border:2px dashed var(--border);border-radius:14px;padding:22px;text-align:center;background:var(--bg2);cursor:pointer}
+.vid-progress{height:10px;border-radius:999px;background:var(--border);overflow:hidden;margin-top:10px}
+.vid-progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.vid-result{border:2px solid var(--border);border-radius:12px;padding:12px;margin-top:12px;background:var(--bg2)}
+#chaosVideo{width:100%;max-height:46vh;background:#000;border-radius:12px;border:1.5px solid var(--border);display:block}
+#chaosTime{width:100%;accent-color:var(--accent)}
+#chaosResult video{width:100%;max-height:50vh;background:#000;border-radius:10px;margin-top:8px}
+</style>
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text">
+        <b class="brand-name">VEXELBOX</b>
+        <span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span>
+      </span>
+    </a>
+  <nav class="nav"></nav>
+</div></header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Utilities</a> / Video Tools</div>
+      <h1>Shrink video. Extract audio.</h1>
+      <p class="lead">Compress a video, pull the audio track, or generate a viral chaos meme clip. The file stays in your browser.</p>
+      <div class="jb-flow" aria-hidden="true">
+        <span class="jb-flow-step">🎬 Video</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">⚙ Preset</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">📉 Compress / 🎧 MP3</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">⬇ Download</span>
+      </div>
+    </div>
+
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn pri" type="button" data-vtab="compress">📉 Video Compressor</button>
+      <button class="btn" type="button" data-vtab="audio">🎧 Extract Audio</button>
+      <button class="btn" type="button" data-vtab="chaos">🔥 Chaos Meme</button>
+    </div>
+
+    <section class="panel" id="compressPanel">
+      <div class="vid-drop" id="compressDrop"><div class="big">🎬</div><b>Drop a video</b><small>MP4 / MOV / WebM · click to choose</small></div>
+      <input type="file" id="videoFile" accept="video/*" hidden>
+      <div class="status" id="compressStatus"></div>
+      <div class="row" style="margin-top:8px;align-items:center">
+        <div style="min-width:190px"><label class="lbl" for="preset">Preset</label>
+          <select class="field" id="preset" style="width:100%">
+            <option value="light">Light (high quality)</option>
+            <option value="balanced" selected>Balanced (recommended)</option>
+            <option value="whatsapp">WhatsApp compact (&lt;16MB)</option>
+          </select>
+        </div>
+        <button class="btn pri" type="button" id="compressBtn" disabled>Compress video</button>
+      </div>
+      <div class="vid-progress"><i id="compressBar"></i></div>
+      <div id="compressResult"></div>
+    </section>
+
+    <section class="panel hide" id="audioPanel">
+      <div class="vid-drop" id="audioDrop"><div class="big">🎧</div><b>Drop a video</b><small>MP4 / MOV / WebM · extract MP3</small></div>
+      <input type="file" id="audioFile" accept="video/*,audio/*" hidden>
+      <div class="status" id="audioStatus"></div>
+      <div class="row" style="margin-top:8px;align-items:center">
+        <button class="btn pri" type="button" id="audioBtn" disabled>Extract MP3</button>
+        <span class="note" id="audioInfo"></span>
+      </div>
+      <div class="vid-progress"><i id="audioBar"></i></div>
+      <div id="audioResult"></div>
+    </section>
+
+    <section class="panel hide" id="chaosPanel">
+      <div class="vid-drop" id="chaosDrop"><div class="big">🔥</div><b>Drop a video for Chaos Meme</b><small>MP4 / MOV / WebM · click to choose</small></div>
+      <input type="file" id="chaosFile" accept="video/*" hidden>
+      <div class="status" id="chaosStatus"></div>
+      <div id="chaosEditor" class="hide" style="margin-top:12px">
+        <video id="chaosVideo" controls playsinline preload="metadata"></video>
+        <div class="row" style="margin-top:9px;align-items:center">
+          <label class="lbl" for="chaosTime" style="flex:1;margin:0">Scrub <b id="chaosTimeLabel">00:00.0</b></label>
+          <input type="range" id="chaosTime" min="0" max="1000" value="0" style="flex:2">
+        </div>
+        <div class="row" style="margin-top:9px;align-items:center">
+          <select class="field" id="chaosPreset" style="flex:1;min-width:190px">
+            <option value="directed">Directed by Robert B. Weide — credits drop</option>
+            <option value="tbc">To Be Continued… — sepia freeze zoom</option>
+            <option value="bass">Bass-Boosted Shock Zoom</option>
+          </select>
+          <button class="btn pri" type="button" id="chaosRender">Render meme clip</button>
+          <button class="btn" type="button" id="chaosFrame">Download frame PNG</button>
+        </div>
+        <div class="vid-progress"><i id="chaosBar"></i></div>
+        <div id="chaosResult"></div>
+        <div class="note" style="margin-top:8px">Rendered locally. Clips export as WebM with the original audio; Bass mode adds a low-shelf boost. Frame PNG is a single still with the preset overlay.</div>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>How it works</h2>
+      <p>Compression uses FFmpeg compiled to WebAssembly. It runs locally, so nothing is uploaded. Audio extraction copies the soundtrack and encodes MP3 or falls back to WAV.</p>
+      <h2>Presets</h2>
+      <p><b>Light</b> keeps quality high. <b>Balanced</b> is best for sharing. <b>WhatsApp compact</b> reduces resolution and bitrate to target a small file.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Is my video uploaded?</summary><p>No. FFmpeg runs in your browser.</p></details>
+        <details><summary>Which formats?</summary><p>MP4, MOV and WebM; output MP4, MP3 or WAV.</p></details>
+        <details><summary>Why is the first run slow?</summary><p>The engine downloads once, then stays local.</p></details>
+        <details><summary>Can I extract audio without compressing?</summary><p>Yes, use the Extract Audio tab.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+const $ = id => document.getElementById(id);
+const FFMPEG_ESM='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/+esm';
+const CORE_JS='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js';
+const CORE_WASM='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm';
+const WORKER_JS='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js';
+let ffmpeg=null, compressFile=null, audioFile=null;
+
+function stA(m,c){ const e=$('compressStatus'); e.textContent=m||''; e.className='status'+(c?' '+c:''); }
+function stB(m,c){ const e=$('audioStatus'); e.textContent=m||''; e.className='status'+(c?' '+c:''); }
+function loadScript(src){ return new Promise((res,rej)=>{ if(document.querySelector('script[src="'+src+'"]'))return res(); const s=document.createElement('script'); s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s); }); }
+async function blobURL(url,type){ const r=await fetch(url); if(!r.ok) throw new Error('fetch '+url); return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type})); }
+function timeout(p,ms){
+  return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+}
+async function ensureFFmpeg(){
+  if(ffmpeg) return ffmpeg;
+  stA('Loading video engine (first time)…');
+  const mod=await import(FFMPEG_ESM);
+  const Api=mod.FFmpeg||mod.default;
+  if(!Api) throw new Error('FFmpeg API missing');
+  const [coreURL,wasmURL,classWorkerURL]=await Promise.all([
+    blobURL(CORE_JS,'text/javascript'),
+    blobURL(CORE_WASM,'application/wasm'),
+    blobURL(WORKER_JS,'text/javascript')
+  ]);
+  const inst=new Api();
+  inst.on('progress',p=>{ const pct=Math.round((p.progress||0)*100); $('compressBar').style.width=pct+'%'; $('audioBar').style.width=pct+'%'; });
+  await timeout(inst.load({coreURL,wasmURL,classWorkerURL}),30000);
+  ffmpeg=inst;
+  return ffmpeg;
+}
+async function compressFallback(file,preset){
+  const url=URL.createObjectURL(file);
+  const v=document.createElement('video'); v.src=url; v.muted=true; v.playsInline=true;
+  await new Promise((res,rej)=>{ v.onloadedmetadata=res; v.onerror=rej; });
+  await v.play();
+  const stream=v.captureStream?v.captureStream():null;
+  if(!stream) throw new Error('captureStream unsupported');
+  const bits=preset==='light'?4000000:preset==='balanced'?2000000:1000000;
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'video/webm';
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bits}); const chunks=[];
+  rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+  const done=new Promise(res=>rec.onstop=res);
+  rec.start(1000); v.play();
+  await new Promise(res=>{ v.onended=res; setTimeout(res,Math.max(3000,(v.duration||10)*1000+1000)); });
+  rec.stop(); await done; v.pause(); URL.revokeObjectURL(url);
+  return new Blob(chunks,{type:mime});
+}
+async function extractWavFallback(file){
+  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  const buf=await ac.decodeAudioData(await file.arrayBuffer());
+  const num=buf.length, ch=buf.numberOfChannels, sr=buf.sampleRate;
+  const bytes=44+num*ch*2, ab=new ArrayBuffer(bytes), view=new DataView(ab);
+  const ws=(o,s)=>{ for(let i=0;i<s.length;i++) view.setUint8(o+i,s.charCodeAt(i)); };
+  ws(0,'RIFF'); view.setUint32(4,bytes-8,true); ws(8,'WAVE'); ws(12,'fmt ');
+  view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,ch,true);
+  view.setUint32(24,sr,true); view.setUint32(28,sr*ch*2,true); view.setUint16(32,ch*2,true); view.setUint16(34,16,true);
+  ws(36,'data'); view.setUint32(40,num*ch*2,true);
+  const chans=[]; for(let c=0;c<ch;c++) chans.push(buf.getChannelData(c));
+  let off=44;
+  for(let i=0;i<num;i++) for(let c=0;c<ch;c++){ let s=Math.max(-1,Math.min(1,chans[c][i])); view.setInt16(off,s<0?s*0x8000:s*0x7FFF,true); off+=2; }
+  ac.close();
+  return new Blob([ab],{type:'audio/wav'});
+}
+document.querySelectorAll('[data-vtab]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-vtab]').forEach(x=>x.classList.toggle('pri',x===b));
+  $('compressPanel').classList.toggle('hide',b.dataset.vtab!=='compress');
+  $('audioPanel').classList.toggle('hide',b.dataset.vtab!=='audio');
+  $('chaosPanel').classList.toggle('hide',b.dataset.vtab!=='chaos');
+});
+
+$('compressDrop').onclick=()=>$('videoFile').click();
+$('videoFile').onchange=e=>{ if(e.target.files[0]) setCompressFile(e.target.files[0]); };
+$('compressDrop').addEventListener('dragover',e=>{e.preventDefault();$('compressDrop').style.background='var(--gold)';});
+$('compressDrop').addEventListener('dragleave',()=>{$('compressDrop').style.background='';});
+$('compressDrop').addEventListener('drop',e=>{e.preventDefault();$('compressDrop').style.background='';if(e.dataTransfer.files[0])setCompressFile(e.dataTransfer.files[0]);});
+function setCompressFile(f){
+  compressFile=f; $('compressBtn').disabled=false;
+  stA('Ready: '+f.name+' · '+(f.size/1048576).toFixed(1)+' MB','ok');
+}
+$('compressBtn').onclick=async()=>{
+  if(!compressFile) return;
+  $('compressBtn').disabled=true; $('compressBar').style.width='0%';
+  const original=compressFile.size;
+  try{
+    const ff=await Promise.race([ensureFFmpeg(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('engine timeout')),20000))]);
+    const ext=(compressFile.name.split('.').pop()||'mp4').toLowerCase();
+    await ff.writeFile('input.'+ext,new Uint8Array(await compressFile.arrayBuffer()));
+    const preset=$('preset').value;
+    let args=['-i','input.'+ext];
+    if(preset==='light') args.push('-c:v','libx264','-crf','23','-preset','veryfast','-c:a','aac','-b:a','128k');
+    else if(preset==='balanced') args.push('-c:v','libx264','-crf','28','-preset','veryfast','-c:a','aac','-b:a','96k');
+    else args.push('-vf','scale=854:-2','-c:v','libx264','-crf','32','-preset','veryfast','-c:a','aac','-b:a','64k');
+    args.push('output.mp4');
+    stA('Compressing…');
+    await ff.exec(args);
+    const data=await ff.readFile('output.mp4');
+    const blob=new Blob([data.buffer],{type:'video/mp4'});
+    const url=URL.createObjectURL(blob);
+    $('compressResult').innerHTML='<div class="vid-result"><b>Compressed!</b><div class="note">'+(original/1048576).toFixed(1)+' MB → '+(blob.size/1048576).toFixed(1)+' MB ('+Math.max(0,Math.round((1-blob.size/original)*100))+'% smaller)</div><video controls src="'+url+'" style="width:100%;margin-top:8px;border-radius:8px"></video><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="compressed-'+preset+'.mp4">⬇ Download MP4</a></div></div>';
+    stA('Compressed and ready.','ok');
+  }catch(e){
+    console.warn(e);
+    stA('FFmpeg unavailable — using the browser fallback…');
+    try{
+      const blob=await compressFallback(compressFile,$('preset').value);
+      const url=URL.createObjectURL(blob);
+      $('compressResult').innerHTML='<div class="vid-result"><b>Compressed (browser fallback)</b><div class="note">'+(original/1048576).toFixed(1)+' MB → '+(blob.size/1048576).toFixed(1)+' MB · WebM</div><video controls src="'+url+'" style="width:100%;margin-top:8px;border-radius:8px"></video><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="compressed.webm">⬇ Download WebM</a></div></div>';
+      stA('Compressed with browser fallback.','ok');
+    }catch(err){ console.warn(err); stA('This browser could not compress the video. Try Chrome/Edge.','err'); }
+  }
+  $('compressBtn').disabled=false;
+};
+
+$('audioDrop').onclick=()=>$('audioFile').click();
+$('audioFile').onchange=e=>{ if(e.target.files[0]) setAudioFile(e.target.files[0]); };
+$('audioDrop').addEventListener('dragover',e=>{e.preventDefault();$('audioDrop').style.background='var(--gold)';});
+$('audioDrop').addEventListener('dragleave',()=>{$('audioDrop').style.background='';});
+$('audioDrop').addEventListener('drop',e=>{e.preventDefault();$('audioDrop').style.background='';if(e.dataTransfer.files[0])setAudioFile(e.dataTransfer.files[0]);});
+function setAudioFile(f){ audioFile=f; $('audioBtn').disabled=false; stB('Ready: '+f.name,'ok'); }
+$('audioBtn').onclick=async()=>{
+  if(!audioFile)return;
+  $('audioBtn').disabled=true; $('audioBar').style.width='0%';
+  try{
+    const ff=await Promise.race([ensureFFmpeg(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('engine timeout')),20000))]);
+    const ext=(audioFile.name.split('.').pop()||'mp4').toLowerCase();
+    await ff.writeFile('audio-input.'+ext,new Uint8Array(await audioFile.arrayBuffer()));
+    stB('Extracting MP3…');
+    await ff.exec(['-i','audio-input.'+ext,'-vn','-c:a','libmp3lame','-q:a','2','output.mp3']);
+    const data=await ff.readFile('output.mp3');
+    const blob=new Blob([data.buffer],{type:'audio/mpeg'});
+    const url=URL.createObjectURL(blob);
+    $('audioResult').innerHTML='<div class="vid-result"><b>Audio extracted</b><div class="note">'+(blob.size/1048576).toFixed(1)+' MB MP3</div><audio controls src="'+url+'" style="width:100%;margin-top:8px"></audio><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="extracted-audio.mp3">⬇ Download MP3</a></div></div>';
+    stB('MP3 ready.','ok');
+  }catch(e){
+    console.warn(e);
+    stB('MP3 engine unavailable — extracting WAV instead…');
+    try{
+      const blob=await extractWavFallback(audioFile);
+      const url=URL.createObjectURL(blob);
+      $('audioResult').innerHTML='<div class="vid-result"><b>Audio extracted (WAV fallback)</b><div class="note">'+(blob.size/1048576).toFixed(1)+' MB WAV</div><audio controls src="'+url+'" style="width:100%;margin-top:8px"></audio><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="extracted-audio.wav">⬇ Download WAV</a></div></div>';
+      stB('WAV ready.','ok');
+    }catch(err){ console.warn(err); stB('Could not extract audio from this file.','err'); }
+  }
+  $('audioBtn').disabled=false;
+};
+</script>
+<script src="./enhance.js?v=40" defer></script>
+<script>
+/* VEXELBOX chaos meme studio */
+(function(){
+  const $=id=>document.getElementById(id);
+  let file=null,url='',actx=null,source=null,filter=null,dest=null,recording=false,chaosDur=0;
+  function st(msg,cls){const e=$('chaosStatus');e.textContent=msg||'';e.className='status'+(cls?' '+cls:'');}
+  function fmt(t){t=Math.max(0,Number(t)||0);const m=Math.floor(t/60),s=t%60;return String(m).padStart(2,'0')+':'+s.toFixed(1).padStart(4,'0');}
+  function setFile(f){
+    if(!f||!(/^video\//.test(f.type||'')||/\.(mp4|mov|webm|m4v)$/i.test(f.name||''))){st('Choose an MP4, MOV or WebM video.','err');return;}
+    file=f;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);const v=$('chaosVideo');v.src=url;v.load();chaosDur=0;$('chaosEditor').classList.remove('hide');$('chaosResult').innerHTML='';$('chaosBar').style.width='0%';st('Loading '+f.name+'…','ok');
+    v.onloadedmetadata=()=>{
+      v.currentTime=0;$('chaosTime').value=0;$('chaosTimeLabel').textContent=fmt(0);
+      if(isFinite(v.duration)&&v.duration>0){chaosDur=v.duration;st(f.name+' · '+fmt(chaosDur),'ok');}
+      else{
+        const finish=()=>{if(isFinite(v.duration)&&v.duration>0){chaosDur=v.duration;try{v.currentTime=0}catch(e){}st(f.name+' · '+fmt(chaosDur),'ok');}v.removeEventListener('durationchange',finish);};
+        v.addEventListener('durationchange',finish);try{v.currentTime=1e101}catch(e){}
+        setTimeout(finish,900);
+      }
+    };
+    v.ontimeupdate=()=>{if(!recording)$('chaosTimeLabel').textContent=fmt(v.currentTime);};
+  }
+  $('chaosDrop').onclick=()=>$('chaosFile').click();
+  $('chaosFile').onchange=e=>{setFile(e.target.files[0]);e.target.value='';};
+  $('chaosDrop').addEventListener('dragover',e=>{e.preventDefault();$('chaosDrop').style.background='var(--gold)';});
+  $('chaosDrop').addEventListener('dragleave',()=>$('chaosDrop').style.background='');
+  $('chaosDrop').addEventListener('drop',e=>{e.preventDefault();$('chaosDrop').style.background='';setFile(e.dataTransfer.files[0]);});
+  $('chaosTime').addEventListener('input',()=>{const v=$('chaosVideo');if(!chaosDur)return;v.currentTime=(+$('chaosTime').value/1000)*chaosDur;$('chaosTimeLabel').textContent=fmt(v.currentTime);});
+  function seek(v,t){return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(tm);v.removeEventListener('seeked',fin);res();};const tm=setTimeout(fin,1200);v.addEventListener('seeked',fin,{once:true});try{v.currentTime=t;}catch(e){fin();}});}
+  function dims(v){const W=v.videoWidth||1280,H=v.videoHeight||720;const max=720;const s=Math.min(1,max/W);return {w:Math.max(2,Math.round(W*s/2)*2),h:Math.max(2,Math.round(H*s/2)*2),W,H};}
+  function draw(ctx,canvas,t,preset){
+    const v=$('chaosVideo'),d=dims(v),W=canvas.width,H=canvas.height;
+    ctx.save();ctx.clearRect(0,0,W,H);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+    let zoom=1,shakeX=0,shakeY=0,filterCss='none';
+    if(preset==='tbc'){zoom=1.04+t*.1;filterCss='sepia(.78) contrast(1.12) saturate(.9)';}
+    if(preset==='bass'){zoom=1.02+Math.abs(Math.sin(t*Math.PI*8))*.16;shakeX=Math.sin(t*90)*8*(1-t*.4);shakeY=Math.cos(t*70)*6;}
+    if(preset==='directed'){zoom=1.02+t*.04;}
+    ctx.filter=filterCss;
+    const sw=d.W/zoom,sh=d.H/zoom,sx=(d.W-sw)/2+shakeX,sy=(d.H-sh)/2+shakeY;
+    try{ctx.drawImage(v,sx,sy,sw,sh,0,0,W,H);}catch(e){}
+    ctx.filter='none';
+    if(preset==='directed'){
+      const drop=Math.min(1,t*2.2);const cy=H*.5-H*.25*(1-drop);
+      ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,H);
+      ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='700 '+Math.round(W*.035)+'px "Space Grotesk",sans-serif';ctx.fillText('DIRECTED BY',W/2,cy);
+      ctx.font='700 '+Math.round(W*.072)+'px "Anton",Impact,sans-serif';ctx.fillStyle='#F0B429';ctx.fillText('ROBERT B. WEIDE',W/2,cy+W*.075);
+      ctx.font='600 '+Math.round(W*.024)+'px "Space Grotesk",sans-serif';ctx.fillStyle='rgba(255,255,255,.8)';ctx.fillText('A VEXELBOX CHAOS PRODUCTION',W/2,H*.83);
+    }
+    if(preset==='tbc'){
+      const grad=ctx.createLinearGradient(0,H*.55,0,H);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(1,'rgba(0,0,0,.7)');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+      ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='700 '+Math.round(W*.055)+'px "Space Grotesk",sans-serif';ctx.strokeStyle='#000';ctx.lineWidth=6;const txt='To Be Continued...';ctx.strokeText(txt,W*.06,H*.83);ctx.fillText(txt,W*.06,H*.83);
+      ctx.fillStyle='#F0B429';ctx.beginPath();ctx.moveTo(W*.06,H*.88);ctx.lineTo(W*.22,H*.88);ctx.lineTo(W*.18,H*.855);ctx.lineTo(W*.22,H*.905);ctx.lineTo(W*.06,H*.905);ctx.closePath();ctx.fill();
+    }
+    if(preset==='bass'){
+      ctx.strokeStyle='rgba(255,46,46,.8)';ctx.lineWidth=3;for(let i=0;i<10;i++){ctx.beginPath();ctx.arc(W/2,H/2,W*(.02+i*.035),0,7);ctx.stroke();}
+      ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='700 '+Math.round(W*.06)+'px "Anton",Impact,sans-serif';ctx.strokeStyle='#E0402A';ctx.lineWidth=8;ctx.strokeText('BASS BOOSTED',W/2,H*.18);ctx.fillText('BASS BOOSTED',W/2,H*.18);
+      ctx.fillStyle='#F0B429';ctx.font='700 '+Math.round(W*.026)+'px "Space Grotesk",sans-serif';ctx.fillText('SHOCK ZOOM',W/2,H*.23);
+    }
+    ctx.fillStyle='rgba(20,17,16,.6)';ctx.fillRect(W-140,H-34,120,22);ctx.fillStyle='#F2EADB';ctx.font='700 11px "Space Grotesk",sans-serif';ctx.textAlign='right';ctx.fillText('VEXELBOX',W-28,H-19);
+    ctx.restore();
+  }
+  async function renderFrameStill(){
+    if(!file)return;const v=$('chaosVideo');const d=dims(v);const c=document.createElement('canvas');c.width=d.w;c.height=d.h;const ctx=c.getContext('2d');await seek(v,v.currentTime);draw(ctx,c,.45,$('chaosPreset').value);c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='vexelbox-chaos-frame.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);st('Frame PNG downloaded.','ok');},'image/png');
+  }
+  async function renderClip(){
+    if(!file||recording)return;const v=$('chaosVideo'),preset=$('chaosPreset').value,dur=preset==='bass'?2.6:3.1;recording=true;$('chaosRender').disabled=true;$('chaosBar').style.width='0%';st('Rendering '+dur.toFixed(1)+'s meme clip…');
+    const d=dims(v),canvas=document.createElement('canvas');canvas.width=d.w;canvas.height=d.h;const ctx=canvas.getContext('2d');
+    try{
+      await seek(v,v.currentTime);try{v.pause()}catch(e){}
+      const cs=canvas.captureStream(30);const tracks=cs.getVideoTracks().slice();
+      try{
+        if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+        try{actx.resume().catch(()=>{})}catch(e){}
+        if(!source){source=actx.createMediaElementSource(v);filter=actx.createBiquadFilter();filter.type='lowshelf';filter.frequency.value=120;dest=actx.createMediaStreamDestination();source.connect(filter);filter.connect(dest);filter.connect(actx.destination);}
+        filter.gain.value=preset==='bass'?14:0;if(dest.stream.getAudioTracks().length)tracks.push(dest.stream.getAudioTracks()[0]);
+      }catch(e){}
+      const stream=new MediaStream(tracks);const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x))||'video/webm';
+      const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:160000});const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      const stopped=new Promise(r=>rec.onstop=r);rec.start(200);try{v.play().catch(()=>{})}catch(e){}
+      const t0=performance.now();
+      await new Promise(resolve=>{
+        const int=setInterval(()=>{
+          const t=Math.min(1,(performance.now()-t0)/(dur*1000));draw(ctx,canvas,t,preset);$('chaosBar').style.width=Math.round(t*100)+'%';
+          if(t>=1){clearInterval(int);resolve();}
+        },33);
+        const tick=()=>{const t=Math.min(1,(performance.now()-t0)/(dur*1000));draw(ctx,canvas,t,preset);if(t>=1){clearInterval(int);resolve();}};tick();
+      });
+      try{v.pause()}catch(e){};try{rec.stop()}catch(e){}await Promise.race([stopped,new Promise(r=>setTimeout(r,4000))]);
+      const blob=new Blob(chunks,{type:mime.split(';')[0]});const u=URL.createObjectURL(blob);$('chaosResult').innerHTML='<div class="vid-result"><b>Chaos clip ready</b><div class="note">'+(blob.size/1048576).toFixed(1)+' MB · '+dur.toFixed(1)+'s · WebM</div><video controls src="'+u+'"></video><div class="row" style="margin-top:8px"><a class="btn pri" href="'+u+'" download="vexelbox-chaos-'+preset+'.webm">⬇ Download meme clip</a></div></div>';st('Meme clip rendered.','ok');
+    }catch(e){console.warn(e);st('Could not render this clip. Try another video or preset.','err');}
+    finally{recording=false;$('chaosRender').disabled=false;try{v.pause()}catch(e){}}
+  }
+  $('chaosRender').onclick=renderClip;$('chaosFrame').onclick=renderFrameStill;
+  window.addEventListener('pagehide',()=>{if(url)URL.revokeObjectURL(url);if(actx)try{actx.close()}catch(e){}});
+})();
+</script>
+
+</body>
+</html>

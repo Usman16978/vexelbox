@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-11-airdrop-5" />
+<title>AirDrop — Local Radar &amp; Live Text | VexelBox</title>
+<meta name="description" content="A zero-link local radar for VexelBox tabs: beam clipboard text, multiple files or folders, and walkie-talkie voice pings in one click. No upload, no account." />
+<link rel="canonical" href="https://vexelbox.com/airdrop" />
+<meta property="og:title" content="AirDrop — Local Radar &amp; Live Text | VexelBox" />
+<meta property="og:description" content="Beam clipboard text, files, folders and voice pings to nearby VexelBox tabs." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/airdrop" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AirDrop Local Radar - VexelBox","url":"https://vexelbox.com/airdrop","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Automatic local radar","Live text sync","Multi-file and folder beam","Walkie-talkie voice ping","No account","No upload"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<style>
+.air-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.air-badges span{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:4px 8px;background:var(--bg2);color:var(--sub)}
+.air-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px;align-items:start}
+.air-card{border:1.5px solid var(--card-border);border-radius:14px;background:var(--panel);padding:13px;min-width:0}
+.air-card h3{font-family:var(--disp);font-weight:400;font-size:18px;margin-bottom:4px}
+.air-card .sub{font-size:9px;color:var(--sub);line-height:1.45;margin-bottom:9px}
+.radar-wrap{position:relative;border:1.5px solid var(--card-border);border-radius:14px;background:radial-gradient(circle at center,rgba(31,122,107,.16),transparent 58%),#101412;min-height:380px;overflow:hidden;display:grid;place-items:center}
+.radar{position:relative;width:min(330px,78vw);aspect-ratio:1;border-radius:50%;border:1px solid rgba(31,122,107,.35);background:radial-gradient(circle,rgba(31,122,107,.1),transparent 70%);margin:20px auto}
+.radar .ring{position:absolute;border:1px solid rgba(31,122,107,.25);border-radius:50%}
+.radar .r1{inset:16%}.radar .r2{inset:32%}.radar .r3{inset:48%}
+.radar .sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(31,122,107,.4),transparent 28%);animation:airSweep 4s linear infinite;mask-image:radial-gradient(circle,transparent 8%,#000 9%)}
+@keyframes airSweep{to{transform:rotate(360deg)}}
+.radar .cross{position:absolute;left:50%;top:4%;bottom:4%;width:1px;background:rgba(31,122,107,.18)}
+.radar .cross:after{content:'';position:absolute;left:-49.5%;top:50%;width:100%;height:1px;background:rgba(31,122,107,.18)}
+.you{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;text-align:center;background:rgba(16,20,18,.9);border:1px solid rgba(31,122,107,.5);border-radius:50%;width:76px;height:76px;display:grid;place-items:center;align-content:center;gap:1px;box-shadow:0 0 0 8px rgba(31,122,107,.06)}
+.you b{font-size:8px;letter-spacing:.12em;color:var(--teal)}
+.you small{font-size:7px;color:rgba(242,234,219,.6);max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node{position:absolute;transform:translate(-50%,-50%);z-index:4;border:1px solid rgba(31,122,107,.45);border-radius:10px;background:rgba(16,20,18,.92);color:var(--cream,#F2EADB);padding:5px 7px;display:flex;align-items:center;gap:5px;cursor:pointer;text-align:left;max-width:150px;transition:border-color .15s,box-shadow .15s}
+.node:hover,.node.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(224,64,42,.25),0 0 20px rgba(224,64,42,.25)}
+.node .av{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--teal);color:#fff;font-size:8px;font-weight:700;flex:none;animation:airPulse 2.2s ease-in-out infinite}
+@keyframes airPulse{0%,100%{box-shadow:0 0 0 0 rgba(31,122,107,.5)}50%{box-shadow:0 0 0 7px rgba(31,122,107,0)}}
+.node b{display:block;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88px}
+.node small{display:block;font-size:6.5px;color:rgba(242,234,219,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88px}
+.radar-foot{position:absolute;left:10px;bottom:9px;right:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:8px;color:rgba(242,234,219,.45)}
+.radar-foot .on{color:#8fe0c7}
+.target-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.target-row .field{flex:1;min-width:140px}
+.air-textarea{width:100%;min-height:84px;resize:vertical;border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2);color:var(--text);font-family:var(--sans);font-size:11px;padding:9px;line-height:1.5}
+.live-box{margin-top:10px;border:1px solid var(--card-border);border-radius:10px;background:var(--bg2);padding:8px}
+.live-box .inbox-head{margin-bottom:5px}
+.live-box .inbox-head button{border:1px solid var(--card-border);border-radius:6px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:8px;font-weight:700;padding:4px 7px;cursor:pointer}
+#liveText{min-height:86px;background:var(--panel);font-size:11px}
+#relayState{cursor:pointer}
+.dropzone{border:2px dashed var(--card-border);border-radius:11px;background:var(--bg2);padding:14px;text-align:center;cursor:pointer;transition:.15s}
+.dropzone.over{border-color:var(--accent);background:rgba(224,64,42,.06)}
+.dropzone b{display:block;font-size:10px}
+.dropzone small{display:block;font-size:8px;color:var(--sub);margin-top:2px;line-height:1.4}
+.statusline{font-size:10px;min-height:16px;margin-top:8px;line-height:1.45}
+.statusline.ok{color:var(--teal)}
+.statusline.err{color:var(--accent)}
+.hide{display:none!important}
+.hold-btn{width:100%;border:0;border-radius:11px;background:var(--accent);color:#fff;font-family:var(--sans);font-size:11px;font-weight:700;padding:14px;cursor:pointer;user-select:none;touch-action:none;box-shadow:0 4px 0 rgba(20,17,16,.25)}
+.hold-btn.rec{background:#b72818;animation:airRec 1s ease-in-out infinite}
+@keyframes airRec{50%{box-shadow:0 0 0 8px rgba(224,64,42,.18)}}
+.inbox{display:grid;gap:8px;margin-top:10px;max-height:420px;overflow:auto}
+.inbox-empty{font-size:9px;color:var(--sub);line-height:1.5}
+.inbox-card{border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2);padding:9px}
+.inbox-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:8px;color:var(--sub);margin-bottom:5px}
+.inbox-head b{color:var(--accent);font-size:8px;text-transform:uppercase;letter-spacing:.08em}
+.clip-text{font-size:10px;line-height:1.5;background:var(--panel);border:1px solid var(--card-border);border-radius:7px;padding:7px;white-space:pre-wrap;word-break:break-word;max-height:140px;overflow:auto}
+.inbox-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.inbox-actions button,.inbox-actions a{border:1px solid var(--card-border);border-radius:6px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:8px;font-weight:700;padding:5px 8px;cursor:pointer;text-decoration:none}
+.inbox-actions button:hover,.inbox-actions a:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.file-line{font-size:10px;line-height:1.45;word-break:break-word}
+.file-line small{display:block;font-size:8px;color:var(--sub);margin-top:2px}
+.file-preview{width:100%;max-height:230px;border:1px solid var(--card-border);border-radius:8px;background:var(--panel);overflow:hidden;display:grid;place-items:center;margin:6px 0}
+.file-preview img,.file-preview video{width:100%;max-height:230px;object-fit:contain;display:block;background:#0d0f10}
+.file-preview.audio{padding:6px;display:block}
+.file-preview .ficon{font-size:34px;padding:18px}
+.send-list{display:grid;gap:7px;margin-top:8px;max-height:330px;overflow:auto}
+.send-card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center;border:1px solid var(--card-border);border-radius:9px;background:var(--bg2);padding:7px}
+.send-thumb{width:64px;height:64px;border-radius:7px;overflow:hidden;border:1px solid var(--card-border);background:var(--panel);display:grid;place-items:center;font-size:22px}
+.send-thumb a{display:block;width:100%;height:100%}
+.send-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.send-info{min-width:0}
+.send-info b{display:block;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.send-info small{display:block;font-size:8px;color:var(--sub);margin-top:1px}
+.send-bar{height:4px;border-radius:99px;background:var(--border);overflow:hidden;margin-top:5px}
+.send-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.send-card.done .send-bar i{background:var(--teal)}
+.xfer-bar{height:4px;border-radius:99px;background:var(--border);overflow:hidden;margin-top:5px}
+.xfer-bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .15s}
+.audio-line audio{width:100%;height:32px;margin-top:5px}
+@media(max-width:900px){.air-grid{grid-template-columns:1fr}.radar{width:min(310px,82vw)}}
+@media(max-width:600px){.radar-wrap{min-height:340px}.node{max-width:120px}.node b,.node small{max-width:64px}}
+</style>
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text"><b class="brand-name">VEXELBOX</b><span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span></span>
+    </a>
+    <nav class="nav"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#create">Create</a> / AirDrop</div>
+      <h1>Type here. It appears over there.</h1>
+      <p class="lead">A zero-link local radar for nearby VexelBox screens. Type once and it streams to the other side instantly; beam files or folders and send walkie-talkie voice pings. Nothing is uploaded.</p>
+      <div class="air-badges"><span>Local Radar</span><span>Live Text Sync</span><span>Files &amp; Folders</span><span>Voice Ping</span><span>No Account</span></div>
+    </div>
+
+    <section class="panel">
+      <div class="air-grid">
+        <div class="air-card">
+          <h3>Live radar</h3>
+          <p class="sub">Other VexelBox screens on this computer or Wi-Fi appear automatically when the tiny relay is running. Click a node to target files/voice.</p>
+          <div class="radar-wrap">
+            <div class="radar" id="radar">
+              <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+              <div class="sweep"></div><div class="cross"></div>
+              <div class="you"><b>YOU</b><small id="myName">…</small></div>
+              <div id="nodes"></div>
+            </div>
+            <div class="radar-foot"><span id="radarCount">Scanning…</span><span id="relayState" class="on" title="Click to retry the local relay">● CONNECTING</span></div>
+          </div>
+          <div class="statusline" id="radarStatus"></div>
+          <div class="note" style="margin-top:8px;font-size:9px;line-height:1.5">Run <code>airdrop-relay.py</code> on the computer serving this page. On a hosted site, open <code>airdrop.html?relay=wss://your-relay/ws</code> once. Browsers on the same host/Wi-Fi connect automatically and discover each other instantly. Without a relay, the radar falls back to tabs inside the same browser.</div>
+        </div>
+
+        <div class="air-card">
+          <h3>⚡ Live text — no send button</h3>
+          <p class="sub">Type here. The other screen updates as you type; the receiver gets a Copy button.</p>
+          <textarea class="air-textarea" id="clipText" placeholder="Type a link, code or message…"></textarea>
+          <div class="statusline" id="clipStatus"></div>
+          <div class="live-box">
+            <div class="inbox-head"><b>Live from <span id="liveFrom">…</span></b><button type="button" id="copyLive">📋 Copy</button></div>
+            <textarea class="air-textarea" id="liveText" readonly placeholder="Text from the other side appears here…"></textarea>
+          </div>
+          <div class="target-row"><span class="note" style="margin:0;font-size:8px">Send to</span><select class="field" id="fileTarget"></select></div>
+          <div class="note" style="margin-top:4px;font-size:8px">This target applies to live text, files and voice pings. Click a radar node or change the select.</div>
+
+          <h3 style="margin-top:16px">📦 Files &amp; folders</h3>
+          <p class="sub">Drop multiple files or pick an entire folder. Files send automatically to the selected target.</p>
+          <div class="dropzone" id="fileDrop"><b>Drop files here</b><small>or click — multiple files supported</small></div>
+          <input type="file" id="fileInput" multiple hidden>
+          <div class="row" style="margin-top:7px"><button class="btn ghost" type="button" id="folderPick">📁 Pick folder</button><input type="file" id="folderInput" webkitdirectory directory multiple hidden></div>
+          <div class="send-list" id="sendList"></div>
+          <div class="statusline" id="fileStatus"></div>
+
+          <h3 style="margin-top:16px">🎙️ Walkie-talkie ping</h3>
+          <p class="sub">Hold to record a short voice ping; release to beam it to the selected screen.</p>
+          <button class="hold-btn" type="button" id="holdBtn">🎙️ HOLD TO TALK</button>
+          <div class="statusline" id="voiceStatus"></div>
+        </div>
+      </div>
+
+      <div class="air-card" style="margin-top:14px">
+        <h3>Inbox</h3>
+        <p class="sub">Beams received on this tab. Files and voice notes include a manual download button — nothing saves automatically.</p>
+        <div class="inbox" id="inbox"><div class="inbox-empty" id="inboxEmpty">No beams yet. Open another VexelBox tab to see the radar light up.</div></div>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>How the radar works</h2>
+      <p>The radar uses a tiny local WebSocket relay plus a same-browser <code>BroadcastChannel</code> fallback. Start <code>airdrop-relay.py</code> on the computer serving the page; every browser on that host or Wi-Fi joins automatically and announces its name, OS and short ID. Peers appear immediately, and live text, files, folders and voice pings are forwarded only to the browsers connected to your relay.</p>
+      <p><b>Zero link, your own relay.</b> The relay is a small Python script you run on your computer or your own server; nothing is stored. Browsers on the same host or Wi-Fi connect automatically, and a hosted relay can be added once with <code>?relay=wss://…/ws</code>. If no relay is running, the radar still works between tabs inside the same browser.</p>
+      <h2>Safety</h2>
+      <p>Live text streams as you type to the nearby screens you can see on the radar. Files and voice pings are forwarded only through the relay you run. No account, no background receiver. Voice is recorded only while you hold the button.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Why does the radar show only my tabs?</summary><p>Start <code>airdrop-relay.py</code> on the computer serving this page. Without the relay, the zero-link radar falls back to the same-browser BroadcastChannel. With it, two different browsers and other devices on the same Wi-Fi see each other automatically.</p></details>
+        <details><summary>Do I need to press a send button for text?</summary><p>No. Type in the Live text box; the other screen updates as you type and gives the receiver a Copy button.</p></details>
+        <details><summary>How do I send files?</summary><p>Drop multiple files or pick a folder and choose a target — they send automatically, no Beam button. The receiving screen gets a progress card and a manual download button.</p></details>
+        <details><summary>How do I send text to only one person?</summary><p>Click their radar node or choose them in the Target select. Live text then goes only to that screen. “Everyone nearby” is the default.</p></details>
+        <details><summary>Is there a file size limit?</summary><p>Each file is capped at 50 MB for smooth local relay messaging. Split very large files first.</p></details>
+        <details><summary>Does the voice ping need a microphone?</summary><p>Yes. The browser asks for microphone permission the first time you hold the button. Nothing is recorded unless you hold it.</p></details>
+        <details><summary>Is anything uploaded?</summary><p>No file is uploaded to a third-party service. Messages pass through the relay you run (your computer or your own server) and are not stored. Without a relay, nothing leaves the browser.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const CHANNEL = 'vx-airdrop-radar-v1';
+const RELAY_PORT = 8787;
+const MAX_FILE = 50 * 1024 * 1024;
+const NAMES = ['Cyber Falcon','Neon Tiger','Ghost Lynx','Pixel Otter','Nova Raven','Quantum Fox','Solar Wolf','Echo Panther','Turbo Koala','Mint Cobra'];
+let myId = sessionStorage.getItem('vx_airdrop_id');
+if(!myId){ myId = 'd' + Math.random().toString(36).slice(2,9); try{ sessionStorage.setItem('vx_airdrop_id',myId); }catch(e){} }
+let myName = sessionStorage.getItem('vx_airdrop_name');
+if(!myName){ myName = NAMES[Math.floor(Math.random()*NAMES.length)] + ' #' + myId.slice(-2).toUpperCase(); try{ sessionStorage.setItem('vx_airdrop_name',myName); }catch(e){} }
+function osName(){
+  const ua = navigator.userAgent;
+  if(/Windows/i.test(ua)) return 'Windows';
+  if(/Android/i.test(ua)) return 'Android';
+  if(/iPhone|iPad|iPod/i.test(ua)) return 'iOS';
+  if(/Mac OS X|Macintosh/i.test(ua)) return 'macOS';
+  if(/CrOS/i.test(ua)) return 'ChromeOS';
+  if(/Linux/i.test(ua)) return 'Linux';
+  return 'Device';
+}
+const myOS = osName();
+const peers = new Map();
+const seen = new Map();
+const transfers = new Map();
+const nodes = $('nodes');
+let selectedTarget = 'all';
+let channel = null, relay = null, relayOpen = false, relayRetry = 0;
+let voiceRec = null, voiceChunks = [], voiceStream = null, voiceTimer = 0;
+let pendingFiles = [];
+let sendingFiles = false;
+let sendUrls = [];
+let liveTimer = 0;
+
+function initials(name){ return String(name||'?').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase().slice(0,2); }
+function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function setStatus(id,msg,cls){ const e=$(id); if(!e)return; e.textContent=msg||''; e.className='statusline'+(cls?' '+cls:''); }
+function human(n){ n=Number(n)||0; if(n<1024)return n+' B'; const u=['KB','MB','GB']; let i=-1,x=n; do{x/=1024;i++;}while(x>=1024&&i<u.length-1); return x.toFixed(i?1:0)+' '+u[i]; }
+function copyText(text){
+  if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(()=>fallback());
+  return Promise.resolve(fallback());
+  function fallback(){ try{ const t=document.createElement('textarea'); t.value=text; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); return true; }catch(e){ return false; } }
+}
+function newMid(){ return myId + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,7); }
+function remember(mid){
+  const now = Date.now();
+  if(seen.has(mid)) return false;
+  seen.set(mid, now);
+  if(seen.size > 1200){ seen.forEach((t,k)=>{ if(now-t>45000) seen.delete(k); }); }
+  return true;
+}
+function bytesToB64(bytes){
+  let s=''; const chunk=0x8000;
+  for(let i=0;i<bytes.length;i+=chunk) s += String.fromCharCode.apply(null, bytes.subarray(i,i+chunk));
+  return btoa(s);
+}
+function b64ToBytes(data){
+  const bin = atob(String(data||'')); const out = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function isPrivateHost(){
+  const h = location.hostname;
+  return h==='localhost' || h==='127.0.0.1' || h==='::1' || /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+}
+function relayOverride(){
+  let q='';
+  try{ q=new URLSearchParams(location.search).get('relay')||''; }catch(e){ q=''; }
+  if(q){
+    if(q==='off'||q==='none'){ try{ localStorage.removeItem('jb-airdrop-relay'); }catch(e){} return ''; }
+    try{ localStorage.setItem('jb-airdrop-relay', q); }catch(e){}
+    return q;
+  }
+  try{ return localStorage.getItem('jb-airdrop-relay')||''; }catch(e){ return ''; }
+}
+function relayUrl(){
+  const custom=relayOverride().trim();
+  if(custom){
+    let u=custom;
+    if(/^https:\/\//i.test(u)) u='wss://'+u.slice(8);
+    else if(/^http:\/\//i.test(u)) u='ws://'+u.slice(7);
+    else if(!/^wss?:\/\//i.test(u)) u=(location.protocol==='https:'?'wss://':'ws://')+u;
+    if(!/\/ws\/?$/i.test(u) && !/\/$/.test(u)) u+='/ws';
+    return u;
+  }
+  let host = location.hostname;
+  if(host === 'localhost') host = '127.0.0.1';
+  return (location.protocol==='https:'?'wss:':'ws:') + '//' + host + ':' + RELAY_PORT + '/ws';
+}
+function hasRelayTarget(){ return !!relayOverride() || isPrivateHost(); }
+
+function post(obj){
+  if(!obj.mid) obj.mid = newMid();
+  const json = JSON.stringify(obj);
+  if(relayOpen && relay && relay.readyState === 1){ try{ relay.send(json); }catch(e){} }
+  if(channel){ try{ channel.postMessage(obj); }catch(e){} }
+}
+function helloPayload(){ return {t:'hello', id:myId, from:myId, name:myName, os:myOS}; }
+function setRelay(state){
+  const el = $('relayState'); if(!el) return;
+  if(state==='lan'){ el.textContent='● LAN RELAY'; el.style.color='#8fe0c7'; el.title='Local relay connected — cross-browser radar is live'; }
+  else { el.textContent='● TAB MODE'; el.style.color='rgba(242,234,219,.55)'; el.title='Start airdrop-relay.py for cross-browser and Wi-Fi radar'; }
+}
+function connectRelay(){
+  if(!hasRelayTarget()){ setRelay('tab'); return; }
+  if(relay && (relay.readyState===0 || relay.readyState===1)) return;
+  try{ relay = new WebSocket(relayUrl()); }catch(e){ setRelay('tab'); return; }
+  relay.onopen = ()=>{ relayOpen=true; setRelay('lan'); setStatus('radarStatus','LAN relay connected. Radar is live.','ok'); post(helloPayload()); };
+  relay.onmessage = e=>{ try{ handle(JSON.parse(e.data)); }catch(err){} };
+  relay.onerror = ()=>{};
+  relay.onclose = ()=>{ relayOpen=false; setRelay('tab'); clearTimeout(relayRetry); relayRetry=setTimeout(connectRelay,3000); };
+}
+
+function renderTargets(){
+  const sel=$('fileTarget'); if(!sel) return;
+  const cur=sel.value||selectedTarget;
+  sel.innerHTML='';
+  const all=document.createElement('option'); all.value='all'; all.textContent='Everyone nearby'; sel.appendChild(all);
+  peers.forEach((p,id)=>{ const o=document.createElement('option'); o.value=id; o.textContent=p.name+' · '+p.os; sel.appendChild(o); });
+  if([...sel.options].some(o=>o.value===cur)) sel.value=cur; else sel.value='all';
+  sel.onchange=()=>{
+    selectedTarget=sel.value;
+    renderRadar();
+    const text=$('clipText').value;
+    if(text.trim()) post({t:'live',from:myId,fromName:myName,to:selectedTarget,text});
+    if(pendingFiles.length) setTimeout(autoSendFiles,150);
+    setStatus('radarStatus','Target: '+(selectedTarget==='all'?'everyone nearby':(peers.get(selectedTarget)?.name||'nearby'))+'.','ok');
+  };
+}
+function renderRadar(){
+  nodes.innerHTML='';
+  const list=[...peers.entries()];
+  list.forEach(([id,p],i)=>{
+    const angle=(Math.PI*2*i/Math.max(list.length,1))-Math.PI/2;
+    const left=50+Math.cos(angle)*36, top=50+Math.sin(angle)*36;
+    const b=document.createElement('button'); b.type='button';
+    b.className='node'+(selectedTarget===id?' sel':''); b.style.left=left+'%'; b.style.top=top+'%';
+    b.innerHTML='<span class="av">'+esc(initials(p.name))+'</span><span><b>'+esc(p.name)+'</b><small>'+esc(p.os)+'</small></span>';
+    b.onclick=()=>{ selectedTarget=id; const ft=$('fileTarget'); if(ft) ft.value=id; renderRadar(); const text=$('clipText').value; if(text.trim()) post({t:'live',from:myId,fromName:myName,to:id,text}); if(pendingFiles.length) setTimeout(autoSendFiles,150); setStatus('radarStatus','Target: '+p.name,'ok'); };
+    nodes.appendChild(b);
+  });
+  $('radarCount').textContent = peers.size ? peers.size+' nearby · '+(selectedTarget==='all'?'everyone':(peers.get(selectedTarget)?.name||'everyone')) : 'Scanning…';
+  renderTargets();
+}
+function addPeer(p){
+  if(!p||!p.id||p.id===myId) return false;
+  const isNew=!peers.has(p.id);
+  const prev=peers.get(p.id);
+  const name=p.name||(prev&&prev.name)||'Nearby';
+  const os=p.os||(prev&&prev.os)||'Device';
+  peers.set(p.id,{id:p.id,name,os,at:Date.now()});
+  renderRadar();
+  if(isNew){
+    const text=$('clipText').value;
+    if(text.trim()) setTimeout(()=>post({t:'live',from:myId,fromName:myName,to:p.id,text}),250);
+    if(pendingFiles.length) setTimeout(autoSendFiles,350);
+  }
+  return isNew;
+}
+function removePeer(id){
+  if(peers.delete(id)){
+    if(selectedTarget===id) selectedTarget='all';
+    renderRadar();
+  }
+}
+
+function inboxCard(title,from){
+  const empty=$('inboxEmpty'); if(empty) empty.remove();
+  const card=document.createElement('div'); card.className='inbox-card';
+  const head=document.createElement('div'); head.className='inbox-head';
+  const b=document.createElement('b'); b.textContent=title;
+  const s=document.createElement('span'); s.textContent=(from||'Nearby')+' · just now';
+  head.appendChild(b); head.appendChild(s); card.appendChild(head);
+  $('inbox').prepend(card);
+  return card;
+}
+function createTransferCard(msg,tid){
+  const kind=/^image\//.test(msg.type||'')?'IMAGE':'FILE BEAM';
+  const card=inboxCard(kind,msg.fromName||'Nearby');
+  const preview=document.createElement('div'); preview.className='file-preview';
+  const icon=document.createElement('span'); icon.className='ficon'; icon.textContent=fileIcon(msg.type,msg.name); preview.appendChild(icon); card.appendChild(preview);
+  const line=document.createElement('div'); line.className='file-line';
+  const nm=document.createElement('span'); nm.textContent=msg.name||'file';
+  const small=document.createElement('small'); small.textContent=(msg.path?msg.path+' · ':'')+human(msg.size);
+  line.appendChild(nm); line.appendChild(small); card.appendChild(line);
+  const barWrap=document.createElement('div'); barWrap.className='xfer-bar'; const bar=document.createElement('i'); barWrap.appendChild(bar); card.appendChild(barWrap);
+  const status=document.createElement('small'); status.style.cssText='display:block;font-size:8px;color:var(--sub);margin-top:4px'; status.textContent='Receiving… 0%'; card.appendChild(status);
+  const acts=document.createElement('div'); acts.className='inbox-actions'; card.appendChild(acts);
+  return {card,preview,bar,status,acts};
+}
+function receiveFileMeta(msg){
+  if(transfers.has(msg.tid)) return;
+  const ui=createTransferCard(msg,msg.tid);
+  transfers.set(msg.tid,{tid:msg.tid,name:msg.name||'file',type:msg.type||'application/octet-stream',size:msg.size||0,path:msg.path||'',chunks:[],received:0,ui});
+}
+function receiveFileChunk(msg){
+  const t=transfers.get(msg.tid); if(!t) return;
+  const bytes=b64ToBytes(msg.data); t.chunks.push(bytes); t.received+=bytes.length;
+  const pct=t.size?Math.round(t.received/t.size*100):0;
+  t.ui.bar.style.width=Math.max(0,Math.min(100,pct))+'%';
+  t.ui.status.textContent='Receiving… '+pct+'% · '+human(t.received)+' / '+human(t.size);
+}
+function receiveFileEnd(msg){
+  const t=transfers.get(msg.tid); if(!t) return;
+  const blob=new Blob(t.chunks,{type:t.type});
+  const url=URL.createObjectURL(blob);
+  const pv=t.ui.preview; pv.innerHTML='';
+  if(/^image\//.test(t.type)){
+    const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener';
+    const img=document.createElement('img'); img.src=url; img.alt=t.name;
+    a.appendChild(img); pv.appendChild(a);
+  } else if(/^video\//.test(t.type)){
+    const v=document.createElement('video'); v.controls=true; v.preload='metadata'; v.src=url; pv.appendChild(v);
+  } else if(/^audio\//.test(t.type)){
+    pv.classList.add('audio');
+    const au=document.createElement('audio'); au.controls=true; au.src=url; pv.appendChild(au);
+  } else {
+    const ic=document.createElement('span'); ic.className='ficon'; ic.textContent=fileIcon(t.type,t.name); pv.appendChild(ic);
+  }
+  const a=document.createElement('a'); a.href=url; a.download=t.name; a.textContent='⬇ Download';
+  t.ui.acts.appendChild(a);
+  t.ui.bar.style.width='100%';
+  t.ui.status.textContent='Ready · '+human(blob.size);
+  setStatus('radarStatus','File received: '+t.name,'ok');
+}
+function receiveVoice(msg){
+  const card=inboxCard('VOICE PING',msg.fromName||'Nearby');
+  const wrap=document.createElement('div'); wrap.className='audio-line';
+  const audio=document.createElement('audio'); audio.controls=true; audio.src=msg.data; wrap.appendChild(audio); card.appendChild(wrap);
+  setStatus('radarStatus','Voice ping received from '+(msg.fromName||'nearby')+'.','ok');
+  try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); const o=ac.createOscillator(); const g=ac.createGain(); o.frequency.value=880; g.gain.value=.05; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+.12); setTimeout(()=>ac.close(),400); }catch(e){}
+}
+function receiveLive(msg){
+  const ta=$('liveText'); if(ta) ta.value=msg.text||'';
+  $('liveFrom').textContent=msg.fromName||'Nearby';
+  setStatus('radarStatus','Live text from '+(msg.fromName||'nearby')+'.','ok');
+}
+
+function handle(msg){
+  if(!msg||typeof msg!=='object') return;
+  if(msg.from && msg.from===myId) return;
+  if(msg.mid && !remember(msg.mid)) return;
+  const to=msg.to;
+  if(to && to!=='all' && to!==myId && msg.t!=='hello' && msg.t!=='hello-ack') return;
+  if(msg.t==='hello'){
+    const id=msg.id||msg.from; if(!id) return;
+    const isNew=addPeer({id,name:msg.name,os:msg.os});
+    if(isNew) post({t:'hello-ack',from:myId,fromName:myName,name:myName,os:myOS,to:id});
+  } else if(msg.t==='hello-ack'){
+    addPeer({id:msg.id||msg.from,name:msg.name||msg.fromName,os:msg.os});
+  } else if(msg.t==='bye'){
+    removePeer(msg.id||msg.from);
+  } else if(msg.t==='live'){
+    receiveLive(msg);
+  } else if(msg.t==='file-meta'){
+    receiveFileMeta(msg);
+  } else if(msg.t==='file-chunk'){
+    receiveFileChunk(msg);
+  } else if(msg.t==='file-end'){
+    receiveFileEnd(msg);
+  } else if(msg.t==='voice'){
+    receiveVoice(msg);
+  }
+}
+
+function beat(){
+  post(helloPayload());
+  const cutoff=Date.now()-6000; let changed=false;
+  peers.forEach((p,id)=>{ if(p.at<cutoff){ peers.delete(id); if(selectedTarget===id) selectedTarget='all'; changed=true; } });
+  if(changed) renderRadar();
+  $('radarCount').textContent = peers.size ? peers.size+' nearby · '+(selectedTarget==='all'?'everyone':(peers.get(selectedTarget)?.name||'everyone')) : 'Scanning…';
+}
+
+function start(){
+  $('myName').textContent=myName;
+  if('BroadcastChannel' in window){
+    channel=new BroadcastChannel(CHANNEL);
+    channel.onmessage=e=>handle(e.data);
+  }
+  setRelay('tab');
+  connectRelay();
+  beat();
+  setInterval(beat,1500);
+  renderRadar();
+  setStatus('radarStatus', hasRelayTarget() ? 'Looking for the relay.' : 'Tab-only radar. Add a relay for cross-device discovery.','ok');
+  window.addEventListener('pagehide',()=>{
+    post({t:'bye',from:myId,id:myId});
+    try{ if(channel) channel.close(); }catch(e){}
+    try{ if(relay) relay.close(); }catch(e){}
+    if(voiceStream) voiceStream.getTracks().forEach(t=>t.stop());
+    sendUrls.forEach(u=>{ try{URL.revokeObjectURL(u)}catch(e){} });
+  });
+  $('relayState').onclick=()=>{ if(!relayOpen){ setStatus('radarStatus','Retrying the local relay…'); connectRelay(); } };
+}
+
+$('clipText').addEventListener('input',()=>{
+  clearTimeout(liveTimer);
+  const text=$('clipText').value;
+  liveTimer=setTimeout(()=>{
+    post({t:'live',from:myId,fromName:myName,to:selectedTarget,text});
+    setStatus('clipStatus','Live • streaming '+text.length+' character'+(text.length===1?'':'s')+' to '+(selectedTarget==='all'?'everyone nearby':(peers.get(selectedTarget)?.name||'nearby')),'ok');
+  },60);
+});
+$('copyLive').onclick=()=>copyText($('liveText').value).then(()=>{ $('copyLive').textContent='Copied'; setTimeout(()=>$('copyLive').textContent='📋 Copy',1200); });
+
+function fileIcon(type,name){
+  const t=String(type||''), e=String(name||'').split('.').pop().toLowerCase();
+  if(/^image\//.test(t)||/^(png|jpe?g|gif|webp|svg|bmp|avif)$/.test(e)) return '📷';
+  if(/^video\//.test(t)||/^(mp4|mov|webm|mkv|avi)$/.test(e)) return '🎬';
+  if(/^audio\//.test(t)||/^(mp3|wav|ogg|m4a|aac)$/.test(e)) return '🎵';
+  if(t==='application/pdf'||e==='pdf') return '📕';
+  if(/^(zip|rar|7z|tar|gz)$/.test(e)) return '🗜️';
+  return '📎';
+}
+function createSendCard(file,tid){
+  const card=document.createElement('div'); card.className='send-card'; card.dataset.tid=tid;
+  const thumb=document.createElement('div'); thumb.className='send-thumb';
+  if(/^image\//.test(file.type||'')){
+    const img=document.createElement('img'); const url=URL.createObjectURL(file); sendUrls.push(url); img.src=url; img.alt='';
+    const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.appendChild(img); thumb.appendChild(a);
+  } else {
+    thumb.textContent=fileIcon(file.type,file.name);
+  }
+  const info=document.createElement('div'); info.className='send-info';
+  const b=document.createElement('b'); b.textContent=file.name;
+  const s=document.createElement('small'); s.textContent=human(file.size);
+  const barWrap=document.createElement('div'); barWrap.className='send-bar'; const bar=document.createElement('i'); barWrap.appendChild(bar);
+  const status=document.createElement('span'); status.className='send-status'; status.textContent='Ready';
+  info.appendChild(b); info.appendChild(s); info.appendChild(barWrap); info.appendChild(status);
+  card.appendChild(thumb); card.appendChild(info);
+  $('sendList').appendChild(card);
+  $('sendList').scrollTop=$('sendList').scrollHeight;
+  return {card,bar,status};
+}
+function updateSendCard(item,pct,text,done){
+  if(!item||!item.ui) return;
+  if(typeof pct==='number') item.ui.bar.style.width=Math.max(0,Math.min(100,pct))+'%';
+  if(text) item.ui.status.textContent=text;
+  if(done) item.ui.card.classList.add('done');
+}
+
+function setFiles(files){
+  const list=[...files].filter(Boolean);
+  if(!list.length) return;
+  list.forEach(f=>{
+    const tid='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    pendingFiles.push({file:f,tid,ui:createSendCard(f,tid)});
+  });
+  const total=pendingFiles.reduce((a,it)=>a+it.file.size,0);
+  setStatus('fileStatus',list.length+' file'+(list.length===1?'':'s')+' added · '+human(total)+' queued — sending automatically…','ok');
+  setTimeout(autoSendFiles,220);
+}
+$('fileDrop').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{ setFiles(e.target.files); e.target.value=''; };
+$('folderPick').onclick=()=>$('folderInput').click();
+$('folderInput').onchange=e=>{ setFiles(e.target.files); e.target.value=''; };
+['dragenter','dragover'].forEach(ev=>$('fileDrop').addEventListener(ev,e=>{e.preventDefault();$('fileDrop').classList.add('over');}));
+['dragleave','dragend'].forEach(ev=>$('fileDrop').addEventListener(ev,()=>$('fileDrop').classList.remove('over')));
+$('fileDrop').addEventListener('drop',e=>{e.preventDefault();$('fileDrop').classList.remove('over');setFiles(e.dataTransfer.files);});
+async function autoSendFiles(){
+  if(!pendingFiles.length || sendingFiles) return;
+  if(!peers.size){
+    pendingFiles.forEach(it=>updateSendCard(it,0,'Waiting for a nearby screen…'));
+    setStatus('fileStatus','Files ready — waiting for a nearby screen…','ok');
+    return;
+  }
+  const to=$('fileTarget').value||selectedTarget||'all';
+  const items=pendingFiles.slice();
+  pendingFiles=[];
+  sendingFiles=true;
+  setStatus('fileStatus','Sending '+items.length+' file'+(items.length===1?'':'s')+' to '+(to==='all'?'everyone nearby':(peers.get(to)?.name||'nearby'))+'…','ok');
+  let idx=0;
+  try{
+    for(const it of items){
+      idx++;
+      const f=it.file;
+      if(f.size>MAX_FILE){ updateSendCard(it,0,'Too large (50 MB max)'); setStatus('fileStatus',f.name+' is too large (50 MB max).','err'); continue; }
+      updateSendCard(it,1,'Sending…');
+      post({t:'file-meta',tid:it.tid,from:myId,fromName:myName,to,name:f.name,type:f.type||'application/octet-stream',size:f.size,path:f.webkitRelativePath||''});
+      const buf=new Uint8Array(await f.arrayBuffer());
+      const CH=24*1024; let seq=0;
+      for(let off=0;off<buf.length;off+=CH){
+        post({t:'file-chunk',tid:it.tid,seq,data:bytesToB64(buf.subarray(off,off+CH))});
+        seq++;
+        const pct=f.size?Math.min(99,Math.round((off+buf.subarray(off,off+CH).length)/f.size*100)):0;
+        updateSendCard(it,pct,'Sending '+pct+'% · '+human(f.size));
+        if(seq%12===0) await new Promise(r=>setTimeout(r,0));
+      }
+      post({t:'file-end',tid:it.tid});
+      updateSendCard(it,100,'Sent ✓',true);
+      setStatus('fileStatus','Sent '+idx+' / '+items.length+': '+f.name,'ok');
+    }
+    setStatus('fileStatus','Beamed '+items.length+' file'+(items.length===1?'':'s')+' to '+(to==='all'?'everyone nearby':(peers.get(to)?.name||'nearby'))+'.','ok');
+  }finally{
+    sendingFiles=false;
+    if(pendingFiles.length) setTimeout(autoSendFiles,220);
+  }
+}
+
+function voiceStart(e){
+  e.preventDefault();
+  if(voiceRec) return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ setStatus('voiceStatus','Microphone is not available.','err'); return; }
+  navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true}}).then(stream=>{
+    voiceStream=stream; voiceChunks=[];
+    const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+    const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+    rec.ondataavailable=e=>{ if(e.data.size) voiceChunks.push(e.data); };
+    rec.onstop=()=>{
+      const blob=new Blob(voiceChunks,{type:mime||'audio/webm'});
+      stream.getTracks().forEach(t=>t.stop()); voiceStream=null; voiceRec=null;
+      $('holdBtn').classList.remove('rec'); $('holdBtn').textContent='🎙️ HOLD TO TALK';
+      if(blob.size){
+        const to=$('fileTarget').value||'all';
+        const reader=new FileReader();
+        reader.onload=()=>{ post({t:'voice',from:myId,fromName:myName,to,data:reader.result,type:blob.type}); setStatus('voiceStatus','Voice ping sent.','ok'); };
+        reader.readAsDataURL(blob);
+      }
+    };
+    voiceRec=rec; rec.start(); $('holdBtn').classList.add('rec'); $('holdBtn').textContent='● RECORDING — release to send';
+    clearTimeout(voiceTimer); voiceTimer=setTimeout(()=>voiceStop(),10000);
+    setStatus('voiceStatus','Recording… release to send.','ok');
+  }).catch(()=>setStatus('voiceStatus','Microphone permission was denied.','err'));
+}
+function voiceStop(){ clearTimeout(voiceTimer); if(voiceRec){ try{ voiceRec.stop(); }catch(e){} } }
+$('holdBtn').addEventListener('pointerdown',voiceStart);
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('holdBtn').addEventListener(ev,()=>{ if(voiceRec) voiceStop(); }));
+
+start();
+
+</script>
+</body>
+</html>

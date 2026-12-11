@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Compress Image to 20KB, 50KB or 100KB Online Free Fast</title>
+<meta name="description" content="Compress JPG, PNG or WebP to an exact KB size for job forms, CNIC, passport and portals. Pick 20KB, 50KB or 100KB and keep the best quality free." />
+<link rel="canonical" href="https://vexelbox.com/compress-image" />
+<meta property="og:title" content="Compress Image to 20KB, 50KB or 100KB Online Free Fast" />
+<meta property="og:description" content="Compress JPG, PNG or WebP to an exact KB size for job forms, CNIC, passport and portals. Pick 20KB, 50KB or 100KB and keep the best quality free." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/compress-image" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#F2EADB" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script src="./state.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Image Compressor to Exact KB","url":"https://vexelbox.com/compress-image","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Exact KB target","JPG PNG WebP support","Live preview","No upload"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Image","item":"https://vexelbox.com/#image"},{"@type":"ListItem","position":3,"name":"Image Compressor to Exact KB","item":"https://vexelbox.com/compress-image"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is my photo uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Everything runs inside your browser."}},{"@type":"Question","name":"How do I get under 20KB?","acceptedAnswer":{"@type":"Answer","text":"Set the target to 20 and, if needed, set max width to 800–1000px."}},{"@type":"Question","name":"Can it compress PDFs?","acceptedAnswer":{"@type":"Answer","text":"Not here. Use the Compress PDF tool."}}]}</script>
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text">
+        <b class="brand-name">VEXELBOX</b>
+        <span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span>
+      </span>
+    </a>
+    <nav class="nav">
+      <a href="./index.html#masti">Masti</a>
+      <a href="./index.html#image">Image</a>
+      <a href="./index.html#pdf">PDF</a>
+      <a class="cta" href="./convert-image.html">Convert image</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#image">Image</a> / Compress Image</div>
+      <h1>Compress image to exact KB.</h1>
+      <p class="lead">Job form asking for 50KB? Portal limits you to 20KB? Upload a photo, set the target, and download a file that fits — with the best quality left.</p>
+    </div>
+
+    <section class="panel" aria-label="Image compressor">
+      <div class="drop" id="drop">
+        <div class="big">🗜️</div>
+        <b>Drop a photo here</b>
+        <small>or click to choose · JPG / PNG</small>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+
+      <div class="row">
+        <div style="flex:1;min-width:150px">
+          <label class="lbl" for="kb">Target size (KB)</label>
+          <input class="field" id="kb" type="number" min="5" max="5000" value="50" inputmode="numeric">
+        </div>
+        <div style="flex:1;min-width:150px">
+          <label class="lbl" for="maxdim">Max width (px, optional)</label>
+          <input class="field" id="maxdim" type="number" min="100" max="6000" placeholder="e.g. 1200">
+        </div>
+        <button class="btn pri" id="go" disabled>Compress →</button>
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <span class="lbl" style="margin:0">Quick:</span>
+        <button class="btn ghost preset" data-kb="20">20KB</button>
+        <button class="btn ghost preset" data-kb="50">50KB</button>
+        <button class="btn ghost preset" data-kb="100">100KB</button>
+        <button class="btn ghost preset" data-kb="200">200KB</button>
+      </div>
+
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+
+      <div class="preview hide" id="preview">
+        <div>
+          <div class="pbox"><img id="before" alt="Original preview"></div>
+          <div class="pmeta"><span>Original</span><b id="beforeMeta">—</b></div>
+        </div>
+        <div>
+          <div class="pbox"><img id="after" alt="Compressed preview"></div>
+          <div class="pmeta"><span>Compressed</span><b id="afterMeta">—</b></div>
+        </div>
+      </div>
+
+      <div class="row hide" id="dlRow">
+        <button class="btn pri" id="dl">⬇ Download compressed image</button>
+        <span class="status ok" id="saved"></span>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>How to compress an image</h2>
+      <ol><li>Choose a JPG or PNG photo.</li><li>Type your target in KB, for example 50.</li><li>Press Compress — the tool lowers quality until the file fits.</li><li>Preview and download.</li></ol>
+      <h2>Why exact KB matters</h2>
+      <p>Many online forms in Pakistan — jobs, NADRA, passports, admissions and bank KYC — reject photos above a size limit. This tool gets you under 20KB, 50KB or 100KB while keeping the best possible quality.</p>
+      <p>Compression runs in your browser, so your photo never leaves your device and it works even on slow internet.</p>
+      <h2>What about quality?</h2>
+      <p>The tool picks the highest quality that still fits your target. PNG transparency is lost when converting to JPG — use Convert Image if you need transparency.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Is my photo uploaded?</summary><p>No. Everything runs inside your browser.</p></details>
+        <details><summary>How do I get under 20KB?</summary><p>Set the target to 20 and, if needed, set max width to 800–1000px.</p></details>
+        <details><summary>Can it compress PDFs?</summary><p>Not here. Use the Compress PDF tool.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="fbrand"><b>VEXELBOX</b><p>Free browser tools for Pakistan. Work fast, create free, stay private.</p></div>
+      <div><h5>Image</h5><a href="./compress-image.html">Compress Image</a><a href="./convert-image.html">Convert Image</a><a href="./sticker-lab.html">Remove Background</a></div>
+      <div><h5>Masti</h5><a href="./sticker-lab.html">Sticker Lab</a><a href="./sticker-lab.html">Meme Generator</a><a href="./sticker-lab.html">Animated</a></div>
+      <div><h5>More</h5><a href="./index.html#pdf">PDF Tools</a><a href="./index.html#extra">QR &amp; Audio</a></div>
+    </div>
+    <div class="fbottom"><span>© 2026 VexelBox</span><span>No login · No upload</span></div>
+  </div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let img = null, srcName = 'image', origSize = 0, origFile = null;
+let outBlob = null, outURL = null;
+
+function setStatus(msg, cls){
+  const el = $('status');
+  el.textContent = msg || '';
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+
+$('drop').onclick = ()=> $('file').click();
+$('drop').addEventListener('dragover', e=>{ e.preventDefault(); $('drop').style.background = '#F0B429'; });
+$('drop').addEventListener('dragleave', ()=>{ $('drop').style.background = ''; });
+$('drop').addEventListener('drop', e=>{
+  e.preventDefault(); $('drop').style.background = '';
+  const f = e.dataTransfer.files[0];
+  if(f) loadFile(f);
+});
+$('file').onchange = e=>{ const f = e.target.files[0]; if(f) loadFile(f); };
+
+function loadFile(f){
+  if(!f.type.startsWith('image/')){ setStatus('Choose an image file (JPG/PNG).', 'err'); return; }
+  srcName = f.name.replace(/\.[^.]+$/, '');
+  origSize = f.size;
+  origFile = f;
+  const url = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = ()=>{
+    img = im;
+    $('before').src = url;
+    $('beforeMeta').textContent = `${im.naturalWidth}×${im.naturalHeight} · ${(f.size/1024).toFixed(1)} KB`;
+    $('preview').classList.remove('hide');
+    $('go').disabled = false;
+    setStatus('Ready — set the target KB and press Compress.', 'ok');
+  };
+  im.onerror = ()=> setStatus('The image did not load. Try another file.', 'err');
+  im.src = url;
+}
+
+document.querySelectorAll('.preset').forEach(b=>{
+  b.onclick = ()=>{ $('kb').value = b.dataset.kb; };
+});
+
+function toBlob(c, type, q){
+  return new Promise(res=> c.toBlob(res, type, q));
+}
+
+async function compress(){
+  if(!img) return;
+  const targetKB = Math.max(5, +$('kb').value || 50);
+  const maxDim = +$('maxdim').value || 0;
+
+  $('go').disabled = true;
+  setStatus('Compressing…');
+
+  let w = img.naturalWidth, h = img.naturalHeight;
+  if(maxDim && Math.max(w,h) > maxDim){
+    const s = maxDim / Math.max(w,h);
+    w = Math.round(w*s); h = Math.round(h*s);
+  }
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0,0,w,h);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, w, h);
+
+  let lo = 0.05, hi = 0.96, best = null, bestQ = 0.05;
+  for(let i=0;i<9;i++){
+    const q = (lo + hi) / 2;
+    const blob = await toBlob(c, 'image/jpeg', q);
+    if(!blob) break;
+    if(blob.size/1024 <= targetKB){
+      best = blob; bestQ = q; lo = q;
+    } else {
+      hi = q;
+    }
+  }
+  if(!best){
+    // even lowest quality is too big → shrink dimensions step by step
+    let w2 = w, h2 = h, blob = null;
+    for(let k=0;k<5 && !blob;k++){
+      w2 = Math.round(w2*0.75);
+      h2 = Math.round(h2*0.75);
+      if(w2 < 64 || h2 < 64) break;
+      const c2 = document.createElement('canvas');
+      c2.width = w2; c2.height = h2;
+      const x2 = c2.getContext('2d');
+      x2.fillStyle = '#fff'; x2.fillRect(0,0,w2,h2);
+      x2.drawImage(img, 0, 0, w2, h2);
+      const b = await toBlob(c2, 'image/jpeg', 0.72);
+      if(b && b.size/1024 <= targetKB){ blob = b; w = w2; h = h2; bestQ = 0.72; }
+    }
+    best = blob || await toBlob(c, 'image/jpeg', 0.05);
+  }
+
+  // if the original already fits the target, don't make it bigger
+  if(origFile && origSize && origSize/1024 <= targetKB && best.size > origSize){
+    best = origFile;
+    bestQ = 1;
+  }
+
+  outBlob = best;
+  if(outURL) URL.revokeObjectURL(outURL);
+  outURL = URL.createObjectURL(best);
+  $('after').src = outURL;
+  $('afterMeta').textContent = `${w}×${h} · ${(best.size/1024).toFixed(1)} KB · q ${Math.round(bestQ*100)}%`;
+  $('preview').classList.remove('hide');
+  $('dlRow').classList.remove('hide');
+
+  const savedPct = origSize ? Math.max(0, Math.round(100 - (best.size / origSize) * 100)) : 0;
+  $('saved').textContent = `Saved ~${savedPct}% · target ${targetKB}KB`;
+  setStatus(`Done — ${(best.size/1024).toFixed(1)} KB`, 'ok');
+  $('go').disabled = false;
+}
+
+$('go').onclick = compress;
+
+$('dl').onclick = ()=>{
+  if(!outBlob) return;
+  const a = document.createElement('a');
+  a.href = outURL;
+  a.download = `${srcName}-${$('kb').value}kb.jpg`;
+  document.body.appendChild(a); a.click(); a.remove();
+};
+</script>
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+  <script src="./enhance.js?v=40" defer></script>
+</body>
+</html>

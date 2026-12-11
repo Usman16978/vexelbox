@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Free AI Background Remover — Human Face &amp; Body Cutout</title>
+<meta name="description" content="Remove the background from photos and keep only human faces and bodies. Transparent PNG by default, with white, blue and gray backgrounds — full resolution, no upload." />
+<link rel="canonical" href="https://vexelbox.com/remove-background" />
+<meta property="og:title" content="Free AI Background Remover — Human Cutout" />
+<meta property="og:description" content="Human-only segmentation at full resolution. Plain white background by default." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/remove-background" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script src="./state.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Human Background Remover","url":"https://vexelbox.com/remove-background","applicationCategory":"MultimediaApplication","operatingSystem":"Any","featureList":["Human face and body segmentation","Full-resolution compositing","Plain white background default","Passport blue and gray swatches","Transparent PNG export"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Image","item":"https://vexelbox.com/#image"},{"@type":"ListItem","position":3,"name":"Remove Background","item":"https://vexelbox.com/remove-background"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does it remove only people?","acceptedAnswer":{"@type":"Answer","text":"Yes. The selfie segmenter keeps human faces and bodies and ignores walls, furniture and background items."}},{"@type":"Question","name":"Is the resolution reduced?","acceptedAnswer":{"@type":"Answer","text":"No. The mask is upscaled smoothly and composited on the untouched original-resolution image."}},{"@type":"Question","name":"What background is applied by default?","acceptedAnswer":{"@type":"Answer","text":"Transparent. You can switch to plain white, passport blue, soft gray or a custom colour."}},{"@type":"Question","name":"Does it work for a group of people?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every human in the photo is kept; faces are not turned white."}}]}</script>
+<style>
+.bg-swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bg-swatch{width:38px;height:38px;border-radius:10px;border:2px solid var(--border);cursor:pointer;padding:0;position:relative}
+.bg-swatch.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,64,42,.18)}
+.bg-swatch.checker{background-image:linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,#fff 25%,#fff 75%,#ccc 75%);background-size:12px 12px;background-position:0 0,6px 6px}
+#cv{display:block;max-width:100%;max-height:65vh;width:auto;height:auto;margin:0 auto;border-radius:12px;background-color:#fff;background-image:linear-gradient(45deg,#d9d2c4 25%,transparent 25%,transparent 75%,#d9d2c4 75%),linear-gradient(45deg,#d9d2c4 25%,#fff 25%,#fff 75%,#d9d2c4 75%);background-size:18px 18px;background-position:0 0,9px 9px}
+</style>
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text">
+        <b class="brand-name">VEXELBOX</b>
+        <span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span>
+      </span>
+    </a>
+    <nav class="nav"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#image">Image</a> / Remove Background</div>
+      <h1>Human background remover.</h1>
+      <p class="lead">Keep only human faces and bodies. The mask is upscaled to the original resolution, so nothing is shrunk or compressed. Plain white background by default.</p>
+      <div class="jb-flow" aria-hidden="true">
+        <span class="jb-flow-step">📷 Photo</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">🧍 Human mask</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">🖼 Plain background</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">⬇ Full-res PNG</span>
+      </div>
+    </div>
+
+    <section class="panel" aria-label="Remove background">
+      <div class="drop" id="drop">
+        <div class="big">✂️</div>
+        <b>Drop a photo here</b>
+        <small>or click to choose · JPG / PNG / WebP</small>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+
+      <div class="row" id="modeRow" style="margin-top:10px;align-items:center">
+        <button class="btn pri" type="button" id="humanMode">🧍 Human (Face + Body)</button>
+        <button class="btn" type="button" id="fastMode">⚡ Object / Plain-Wall</button>
+        <button class="btn pri" type="button" id="processBtn" disabled>✂️ Remove Background</button>
+        <button class="btn ghost" type="button" id="changeImage">🖼 Upload another image</button>
+      </div>
+
+      <div id="editor" class="hide">
+        <div class="row" style="margin-top:10px;align-items:center">
+          <span class="lbl" style="margin:0">Background</span>
+          <div class="bg-swatches">
+            <button class="bg-swatch checker on" type="button" data-bg="transparent" title="Transparent PNG"></button>
+            <button class="bg-swatch" type="button" data-bg="#FFFFFF" style="background:#FFFFFF" title="Plain white"></button>
+            <button class="bg-swatch" type="button" data-bg="#1E62D0" style="background:#1E62D0" title="Passport blue"></button>
+            <button class="bg-swatch" type="button" data-bg="#F3F4F6" style="background:#F3F4F6" title="Soft gray"></button>
+            <input type="color" id="customBg" value="#FFFFFF" class="field" style="width:44px;height:38px;padding:3px" title="Custom colour">
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px;align-items:center">
+          <label class="lbl" for="smooth" style="margin:0">Hair / edge smoothness <b id="smoothV">1</b> px</label>
+          <input type="range" id="smooth" min="0" max="5" value="1" style="max-width:180px">
+          <span class="note" id="resInfo"></span>
+        </div>
+        <div class="pbox" style="margin-top:12px;background:#EDE5D5;padding:10px"><canvas id="cv"></canvas></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn pri" type="button" id="dl" disabled>⬇ Download full-resolution PNG</button>
+          <button class="btn" type="button" id="toPassport">Send to Passport →</button>
+        </div>
+        <div class="note" style="margin-top:8px">Transparent is the default. Choose white, passport blue or gray after processing. Human mode keeps people; Fast mode is for a plain wall.</div>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>What is removed</h2>
+      <p>Human mode keeps faces, hair and bodies — including groups. Walls, furniture, text and other background items are ignored. The original pixel buffer is never resized; only the soft alpha mask is upscaled to the full resolution.</p>
+      <h2>Backgrounds</h2>
+      <p>The cutout opens on a transparent checkerboard. Use the swatches for plain white, passport blue, soft gray or a custom colour. Hair and edge smoothness can be adjusted from 0 to 5px.</p>
+      <h2>Limits</h2>
+      <p>Selfie segmentation is strongest on people. Very dark hair on a dark background, heavy motion blur or a person mostly outside the frame can leave rough edges. Fast mode only works well with a uniform wall.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Does it remove only people?</summary><p>Yes. Human mode keeps faces and bodies and ignores background objects.</p></details>
+        <details><summary>Is the resolution reduced?</summary><p>No. Compositing happens on the original-resolution image.</p></details>
+        <details><summary>What background is default?</summary><p>Transparent. White, blue, gray and custom colours are one click away.</p></details>
+        <details><summary>Does it keep a group of people?</summary><p>Yes. Every human in the frame is kept.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+const $ = id => document.getElementById(id);
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MP_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+
+let img = null, fullW = 0, fullH = 0, imgName = 'photo';
+let segmenter = null, cutout = null, rawMask = null;
+let bgColor = 'transparent', smooth = 1, mode = 'human', processed = false;
+
+function st(msg, cls){ const e=$('status'); e.textContent=msg||''; e.className='status'+(cls?' '+cls:''); }
+function setMode(m){
+  mode=m;
+  $('humanMode').classList.toggle('pri',m==='human');
+  $('fastMode').classList.toggle('pri',m==='fast');
+}
+$('humanMode').onclick=()=>{ setMode('human'); st('Human mode selected — press Remove Background.','ok'); };
+$('fastMode').onclick=()=>{ setMode('fast'); st('Object / Plain-Wall selected — press Remove Background.','ok'); };
+$('processBtn').onclick=()=>{ if(img) process(); };
+$('changeImage').onclick=()=>$('file').click();
+
+$('drop').onclick=()=>$('file').click();
+$('file').onchange=e=>{ if(e.target.files[0]) load(e.target.files[0]); };
+$('drop').addEventListener('dragover',e=>{ e.preventDefault(); $('drop').style.background='var(--gold)'; });
+$('drop').addEventListener('dragleave',()=>{ $('drop').style.background=''; });
+$('drop').addEventListener('drop',e=>{ e.preventDefault(); $('drop').style.background=''; if(e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+
+function load(file){
+  if(!file.type.startsWith('image/')){ st('Choose an image file.','err'); return; }
+  imgName=file.name.replace(/\.[^.]+$/,'')||'photo';
+  const url=URL.createObjectURL(file), im=new Image();
+  im.onload=()=>{
+    img=im; fullW=im.naturalWidth; fullH=im.naturalHeight;
+    cutout=null; rawMask=null; processed=false;
+    $('editor').classList.remove('hide'); $('drop').classList.add('hide');
+    $('processBtn').disabled=false; $('dl').disabled=true;
+    $('resInfo').textContent=fullW+'×'+fullH+' px · full resolution';
+    previewOriginal();
+    st('Photo ready — choose a mode and press Remove Background.','ok');
+    try{ if(window.JB) JB.save(JB.toDataURL(im)); }catch(e){}
+  };
+  im.onerror=()=>{ st('Could not load the image.','err'); URL.revokeObjectURL(url); };
+  im.src=url;
+}
+
+async function quietTensorLogs(fn){
+  const oe=console.error, ow=console.warn;
+  const filter=orig=>(...args)=>{
+    const s=args.map(String).join(' ');
+    if(/^(INFO:|WARNING:)/i.test(s)||/XNNPACK|TensorFlow Lite/i.test(s)) return;
+    orig.apply(console,args);
+  };
+  console.error=filter(oe); console.warn=filter(ow);
+  try{ return await fn(); } finally { console.error=oe; console.warn=ow; }
+}
+
+async function ensureSegmenter(){
+  if(segmenter) return segmenter;
+  const mp=await import(MP);
+  const fileset=await quietTensorLogs(()=>mp.FilesetResolver.forVisionTasks(MP_WASM));
+  segmenter=await quietTensorLogs(()=>mp.ImageSegmenter.createFromOptions(fileset,{
+    baseOptions:{modelAssetPath:MODEL,delegate:'CPU'},
+    runningMode:'IMAGE',
+    outputCategoryMask:true,
+    outputConfidenceMasks:true
+  }));
+  return segmenter;
+}
+
+function maskFromResult(result, w, h){
+  let data, mw=w, mh=h, useCategory=false;
+  if(result.confidenceMasks && result.confidenceMasks.length){
+    const m=result.confidenceMasks[result.confidenceMasks.length-1];
+    mw=m.width; mh=m.height; data=m.getAsFloat32Array();
+  } else if(result.categoryMask){
+    mw=result.categoryMask.width; mh=result.categoryMask.height;
+    data=result.categoryMask.getAsUint8Array(); useCategory=true;
+  } else return null;
+  const c=document.createElement('canvas'); c.width=mw; c.height=mh;
+  const cc=c.getContext('2d'), id=cc.createImageData(mw,mh);
+  let kept=0;
+  for(let i=0;i<mw*mh;i++){
+    let a;
+    if(useCategory) a = data[i] > 0 ? 255 : 0;
+    else a = Math.max(0,Math.min(1,data[i]))*255;
+    if(a>32) kept++;
+    id.data[i*4]=255; id.data[i*4+1]=255; id.data[i*4+2]=255; id.data[i*4+3]=a;
+  }
+  /* if the model returned inverted coverage, flip it */
+  if(kept > mw*mh*0.92){
+    for(let i=0;i<mw*mh;i++) id.data[i*4+3]=255-id.data[i*4+3];
+  }
+  cc.putImageData(id,0,0);
+  return c;
+}
+
+function fastMask(){
+  const max=1000, s=Math.min(1,max/Math.max(fullW,fullH));
+  const w=Math.max(1,Math.round(fullW*s)), h=Math.max(1,Math.round(fullH*s));
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const cx=c.getContext('2d',{willReadFrequently:true}); cx.drawImage(img,0,0,w,h);
+  const src=cx.getImageData(0,0,w,h), d=src.data;
+
+  /* dominant border colour (histogram of quantised border pixels) */
+  const groups=new Map();
+  const add=(x,y)=>{
+    const i=(y*w+x)*4;
+    const key=((d[i]>>4)<<8)|((d[i+1]>>4)<<4)|(d[i+2]>>4);
+    let g=groups.get(key); if(!g){g={r:0,g:0,b:0,n:0};groups.set(key,g);}
+    g.r+=d[i];g.g+=d[i+1];g.b+=d[i+2];g.n++;
+  };
+  for(let x=0;x<w;x++){ add(x,0); add(x,h-1); }
+  for(let y=1;y<h-1;y++){ add(0,y); add(w-1,y); }
+  /* corners get extra weight because screenshots often have content on edges */
+  const cs=Math.min(14,Math.floor(Math.min(w,h)/8));
+  for(let yy=0;yy<cs;yy++)for(let xx=0;xx<cs;xx++){ add(xx,yy); add(w-1-xx,yy); add(xx,h-1-yy); add(w-1-xx,h-1-yy); }
+  let best=null;
+  groups.forEach(g=>{ if(!best||g.n>best.n) best=g; });
+  const br=best?best.r/best.n:255, bg=best?best.g/best.n:255, bb=best?best.b/best.n:255;
+  const borderSat=Math.max(br,bg,bb)-Math.min(br,bg,bb);
+  const neutralBg=borderSat<16;
+  const tol=neutralBg?30:52;
+
+  const n=w*h, bgLike=new Uint8Array(n);
+  for(let p=0;p<n;p++){
+    const i=p*4;
+    const r=d[i],g=d[i+1],b=d[i+2];
+    const dr=r-br,dg=g-bg,db=b-bb;
+    if(Math.sqrt(dr*dr+dg*dg+db*db)>tol) continue;
+    if(neutralBg && (Math.max(r,g,b)-Math.min(r,g,b)>12)) continue;
+    bgLike[p]=1;
+  }
+
+  /* remove background-like connected components touching the border,
+     plus very large islands (white areas cut off by diagram borders) */
+  const visited=new Uint8Array(n), remove=new Uint8Array(n);
+  const stack=[];
+  const neigh=[1,-1,w,-w];
+  for(let p=0;p<n;p++){
+    if(!bgLike[p]||visited[p]) continue;
+    visited[p]=1; stack.length=0; stack.push(p);
+    const comp=[]; let touches=false;
+    while(stack.length){
+      const q=stack.pop(); comp.push(q);
+      const x=q%w, y=(q/w)|0;
+      if(x===0||y===0||x===w-1||y===h-1) touches=true;
+      for(let k=0;k<4;k++){
+        const nq=q+neigh[k];
+        if(nq<0||nq>=n) continue;
+        if(k===0 && x===w-1) continue;
+        if(k===1 && x===0) continue;
+        if(!bgLike[nq]||visited[nq]) continue;
+        visited[nq]=1; stack.push(nq);
+      }
+    }
+    if(touches || comp.length > n*0.03){ for(const q of comp) remove[q]=1; }
+  }
+
+  for(let p=0;p<n;p++){
+    const i=p*4;
+    if(remove[p]){ d[i]=0;d[i+1]=0;d[i+2]=0;d[i+3]=0; }
+    else { d[i]=255;d[i+1]=255;d[i+2]=255;d[i+3]=255; }
+  }
+  const out=document.createElement('canvas'); out.width=w; out.height=h;
+  out.getContext('2d').putImageData(src,0,0); return out;
+}
+
+function buildCutout(){
+  if(!rawMask) return null;
+  const maskFull=document.createElement('canvas'); maskFull.width=fullW; maskFull.height=fullH;
+  const mfc=maskFull.getContext('2d'); mfc.imageSmoothingEnabled=true; mfc.imageSmoothingQuality='high';
+  mfc.drawImage(rawMask,0,0,fullW,fullH);
+  let maskToUse=maskFull;
+  if(smooth>0){
+    const blurred=document.createElement('canvas'); blurred.width=fullW; blurred.height=fullH;
+    const bc=blurred.getContext('2d'); bc.filter='blur('+smooth+'px)'; bc.drawImage(maskFull,0,0);
+    maskToUse=blurred;
+  }
+  const c=document.createElement('canvas'); c.width=fullW; c.height=fullH;
+  const cc=c.getContext('2d');
+  cc.drawImage(img,0,0,fullW,fullH);
+  cc.globalCompositeOperation='destination-in';
+  cc.imageSmoothingEnabled=true; cc.imageSmoothingQuality='high';
+  cc.drawImage(maskToUse,0,0,fullW,fullH);
+  return c;
+}
+
+function previewOriginal(){
+  if(!img) return;
+  const cv=$('cv'); cv.width=fullW; cv.height=fullH;
+  cv.getContext('2d').drawImage(img,0,0,fullW,fullH);
+  $('dl').disabled=true;
+}
+function applyBackground(){
+  if(!cutout) return;
+  const out=document.createElement('canvas'); out.width=fullW; out.height=fullH;
+  const c=out.getContext('2d');
+  if(bgColor!=='transparent'){ c.fillStyle=bgColor; c.fillRect(0,0,fullW,fullH); }
+  c.drawImage(cutout,0,0);
+  const cv=$('cv'); cv.width=fullW; cv.height=fullH; cv.getContext('2d').drawImage(out,0,0);
+  $('dl').disabled=false;
+}
+$('dl').onclick=()=>{
+  if(!cutout) return;
+  const out=document.createElement('canvas'); out.width=fullW; out.height=fullH;
+  const c=out.getContext('2d');
+  if(bgColor!=='transparent'){ c.fillStyle=bgColor; c.fillRect(0,0,fullW,fullH); }
+  c.drawImage(cutout,0,0);
+  out.toBlob(b=>{
+    const a=document.createElement('a'); a.href=URL.createObjectURL(b);
+    a.download=imgName+'-cutout-'+(bgColor==='transparent'?'transparent':'bg')+'.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    st('Downloaded at '+fullW+'×'+fullH+' px.','ok');
+  },'image/png');
+};
+$('smooth').oninput=()=>{ smooth=+$('smooth').value; $('smoothV').textContent=smooth; if(cutout){ cutout=buildCutout(); applyBackground(); } };
+document.querySelectorAll('.bg-swatch').forEach(b=>b.onclick=()=>{
+  bgColor=b.dataset.bg;
+  document.querySelectorAll('.bg-swatch').forEach(x=>x.classList.toggle('on',x===b));
+  applyBackground();
+});
+$('customBg').oninput=()=>{
+  bgColor=$('customBg').value;
+  document.querySelectorAll('.bg-swatch').forEach(x=>x.classList.remove('on'));
+  applyBackground();
+};
+$('toPassport').onclick=()=>{ if(cutout){ try{ JB.save(cutout.toDataURL('image/png')); }catch(e){} } location.href='./passport-photo.html?from=bg'; };
+
+function maskCoverage(c){
+  if(!c) return 0;
+  try{
+    const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+    let a=0,total=c.width*c.height;
+    for(let i=3;i<d.length;i+=4) if(d[i]>32)a++;
+    return a/total;
+  }catch(e){ return 0; }
+}
+async function humanMask(){
+  const seg=await ensureSegmenter();
+  const max=1280, s=Math.min(1,max/Math.max(fullW,fullH));
+  const work=document.createElement('canvas'); work.width=Math.max(1,Math.round(fullW*s)); work.height=Math.max(1,Math.round(fullH*s));
+  work.getContext('2d').drawImage(img,0,0,work.width,work.height);
+  const result=await quietTensorLogs(()=>seg.segment(work));
+  const mask=maskFromResult(result,work.width,work.height);
+  if(result.close) result.close();
+  return mask;
+}
+async function process(){
+  if(!img) return;
+  $('processBtn').disabled=true;
+  st(mode==='human'?'Detecting human face and body…':'Separating the plain wall…');
+  try{
+    let used=mode;
+    if(mode==='human'){
+      rawMask=await humanMask();
+      if(!rawMask || maskCoverage(rawMask)<0.01){
+        st('No human detected — checking the plain background…');
+        rawMask=fastMask(); used='fast';
+        if(!rawMask || maskCoverage(rawMask)>0.75){
+          cutout=null; $('dl').disabled=true; previewOriginal();
+          st('No person found and the background is not plain. Try a clearer photo.','err'); $('processBtn').disabled=false; return;
+        }
+      }
+    } else {
+      rawMask=fastMask();
+      if(!rawMask || maskCoverage(rawMask)>0.75){
+        cutout=null; $('dl').disabled=true; previewOriginal();
+        st('Plain wall not detected. Use Human mode for people, or choose a photo with a uniform background.','err');
+        $('processBtn').disabled=false; return;
+      }
+    }
+    if(!rawMask){ st('Could not separate the subject. Try another mode.','err'); $('processBtn').disabled=false; return; }
+    cutout=buildCutout();
+    processed=true;
+    applyBackground();
+    st('Done — '+(used==='human'?'human':'object')+' cutout ready'+(bgColor==='transparent'?' on transparent':'')+'. Full resolution kept.','ok');
+  }catch(e){
+    console.warn(e);
+    st('Human model could not load. Check the connection or try Fast Plain-Wall mode.','err');
+  }
+  $('processBtn').disabled=false;
+}
+
+document.addEventListener('DOMContentLoaded',()=>{ const b=document.getElementById('jbLastBtn'); if(b) b.remove(); });
+
+/* auto-load the image carried over from another tool */
+(function(){
+  try{
+    var old=document.getElementById('jbLastBtn'); if(old) old.remove();
+    var params=new URLSearchParams(location.search);
+    var state=window.JB?JB.load():null;
+    if(params.get('from')==='passport' && state && state.url){
+      JB.toFile(state.url,'carried.png').then(f=>load(f)).catch(()=>{});
+    }
+  }catch(e){}
+})();
+</script>
+<script src="./enhance.js?v=40" defer></script>
+</body>
+</html>

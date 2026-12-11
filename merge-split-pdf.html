@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-09-capsule-1" />
+<title>Merge, Split &amp; Protect PDFs — VexelBox</title>
+<meta name="description" content="Merge, split, extract and organize PDFs, then bake a hardware-locked offline stealth capsule or a flattened anti-edit PDF. No timer, no PIN, no upload." />
+<link rel="canonical" href="https://vexelbox.com/merge-split-pdf" />
+<meta property="og:title" content="Merge, Split &amp; Protect PDFs — VexelBox" />
+<meta property="og:description" content="Merge/split/organize PDFs and protect them with an offline device-locked capsule or a flattened anti-edit export." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/merge-split-pdf" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Merge, Split and Protected PDF - VexelBox","url":"https://vexelbox.com/merge-split-pdf","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Merge PDFs with reorder","Split and extract pages","Visual page organizer","Rotate and delete pages","Burst pages to ZIP","Offline stealth capsule","Hardware fingerprint lock","Single-view burn","Canvas tile viewer","Dynamic forensic watermark","Flattened anti-edit PDF","Local browser processing"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<style>
+.pdf-hero-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.pdf-hero-badges span{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:4px 8px;background:var(--bg2);color:var(--sub)}
+.mstab{display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap}
+.mstab button{border:1.5px solid var(--card-border);border-radius:999px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:9px;font-weight:700;padding:7px 11px;cursor:pointer}
+.mstab button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.msbox{display:none}.msbox.on{display:block}
+.studio-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:14px;align-items:start}
+.studio-card{border:1.5px solid var(--card-border);border-radius:14px;background:var(--panel);padding:13px;min-width:0}
+.studio-card h3{font-family:var(--disp);font-weight:400;font-size:17px;margin-bottom:4px}
+.studio-card .sub{font-size:9px;color:var(--sub);line-height:1.45;margin-bottom:10px}
+.opt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opt-grid .full{grid-column:1/-1}
+.checkline{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--sub);cursor:pointer;margin:0}
+.checkline input{accent-color:var(--accent)}
+.file-list{display:grid;gap:7px;margin-top:10px;max-height:330px;overflow:auto}
+.file-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:7px;align-items:center;border:1.5px solid var(--card-border);border-radius:9px;background:var(--bg2);padding:7px 8px}
+.file-row .drag-handle{cursor:grab;color:var(--sub);user-select:none;touch-action:none}
+.file-row b{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-row small{display:block;font-size:8px;color:var(--sub)}
+.file-row .rowbtns{display:flex;gap:2px}
+.file-row button{width:23px;height:23px;border:1px solid var(--card-border);border-radius:6px;background:var(--panel);color:var(--text);font-size:10px;cursor:pointer;padding:0}
+.file-row button:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.page-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;max-height:460px;overflow:auto;margin-top:10px;padding:2px}
+.page-card{position:relative;border:1.5px solid var(--card-border);border-radius:9px;background:var(--bg2);padding:5px;text-align:center}
+.page-card.deleted{opacity:.35;filter:grayscale(1)}
+.page-card.sel{border-color:var(--teal);box-shadow:0 0 0 2px rgba(31,122,107,.14)}
+.page-card canvas{max-width:100%;height:auto;display:block;margin:0 auto;background:#fff;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.page-card .pnum{font-size:8px;font-weight:700;color:var(--sub);margin-top:4px}
+.page-card .pacts{display:flex;justify-content:center;gap:2px;margin-top:4px}
+.page-card .pacts button{width:21px;height:21px;border:1px solid var(--card-border);border-radius:5px;background:var(--panel);color:var(--text);font-size:9px;cursor:pointer;padding:0}
+.page-card .pacts button:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.page-card .pcheck{position:absolute;top:5px;left:5px;accent-color:var(--teal);width:15px;height:15px}
+.range-note{font-size:9px;color:var(--sub);line-height:1.45;margin-top:5px}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.btnrow .btn{padding:9px 12px;font-size:9px;box-shadow:none}
+.statusline{font-size:10px;min-height:16px;margin-top:8px}
+.statusline.ok{color:var(--teal)}
+.statusline.err{color:var(--accent)}
+.hide{display:none!important}
+.capsule-facts{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:7px}
+.capsule-facts li{font-size:9px;line-height:1.55;color:var(--sub);border-left:2px solid var(--accent);padding-left:8px}
+.capsule-facts li b{color:var(--text)}
+.pdf-dl-tray{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:300;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 28px);border:2px solid var(--text);border-radius:14px;background:var(--panel);color:var(--text);padding:10px 13px;box-shadow:0 14px 38px rgba(20,17,16,.25)}
+.pdf-dl-tray b{display:block;font-size:11px;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdf-dl-tray small{display:block;font-size:9px;color:var(--sub);margin-top:2px}
+.pdf-dl-tray .btn{padding:8px 12px;font-size:9px;box-shadow:none;white-space:nowrap}
+@media(max-width:600px){.pdf-dl-tray{left:8px;right:8px;bottom:8px;transform:none;max-width:none}.pdf-dl-tray b{max-width:180px}.page-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}}
+@media(max-width:900px){.studio-grid{grid-template-columns:1fr}.opt-grid{grid-template-columns:1fr}}
+</style>
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text"><b class="brand-name">VEXELBOX</b><span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span></span>
+    </a>
+    <nav class="nav"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#pdf">PDF</a> / Merge, Split &amp; Protect</div>
+      <h1>Merge. Split. Vanish.</h1>
+      <p class="lead">Join or organize PDFs, then bake a hardware-locked offline capsule or a flattened anti-edit PDF. The receiver just sees a clean document — no timer, no badge, no warnings, no network.</p>
+      <div class="pdf-hero-badges"><span>Merge PDFs</span><span>Split &amp; Extract</span><span>Organize Pages</span><span>Stealth Capsule</span><span>Hardware Lock</span><span>Anti-Edit PDF</span><span>VexelBox</span></div>
+    </div>
+
+    <section class="panel" aria-label="Merge, split and protect PDFs">
+      <div class="mstab" role="tablist" aria-label="PDF tools">
+        <button class="on" type="button" data-mstab="merge" role="tab" aria-selected="true">📑 Merge PDFs</button>
+        <button type="button" data-mstab="split" role="tab" aria-selected="false">✂️ Split &amp; Organize</button>
+        <button type="button" data-mstab="vault" role="tab" aria-selected="false">🔐 Protected PDF</button>
+      </div>
+
+      <!-- MERGE -->
+      <div class="msbox on" id="msMerge">
+        <div class="studio-grid">
+          <div class="studio-card">
+            <h3>Merge PDFs</h3>
+            <p class="sub">Add two or more PDFs. Drag ⠿ or use ▲ ▼ to reorder before merging.</p>
+            <div class="drop" id="mergeDrop"><div class="big">📑</div><b>Drop PDFs here</b><small>or click — upload order kept</small></div>
+            <input type="file" id="mergeInput" accept="application/pdf" multiple hidden>
+            <div class="btnrow"><button class="btn ghost" type="button" id="mergeClear">Clear all</button><span class="note" id="mergeCount">0 PDFs</span></div>
+            <div class="file-list" id="mergeList"></div>
+          </div>
+          <div class="studio-card">
+            <h3>Output</h3>
+            <p class="sub">Pages are copied as-is, so quality stays identical.</p>
+            <label class="lbl" for="mergeFilename">Filename</label><input class="field" id="mergeFilename" value="vexelbox-merged" style="width:100%">
+            <div class="btnrow"><button class="btn pri" type="button" id="mergeMake" disabled>Merge PDFs</button></div>
+            <div class="btnrow"><a class="btn ghost" href="#vault">🔐 Protected PDF →</a></div>
+            <div class="statusline" id="mergeStatus"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SPLIT -->
+      <div class="msbox" id="msSplit">
+        <div class="studio-grid">
+          <div class="studio-card">
+            <h3>Split &amp; organize one PDF</h3>
+            <p class="sub">Load a PDF, then tick pages, rotate them, delete unwanted pages or type ranges.</p>
+            <div class="drop" id="splitDrop"><div class="big">✂️</div><b>Drop one PDF here</b><small>or click — page grid appears below</small></div>
+            <input type="file" id="splitInput" accept="application/pdf" hidden>
+            <div class="statusline" id="splitInfo"></div>
+            <div class="page-grid" id="splitGrid"></div>
+          </div>
+          <div class="studio-card">
+            <h3>Pages &amp; export</h3>
+            <p class="sub">Pages are selected in the grid. You can also type non-contiguous ranges.</p>
+            <label class="lbl" for="splitRange">Ranges</label><input class="field" id="splitRange" placeholder="1-3, 7-9, 12" style="width:100%">
+            <div class="range-note">Comma-separated: <b>1-3, 7-9, 12</b>. Rotate or delete individual pages in the grid.</div>
+            <div class="btnrow"><button class="btn ghost" type="button" id="splitAll">Select all</button><button class="btn ghost" type="button" id="splitNone">Clear selection</button></div>
+            <label class="lbl" for="splitFilename">Filename</label><input class="field" id="splitFilename" value="vexelbox-pages" style="width:100%">
+            <div class="btnrow"><button class="btn pri" type="button" id="splitExtract" disabled>Extract selected → one PDF</button></div>
+            <div class="btnrow"><button class="btn" type="button" id="splitRangesZip" disabled>Split each range → ZIP</button><button class="btn ghost" type="button" id="splitBurst" disabled>Burst every page → ZIP</button></div>
+            <div class="btnrow"><a class="btn ghost" href="#vault">🔐 Protected PDF →</a></div>
+            <div class="statusline" id="splitStatus"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VAULT -->
+      <div class="msbox" id="msVault">
+        <div class="studio-grid">
+          <div class="studio-card">
+            <h3>🔐 Stealth Document Capsule</h3>
+            <p class="sub">Render the PDF into a 100% offline capsule, locked to the first device that opens it. No server, no tracking, no PIN clutter, no download button.</p>
+            <div class="drop" id="vaultDrop"><div class="big">📄</div><b>Drop a PDF to protect</b><small>or click — PDF only</small></div>
+            <input type="file" id="vaultInput" accept="application/pdf" hidden>
+            <div class="statusline" id="vaultInfo"></div>
+            <div class="opt-grid" style="margin-top:10px">
+              <div class="full"><label class="lbl" for="vaultFilename">📄 Output File Name</label><input class="field" id="vaultFilename" placeholder="Proposal_Final" style="width:100%"></div>
+              <div class="full"><label class="lbl" for="vaultWatermark">Confidential watermark</label><input class="field" id="vaultWatermark" value="CONFIDENTIAL" placeholder="CONFIDENTIAL" style="width:100%"></div>
+              <div class="full"><label class="lbl" for="vaultExpiry">Silent expiry</label><select class="field" id="vaultExpiry" style="width:100%"><option value="48">2 days</option><option value="24">24 hours</option><option value="1">1 hour</option><option value="168">7 days</option><option value="0">No expiry</option><option value="custom">Custom date &amp; time…</option></select></div>
+              <div class="full hide" id="vaultCustomWrap"><label class="lbl" for="vaultCustom">Custom expiry date &amp; time</label><input class="field" id="vaultCustom" type="datetime-local" style="width:100%"></div>
+              <div><label class="lbl" for="vaultReadLimit">Hidden read limit (min)</label><input class="field" id="vaultReadLimit" type="number" min="0" step="1" value="0" placeholder="0 = off" style="width:100%"></div>
+              <div><label class="lbl" for="vaultBurn">Single view</label><label class="checkline"><input type="checkbox" id="vaultBurn"> 🔥 Burn after single view</label></div>
+            </div>
+            <div class="btnrow">
+              <button class="btn pri" type="button" id="vaultStealth" disabled>🕵️ Create Stealth Capsule</button>
+              <button class="btn" type="button" id="vaultFlatten" disabled>🔒 Download Anti-Edit PDF</button>
+            </div>
+            <div class="statusline" id="vaultStatus"></div>
+            <div class="note" style="margin-top:8px;font-size:9px;line-height:1.6">The capsule is a single HTML file with the pages already baked in as encrypted canvas tiles. It never calls a server, never shows a timer, badge or PIN box, and never exposes a download button.</div>
+          </div>
+          <div class="studio-card">
+            <h3>How the capsule behaves</h3>
+            <ul class="capsule-facts">
+              <li><b>100% offline:</b> pages are rendered at creation time and embedded, so the reader needs no network and no PDF library.</li>
+              <li><b>First-device lock:</b> the first open computes a hardware/browser fingerprint (Canvas, WebGL, audio, screen, timezone, cores) and stores the binding in IndexedDB.</li>
+              <li><b>Silent expiry:</b> the deadline is checked in the background. There is no countdown bar or warning.</li>
+              <li><b>Single-view burn:</b> when enabled, the local unlock key is destroyed on tab close and the capsule refuses to reopen.</li>
+              <li><b>View-only tiles:</b> pages are drawn onto segmented canvases with a live forensic watermark, right-click and save shortcuts blocked, and printing disabled.</li>
+            </ul>
+            <div class="note" style="margin-top:8px">Expiry and the first-device lock are enforced on the reader side. A brand-new browser profile with no local record is treated as a first open.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>Protection without paranoia</h2>
+      <p><b>Stealth Document Capsule</b> bakes every page into encrypted canvas tiles inside a single offline HTML file. The first device that opens it is fingerprinted and bound in IndexedDB; a different browser profile or mismatched fingerprint sees a neutral “Document Unavailable” screen. There is no ticking timer, no “time-locked” banner and no PIN box. When the silent deadline passes — or the optional single-view burn triggers — the canvases are wiped and the pages blur out.</p>
+      <p><b>Anti-Edit PDF</b> renders every page to a high-resolution image with your confidential watermark and rebuilds a clean PDF. Text cannot be selected, copied or edited in a PDF editor. Use it when you need a permanently flattened export rather than a device-locked capsule.</p>
+      <h2>Private by design</h2>
+      <p>Merge, split, extract, rotate and ZIP run locally with pdf-lib and pdf.js. The capsule is built locally and encrypted with AES-256-GCM; the reader never contacts a server. Only pdf-lib, pdf.js, JSZip and Sortable load on demand.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Does the reader see a countdown?</summary><p>No. There is no timer, badge, PIN box or warning. The deadline is enforced silently in the background.</p></details>
+        <details><summary>Can I use the original file name?</summary><p>Yes. The output name is filled from the uploaded PDF (for example <b>Proposal_Final</b>) and stays editable. The capsule is saved as <b>Proposal_Final.html</b> and the flattened export as <b>Proposal_Final_Protected.pdf</b>.</p></details>
+        <details><summary>How does the first-device lock work?</summary><p>The first open hashes Canvas, WebGL GPU, AudioContext, screen, timezone and CPU cores, then stores the binding in IndexedDB. Later opens on a browser profile with a different fingerprint are blocked. A brand-new profile with no local record is treated as a first open, so pair it with expiry and the single-view burn for the strongest protection.</p></details>
+        <details><summary>What happens with single-view burn?</summary><p>The local unlock key lives only in IndexedDB. When the tab closes, the key is deleted and the capsule refuses to reopen. This is a browser-side burn, not a network kill switch.</p></details>
+        <details><summary>Can a PDF editor change the anti-edit file?</summary><p>Not textually. Every page is flattened to an image, so text selection and copy-paste are impossible. Someone could still draw over the image, but the content cannot be edited as text.</p></details>
+        <details><summary>Is anything uploaded?</summary><p>No. Files are processed and encrypted in your browser. The capsule makes no network requests at all.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="pdf-dl-tray hide" id="dlTray" role="status" aria-live="polite">
+  <div><b id="dlTrayName">Ready</b><small>File is ready — click Download to save it.</small></div>
+  <a class="btn pri" id="dlTrayLink" download>⬇ Download</a>
+  <button class="btn ghost" type="button" id="dlTrayClose" aria-label="Close">✕</button>
+</div>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const LIB={};
+const PDFJS_URL='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs';
+const PDFJS_WORKER='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs';
+const PDFLIB_URL='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
+const SORTABLE_URL='https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js';
+const JSZIP_URL='https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
+
+function importOnce(url){ if(!LIB[url]) LIB[url]=import(url); return LIB[url]; }
+function scriptOnce(url,globalName){
+  if(globalName && window[globalName]) return Promise.resolve(window[globalName]);
+  if(!LIB[url]) LIB[url]=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=url; s.onload=()=>res(globalName?window[globalName]:true); s.onerror=()=>rej(new Error('load '+url)); document.head.appendChild(s); });
+  return LIB[url];
+}
+async function pdfLib(){ return importOnce(PDFLIB_URL); }
+async function pdfJs(){ if(!LIB.pdfjs){ LIB.pdfjs=import(PDFJS_URL).then(m=>{ m.GlobalWorkerOptions.workerSrc=PDFJS_WORKER; return m; }); } return LIB.pdfjs; }
+async function sortable(){ if(!window.Sortable) await scriptOnce(SORTABLE_URL,'Sortable'); return window.Sortable; }
+async function jszip(){ return importOnce(JSZIP_URL); }
+
+function setStatus(id,msg,cls){ const e=$(id); if(!e) return; e.textContent=msg||''; e.className='statusline'+(cls?' '+cls:''); }
+function humanSize(n){ n=Number(n)||0; if(n<1024) return n+' B'; const u=['KB','MB','GB']; let i=-1,x=n; do{x/=1024;i++;}while(x>=1024&&i<u.length-1); return x.toFixed(i?1:0)+' '+u[i]; }
+let trayUrl='';
+function download(blob,name){
+  if(trayUrl){ try{ URL.revokeObjectURL(trayUrl); }catch(e){} }
+  trayUrl=URL.createObjectURL(blob);
+  $('dlTrayName').textContent=name;
+  const link=$('dlTrayLink');link.href=trayUrl;link.download=name;
+  $('dlTray').classList.remove('hide');
+}
+function hideTray(){ $('dlTray').classList.add('hide'); if(trayUrl){try{URL.revokeObjectURL(trayUrl);}catch(e){}trayUrl='';} }
+$('dlTrayClose').onclick=hideTray;
+$('dlTrayLink').addEventListener('click',()=>setTimeout(hideTray,900));
+
+function readBytes(blob){ return blob.arrayBuffer().then(b=>new Uint8Array(b)); }
+function canvasBlob(canvas,type,q){ return new Promise((res,rej)=>{ canvas.toBlob(b=>b?res(b):rej(new Error('canvas')),type||'image/png',q); }); }
+function cleanName(s){
+  let out=String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim();
+  out=out.replace(/^\.+|\.+$/g,'').replace(/\.(pdf|html)$/i,'').trim().slice(0,80);
+  return out||'Document';
+}
+function baseName(name){ return cleanName(String(name||'').replace(/\.[^.]+$/,'')); }
+function b64(bytes){ let s=''; const chunk=0x8000; for(let i=0;i<bytes.length;i+=chunk) s+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk)); return btoa(s); }
+function parseRanges(str,max,exclude){
+  const out=new Set(); String(str||'').split(',').forEach(part=>{
+    part=part.trim(); if(!part) return;
+    const m=part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if(m){ let a=parseInt(m[1],10),b=parseInt(m[2],10); if(a>b)[a,b]=[b,a]; a=Math.max(1,Math.min(max,a)); b=Math.max(1,Math.min(max,b)); for(let i=a;i<=b;i++) if(!exclude||!exclude.has(i)) out.add(i); }
+    else if(/^\d+$/.test(part)){ const i=parseInt(part,10); if(i>=1&&i<=max&&(!exclude||!exclude.has(i))) out.add(i); }
+  });
+  return [...out].sort((a,b)=>a-b);
+}
+function rangeText(list){
+  if(!list.length) return '';
+  const parts=[]; let start=list[0],prev=list[0];
+  for(let i=1;i<=list.length;i++){
+    const n=list[i];
+    if(n===prev+1){ prev=n; continue; }
+    parts.push(start===prev?String(start):start+'-'+prev);
+    start=prev=n;
+  }
+  return parts.join(', ');
+}
+
+/* ---------- tabs ---------- */
+let msTab='merge';
+function setMsTab(mode,remember){
+  if(mode!=='split'&&mode!=='vault') mode='merge';
+  msTab=mode;
+  document.querySelectorAll('[data-mstab]').forEach(b=>{ const on=b.dataset.mstab===mode; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  $('msMerge').classList.toggle('on',mode==='merge');
+  $('msSplit').classList.toggle('on',mode==='split');
+  $('msVault').classList.toggle('on',mode==='vault');
+  if(remember){ try{ history.replaceState(null,'','#'+mode); }catch(e){} }
+}
+document.querySelectorAll('[data-mstab]').forEach(b=>b.addEventListener('click',()=>setMsTab(b.dataset.mstab,true)));
+function tabFromHash(){ const h=(location.hash||'').replace(/^#/,''); if(h==='vault'||h==='split'||h==='merge') return h; if(h==='merge-split') return 'merge'; return 'merge'; }
+window.addEventListener('hashchange',()=>setMsTab(tabFromHash(),false));
+
+/* ================= MERGE ================= */
+const mergeFiles=[]; let mergeSeq=0, mergeSort=null;
+function syncMerge(){ $('mergeCount').textContent=mergeFiles.length+' PDF'+(mergeFiles.length===1?'':'s'); $('mergeMake').disabled=mergeFiles.length<2; }
+function addMerge(files){ [...files].filter(f=>/pdf$/i.test(f.type||'')||/\.pdf$/i.test(f.name||'')).forEach(f=>mergeFiles.push({id:'m'+(++mergeSeq),file:f})); renderMerge(); syncMerge(); }
+function renderMerge(){
+  const box=$('mergeList'); box.innerHTML='';
+  mergeFiles.forEach((it,idx)=>{
+    const d=document.createElement('div'); d.className='file-row'; d.dataset.id=it.id;
+    d.innerHTML='<div class="drag-handle" title="Drag">⠿</div><div><b></b><small></small></div><div class="rowbtns"><button type="button" data-act="up" title="Up">▲</button><button type="button" data-act="down" title="Down">▼</button></div><button type="button" data-act="del" title="Remove">✕</button>';
+    d.querySelector('b').textContent=(idx+1)+'. '+it.file.name;
+    d.querySelector('small').textContent=humanSize(it.file.size);
+    box.appendChild(d);
+  });
+  if(mergeSort){ try{ mergeSort.destroy(); }catch(e){} mergeSort=null; }
+  if(mergeFiles.length){ sortable().then(S=>{ mergeSort=S.create(box,{animation:150,handle:'.drag-handle',ghostClass:'dragging',onEnd:()=>{ const order=[...box.querySelectorAll('.file-row')].map(x=>x.dataset.id); mergeFiles.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id)); renderMerge(); }}); }).catch(()=>{}); }
+}
+$('mergeList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]'); if(!b) return;
+  const row=e.target.closest('.file-row'); const idx=mergeFiles.findIndex(x=>x.id===row.dataset.id); if(idx<0) return;
+  if(b.dataset.act==='del') mergeFiles.splice(idx,1);
+  if(b.dataset.act==='up'&&idx>0) [mergeFiles[idx-1],mergeFiles[idx]]=[mergeFiles[idx],mergeFiles[idx-1]];
+  if(b.dataset.act==='down'&&idx<mergeFiles.length-1) [mergeFiles[idx+1],mergeFiles[idx]]=[mergeFiles[idx],mergeFiles[idx+1]];
+  renderMerge(); syncMerge();
+});
+$('mergeDrop').onclick=()=>$('mergeInput').click();
+$('mergeInput').onchange=e=>{ addMerge(e.target.files); e.target.value=''; };
+$('mergeDrop').addEventListener('dragover',e=>{e.preventDefault();$('mergeDrop').style.background='var(--gold)';});
+$('mergeDrop').addEventListener('dragleave',()=>$('mergeDrop').style.background='');
+$('mergeDrop').addEventListener('drop',e=>{e.preventDefault();$('mergeDrop').style.background='';addMerge(e.dataTransfer.files);});
+$('mergeClear').onclick=()=>{ mergeFiles.splice(0); renderMerge(); syncMerge(); setStatus('mergeStatus','',''); };
+$('mergeMake').onclick=async()=>{
+  if(mergeFiles.length<2) return;
+  $('mergeMake').disabled=true; setStatus('mergeStatus','Merging…');
+  try{
+    const {PDFDocument}=await pdfLib(); const out=await PDFDocument.create();
+    for(const it of mergeFiles){ const src=await PDFDocument.load(await it.file.arrayBuffer()); const pages=await out.copyPages(src,src.getPageIndices()); pages.forEach(p=>out.addPage(p)); }
+    const bytes=await out.save(); download(new Blob([bytes],{type:'application/pdf'}),cleanName($('mergeFilename').value||'vexelbox-merged')+'.pdf');
+    setStatus('mergeStatus','Merged PDF ready — use the Download button.','ok');
+  }catch(e){ console.warn(e); setStatus('mergeStatus','Merge failed — the PDF may be password-protected.','err'); }
+  finally{ syncMerge(); }
+};
+
+/* ================= SPLIT ================= */
+let splitFile=null,splitBytes=null,splitDoc=null,splitCount=0,splitSel=new Set(),splitDel=new Set(),splitRot={},splitToken=0;
+function splitValidPages(excludeDeleted=true){ const out=[]; for(let i=1;i<=splitCount;i++) if(!excludeDeleted||!splitDel.has(i)) out.push(i); return out; }
+function syncSplitUI(){ $('splitExtract').disabled=!splitFile; $('splitRangesZip').disabled=!splitFile; $('splitBurst').disabled=!splitFile; }
+function updateSplitRangeFromSel(){ $('splitRange').value=rangeText([...splitSel].filter(i=>!splitDel.has(i)).sort((a,b)=>a-b)); }
+function updateSplitSelectionFromRange(){ if(!splitCount) return; splitSel=new Set(parseRanges($('splitRange').value,splitCount,splitDel)); updateSplitGridSelection(); }
+function updateSplitGridSelection(){ document.querySelectorAll('#splitGrid .page-card').forEach(c=>{ const n=+c.dataset.page; const on=splitSel.has(n); c.classList.toggle('sel',on); const cb=c.querySelector('.pcheck'); if(cb) cb.checked=on; }); }
+async function loadSplit(file){
+  if(!file) return;
+  if(!/pdf$/i.test(file.type||'')&&!/\.pdf$/i.test(file.name||'')){ setStatus('splitStatus','Choose a PDF.','err'); return; }
+  const token=++splitToken; splitFile=file; splitBytes=null; splitDoc=null; splitCount=0; splitSel=new Set(); splitDel=new Set(); splitRot={}; $('splitGrid').innerHTML=''; $('splitRange').value=''; setStatus('splitInfo','Reading PDF…');
+  try{
+    const pdfjs=await pdfJs(); splitBytes=new Uint8Array(await file.arrayBuffer()); splitDoc=await pdfjs.getDocument({data:splitBytes.slice()}).promise;
+    if(token!==splitToken) return;
+    splitCount=splitDoc.numPages; for(let i=1;i<=splitCount;i++) splitSel.add(i); updateSplitRangeFromSel(); $('splitRange').max=splitCount;
+    setStatus('splitInfo',file.name+' — '+splitCount+' pages. Tick pages or type ranges.');
+    renderSplitGrid(token);
+    syncSplitUI();
+  }catch(e){ console.warn(e); setStatus('splitInfo','Could not read that PDF. It may be password-protected.','err'); splitFile=null; syncSplitUI(); }
+}
+async function renderSplitGrid(token){
+  const box=$('splitGrid'); box.innerHTML='';
+  for(let i=1;i<=splitCount;i++){
+    if(token!==splitToken) return;
+    const card=document.createElement('div'); card.className='page-card'+(splitSel.has(i)?' sel':'')+(splitDel.has(i)?' deleted':''); card.dataset.page=String(i);
+    card.innerHTML='<input class="pcheck" type="checkbox" '+(splitSel.has(i)?'checked':'')+' aria-label="Select page '+i+'"><canvas></canvas><div class="pnum">Page '+i+'</div><div class="pacts"><button type="button" data-act="ccw" title="Rotate left">↺</button><button type="button" data-act="cw" title="Rotate right">↻</button><button type="button" data-act="del" title="'+(splitDel.has(i)?'Restore':'Delete')+'">'+(splitDel.has(i)?'↺':'✕')+'</button></div>';
+    box.appendChild(card);
+    await drawSplitPage(card,i,token);
+  }
+  updateSplitGridSelection();
+}
+async function drawSplitPage(card,num,token){
+  if(token!==splitToken||!splitDoc) return;
+  try{
+    const page=await splitDoc.getPage(num); const rot=(splitRot[num]||0);
+    const vp=page.getViewport({scale:0.32,rotation:((page.rotate||0)+rot)%360});
+    const c=card.querySelector('canvas'); c.width=Math.max(20,Math.floor(vp.width)); c.height=Math.max(20,Math.floor(vp.height));
+    const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
+    await Promise.race([page.render({canvasContext:ctx,viewport:vp,intent:'print'}).promise, new Promise(r=>setTimeout(r,3000))]);
+  }catch(e){}
+}
+$('splitGrid').addEventListener('click',async e=>{
+  if(e.target.matches('.pcheck')) return;
+  const b=e.target.closest('button[data-act]'); if(!b) return;
+  const card=e.target.closest('.page-card'); const num=+card.dataset.page;
+  if(b.dataset.act==='ccw'){ splitRot[num]=(((splitRot[num]||0)+270)%360); await drawSplitPage(card,num,splitToken); }
+  if(b.dataset.act==='cw'){ splitRot[num]=(((splitRot[num]||0)+90)%360); await drawSplitPage(card,num,splitToken); }
+  if(b.dataset.act==='del'){ if(splitDel.has(num)) splitDel.delete(num); else { splitDel.add(num); splitSel.delete(num); } card.classList.toggle('deleted',splitDel.has(num)); b.textContent=splitDel.has(num)?'↺':'✕'; card.classList.toggle('sel',splitSel.has(num)); card.querySelector('.pcheck').checked=splitSel.has(num); updateSplitRangeFromSel(); }
+});
+$('splitGrid').addEventListener('change',e=>{
+  if(!e.target.matches('.pcheck')) return;
+  const card=e.target.closest('.page-card'); const num=+card.dataset.page;
+  if(e.target.checked){ splitSel.add(num); splitDel.delete(num); } else splitSel.delete(num);
+  card.classList.toggle('sel',e.target.checked); card.classList.toggle('deleted',splitDel.has(num));
+  updateSplitRangeFromSel();
+});
+$('splitRange').addEventListener('change',updateSplitSelectionFromRange);
+$('splitAll').onclick=()=>{ splitSel=new Set(splitValidPages()); updateSplitRangeFromSel(); updateSplitGridSelection(); };
+$('splitNone').onclick=()=>{ splitSel=new Set(); updateSplitRangeFromSel(); updateSplitGridSelection(); };
+$('splitDrop').onclick=()=>$('splitInput').click();
+$('splitInput').onchange=e=>{ loadSplit(e.target.files[0]); e.target.value=''; };
+$('splitDrop').addEventListener('dragover',e=>{e.preventDefault();$('splitDrop').style.background='var(--gold)';});
+$('splitDrop').addEventListener('dragleave',()=>$('splitDrop').style.background='');
+$('splitDrop').addEventListener('drop',e=>{e.preventDefault();$('splitDrop').style.background='';loadSplit(e.dataTransfer.files[0]);});
+function applyPageRotations(page,idx,rotMap){ const add=rotMap[idx+1]||0; if(!add) return; const cur=page.getRotation().angle||0; page.setRotation({type:'degrees',angle:((cur+add)%360+360)%360}); }
+async function makePdfFromPages(indices,name,rotMap){
+  const {PDFDocument}=await pdfLib(); const src=await PDFDocument.load(splitBytes.slice()); const out=await PDFDocument.create();
+  const pages=await out.copyPages(src,indices.map(n=>n-1));
+  pages.forEach((p,i)=>applyPageRotations(p,indices[i]-1,rotMap||{}));
+  pages.forEach(p=>out.addPage(p)); const bytes=await out.save();
+  download(new Blob([bytes],{type:'application/pdf'}),name);
+}
+$('splitExtract').onclick=async()=>{
+  if(!splitFile) return;
+  const idx=parseRanges($('splitRange').value,splitCount,splitDel);
+  if(!idx.length){ setStatus('splitStatus','Select at least one page.','err'); return; }
+  $('splitExtract').disabled=true; setStatus('splitStatus','Extracting '+idx.length+' page(s)…');
+  try{ await makePdfFromPages(idx,cleanName($('splitFilename').value||'vexelbox-pages')+'-'+rangeText(idx).replace(/[^0-9-]+/g,'_')+'.pdf',splitRot); setStatus('splitStatus','Extracted PDF ready — use the Download button.','ok'); }
+  catch(e){ console.warn(e); setStatus('splitStatus','Extract failed.','err'); }
+  finally{ syncSplitUI(); }
+};
+$('splitRangesZip').onclick=async()=>{
+  if(!splitFile) return;
+  $('splitRangesZip').disabled=true; setStatus('splitStatus','Building range ZIP…');
+  try{
+    const {default:JSZip}=await jszip(); const zip=new JSZip();
+    const tokens=String($('splitRange').value||'').split(',').map(x=>x.trim()).filter(Boolean);
+    let got=0;
+    for(let t=0;t<tokens.length;t++){
+      const idx=parseRanges(tokens[t],splitCount,splitDel); if(!idx.length) continue;
+      const {PDFDocument}=await pdfLib(); const src=await PDFDocument.load(splitBytes.slice()); const out=await PDFDocument.create();
+      const pages=await out.copyPages(src,idx.map(n=>n-1)); pages.forEach((p,i)=>applyPageRotations(p,idx[i]-1,splitRot)); pages.forEach(p=>out.addPage(p));
+      zip.file('range-'+(t+1)+'-'+rangeText(idx).replace(/[^0-9-]+/g,'_')+'.pdf',await out.save()); got++;
+    }
+    if(!got) throw new Error('empty');
+    const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+    download(blob,cleanName($('splitFilename').value||'vexelbox-split')+'-ranges.zip');
+    setStatus('splitStatus','Range ZIP ready — use the Download button.','ok');
+  }catch(e){ console.warn(e); setStatus('splitStatus','Could not build the ZIP. Check the ranges.','err'); }
+  finally{ syncSplitUI(); }
+};
+$('splitBurst').onclick=async()=>{
+  if(!splitFile) return;
+  $('splitBurst').disabled=true; setStatus('splitStatus','Bursting every page…');
+  try{
+    const {default:JSZip}=await jszip(); const zip=new JSZip(); const pages=splitValidPages();
+    for(const n of pages){
+      const {PDFDocument}=await pdfLib(); const src=await PDFDocument.load(splitBytes.slice()); const out=await PDFDocument.create();
+      const cp=await out.copyPages(src,[n-1]); applyPageRotations(cp[0],n-1,splitRot); out.addPage(cp[0]);
+      zip.file('page-'+String(n).padStart(3,'0')+'.pdf',await out.save());
+    }
+    const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+    download(blob,cleanName($('splitFilename').value||'vexelbox-pages')+'-burst.zip');
+    setStatus('splitStatus','Page ZIP ready — use the Download button.','ok');
+  }catch(e){ console.warn(e); setStatus('splitStatus','Could not burst the PDF.','err'); }
+  finally{ syncSplitUI(); }
+};
+
+/* ================= STEALTH DOCUMENT CAPSULE (100% OFFLINE) ================= */
+let vaultFile=null;
+
+function xmlEsc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
+function stampWatermark(ctx,w,h,text){
+  const t=String(text||'').trim(); if(!t) return;
+  const size=Math.max(14,Math.min(w,h)*0.045);
+  ctx.save();
+  ctx.translate(w/2,h/2);
+  ctx.rotate(-Math.PI/7);
+  ctx.font='700 '+size+'px Arial, Helvetica, sans-serif';
+  ctx.fillStyle='rgba(35,35,35,0.13)';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const stepX=Math.max(size*3,t.length*size*0.75+size*2);
+  const stepY=size*4.2;
+  for(let y=-h;y<=h;y+=stepY){ for(let x=-w;x<=w;x+=stepX){ ctx.fillText(t,x,y); } }
+  ctx.restore();
+}
+
+const CAPSULE_CSS = [
+  'html,body{height:100%;margin:0;background:#26282c;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
+  '*{box-sizing:border-box;-webkit-user-select:none;user-select:none}',
+  '#stage{position:fixed;inset:0;display:none;overflow:auto;padding:18px 12px 44px;transition:filter .18s;background:#26282c}',
+  '#pages{max-width:920px;margin:0 auto;display:grid;gap:18px}',
+  '.page{position:relative;background:#fff;box-shadow:0 14px 44px rgba(0,0,0,.38);border-radius:2px;overflow:hidden}',
+  '.tiles{display:grid;line-height:0}',
+  '.tiles canvas{display:block;width:100%;height:auto;background:#fff}',
+  '#forensic{position:fixed;inset:0;pointer-events:none;z-index:8;background-repeat:repeat}',
+  '#msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#f7f3ec;color:#30343a;z-index:20}',
+  '#msg[hidden]{display:none!important}',
+  '#msg div{max-width:430px;border:1px solid #d8d1c5;border-radius:14px;background:#fff;padding:26px 24px;box-shadow:0 10px 30px rgba(0,0,0,.12)}',
+  '#msg b{display:block;font-size:17px;margin-bottom:6px}',
+  '#msg span{font-size:12px;color:#6b7077;line-height:1.5}',
+  '@media print{html,body{display:none!important}}'
+].join('');
+
+const CAPSULE_JS = `(function(){
+var CFG=__CFG__;
+var D=CFG.d,E=CFG.e,L=CFG.l,B=CFG.b;
+var $=function(id){return document.getElementById(id)};
+var DB=null,dead=false,pages=[],timers=[],wmTimer=0,lockRec=null;
+var MSG_EXPIRED='This document has expired.';
+var MSG_LOCK='Access restricted or expired.';
+function openDB(){return new Promise(function(res,rej){try{var r=indexedDB.open('VexelBoxCapsule',1);r.onupgradeneeded=function(){var db=r.result;if(!db.objectStoreNames.contains('locks'))db.createObjectStore('locks',{keyPath:'docId'});};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};}catch(e){rej(e)}});}
+function idb(req){return new Promise(function(res,rej){req.onsuccess=function(){res(req.result)};req.onerror=function(){rej(req.error)};});}
+async function getLock(){if(!DB)DB=await openDB();return idb(DB.transaction('locks','readonly').objectStore('locks').get(D));}
+async function putLock(rec){if(!DB)DB=await openDB();return idb(DB.transaction('locks','readwrite').objectStore('locks').put(rec));}
+async function delKey(){if(!DB)DB=await openDB();var rec=await getLock();if(rec){rec.key='';rec.burned=1;await putLock(rec);}}
+function b64b(s){var bin=atob(s),o=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)o[i]=bin.charCodeAt(i);return o;}
+async function fingerprint(){
+  var parts=[];
+  try{var c=document.createElement('canvas');c.width=220;c.height=44;var x=c.getContext('2d');x.textBaseline='top';x.font='14px Arial';x.fillStyle='#f60';x.fillRect(0,0,220,44);x.fillStyle='#069';x.fillText('VexelBox device check',4,8);x.fillStyle='rgba(102,204,0,0.7)';x.fillRect(0,26,100,10);parts.push(c.toDataURL());}catch(e){parts.push('canvas-na')}
+  try{var g=document.createElement('canvas');var gl=g.getContext('webgl')||g.getContext('experimental-webgl');if(gl){var dbg=gl.getExtension('WEBGL_debug_renderer_info');parts.push(String(gl.getParameter(gl.VENDOR))+'|'+String(gl.getParameter(gl.RENDERER))+'|'+(dbg?String(gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL))+'|'+String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):''));}else parts.push('webgl-na');}catch(e){parts.push('webgl-err')}
+  try{var AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(AC){var ac=new AC(1,44100,44100);var osc=ac.createOscillator();osc.type='triangle';osc.frequency.value=10000;var comp=ac.createDynamicsCompressor();osc.connect(comp);comp.connect(ac.destination);osc.start(0);var buf=await ac.startRendering();var d=buf.getChannelData(0),sum=0;for(var i=0;i<d.length;i+=100)sum+=Math.abs(d[i]);parts.push('audio:'+sum.toFixed(3));}else parts.push('audio-na');}catch(e){parts.push('audio-err')}
+  parts.push(screen.width+'x'+screen.height+'x'+screen.colorDepth);
+  try{parts.push(Intl.DateTimeFormat().resolvedOptions().timeZone||'');}catch(e){parts.push('tz-na')}
+  parts.push(String(navigator.hardwareConcurrency||0));
+  parts.push(String(navigator.platform||''));
+  parts.push(String(navigator.userAgent||''));
+  parts.push((navigator.languages||[navigator.language||'']).join(','));
+  var data=new TextEncoder().encode(parts.join('||'));
+  var hash=await crypto.subtle.digest('SHA-256',data);
+  var out='';var arr=new Uint8Array(hash);for(var i=0;i<arr.length;i++)out+=('0'+arr[i].toString(16)).slice(-2);
+  return out;
+}
+function showMsg(text){var m=$('msg');if(m){var t=$('msgText');if(t)t.textContent=text;m.hidden=false;}}
+function blurOn(){var s=$('stage');if(s)s.style.filter='blur(28px)';}
+function blurOff(){var s=$('stage');if(s)s.style.filter='none';}
+function clearPages(){
+  pages.forEach(function(cv){try{cv.width=0;cv.height=0;}catch(e){}});
+  pages=[];
+  var p=$('pages');if(p)p.innerHTML='';
+}
+function wipe(){
+  if(dead)return;dead=true;
+  clearPages();
+  try{CFG.c='';CFG.k='';}catch(e){}
+  if(wmTimer){clearInterval(wmTimer);wmTimer=0;}
+  timers.forEach(function(t){clearTimeout(t);});timers=[];
+  var f=$('forensic');if(f)f.style.backgroundImage='none';
+}
+function expire(text){wipe();blurOn();setTimeout(function(){var s=$('stage');if(s)s.style.display='none';showMsg(text||MSG_EXPIRED);},260);}
+async function decryptPayload(){
+  var kb=B?(lockRec&&lockRec.key?lockRec.key:''):CFG.k;
+  if(!kb)throw new Error('no key');
+  var key=await crypto.subtle.importKey('raw',b64b(kb),{name:'AES-GCM'},false,['decrypt']);
+  var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64b(CFG.i)},key,b64b(CFG.c));
+  return new TextDecoder().decode(pt);
+}
+function tileGridFor(w,h){var cols=2;var rows=Math.max(2,Math.min(4,Math.round((h/w)*1.55)));return{cols:cols,rows:rows};}
+function buildPages(payload){
+  var wrap=$('pages');wrap.innerHTML='';
+  var items=payload.pages||[];
+  items.forEach(function(pg){
+    var page=document.createElement('div');page.className='page';
+    page.style.aspectRatio=(pg.w+' / '+pg.h);
+    var grid=document.createElement('div');grid.className='tiles';
+    var g=tileGridFor(pg.w,pg.h);grid.style.gridTemplateColumns='repeat('+g.cols+',1fr)';
+    var img=new Image();
+    img.onload=function(){
+      for(var r=0;r<g.rows;r++){
+        for(var c=0;c<g.cols;c++){
+          var x0=Math.floor(c*pg.w/g.cols),x1=Math.floor((c+1)*pg.w/g.cols);
+          var y0=Math.floor(r*pg.h/g.rows),y1=Math.floor((r+1)*pg.h/g.rows);
+          var cv=document.createElement('canvas');cv.width=Math.max(1,x1-x0);cv.height=Math.max(1,y1-y0);
+          var ctx=cv.getContext('2d');ctx.drawImage(img,x0,y0,x1-x0,y1-y0,0,0,cv.width,cv.height);
+          grid.appendChild(cv);pages.push(cv);
+        }
+      }
+      img.src='';pg.img='';
+    };
+    img.onerror=function(){img.src='';pg.img='';};
+    img.src=pg.img;
+    page.appendChild(grid);wrap.appendChild(page);
+  });
+}
+function wmBg(text){
+  var t=String(text||'').replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]});
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="360" height="220"><text x="180" y="115" transform="rotate(-28 180 115)" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="700" fill="rgba(120,30,20,0.13)">'+t+'</text></svg>';
+  return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+}
+function startForensics(fp){
+  var f=$('forensic');if(!f)return;
+  var short=fp.slice(0,10).toUpperCase();
+  var base=(CFG.w||'CONFIDENTIAL');
+  var tick=function(){
+    var d=new Date();
+    var p=function(n){return ('0'+n).slice(-2)};
+    f.style.backgroundImage=wmBg(base+' · #'+short+' · '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()));
+  };
+  tick();wmTimer=setInterval(tick,1000);
+}
+async function boot(){
+  try{
+    if(E&&Date.now()>=E){showMsg(MSG_EXPIRED);return;}
+    var fp=await fingerprint();
+    try{lockRec=await getLock();}catch(e){lockRec=null;}
+    if(lockRec){
+      if(lockRec.burned){showMsg(MSG_LOCK);return;}
+      if(lockRec.fp&&lockRec.fp!==fp){showMsg(MSG_LOCK);return;}
+    }
+    if(!lockRec){
+      lockRec={docId:D,fp:fp,boundAt:Date.now(),burned:0,key:B?CFG.k:''};
+      try{await putLock(lockRec);}catch(e){}
+    }else if(B&&!lockRec.key){
+      showMsg(MSG_LOCK);return;
+    }
+    var raw=await decryptPayload();
+    var payload=JSON.parse(raw);
+    buildPages(payload);
+    startForensics(fp);
+    $('stage').style.display='block';
+    if(E){var dE=E-Date.now();if(dE<=0){expire(MSG_EXPIRED);return;}timers.push(setTimeout(function(){expire(MSG_EXPIRED)},dE));}
+    if(L>0)timers.push(setTimeout(function(){expire(MSG_EXPIRED)},L*60000));
+    addEventListener('pagehide',function(){if(B){try{delKey();}catch(e){}wipe();}});
+    addEventListener('beforeunload',function(){if(B){try{delKey();}catch(e){}}});
+  }catch(e){showMsg(MSG_LOCK);}
+}
+document.addEventListener('contextmenu',function(e){e.preventDefault()},{passive:false});
+document.addEventListener('selectstart',function(e){e.preventDefault()});
+document.addEventListener('dragstart',function(e){e.preventDefault()});
+document.addEventListener('keydown',function(e){
+  var k=(e.key||'').toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&(k==='p'||k==='s'||k==='u'||k==='a')){e.preventDefault();e.stopPropagation();}
+  if(k==='f12'){e.preventDefault();e.stopPropagation();}
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(k==='i'||k==='j'||k==='c')){e.preventDefault();e.stopPropagation();}
+},{capture:true});
+addEventListener('beforeprint',function(){var s=$('stage');if(s)s.style.display='none';});
+addEventListener('blur',blurOn);
+addEventListener('focus',blurOff);
+document.addEventListener('visibilitychange',function(){if(document.hidden)blurOn();else blurOff();});
+boot();
+})();`;
+
+function capsuleHTML(cfg){
+  const data=JSON.stringify(cfg).replace(/</g,'\\u003c');
+  const js=CAPSULE_JS.replace('__CFG__',()=>data);
+  const title=xmlEsc(cfg.n||'Document');
+  const body='<div id="stage"><div id="pages"></div></div><div id="forensic"></div>'+
+    '<div id="msg" hidden><div><b>📄 Document Unavailable</b><span id="msgText">This document has expired.</span></div></div>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+CAPSULE_CSS+'</style></head><body>'+body+'<script>'+js+'<\/script></body></html>';
+}
+
+function toLocalInput(d){ const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
+function readExpiry(){
+  const v=$('vaultExpiry').value;
+  if(v==='custom'){ const raw=$('vaultCustom').value; const t=raw?new Date(raw).getTime():0; return Number.isFinite(t)?t:0; }
+  const h=Number(v)||0; return h>0?Date.now()+h*3600*1000:0;
+}
+function syncVaultUI(){
+  $('vaultCustomWrap').classList.toggle('hide',$('vaultExpiry').value!=='custom');
+  $('vaultStealth').disabled=!vaultFile;
+  $('vaultFlatten').disabled=!vaultFile;
+}
+function setVaultFile(f){
+  if(!f) return;
+  if(!/pdf$/i.test(f.type||'')&&!/\.pdf$/i.test(f.name||'')){ setStatus('vaultInfo','Choose a PDF.','err'); return; }
+  vaultFile=f;
+  $('vaultFilename').value=baseName(f.name);
+  setStatus('vaultInfo',f.name+' · '+humanSize(f.size)+' ready to protect.','ok');
+  syncVaultUI();
+}
+$('vaultDrop').onclick=()=>$('vaultInput').click();
+$('vaultInput').onchange=e=>{ setVaultFile(e.target.files[0]); e.target.value=''; };
+$('vaultDrop').addEventListener('dragover',e=>{e.preventDefault();$('vaultDrop').style.background='var(--gold)';});
+$('vaultDrop').addEventListener('dragleave',()=>$('vaultDrop').style.background='');
+$('vaultDrop').addEventListener('drop',e=>{e.preventDefault();$('vaultDrop').style.background='';setVaultFile(e.dataTransfer.files[0]);});
+$('vaultExpiry').onchange=()=>{
+  if($('vaultExpiry').value==='custom'&&!$('vaultCustom').value){ const d=new Date(Date.now()+2*864e5); d.setHours(9,0,0,0); $('vaultCustom').value=toLocalInput(d); }
+  syncVaultUI();
+};
+$('vaultBurn').onchange=syncVaultUI;
+
+async function renderCapsulePage(pdfjsDoc,i){
+  const page=await pdfjsDoc.getPage(i);
+  const base=page.getViewport({scale:1});
+  const longEdge=Math.max(base.width,base.height)||1;
+  const scale=Math.max(0.8,Math.min(2.6,1500/longEdge));
+  const vp=page.getViewport({scale});
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(2,Math.floor(vp.width)); canvas.height=Math.max(2,Math.floor(vp.height));
+  canvas.style.cssText='position:fixed;left:-99999px;top:0;pointer-events:none';
+  document.body.appendChild(canvas);
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  const ok=await Promise.race([page.render({canvasContext:ctx,viewport:vp,intent:'print'}).promise.then(()=>true),new Promise(r=>setTimeout(()=>r(false),20000))]);
+  if(!ok){ canvas.remove(); throw new Error('render timeout on page '+i); }
+  const img=canvas.toDataURL('image/jpeg',0.82);
+  const out={img,w:canvas.width,h:canvas.height};
+  canvas.remove();
+  return out;
+}
+
+$('vaultStealth').onclick=async()=>{
+  if(!vaultFile) return;
+  const name=cleanName($('vaultFilename').value||baseName(vaultFile.name));
+  const wm=$('vaultWatermark').value.trim();
+  const expiry=readExpiry();
+  if($('vaultExpiry').value==='custom'&&(!expiry||expiry<=Date.now())){ setStatus('vaultStatus','Choose a future custom expiry date and time.','err'); return; }
+  const limit=Math.max(0,Number($('vaultReadLimit').value)||0);
+  const burn=$('vaultBurn').checked;
+  $('vaultStealth').disabled=true; $('vaultFlatten').disabled=true;
+  setStatus('vaultStatus','Rendering pages for the offline capsule…');
+  try{
+    const pdfjs=await pdfJs();
+    const data=await readBytes(vaultFile);
+    const doc=await pdfjs.getDocument({data:data.slice()}).promise;
+    const pages=[];
+    for(let i=1;i<=doc.numPages;i++){
+      setStatus('vaultStatus','Baking page '+i+' / '+doc.numPages+' into canvas tiles…');
+      pages.push(await renderCapsulePage(doc,i));
+    }
+    const payload={v:1,pages:pages,name:name,wm:wm,created:Date.now()};
+    const raw=new TextEncoder().encode(JSON.stringify(payload));
+    const key=crypto.getRandomValues(new Uint8Array(32));
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ck=await crypto.subtle.importKey('raw',key,{name:'AES-GCM'},false,['encrypt']);
+    const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},ck,raw);
+    const docId='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+    const cfg={k:b64(key),i:b64(iv),c:b64(new Uint8Array(ct)),d:docId,e:expiry,l:limit,b:burn?1:0,w:wm,n:name};
+    const html=capsuleHTML(cfg);
+    raw.fill(0); key.fill(0);
+    download(new Blob([html],{type:'text/html;charset=utf-8'}),name+'.html');
+    setStatus('vaultStatus','Stealth capsule ready — use Download. It is fully offline and needs no PIN.','ok');
+  }catch(e){ console.warn(e); setStatus('vaultStatus','Could not render this PDF into a capsule. Try a smaller PDF or fewer pages.','err'); }
+  finally{ syncVaultUI(); }
+};
+
+$('vaultFlatten').onclick=async()=>{
+  if(!vaultFile) return;
+  const name=cleanName(($('vaultFilename').value||baseName(vaultFile.name)).replace(/_Protected$/i,''));
+  const wm=$('vaultWatermark').value.trim();
+  $('vaultStealth').disabled=true; $('vaultFlatten').disabled=true;
+  setStatus('vaultStatus','Preparing the anti-edit PDF…');
+  try{
+    const pdfjs=await pdfJs();
+    const data=await readBytes(vaultFile);
+    const doc=await pdfjs.getDocument({data:data.slice()}).promise;
+    const {PDFDocument}=await pdfLib();
+    const out=await PDFDocument.create();
+    for(let i=1;i<=doc.numPages;i++){
+      setStatus('vaultStatus','Flattening page '+i+' / '+doc.numPages+'…');
+      const page=await doc.getPage(i);
+      const base=page.getViewport({scale:1});
+      const longEdge=Math.max(base.width,base.height)||1;
+      const scale=Math.max(1.5,Math.min(2.6,2200/longEdge));
+      const vp=page.getViewport({scale});
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(2,Math.floor(vp.width)); canvas.height=Math.max(2,Math.floor(vp.height));
+      canvas.style.cssText='position:fixed;left:-99999px;top:0;pointer-events:none';
+      document.body.appendChild(canvas);
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      const ok=await Promise.race([page.render({canvasContext:ctx,viewport:vp,intent:'print'}).promise.then(()=>true),new Promise(r=>setTimeout(()=>r(false),20000))]);
+      if(!ok){ canvas.remove(); throw new Error('render timeout on page '+i); }
+      stampWatermark(ctx,canvas.width,canvas.height,wm);
+      const jpg=await canvasBlob(canvas,'image/jpeg',0.9);
+      canvas.remove();
+      const img=await out.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+      const p=out.addPage([base.width,base.height]);
+      p.drawImage(img,{x:0,y:0,width:base.width,height:base.height});
+    }
+    const bytes=await out.save();
+    download(new Blob([bytes],{type:'application/pdf'}),name+'_Protected.pdf');
+    setStatus('vaultStatus','Anti-edit PDF ready — use Download. Text is flattened and cannot be edited.','ok');
+  }catch(e){ console.warn(e); setStatus('vaultStatus','Could not render this PDF for flattening. Try a smaller PDF or fewer pages.','err'); }
+  finally{ syncVaultUI(); }
+};
+
+/* ---------- boot ---------- */
+syncVaultUI();
+syncMerge();
+syncSplitUI();
+setMsTab(tabFromHash(),false);
+})();
+</script>
+</body>
+</html>

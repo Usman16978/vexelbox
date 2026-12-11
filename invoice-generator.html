@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-06-invoice-1" />
+<title>Free Invoice &amp; POS Receipt Generator Online — CSV Auto-Fill &amp; PDF</title>
+<meta name="description" content="Create an A4 invoice or 80mm POS receipt in Quick Bill or Full Business mode. Saved profile, CSV catalog, live preview, mobile tabs and print-ready PDF — free." />
+<link rel="canonical" href="https://vexelbox.com/invoice-generator" />
+<meta property="og:title" content="Free Invoice &amp; POS Receipt Generator — CSV Auto-Fill" />
+<meta property="og:description" content="A4 corporate invoice or 80mm thermal receipt, saved profile, CSV catalog and PDF export." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/invoice-generator" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Invoice and POS Receipt Generator","url":"https://vexelbox.com/invoice-generator","applicationCategory":"BusinessApplication","operatingSystem":"Any","featureList":["Quick Bill 10-second mode","Full Business mode","Saved business profile","CSV catalog import","A4 invoice and 80mm POS receipt","Sequential invoice numbering","Local invoice ledger","Sticky live paper preview","Mobile edit, preview and bills tabs","Print-ready PDF"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"PDF","item":"https://vexelbox.com/#pdf"},{"@type":"ListItem","position":3,"name":"Invoice & POS Maker","item":"https://vexelbox.com/invoice-generator"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is my invoice uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. The profile, catalog, preview and PDF export all run in your browser."}},{"@type":"Question","name":"Can I import my price list?","acceptedAnswer":{"@type":"Answer","text":"Yes. Upload a CSV with sku, name, price, tax and unit columns."}},{"@type":"Question","name":"Does it support POS receipts?","acceptedAnswer":{"@type":"Answer","text":"Yes. Switch to the 80mm thermal receipt template and export or print it."}},{"@type":"Question","name":"Is the invoice number automatic?","acceptedAnswer":{"@type":"Answer","text":"Yes. The number increments after a bill is exported, and every bill is saved in the local ledger."}}]}</script>
+<style>
+.inv-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.inv-grid>*{min-width:0}
+@media(max-width:980px){.inv-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+  .inv-form .item-row{grid-template-columns:1.4fr 40px 62px 44px 42px 56px 20px;gap:2px}
+  #ledger .ledger-row{grid-template-columns:1fr auto;row-gap:4px}
+  .inv-grid .preview-scroll{padding:8px}
+}
+@media(max-width:380px){
+  .inv-form .item-row{grid-template-columns:1fr 26px 48px 36px 34px 44px 16px;gap:2px}
+}
+.profile-bar{border:2px solid var(--border);border-radius:12px;background:var(--bg2);padding:10px;margin-bottom:12px}
+.profile-bar summary{cursor:pointer;font-weight:700;font-size:12px}
+.inv-form{border:2px solid var(--border);border-radius:12px;padding:12px;background:var(--bg2)}
+.item-row{display:grid;grid-template-columns:1.5fr 54px 76px 58px 56px 70px 26px;gap:4px;margin-bottom:5px;align-items:center}
+.item-row input{min-width:0;font-size:10px}
+.inv-paper{width:210mm;min-height:297mm;padding:14mm;background:#fff;color:#141110;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.45;box-shadow:0 10px 35px rgba(20,17,16,.18);margin:0 auto;position:relative;overflow:hidden}
+.inv-paper h1{font-family:Arial,Helvetica,sans-serif;font-size:28px;letter-spacing:.02em;color:var(--ac,#141110)}
+.inv-paper table{width:100%;border-collapse:collapse;margin-top:14px}
+.inv-paper th{background:var(--ac,#141110);color:#fff;text-align:left;padding:7px;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.inv-paper td{padding:7px;border-bottom:1px solid #ddd;vertical-align:top}
+.totalbox{width:270px;margin-left:auto;margin-top:12px}
+.totalbox div{display:flex;justify-content:space-between;padding:4px 0}
+.grand{border-top:2px solid var(--ac,#141110);margin-top:4px;padding-top:6px;font-weight:700;font-size:13px}
+.inv-sign{max-height:58px;max-width:180px}
+.inv-qr{width:96px;height:96px}
+.stamp{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%) rotate(-18deg);font-size:54px;font-weight:800;letter-spacing:.12em;color:var(--ac,#141110);border:6px solid currentColor;padding:4px 18px;opacity:.18;text-transform:uppercase;pointer-events:none;white-space:nowrap}
+.pos-paper{width:80mm;min-height:120mm;padding:5mm;background:#fff;color:#000;font-family:"Courier New",monospace;font-size:10px;line-height:1.35;margin:0 auto;box-shadow:0 10px 30px rgba(20,17,16,.18);position:relative}
+.pos-paper h2{font-family:"Courier New",monospace;font-size:16px;text-align:center;margin:0 0 2px}
+.pos-line{display:flex;justify-content:space-between;gap:6px}
+.pos-divider{border-top:1px dashed #000;margin:6px 0}
+.pos-items div{display:flex;justify-content:space-between;gap:4px;margin:2px 0}
+.pos-qr{width:70px;height:70px;display:block;margin:8px auto 2px}
+.preview-scroll{max-height:78vh;overflow:auto;padding:12px;background:#EDE5D5;border:2px solid var(--border);border-radius:12px}
+.catalog-list{max-height:140px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px;margin-top:6px;background:var(--panel)}
+.catalog-row{display:flex;justify-content:space-between;gap:6px;font-size:10px;border-bottom:1px dashed var(--border);padding:3px 0}
+.ledger-row{display:grid;grid-template-columns:1fr 90px 80px 1.3fr;gap:6px;align-items:center;border-bottom:1px solid var(--border);padding:6px 0;font-size:10px}
+@media print{
+  body *{visibility:hidden!important}
+  #invoicePreview,#invoicePreview *{visibility:visible!important}
+  #invoicePreview{position:absolute;left:0;top:0;margin:0;box-shadow:none}
+  .inv-paper,.pos-paper{box-shadow:none}
+}
+/* ---------- executive workspace ---------- */
+.head-row{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.mode-switch{display:flex;gap:5px;padding:4px;border:1.5px solid var(--card-border);border-radius:999px;background:var(--bg2)}
+.mode-pill{border:0;border-radius:999px;background:transparent;color:var(--sub);font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.05em;padding:9px 13px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.mode-pill small{font-size:8px;font-weight:600;opacity:.7}
+.mode-pill.on{background:var(--ink,#141110);color:var(--cream,#F2EADB);box-shadow:0 2px 0 rgba(20,17,16,.2)}
+.mode-pill.on small{opacity:.75}
+.quick-setup{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1.5px dashed var(--gold);border-radius:12px;background:rgba(240,180,41,.1);padding:10px 13px;margin-bottom:12px}
+.quick-setup b{font-size:11px;display:block}
+.quick-setup span{font-size:9px;color:var(--sub)}
+.quick-setup .row{gap:6px;margin:0}
+.inv-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:18px;align-items:start}
+.inv-grid>*{min-width:0}
+.inv-form{border:0;padding:0;background:transparent;border-radius:0}
+.form-card{border:1.5px solid var(--card-border);border-radius:14px;background:var(--panel);padding:14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(20,17,16,.03)}
+.form-card h3,.form-card .drawer-summary{font-size:11px}
+.quick-essentials{padding:12px 14px}
+.items-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.items-head h3{margin:0;padding:0;border:0;font-size:11px}
+.drawer{border:1.5px solid var(--card-border);border-radius:12px;background:var(--bg2);margin-bottom:12px;overflow:hidden}
+.drawer>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;cursor:pointer;padding:11px 13px;font-size:11px;font-weight:700;letter-spacing:.02em}
+.drawer>summary::-webkit-details-marker{display:none}
+.drawer>summary::after{content:'＋';font-size:14px;color:var(--sub);font-weight:400;line-height:1}
+.drawer[open]>summary::after{content:'−'}
+.drawer[open]>summary{border-bottom:1px solid var(--card-border);background:var(--panel)}
+.drawer-body{padding:12px 13px}
+.drawer-badge{font-size:8px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 7px;background:var(--panel2);color:var(--sub);white-space:nowrap;margin-left:auto;margin-right:4px}
+.drawer-badge.ok{background:rgba(31,122,107,.12);color:var(--teal)}
+.preview-card{position:sticky;top:84px;border:1.5px solid var(--card-border);border-radius:16px;background:var(--panel);padding:13px;box-shadow:0 8px 24px rgba(0,0,0,.04)}
+.preview-head{display:flex;flex-direction:column;gap:7px;margin-bottom:8px}
+.preview-head .row{margin:0;gap:5px;align-items:center}
+.preview-head .btn{padding:7px 11px;font-size:9px;box-shadow:none}
+.export-actions .btn{padding:8px 10px;font-size:9px;box-shadow:none}
+.preview-scroll{max-height:calc(100vh - 285px);overflow:auto;padding:12px;background:#EDE5D5;border:1.5px solid var(--border);border-radius:12px}
+.mtabs{display:none;position:sticky;top:68px;z-index:20;gap:5px;background:var(--bg);padding:7px 0;margin:0 0 10px}
+.mtabs button{flex:1;border:1.5px solid var(--card-border);border-radius:10px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:9px;font-weight:700;padding:9px 5px;cursor:pointer;white-space:nowrap}
+.mtabs button.on{background:var(--ink,#141110);color:var(--cream,#F2EADB);border-color:var(--ink,#141110)}
+.mtabs button.hide{display:none}
+.mbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--panel);border-top:2px solid var(--text);padding:9px 12px calc(9px + env(safe-area-inset-bottom));align-items:center;justify-content:space-between;gap:10px;box-shadow:0 -8px 28px rgba(20,17,16,.16)}
+.mbar>div:first-child{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--sub);font-weight:700;display:flex;flex-direction:column;line-height:1.2}
+.mbar b{font-family:var(--disp);font-weight:400;font-size:18px;color:var(--text);letter-spacing:.02em}
+.mbar .row{gap:5px;margin:0}
+.mbar .btn{padding:8px 11px;font-size:9px;box-shadow:none}
+.bills-region{grid-column:1/-1}
+.bills-region .drawer{margin-bottom:0}
+.quick-mode #profileDetails,.quick-mode #catalogDrawer,.quick-mode #signatureDrawer,.quick-mode #billsRegion,.quick-mode .adv-only{display:none!important}
+.quick-mode .item-row{grid-template-columns:minmax(0,1.5fr) 52px 78px 74px 24px}
+.quick-mode .item-row .i-tax,.quick-mode .item-row .i-unit{display:none}
+.quick-mode .preview-card{top:84px}
+.quick-mode .mtabs [data-mtab="bills"]{display:none}
+@media(max-width:980px){
+  .inv-grid{grid-template-columns:minmax(0,1fr)}
+  .preview-card{position:static}
+  .preview-scroll{max-height:70vh}
+  .mtabs{display:flex}
+  .mtab-region{display:none}
+  .mtab-region.mtab-on{display:block}
+  .mbar{display:flex}
+  body{padding-bottom:78px}
+  .head-row{align-items:flex-start}
+  .mode-switch{width:100%;justify-content:space-between}
+  .mode-pill{flex:1;justify-content:center}
+}
+@media(max-width:640px){
+  .inv-form .item-row{grid-template-columns:1.4fr 40px 62px 44px 42px 56px 20px;gap:2px}
+  .quick-mode .item-row{grid-template-columns:minmax(0,1.4fr) 40px 62px 60px 20px}
+  .quick-mode .item-row .i-tax,.quick-mode .item-row .i-unit{display:none}
+  .preview-scroll{padding:8px}
+  .drawer-body{padding:10px}
+  .form-card{padding:11px}
+  .mbar b{font-size:16px}
+}
+@media(max-width:380px){
+  .inv-form .item-row{grid-template-columns:1fr 26px 48px 36px 34px 44px 16px;gap:2px}
+  .quick-mode .item-row{grid-template-columns:1fr 26px 48px 50px 16px}
+}
+/* refined paper */
+.inv-paper{width:210mm;min-height:297mm;padding:16mm 15mm 14mm;background:#fff;color:#141110;font-family:Arial,Helvetica,sans-serif;font-size:10.5px;line-height:1.5;box-shadow:0 14px 40px rgba(20,17,16,.18);margin:0 auto;position:relative;overflow:hidden;border-radius:2px}
+.inv-paper::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:var(--ac,#141110)}
+.inv-paper h1{font-family:Arial,Helvetica,sans-serif;font-size:30px;letter-spacing:.01em;color:var(--ac,#141110);margin:2px 0 4px}
+.inv-paper table{margin-top:16px}
+.inv-paper th{background:var(--ac,#141110);padding:8px 7px;font-size:9px;letter-spacing:.08em}
+.inv-paper td{padding:8px 7px;border-bottom:1px solid #e9e2d7;vertical-align:top}
+.inv-paper tbody tr:last-child td{border-bottom:0}
+.totalbox{width:284px;margin-left:auto;margin-top:14px;border:1px solid #e7dfd2;border-radius:8px;background:#faf7f2;padding:8px 11px}
+.totalbox div{padding:3px 0}
+.totalbox .grand{border-top:1px solid #d9d0c1;margin-top:4px;padding-top:7px;font-size:14px;color:var(--ac,#141110)}
+.inv-sign{max-height:58px;max-width:180px}
+.pos-paper{width:80mm;min-height:120mm;padding:6mm 5mm;background:#fff;color:#000;font-family:"Courier New",monospace;font-size:10px;line-height:1.4;margin:0 auto;box-shadow:0 14px 36px rgba(20,17,16,.18);position:relative}
+</style>
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text">
+        <b class="brand-name">VEXELBOX</b>
+        <span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span>
+      </span>
+    </a>
+  <nav class="nav"></nav>
+</div></header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#pdf">PDF</a> / Invoice &amp; POS</div>
+      <div class="head-row">
+        <div>
+          <h1>Invoice &amp; POS receipt engine.</h1>
+          <p class="lead">A calm, executive billing workspace. Quick Bill for a fast receipt, or Full Business for tax, catalog, signature, QR and saved-bill history. Everything stays in your browser.</p>
+        </div>
+        <div class="mode-switch" role="group" aria-label="Workspace mode">
+          <button class="mode-pill on" type="button" id="modeQuick">⚡ Quick Bill <small>10-second mode</small></button>
+          <button class="mode-pill" type="button" id="modeFull">🏢 Full Business</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-setup hide" id="quickSetup">
+      <div><b>Quick setup</b><span>Add your business name once — it is saved on this device for every future bill.</span></div>
+      <div class="row"><button class="btn" type="button" id="quickSetupBtn">Open profile</button><button class="btn ghost" type="button" id="quickSetupHide">Dismiss</button></div>
+    </div>
+
+    <div class="mtabs" id="mTabs" role="tablist" aria-label="Invoice workspace">
+      <button type="button" class="on" data-mtab="edit" role="tab" aria-selected="true">1 Edit Details</button>
+      <button type="button" data-mtab="preview" role="tab" aria-selected="false">2 Live Preview</button>
+      <button type="button" data-mtab="bills" role="tab" aria-selected="false" id="mTabBills">3 Saved Bills <span id="mBillsCount">0</span></button>
+    </div>
+
+    <div class="inv-grid" id="invoicePanel">
+      <div class="inv-form mtab-region mtab-on" id="editRegion">
+
+        <div class="form-card quick-essentials">
+          <div class="row">
+            <div style="flex:1.4;min-width:160px"><label class="lbl" for="pName">Your name / business</label><input class="field" id="pName" style="width:100%" placeholder="e.g. Vexel Studio"></div>
+            <div style="flex:.7;min-width:110px"><label class="lbl" for="pCurrency">Currency</label>
+              <select class="field" id="pCurrency" style="width:100%"><option value="PKR">PKR Rs</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option><option value="AED">AED</option><option value="SAR">SAR</option><option value="INR">INR ₹</option><option value="CAD">CAD $</option><option value="AUD">AUD $</option></select>
+            </div>
+          </div>
+        </div>
+
+        <details class="drawer" id="profileDetails">
+          <summary><span>🏢 Business Profile</span><span class="drawer-badge" id="profileBadge">Needs setup</span></summary>
+          <div class="drawer-body">
+            <div class="row">
+              <div style="flex:1;min-width:110px"><label class="lbl" for="pTaxRate">Default tax %</label><input class="field" id="pTaxRate" type="number" min="0" step="0.1" style="width:100%"></div>
+              <div style="flex:2;min-width:180px"><label class="lbl" for="pTaxId">Tax ID</label><input class="field" id="pTaxId" placeholder="VAT / GST / EIN / NTN" style="width:100%"></div>
+            </div>
+            <label class="lbl" for="pTagline" style="margin-top:6px">Tagline / address</label>
+            <textarea class="field" id="pTagline" rows="2" style="width:100%"></textarea>
+            <div class="row" style="margin-top:6px">
+              <input class="field" id="pPhone" placeholder="Phone" style="flex:1;min-width:130px">
+              <input class="field" id="pEmail" placeholder="Email" style="flex:1;min-width:130px">
+              <input class="field" id="pWebsite" placeholder="Website" style="flex:1;min-width:130px">
+            </div>
+            <div class="row" style="margin-top:6px">
+              <input class="field" id="pPayInfo" placeholder="Payment instructions or payment link (used for QR)" style="flex:2;min-width:220px">
+            </div>
+            <div class="row" style="margin-top:6px;align-items:center">
+              <label class="btn" for="pLogo" style="cursor:pointer">🖼 Logo</label><input type="file" id="pLogo" accept="image/*" hidden>
+              <label class="btn" for="pSign" style="cursor:pointer">✍ Signature PNG</label><input type="file" id="pSign" accept="image/*" hidden>
+              <span class="note" id="pMsg"></span>
+            </div>
+            <div class="row" style="margin-top:6px">
+              <button class="btn ghost" type="button" id="exportProfile">⬇ Export Profile &amp; Catalog (.json)</button>
+              <label class="btn ghost" for="importProfile" style="cursor:pointer">⬆ Import</label><input type="file" id="importProfile" accept="application/json" hidden>
+            </div>
+            <div class="note" style="margin-top:8px">Logo auto-resizes to max 320px. Profile, catalog and bills stay local. The QR uses the payment instructions above.</div>
+          </div>
+        </details>
+
+        <div class="form-card">
+          <div class="row">
+            <div style="flex:1;min-width:120px"><label class="lbl" for="docType">Document</label>
+              <select class="field" id="docType" style="width:100%"><option value="INVOICE">Invoice</option><option value="ESTIMATE">Estimate</option><option value="QUOTE">Quote</option></select>
+            </div>
+            <div style="flex:1;min-width:120px"><label class="lbl" for="invoiceNo">Number</label><input class="field" id="invoiceNo" style="width:100%"></div>
+            <div style="flex:1;min-width:120px"><label class="lbl" for="issueDate">Issue date</label><input class="field" id="issueDate" type="date" style="width:100%"></div>
+            <div style="flex:1;min-width:120px"><label class="lbl" for="dueDate">Due date</label><input class="field" id="dueDate" type="date" style="width:100%"></div>
+          </div>
+          <label class="lbl" for="clientName" style="margin-top:8px">Bill to — client name</label>
+          <input class="field" id="clientName" style="width:100%" placeholder="Client / walk-in customer">
+          <div class="row adv-only" style="margin-top:6px">
+            <textarea class="field" id="clientAddress" rows="2" placeholder="Client address" style="flex:2;min-width:180px"></textarea>
+            <input class="field" id="clientPhone" placeholder="Phone / email" style="flex:1;min-width:140px">
+          </div>
+        </div>
+
+        <details class="drawer" id="catalogDrawer">
+          <summary><span>📦 Product &amp; Service Catalog</span><span class="drawer-badge" id="catalogBadge">0 items</span></summary>
+          <div class="drawer-body">
+            <div class="row">
+              <label class="btn" for="csvFile" style="cursor:pointer">⬆ Import CSV</label><input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+              <button class="btn ghost" type="button" id="sampleCsv">⬇ Sample CSV</button>
+              <button class="btn ghost" type="button" id="addCatalog">+ Add item</button>
+            </div>
+            <div class="catalog-list" id="catalogList"></div>
+            <datalist id="catalogListData"></datalist>
+            <div class="note" style="margin-top:6px">CSV: sku, name, price, tax, unit. Type a name or SKU in Items to auto-fill rate, tax and unit.</div>
+          </div>
+        </details>
+
+        <div class="form-card">
+          <div class="items-head">
+            <h3 class="magic-h" style="margin:0;padding:0;border:0">Items</h3>
+            <button class="btn ghost" type="button" id="addItem" style="padding:6px 10px;font-size:9px;box-shadow:none">+ Add row</button>
+          </div>
+          <div id="items"></div>
+          <div class="row adv-only" style="margin-top:10px">
+            <div style="flex:1;min-width:130px"><label class="lbl" for="discountType">Discount</label>
+              <div style="display:flex;gap:4px"><select class="field" id="discountType" style="width:60px"><option value="%">%</option><option value="flat">Flat</option></select><input class="field" id="discount" type="number" min="0" step="0.01" style="flex:1"></div>
+            </div>
+            <div style="flex:1;min-width:110px"><label class="lbl" for="shipping">Shipping</label><input class="field" id="shipping" type="number" min="0" step="0.01" style="width:100%"></div>
+            <div style="flex:1;min-width:110px"><label class="lbl" for="paid">Amount paid</label><input class="field" id="paid" type="number" min="0" step="0.01" style="width:100%"></div>
+          </div>
+          <label class="lbl adv-only" for="notes" style="margin-top:8px">Terms / notes</label>
+          <textarea class="field adv-only" id="notes" rows="2" style="width:100%"></textarea>
+        </div>
+
+        <details class="drawer adv-only" id="signatureDrawer">
+          <summary><span>✍️ Signature</span><span class="drawer-badge">Optional</span></summary>
+          <div class="drawer-body">
+            <canvas id="sigPad" width="440" height="140" style="border:2px dashed var(--border);border-radius:9px;background:#fff;width:220px;height:70px;touch-action:none"></canvas>
+            <div class="row" style="margin-top:4px">
+              <button class="btn ghost" type="button" id="clearSig" style="padding:5px 9px;font-size:9px">Clear</button>
+              <button class="btn" type="button" id="useSig" style="padding:5px 9px;font-size:9px">Use drawn signature</button>
+            </div>
+            <div class="note" style="margin-top:6px">Or upload a signature PNG in Business Profile.</div>
+          </div>
+        </details>
+      </div>
+
+      <div class="preview-card mtab-region" id="previewRegion">
+        <div class="preview-head">
+          <div class="row">
+            <button class="btn pri" type="button" data-template="a4">📄 A4 Invoice</button>
+            <button class="btn" type="button" data-template="pos">🧾 80mm POS</button>
+            <select class="field" id="stamp" style="width:120px"><option value="none">No stamp</option><option value="PAID">Paid</option><option value="UNPAID">Unpaid</option><option value="DRAFT">Draft</option></select>
+          </div>
+          <div class="row adv-only">
+            <span class="lbl" style="margin:0">Accent</span>
+            <button class="btn" type="button" data-accent="#141110" style="background:#141110;color:#fff;padding:6px 9px;font-size:9px">Ink</button>
+            <button class="btn" type="button" data-accent="#E0402A" style="background:#E0402A;color:#fff;padding:6px 9px;font-size:9px">Vermilion</button>
+            <button class="btn" type="button" data-accent="#173B6C" style="background:#173B6C;color:#fff;padding:6px 9px;font-size:9px">Navy</button>
+            <button class="btn" type="button" data-accent="#1F6B5E" style="background:#1F6B5E;color:#fff;padding:6px 9px;font-size:9px">Teal</button>
+          </div>
+          <div class="row export-actions">
+            <button class="btn pri" type="button" id="downloadPdf">⬇ Download PDF</button>
+            <button class="btn" type="button" id="printBtn">🖨️ Print</button>
+            <button class="btn" type="button" id="waBtn">📲 WhatsApp Summary</button>
+          </div>
+        </div>
+        <div class="status" id="status"></div>
+        <div class="preview-scroll"><div id="invoicePreview"></div></div>
+      </div>
+
+      <div class="bills-region mtab-region" id="billsRegion">
+        <details class="drawer" id="historyDrawer">
+          <summary><span>📂 Saved Bills History</span><span class="drawer-badge" id="historyBadge">0 bills</span></summary>
+          <div class="drawer-body">
+            <div class="row"><input class="field" id="ledgerSearch" placeholder="Search client or invoice #" style="flex:1;min-width:180px"><button class="btn ghost" type="button" id="clearLedger">Clear history</button></div>
+            <div id="ledger" style="margin-top:8px"></div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <section class="prose">
+      <h2>Quick Bill or Full Business</h2>
+      <p><b>⚡ Quick Bill</b> is the 10-second mode: your name, client, item, qty and rate, a stamp, then PDF or WhatsApp. It hides tax IDs, SKU catalog, discount, shipping, signature and saved-bill history. <b>🏢 Full Business</b> reveals tax %, discount, shipping, paid amount, CSV catalog, payment QR, signature, accent colours and the local ledger.</p>
+      <h2>Built for desktop and mobile</h2>
+      <p>Desktop keeps the live A4/POS paper sticky beside a compact form. On mobile, three tabs — Edit, Preview, Saved Bills — keep the screen focused, with a sticky bottom bar for the live total, PDF and WhatsApp.</p>
+      <h2>Local and private</h2>
+      <p>Profile, catalog and up to 80 saved bills stay in this browser under <code>jb_inv_profile</code>, <code>jb_inv_catalog</code> and <code>jb_inv_bills</code>. Export the JSON profile/catalog to move devices. No invoice is uploaded.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Is my invoice uploaded?</summary><p>No. Everything runs locally.</p></details>
+        <details><summary>Can I import a price list?</summary><p>Yes, CSV with sku, name, price, tax, unit.</p></details>
+        <details><summary>Does it support POS receipts?</summary><p>Yes, switch to the 80mm template.</p></details>
+        <details><summary>Is numbering automatic?</summary><p>Yes, the number increments after PDF or Print, not after a WhatsApp summary.</p></details>
+        <details><summary>What happens in Quick Bill mode?</summary><p>Advanced fields are hidden, not deleted. Switch to Full Business anytime; all values remain intact.</p></details>
+        <details><summary>Where are my saved bills?</summary><p>Open Saved Bills History on desktop, or tap the third tab on mobile. The ledger keeps the last 80 bills in this browser.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="mbar" id="mBar" aria-label="Quick invoice actions">
+  <div>Live total <b id="mTotal">Rs 0.00</b></div>
+  <div class="row"><button class="btn pri" id="mPdf" type="button">⬇ PDF</button><button class="btn" id="mWa" type="button">📲 WhatsApp</button></div>
+</div>
+
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+const $ = id => document.getElementById(id);
+const KEYS={profile:'jb_inv_profile',catalog:'jb_inv_catalog',bills:'jb_inv_bills'};
+const CUR={PKR:'Rs',USD:'$',EUR:'€',GBP:'£',AED:'AED',SAR:'SAR',INR:'₹',CAD:'C$',AUD:'A$'};
+let profile={}, catalog=[], bills=[], template='a4', accent='#141110', sigData='', qrData='';
+let sigDrawing=false, sigCtx=null;
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function st(m,c){ const e=$('status'); e.textContent=m||''; e.className='status'+(c?' '+c:''); }
+function load(k,fallback){ try{ return JSON.parse(localStorage.getItem(k))||fallback; }catch(e){ return fallback; } }
+function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function money(v){ return (CUR[$('pCurrency').value]||'')+' '+Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function num(v){ return Number(v||0)||0; }
+
+/* mode, mobile tabs and drawer badges */
+const MODE_KEY='jb_inv_mode', SETUP_KEY='jb_inv_setup_hide';
+let invMode='quick', mtab='edit';
+function updateQuickSetup(){
+  const el=$('quickSetup'); if(!el) return;
+  const dismissed=localStorage.getItem(SETUP_KEY)==='1';
+  el.classList.toggle('hide', !!profile.name || dismissed);
+}
+function updateInvBadges(){
+  const hasName=!!(profile.name&&String(profile.name).trim());
+  const pb=$('profileBadge');
+  if(pb){ pb.textContent=hasName?'Saved ✓':'Needs setup'; pb.classList.toggle('ok',hasName); }
+  const cb=$('catalogBadge');
+  if(cb){ cb.textContent=catalog.length+' item'+(catalog.length===1?'':'s'); cb.classList.toggle('ok',catalog.length>0); }
+  const hb=$('historyBadge');
+  if(hb){ hb.textContent=bills.length+' bill'+(bills.length===1?'':'s'); hb.classList.toggle('ok',bills.length>0); }
+  const mc=$('mBillsCount'); if(mc) mc.textContent=String(bills.length);
+  updateQuickSetup();
+}
+function applyInvMode(mode, remember){
+  invMode = mode==='full'?'full':'quick';
+  const panel=$('invoicePanel');
+  if(panel) panel.classList.toggle('quick-mode', invMode==='quick');
+  $('modeQuick').classList.toggle('on', invMode==='quick');
+  $('modeFull').classList.toggle('on', invMode==='full');
+  $('modeQuick').setAttribute('aria-pressed', invMode==='quick'?'true':'false');
+  $('modeFull').setAttribute('aria-pressed', invMode==='full'?'true':'false');
+  if(remember){ try{ localStorage.setItem(MODE_KEY,invMode); }catch(e){} }
+  if(invMode==='quick' && mtab==='bills') setMTab('edit');
+  const billsTab=document.querySelector('#mTabs [data-mtab="bills"]');
+  if(billsTab) billsTab.classList.toggle('hide',invMode==='quick');
+}
+function setMTab(name){
+  mtab=name||'edit';
+  document.querySelectorAll('#mTabs [data-mtab]').forEach(b=>{
+    const on=b.dataset.mtab===mtab;
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-selected',on?'true':'false');
+  });
+  const map={edit:'editRegion',preview:'previewRegion',bills:'billsRegion'};
+  document.querySelectorAll('.mtab-region').forEach(r=>r.classList.toggle('mtab-on',r.id===map[mtab]));
+}
+
+/* profile */
+function fillProfile(){
+  profile=load(KEYS.profile,{});
+  catalog=load(KEYS.catalog,[]);
+  bills=load(KEYS.bills,[]);
+  const map={pName:'name',pTagline:'tagline',pPhone:'phone',pEmail:'email',pWebsite:'website',pTaxId:'taxId',pCurrency:'currency',pTaxRate:'taxRate',pPayInfo:'payInfo'};
+  Object.entries(map).forEach(([id,key])=>{ if(profile[key]!=null) $(id).value=profile[key]; });
+  if(!$('pCurrency').value) $('pCurrency').value='PKR';
+  if(!$('pTaxRate').value) $('pTaxRate').value='0';
+  sigData=profile.signature||'';
+  if(profile.nextInvoice) $('invoiceNo').value='INV-'+profile.nextInvoice;
+  else $('invoiceNo').value='INV-1001';
+  renderCatalog();
+  $('profileDetails').open=!profile.name;
+  saveProfile(false);
+  renderLedger();
+  let savedMode='';
+  try{ savedMode=localStorage.getItem(MODE_KEY)||''; }catch(e){}
+  applyInvMode(savedMode || (profile.name?'full':'quick'), false);
+  updateInvBadges();
+}
+function saveProfile(show){
+  const map={pName:'name',pTagline:'tagline',pPhone:'phone',pEmail:'email',pWebsite:'website',pTaxId:'taxId',pCurrency:'currency',pTaxRate:'taxRate',pPayInfo:'payInfo'};
+  map && Object.entries(map).forEach(([id,key])=> profile[key]=$(id).value);
+  profile.signature=sigData;
+  profile.logo=profile.logo||'';
+  save(KEYS.profile,profile);
+  if(show!==false) $('pMsg').textContent='Profile saved locally.';
+  updateInvBadges();
+  render(); renderQr();
+}
+Object.keys({pName:1,pTagline:1,pPhone:1,pEmail:1,pWebsite:1,pTaxId:1,pCurrency:1,pTaxRate:1,pPayInfo:1}).forEach(id=>{
+  $(id).addEventListener('input',()=>saveProfile(false));
+  $(id).addEventListener('change',()=>saveProfile(false));
+});
+$('pLogo').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const img=new Image(), url=URL.createObjectURL(f);
+  img.onload=()=>{
+    const max=320, s=Math.min(1,max/Math.max(img.width,img.height));
+    const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    profile.logo=c.toDataURL('image/png'); save(KEYS.profile,profile); render(); URL.revokeObjectURL(url);
+  };
+  img.src=url;
+};
+$('pSign').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader(); r.onload=()=>{ sigData=r.result; profile.signature=sigData; save(KEYS.profile,profile); render(); }; r.readAsDataURL(f);
+};
+$('exportProfile').onclick=()=>{
+  const data={profile,catalog};
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})); a.download='vexelbox-invoice-profile.json'; document.body.appendChild(a); a.click(); a.remove();
+  st('Profile and catalog exported.','ok');
+};
+$('importProfile').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader(); r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(d.profile){ profile=d.profile; save(KEYS.profile,profile); }
+      if(Array.isArray(d.catalog)){ catalog=d.catalog; save(KEYS.catalog,catalog); }
+      fillProfile(); st('Profile imported.','ok');
+    }catch(err){ st('That file is not a valid backup.','err'); }
+  }; r.readAsText(f);
+};
+
+/* signature draw */
+const sc=$('sigPad'); sigCtx=sc.getContext('2d'); sigCtx.lineWidth=2.4; sigCtx.lineCap='round'; sigCtx.strokeStyle='#141110';
+function sp(e){ const r=sc.getBoundingClientRect(); return {x:(e.clientX-r.left)*sc.width/r.width,y:(e.clientY-r.top)*sc.height/r.height}; }
+sc.addEventListener('pointerdown',e=>{ e.preventDefault(); sigDrawing=true; const p=sp(e); sigCtx.beginPath(); sigCtx.moveTo(p.x,p.y); sc.setPointerCapture(e.pointerId); });
+sc.addEventListener('pointermove',e=>{ if(!sigDrawing)return; const p=sp(e); sigCtx.lineTo(p.x,p.y); sigCtx.stroke(); });
+window.addEventListener('pointerup',()=>{ sigDrawing=false; });
+$('clearSig').onclick=()=>sigCtx.clearRect(0,0,sc.width,sc.height);
+$('useSig').onclick=()=>{ sigData=sc.toDataURL('image/png'); profile.signature=sigData; save(KEYS.profile,profile); render(); st('Signature applied.','ok'); };
+
+/* catalog */
+function renderCatalog(){
+  const box=$('catalogList');
+  const dl=$('catalogListData');
+  if(dl) dl.innerHTML=catalog.map(c=>'<option value="'+esc(c.name)+'">'+esc(c.sku||'')+' · '+esc(c.unit||'pcs')+'</option>').join('');
+  if(!catalog.length){ box.innerHTML='<div class="note">No catalog items yet. Import a CSV or add one.</div>'; updateInvBadges(); return; }
+  box.innerHTML=catalog.map((c,i)=>'<div class="catalog-row"><span>'+esc(c.sku||'—')+' · <b>'+esc(c.name)+'</b> · '+money(c.price)+' · '+num(c.tax)+'% · '+esc(c.unit||'pcs')+'</span><button class="btn ghost" data-ci="'+i+'" style="padding:1px 5px;font-size:9px;box-shadow:none">×</button></div>').join('');
+  box.querySelectorAll('[data-ci]').forEach(b=>b.onclick=()=>{ catalog.splice(+b.dataset.ci,1); save(KEYS.catalog,catalog); renderCatalog(); render(); });
+  updateInvBadges();
+}
+function addCatalogItem(){
+  const sku=prompt('SKU (optional)'); if(sku===null)return;
+  const name=prompt('Item name'); if(!name)return;
+  const price=num(prompt('Price','0'));
+  const tax=num(prompt('Tax %','0'));
+  const unit=prompt('Unit','pcs')||'pcs';
+  catalog.push({sku,name,price,tax,unit}); save(KEYS.catalog,catalog); renderCatalog();
+}
+$('addCatalog').onclick=addCatalogItem;
+$('csvFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader(); r.onload=()=>{
+    try{
+      const rows=parseCsv(r.result); if(!rows.length) throw new Error('empty');
+      const header=rows[0].map(h=>h.toLowerCase().trim());
+      const idx=n=>header.indexOf(n);
+      const out=[];
+      rows.slice(1).forEach(row=>{
+        const name=row[idx('name')]||row[1]; if(!name)return;
+        out.push({sku:row[idx('sku')]||row[0]||'',name,price:num(row[idx('price')]||row[2]),tax:num(row[idx('tax')]||row[3]),unit:row[idx('unit')]||row[4]||'pcs'});
+      });
+      catalog=catalog.concat(out); save(KEYS.catalog,catalog); renderCatalog(); st(out.length+' catalog items imported.','ok');
+    }catch(err){ st('CSV must have sku, name, price, tax, unit columns.','err'); }
+  }; r.readAsText(f);
+};
+function parseCsv(text){
+  return text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()).map(line=>{
+    const out=[]; let cur='',q=false;
+    for(let i=0;i<line.length;i++){ const ch=line[i]; if(ch==='"'){ if(q&&line[i+1]==='"'){cur+='"';i++;} else q=!q; } else if(ch===','&&!q){out.push(cur);cur='';} else cur+=ch; }
+    out.push(cur); return out;
+  });
+}
+$('sampleCsv').onclick=()=>{
+  const csv='sku,name,price,tax,unit\nSKU-001,Website design,25000,0,service\nSKU-002,Hosting annual,6000,0,service\nSKU-003,Coffee beans 1kg,1800,0,bag';
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='sample-catalog.csv'; document.body.appendChild(a); a.click(); a.remove();
+};
+
+/* items */
+function addItem(data){
+  data=data||{};
+  const row=document.createElement('div'); row.className='item-row';
+  row.innerHTML='<input class="field i-desc" list="catalogListData" placeholder="Item / SKU" value="'+esc(data.desc||'')+'">'+
+    '<input class="field i-qty" type="number" min="0" step="0.01" value="'+(data.qty||1)+'" placeholder="Qty">'+
+    '<input class="field i-rate" type="number" min="0" step="0.01" value="'+(data.rate||0)+'" placeholder="Rate">'+
+    '<input class="field i-tax" type="number" min="0" step="0.01" value="'+(data.tax||0)+'" placeholder="Tax%">'+
+    '<input class="field i-unit" value="'+esc(data.unit||'pcs')+'" placeholder="Unit">'+
+    '<input class="field i-amount" readonly value="0" tabindex="-1">'+
+    '<button class="btn ghost" type="button" style="padding:2px;box-shadow:none">×</button>';
+  const inputs=row.querySelectorAll('input');
+  inputs[0].addEventListener('input',()=>autoFromCatalog(row));
+  inputs[0].addEventListener('change',()=>autoFromCatalog(row));
+  inputs[1].addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addItem(); row.nextElementSibling&&row.nextElementSibling.querySelector('input').focus(); } });
+  inputs.forEach(i=>i.addEventListener('input',render));
+  row.querySelector('button').onclick=()=>{ row.remove(); render(); };
+  $('items').appendChild(row); render();
+}
+function autoFromCatalog(row){
+  const val=row.querySelectorAll('input')[0].value.trim().toLowerCase(); if(!val)return;
+  const item=catalog.find(c=>(c.name||'').toLowerCase()===val||(c.sku||'').toLowerCase()===val);
+  if(!item)return;
+  const ins=row.querySelectorAll('input');
+  ins[0].value=item.name; ins[2].value=item.price; ins[3].value=item.tax; ins[4].value=item.unit||'pcs';
+  ins[1].focus(); render();
+}
+function readItems(){
+  return [...document.querySelectorAll('#items .item-row')].map(r=>{ const i=r.querySelectorAll('input'); return {desc:i[0].value||'Item',qty:num(i[1].value),rate:num(i[2].value),tax:num(i[3].value),unit:i[4].value||'pcs'}; });
+}
+$('addItem').onclick=()=>addItem();
+
+/* QR */
+let qrTimer=null;
+function renderQr(){
+  clearTimeout(qrTimer);
+  qrTimer=setTimeout(async()=>{
+    const text=$('pPayInfo').value.trim();
+    if(!text){ qrData=''; render(); return; }
+    if(!window.QRCode){
+      try{ const mod=await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.3/+esm'); window.QRCode=mod.default||mod; }catch(e){ qrData=''; return; }
+    }
+    try{ qrData=await window.QRCode.toDataURL(text,{width:180,margin:1}); render(); }catch(e){ qrData=''; }
+  },300);
+}
+$('pPayInfo').addEventListener('input',renderQr);
+
+/* render document */
+function totals(){
+  const items=readItems();
+  const subtotal=items.reduce((s,i)=>s+i.qty*i.rate,0);
+  const tax=items.reduce((s,i)=>s+i.qty*i.rate*i.tax/100,0);
+  const discType=$('discountType').value;
+  const disc=discType==='%'?(subtotal+tax)*num($('discount').value)/100:num($('discount').value);
+  const ship=num($('shipping').value);
+  const total=subtotal+tax+ship-disc;
+  const paid=num($('paid').value);
+  return {items,subtotal,tax,disc,ship,total,paid,balance:total-paid};
+}
+function render(){
+  const t=totals();
+  const mt=$('mTotal'); if(mt) mt.textContent=money(t.total);
+  const isPos=template==='pos';
+  const logo=profile.logo?'<img src="'+profile.logo+'" style="max-height:54px;max-width:170px;margin-bottom:6px"><br>':'';
+  const qr=qrData?'<img class="'+(isPos?'pos-qr':'inv-qr')+'" src="'+qrData+'" alt="Scan to pay">':'';
+  const stamp=$('stamp').value;
+  const stampHTML=stamp!=='none'?'<div class="stamp">'+stamp+'</div>':'';
+  const itemsRows=t.items.map(i=>'<tr><td>'+esc(i.desc)+'</td><td style="text-align:right">'+i.qty+'</td><td style="text-align:right">'+money(i.rate)+'</td><td style="text-align:right">'+i.tax+'%</td><td style="text-align:right">'+money(i.qty*i.rate)+'</td></tr>').join('');
+  if(isPos){
+    $('invoicePreview').innerHTML='<div class="pos-paper"><h2>'+esc(profile.name||'YOUR SHOP')+'</h2><div style="text-align:center;white-space:pre-line">'+esc(profile.tagline||'')+'<br>'+esc(profile.phone||'')+'</div><div class="pos-divider"></div><div class="pos-line"><span>'+$('docType').value+' '+esc($('invoiceNo').value)+'</span><span>'+esc($('issueDate').value)+'</span></div><div class="pos-line"><span>'+esc($('clientName').value||'Walk-in customer')+'</span></div><div class="pos-divider"></div><div class="pos-items">'+t.items.map(i=>'<div><span>'+i.qty+'× '+esc(i.desc)+'</span><span>'+money(i.qty*i.rate)+'</span></div>').join('')+'</div><div class="pos-divider"></div><div class="pos-line"><span>Subtotal</span><span>'+money(t.subtotal)+'</span></div><div class="pos-line"><span>Tax</span><span>'+money(t.tax)+'</span></div><div class="pos-line"><span>Discount</span><span>-'+money(t.disc)+'</span></div><div class="pos-line"><span>Shipping</span><span>'+money(t.ship)+'</span></div><div class="pos-line" style="font-weight:700;font-size:12px"><span>TOTAL</span><span>'+money(t.total)+'</span></div><div class="pos-line"><span>Cash</span><span>'+money(t.paid)+'</span></div><div class="pos-line"><span>Change</span><span>'+money(Math.max(0,-t.balance))+'</span></div><div class="pos-divider"></div>'+qr+'<div style="text-align:center;font-size:9px;margin-top:4px">'+esc(profile.payInfo||'Thank you!')+'</div><div style="text-align:center;font-size:9px">Powered by VexelBox</div>'+stampHTML+'</div>';
+  } else {
+    $('invoicePreview').innerHTML='<div class="inv-paper" style="--ac:'+accent+'"><div style="display:flex;justify-content:space-between;gap:16px"><div>'+logo+'<h1>'+esc(profile.name||'Business name')+'</h1><div style="color:#555;white-space:pre-line">'+esc(profile.tagline||'')+'<br>'+esc(profile.phone||'')+' '+esc(profile.email||'')+'<br>'+esc(profile.website||'')+'</div><div style="font-size:9px;color:#666">'+esc(profile.taxId||'')+'</div></div><div style="text-align:right"><div style="font-size:26px;font-weight:700;letter-spacing:.08em">'+$('docType').value+'</div><div>#'+esc($('invoiceNo').value)+'</div><div>Issued '+esc($('issueDate').value)+'</div><div>Due '+esc($('dueDate').value)+'</div></div></div><div style="margin-top:16px"><div class="lbl">Bill to</div><b>'+esc($('clientName').value||'Client')+'</b><div style="color:#555;white-space:pre-line">'+esc($('clientAddress').value||'')+'<br>'+esc($('clientPhone').value||'')+'</div></div><table><thead><tr><th>Description</th><th style="width:50px;text-align:right">Qty</th><th style="width:80px;text-align:right">Rate</th><th style="width:50px;text-align:right">Tax</th><th style="width:90px;text-align:right">Amount</th></tr></thead><tbody>'+itemsRows+'</tbody></table><div style="display:flex;justify-content:space-between;gap:16px;margin-top:12px"><div style="max-width:46%">'+qr+'<div style="font-size:9px;color:#666;white-space:pre-line">'+esc(profile.payInfo||'')+'</div></div><div class="totalbox"><div><span>Subtotal</span><span>'+money(t.subtotal)+'</span></div><div><span>Tax</span><span>'+money(t.tax)+'</span></div><div><span>Discount</span><span>- '+money(t.disc)+'</span></div><div><span>Shipping</span><span>'+money(t.ship)+'</span></div><div class="grand"><span>Total</span><span>'+money(t.total)+'</span></div><div><span>Paid</span><span>'+money(t.paid)+'</span></div><div><span>Balance due</span><span>'+money(Math.max(0,t.balance))+'</span></div></div></div><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px"><div style="max-width:55%;color:#555;white-space:pre-line">'+esc($('notes').value||'')+'</div><div style="text-align:right">'+(sigData?'<img class="inv-sign" src="'+sigData+'">':'')+'<div style="font-size:9px;color:#777">Authorised signature</div></div></div>'+stampHTML+'</div>';
+  }
+}
+['docType','invoiceNo','issueDate','dueDate','clientName','clientAddress','clientPhone','discountType','discount','shipping','paid','notes','stamp'].forEach(id=>$(id).addEventListener('input',render));
+document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{ template=b.dataset.template; document.querySelectorAll('[data-template]').forEach(x=>x.classList.toggle('pri',x===b)); render(); });
+document.querySelectorAll('[data-accent]').forEach(b=>b.onclick=()=>{ accent=b.dataset.accent; render(); });
+
+/* export / finalize / ledger */
+function snapshot(){
+  return {docType:$('docType').value,number:$('invoiceNo').value,issue:$('issueDate').value,due:$('dueDate').value,
+    client:$('clientName').value,address:$('clientAddress').value,phone:$('clientPhone').value,
+    items:readItems(),discountType:$('discountType').value,discount:num($('discount').value),shipping:num($('shipping').value),paid:num($('paid').value),notes:$('notes').value,template,accent};
+}
+function saveBill(){
+  const t=totals();
+  const bill={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),number:$('invoiceNo').value,client:$('clientName').value||'Walk-in',total:t.total,status:'unpaid',date:$('issueDate').value,data:snapshot()};
+  bills.unshift(bill); bills=bills.slice(0,80); save(KEYS.bills,bills); renderLedger();
+}
+function nextNumber(){
+  const n=num(profile.nextInvoice)||1001;
+  profile.nextInvoice=n+1; save(KEYS.profile,profile);
+  $('invoiceNo').value='INV-'+(n+1);
+}
+async function exportPdf(withSave){
+  st('Building the PDF…');
+  try{
+    if(!window.html2pdf){ await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'; s.onload=res;s.onerror=rej;document.head.appendChild(s); }); }
+    const pos=template==='pos';
+    await html2pdf().set({margin:0,filename:(pos?'receipt-':'invoice-')+($('invoiceNo').value||'vexelbox').replace(/[^a-z0-9-]/gi,'')+'.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:pos?[80,220]:'a4',orientation:'portrait'},pagebreak:{mode:['css']}}).from($('invoicePreview').firstElementChild).save();
+    if(withSave!==false){ saveBill(); nextNumber(); render(); }
+    st('PDF downloaded.','ok');
+  }catch(e){ console.warn(e); st('Could not build the PDF.','err'); }
+}
+$('downloadPdf').onclick=()=>exportPdf(true);
+$('printBtn').onclick=()=>{ window.print(); saveBill(); nextNumber(); render(); };
+$('waBtn').onclick=()=>{
+  const t=totals(); const text='Invoice '+$('invoiceNo').value+' — '+($('clientName').value||'client')+' — Total '+money(t.total)+' — Due '+($('dueDate').value||'');
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
+};
+
+/* workspace controls */
+$('modeQuick').onclick=()=>applyInvMode('quick',true);
+$('modeFull').onclick=()=>applyInvMode('full',true);
+$('quickSetupBtn').onclick=()=>{
+  applyInvMode('full',true);
+  $('profileDetails').open=true;
+  try{ $('profileDetails').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
+};
+$('quickSetupHide').onclick=()=>{ try{ localStorage.setItem(SETUP_KEY,'1'); }catch(e){} updateQuickSetup(); };
+document.querySelectorAll('#mTabs [data-mtab]').forEach(btn=>btn.onclick=()=>setMTab(btn.dataset.mtab));
+$('mPdf').onclick=()=>$('downloadPdf').click();
+$('mWa').onclick=()=>$('waBtn').click();
+
+/* ledger */
+function renderLedger(){
+  const q=($('ledgerSearch').value||'').toLowerCase();
+  const list=bills.filter(b=>!q||(b.client||'').toLowerCase().includes(q)||(b.number||'').toLowerCase().includes(q));
+  $('ledger').innerHTML=list.length?list.map(b=>'<div class="ledger-row"><div><b>'+esc(b.number)+'</b><div class="note">'+esc(b.client)+' · '+esc(b.date||'')+'</div></div><div>'+money(b.total)+'</div><div><button class="btn ghost" data-status="'+b.id+'" style="padding:2px 6px;font-size:9px;box-shadow:none">'+(b.status==='paid'?'✅ Paid':'⏳ Unpaid')+'</button></div><div style="display:flex;gap:4px"><button class="btn ghost" data-load="'+b.id+'" style="padding:2px 5px;font-size:9px;box-shadow:none">Open</button><button class="btn ghost" data-dupe="'+b.id+'" style="padding:2px 5px;font-size:9px;box-shadow:none">Duplicate</button><button class="btn ghost" data-pdf="'+b.id+'" style="padding:2px 5px;font-size:9px;box-shadow:none">PDF</button></div></div>').join(''):'<div class="note">No saved bills yet.</div>';
+  $('ledger').querySelectorAll('[data-status]').forEach(btn=>btn.onclick=()=>{ const b=bills.find(x=>x.id===btn.dataset.status); if(b){ b.status=b.status==='paid'?'unpaid':'paid'; save(KEYS.bills,bills); renderLedger(); }});
+  $('ledger').querySelectorAll('[data-load]').forEach(btn=>btn.onclick=()=>loadBill(btn.dataset.load));
+  $('ledger').querySelectorAll('[data-dupe]').forEach(btn=>btn.onclick=()=>{ loadBill(btn.dataset.dupe); $('invoiceNo').value='INV'+Date.now().toString().slice(-6); render(); });
+  $('ledger').querySelectorAll('[data-pdf]').forEach(btn=>btn.onclick=()=>{ loadBill(btn.dataset.pdf); exportPdf(false); });
+  updateInvBadges();
+}
+function loadBill(id){
+  const b=bills.find(x=>x.id===id); if(!b)return; const d=b.data;
+  $('docType').value=d.docType; $('invoiceNo').value=d.number; $('issueDate').value=d.issue; $('dueDate').value=d.due;
+  $('clientName').value=d.client; $('clientAddress').value=d.address; $('clientPhone').value=d.phone;
+  $('discountType').value=d.discountType; $('discount').value=d.discount; $('shipping').value=d.shipping; $('paid').value=d.paid; $('notes').value=d.notes;
+  template=d.template||'a4'; accent=d.accent||'#141110';
+  document.querySelectorAll('[data-template]').forEach(x=>x.classList.toggle('pri',x.dataset.template===template));
+  $('items').innerHTML=''; (d.items||[]).forEach(addItem); render(); st('Bill loaded.','ok');
+}
+$('ledgerSearch').addEventListener('input',renderLedger);
+$('clearLedger').onclick=()=>{ if(confirm('Clear saved bill history? This cannot be undone.')){ bills=[]; save(KEYS.bills,bills); renderLedger(); }};
+
+/* boot */
+$('issueDate').valueAsDate=new Date();
+const dd=new Date(); dd.setDate(dd.getDate()+14); $('dueDate').valueAsDate=dd;
+fillProfile();
+if(!document.querySelector('#items .item-row')){ addItem({desc:'',qty:1,rate:0}); }
+render(); renderLedger(); renderQr();
+</script>
+<script src="./enhance.js?v=40" defer></script>
+</body>
+</html>

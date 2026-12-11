@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="vexelbox-build" content="2026-12-07-qr-9" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Secret QR Envelope Studio — 15s Encrypted Voice, Photo-Morph QR &amp; Vintage Scratch Card | VexelBox</title>
+<meta name="description" content="Create a 100% serverless secret QR with encrypted text and up to 15 seconds of voice, a Photo-Morph QR portrait, time capsule, vintage gold scratch card and a 3-strike roast trap. No database, no upload." />
+<link rel="canonical" href="https://vexelbox.com/qr-code-generator" />
+<meta property="og:title" content="Secret QR Envelope Studio — 15s Voice &amp; Photo-Morph QR | VexelBox" />
+<meta property="og:description" content="Lock encrypted text and a 15-second voice note inside a QR or private link. Turn a selfie into a Photo-Morph QR, add a vintage scratch card and a funny 3-strike trap." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/qr-code-generator" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Secret QR Envelope Studio","url":"https://vexelbox.com/qr-code-generator","applicationCategory":"SecurityApplication","operatingSystem":"Any","featureList":["AES-256-GCM encrypted QR envelope","Secret question or PIN lock","Encrypted text and up to 15 seconds of voice","Photo-Morph QR portrait style","Custom HD center image avatar","Level-H protected center badge","Vertical vintage gold scratch card","Time capsule countdown","3-strike roast and burn trap","100% serverless, zero database"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Create","item":"https://vexelbox.com/#create"},{"@type":"ListItem","position":3,"name":"Secret QR Envelope","item":"https://vexelbox.com/qr-code-generator"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does the QR need a server?","acceptedAnswer":{"@type":"Answer","text":"No. The encrypted payload lives inside the QR and link. It keeps working after the sender closes the browser."}},{"@type":"Question","name":"Can I lock it with a question or PIN?","acceptedAnswer":{"@type":"Answer","text":"Yes. Use a secret question and answer, a 4-digit PIN, a custom passcode or your saved master passcode."}},{"@type":"Question","name":"What is the scratch card?","acceptedAnswer":{"@type":"Answer","text":"After unlocking, a vertical vintage gold card covers the voice note and message. Scratch it with a finger or mouse to reveal."}},{"@type":"Question","name":"What happens after three wrong answers?","acceptedAnswer":{"@type":"Answer","text":"If the 3-strike trap is enabled, the envelope burns and locks locally in that browser with a roast message."}}]}</script>
+<script src="./persist.js?v=42"></script>
+<style>
+.qr-sender{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:18px;align-items:start}
+@media(max-width:980px){.qr-sender{grid-template-columns:1fr}}
+.sender-bar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.sender-kicker{font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--accent)}
+.sender-kicker b{display:block;font-family:var(--disp);font-weight:400;font-size:23px;letter-spacing:0;color:var(--text);text-transform:none;margin-top:2px}
+.step{border:1.5px solid var(--card-border);border-radius:14px;background:var(--panel);padding:14px;margin-bottom:12px}
+.step-head{display:flex;gap:8px;align-items:center;margin-bottom:9px}
+.step-num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:10px;font-weight:800;flex:none}
+.step-head b{font-size:11px;letter-spacing:.02em}
+.step-head small{font-size:9px;color:var(--sub);margin-left:auto}
+.field{background:var(--bg2);border:1.5px solid var(--card-border);border-radius:9px;padding:10px 11px;font-family:var(--sans);font-size:12px;color:var(--text);outline:none}
+.field:focus{box-shadow:0 0 0 3px rgba(224,64,42,.14)}
+textarea.field{resize:vertical;min-height:74px}
+.attach-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.attach-pill{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--card-border);border-radius:999px;padding:7px 10px;background:var(--bg2);font-size:9px;font-weight:700;cursor:pointer}
+.attach-pill:hover{border-color:var(--accent)}
+.btn.drag{border-color:var(--accent);color:var(--accent);background:rgba(224,64,42,.08)}
+.attach-preview{display:flex;gap:8px;align-items:center;margin-top:9px;padding:7px;border:1px dashed var(--card-border);border-radius:9px;background:var(--bg2)}
+.attach-preview audio{height:30px;max-width:220px}
+.attach-remove{margin-left:auto;border:0;background:transparent;color:var(--accent);font-size:16px;cursor:pointer}
+.trust-pill{display:inline-flex;align-items:center;gap:5px;border:1.5px solid rgba(31,122,107,.32);background:rgba(31,122,107,.08);color:var(--teal);border-radius:999px;padding:5px 9px;font-size:8px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;line-height:1.25}
+.voice-recorder{margin-top:9px}
+.voice-meter{margin-top:7px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2);padding:7px 8px;display:flex;flex-direction:column;gap:4px}
+.voice-meter canvas{width:100%;height:42px;display:block;border-radius:5px;background:rgba(20,17,16,.04)}
+.voice-time{font-size:8px;letter-spacing:.08em;color:var(--sub);font-weight:700;text-align:right}
+.attach-preview.voice-chip{flex-wrap:wrap}
+.attach-preview.voice-chip audio{flex:1;min-width:150px}
+.morph-panel{margin-top:9px;border:1.5px dashed var(--card-border);border-radius:10px;background:var(--bg2);padding:10px}
+.morph-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.morph-preview{margin-top:8px;display:flex;justify-content:center}
+.morph-preview img{width:112px;height:112px;object-fit:cover;border-radius:10px;border:2px solid var(--accent);box-shadow:0 6px 18px rgba(20,17,16,.18);background:#fff}
+#photoBlend{width:100%;accent-color:var(--accent);margin:2px 0 4px}
+.scan-badge{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;border:1.5px solid var(--card-border);border-radius:999px;padding:5px 9px;font-size:8px;font-weight:800;letter-spacing:.05em;color:var(--sub);background:var(--bg2);margin-top:4px;line-height:1.35}
+.scan-badge.ok{color:var(--teal);border-color:rgba(31,122,107,.35);background:rgba(31,122,107,.08)}
+.scan-badge.warn{color:var(--accent);border-color:rgba(224,64,42,.35);background:rgba(224,64,42,.08)}
+.lock-pills,.style-pills,.sticker-row{display:flex;gap:6px;flex-wrap:wrap}
+.lock-pills button,.style-pills button,.sticker-row button{border:1.5px solid var(--card-border);border-radius:999px;background:var(--bg2);color:var(--text);padding:7px 10px;font-size:9px;font-weight:700;cursor:pointer}
+.lock-pills button.on,.style-pills button.on,.sticker-row button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.preset-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.preset-row button{border:1px dashed var(--card-border);border-radius:999px;background:transparent;color:var(--sub);padding:5px 8px;font-size:8px;cursor:pointer}
+.preset-row button:hover{color:var(--accent);border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+.lbl{display:block;font-size:8px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--sub);margin:7px 0 4px}
+.viral-grid{display:grid;grid-template-columns:1fr;gap:7px;margin-top:8px}
+.viral{display:flex;align-items:flex-start;gap:8px;padding:9px;border:1.5px solid var(--card-border);border-radius:9px;background:var(--bg2);cursor:pointer}
+.viral input{margin-top:2px;accent-color:var(--accent)}
+.viral b{font-size:10px;display:block}
+.viral span{font-size:9px;color:var(--sub);line-height:1.4;display:block;margin-top:1px}
+.viral .field{margin-top:5px;width:100%;padding:7px}
+.hint-note{font-size:9px;color:var(--sub);line-height:1.45;margin-top:7px}
+.big-generate{width:100%;margin-top:4px}
+.qr-side{position:sticky;top:84px;display:flex;flex-direction:column;gap:10px}
+@media(max-width:980px){.qr-side{position:static}}
+.side-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.side-tabs button{border:1.5px solid var(--card-border);border-radius:9px;padding:9px 6px;background:var(--bg2);color:var(--text);font-size:9px;font-weight:700;cursor:pointer}
+.side-tabs button.on{background:var(--text);border-color:var(--text);color:var(--bg)}
+.qr-card-live{border:1.5px solid var(--card-border);border-radius:16px;background:var(--panel);padding:12px;text-align:center;min-height:390px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.qr-card-title{font-size:8px;letter-spacing:.16em;font-weight:800;color:var(--accent)}
+.qr-card-live canvas{width:min(100%,292px);height:auto;display:block;border-radius:8px;background:#FBF6EC}
+.qr-card-hint{font-size:10px;color:var(--sub);max-width:30ch;line-height:1.45}
+.qr-card-foot{font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--sub)}
+.qr-placeholder{border:1.5px dashed var(--card-border);border-radius:12px;width:100%;min-height:250px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;color:var(--sub);font-size:10px;padding:18px;text-align:center}
+.qr-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.qr-actions .btn{font-size:8px;padding:8px 9px;box-shadow:none}
+.payload-note{font-size:9px;color:var(--sub);text-align:center;line-height:1.45;max-width:35ch}
+.status{min-height:18px}
+.hide{display:none!important}
+#qrResult{display:flex;width:100%;flex-direction:column;align-items:center;gap:8px}
+/* flash toast */
+.qr-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,70px);opacity:0;background:var(--text);color:var(--bg);border:1px solid var(--card-border);border-radius:999px;padding:10px 16px;font-size:10px;font-weight:700;z-index:9999;transition:transform .2s,opacity .2s;pointer-events:none}
+.qr-toast.show{opacity:1;transform:translate(-50%,0)}
+/* receiver */
+body.receiver-mode #senderView{display:none}
+#receiverView{display:none;padding:30px 0 50px}
+body.receiver-mode #receiverView{display:block}
+.receiver-top{display:flex;justify-content:center;margin-bottom:18px}
+.receiver-top a{font-size:10px;font-weight:700;color:var(--sub);text-decoration:none}
+.receiver-top a:hover{color:var(--accent)}
+.receiver-stage{max-width:720px;margin:0 auto;text-align:center}
+.envelope{position:relative;border:2px solid var(--text);border-radius:18px;background:var(--panel);padding:28px 22px;box-shadow:0 18px 50px rgba(20,17,16,.16);overflow:hidden;animation:sealIn .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes sealIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.wax{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;background:var(--accent);color:#fff;font-family:var(--disp);font-size:26px;box-shadow:0 0 0 6px rgba(224,64,42,.13),0 8px 20px rgba(224,64,42,.25);animation:waxPulse 2.2s ease-in-out infinite}
+@keyframes waxPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.envelope.opening .wax{animation:sealBreak .55s ease forwards}
+@keyframes sealBreak{to{transform:scale(1.5) rotate(22deg);opacity:0}}
+.envelope h2{font-family:var(--disp);font-weight:400;font-size:clamp(24px,4vw,36px);line-height:1}
+.envelope .sub{font-size:10px;color:var(--sub);margin-top:6px;line-height:1.5}
+.receiver-form{margin-top:20px;text-align:left;max-width:390px;margin-left:auto;margin-right:auto}
+.receiver-form .field{width:100%;font-size:13px;padding:13px}
+.receiver-form .btn{width:100%;margin-top:9px}
+.receiver-attempt{font-size:9px;color:var(--sub);text-align:center;margin-top:7px}
+.capsule{display:inline-flex;flex-direction:column;gap:3px;margin-top:18px;padding:14px 18px;border:1.5px solid var(--card-border);border-radius:12px;background:var(--bg2)}
+.capsule small{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--sub)}
+.capsule b{font-family:var(--disp);font-weight:400;font-size:28px;font-variant-numeric:tabular-nums}
+.roast{margin-top:12px;font-size:11px;font-weight:700;color:var(--accent);min-height:16px}
+.roast.shake{animation:roastShake .35s ease}
+@keyframes roastShake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.burned .wax{background:#141110;color:var(--sub);animation:none}
+.burned{border-color:var(--accent)}
+.reveal-card{max-width:640px;margin:0 auto;text-align:left;animation:revealIn .55s ease}
+@keyframes revealIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.reveal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.reveal-head b{font-family:var(--disp);font-weight:400;font-size:24px}
+.reveal-head span{font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:800}
+.reveal-box{position:relative;border:1.5px solid var(--card-border);border-radius:15px;background:var(--bg2);padding:16px;overflow:hidden;min-height:190px}
+.secret-message{font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.secret-audio{display:block;width:100%;margin-top:11px}
+.scratch-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:3;cursor:crosshair;touch-action:none;border-radius:9px;transition:opacity .35s}
+.plated-card{position:relative;width:min(320px,100%);aspect-ratio:320/460;margin:10px auto 4px;padding:10px;border-radius:16px;background:linear-gradient(135deg,#6d4a12 0%,#d7ad55 12%,#fff0a8 28%,#ad7d2a 47%,#f7df8a 62%,#7c5517 82%,#e7c36a 100%);box-shadow:0 18px 42px rgba(20,17,16,.32),inset 0 0 0 2px rgba(255,248,196,.55);isolation:isolate}
+.plated-card::before{content:'';position:absolute;inset:4px;border:1px solid rgba(71,45,7,.8);border-radius:13px;pointer-events:none;z-index:5}
+.plated-card::after{content:'';position:absolute;inset:7px;border:1px dashed rgba(255,247,196,.55);border-radius:10px;pointer-events:none;z-index:5}
+.plated-inner{position:relative;width:100%;height:100%;border-radius:10px;background:var(--bg2);padding:14px;display:flex;flex-direction:column;justify-content:center;gap:9px;overflow:hidden}
+.plated-inner.scratched{overflow:auto}
+.plated-inner .secret-message{font-size:12px;line-height:1.6;max-height:300px;overflow:auto;padding-right:4px}
+.plated-inner .secret-audio{width:100%;margin-top:0}
+.plated-corner{position:absolute;width:24px;height:24px;z-index:6;pointer-events:none;border:2px solid #6d4c14;filter:drop-shadow(0 1px 0 rgba(255,248,200,.6))}
+.plated-corner::after{content:'';position:absolute;inset:4px;border:1px solid rgba(255,246,190,.62)}
+.plated-corner.tl{top:4px;left:4px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}
+.plated-corner.tr{top:4px;right:4px;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+.plated-corner.bl{bottom:4px;left:4px;border-right:0;border-top:0;border-radius:0 0 0 8px}
+.plated-corner.br{bottom:4px;right:4px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+.reveal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.reveal-actions .btn{font-size:9px;padding:9px 12px}
+.reveal-note{font-size:9px;color:var(--sub);line-height:1.45}
+.burn-note{font-size:11px;line-height:1.6;color:var(--sub);margin-top:14px}
+@media(max-width:600px){.receiver-stage{max-width:100%}.envelope{padding:22px 14px}.reveal-box{padding:12px}.field,.receiver-form .field{font-size:16px}.plated-inner{padding:11px}}
+</style>
+</head>
+<body>
+<script>if(location.hash.indexOf('#s=')===0)document.body.classList.add('receiver-mode');</script>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="./index.html" aria-label="VexelBox Home">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+      <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+      <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+      <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+      <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+      <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+    </svg>
+    <span class="brand-text"><b class="brand-name">VEXELBOX</b><span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span></span>
+  </a>
+  <nav class="nav"></nav>
+</div></header>
+
+<main>
+  <div class="wrap">
+    <div id="senderView">
+      <div class="toolhead">
+        <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#create">Create</a> / Secret QR Envelope</div>
+        <h1>Seal a secret inside a QR.</h1>
+        <p class="lead">Pack encrypted text and up to 15 seconds of voice into a QR or private link. Add a Photo-Morph portrait, a custom HD center avatar, a time capsule, a vintage scratch card and a 3-strike roast trap.</p>
+      </div>
+
+      <section class="panel">
+        <div class="sender-bar">
+          <div class="sender-kicker">Secret Envelope Studio<b>Pack it. Lock it. Send it.</b></div>
+          <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+            <label class="btn" for="scanFile" style="cursor:pointer;font-size:9px;padding:9px 12px;box-shadow:none">📷 Scan / Upload QR</label>
+            <input type="file" id="scanFile" accept="image/*" hidden>
+            <span class="note" id="scanNote"></span>
+          </div>
+        </div>
+
+        <div class="qr-sender">
+          <div class="qr-compose">
+            <div class="step">
+              <div class="step-head"><span class="step-num">1</span><b>Pack your secret</b><small>Text + 15s voice</small></div>
+              <textarea class="field" id="message" rows="4" placeholder="Write a message, a confession, a surprise — your voice can carry the rest."></textarea>
+              <div class="voice-recorder">
+                <div class="attach-row">
+                  <button class="attach-pill" type="button" id="voiceBtn">🎙️ Record 15s Voice Note</button>
+                  <span class="trust-pill">🛡️ 100% Serverless — Zero Database</span>
+                </div>
+                <div class="voice-meter hide" id="voiceMeter"><canvas id="voiceWave" width="600" height="80"></canvas><div class="voice-time" id="voiceTime">00:00 / 00:15</div></div>
+                <div class="attach-preview voice-chip hide" id="voiceChip"><audio id="voicePreview" controls></audio><span class="note" id="voiceInfo"></span><button class="attach-remove" type="button" id="voiceRemove" aria-label="Remove voice note">×</button></div>
+              </div>
+              <div class="hint-note">Rich text + up to 15s of low-bitrate Opus voice, compressed with LZ-String and sealed with AES-256-GCM. A QR holds ~3KB, so a longer voice note automatically continues as a private encrypted link — still zero database. For big media use <a href="./secret-chat.html">Live P2P File Drop</a>.</div>
+              <div class="hint-note">🎙️ No sound? Allow microphone access, check the system input, then record again. On phones use HTTPS or localhost.</div>
+            </div>
+
+            <div class="step">
+              <div class="step-head"><span class="step-num">2</span><b>Seal &amp; viral rules</b><small>Lock is mandatory</small></div>
+              <div class="lock-pills"><button type="button" class="on" data-lock="q">💭 Secret Question</button><button type="button" data-lock="p">🔑 Passcode / PIN</button></div>
+              <div id="questionBlock">
+                <label class="lbl" for="question">Question the receiver must answer</label>
+                <input class="field" id="question" style="width:100%" placeholder="What is our secret word?">
+                <div class="preset-row" id="questionPresets"><button type="button" data-q="What is our secret word?">Secret word?</button><button type="button" data-q="Where did we first meet?">First meet?</button><button type="button" data-q="What is my nickname?">Nickname?</button><button type="button" data-q="Who is the boss?">Boss?</button></div>
+                <label class="lbl" for="answer">Answer</label>
+                <input class="field" id="answer" style="width:100%" placeholder="Exact answer (not case-sensitive)">
+              </div>
+              <div id="passBlock" class="hide">
+                <label class="lbl" for="passMode">Unlock with</label>
+                <select class="field" id="passMode" style="width:100%"><option value="pin">4-digit PIN</option><option value="custom">Custom passcode</option><option value="master">Saved Master Passcode</option></select>
+                <div id="pinWrap"><label class="lbl" for="pin">4-digit PIN</label><input class="field" id="pin" inputmode="numeric" maxlength="4" style="width:100%" placeholder="1234"></div>
+                <div id="customWrap" class="hide"><label class="lbl" for="customPass">Custom passcode</label><input class="field" id="customPass" type="password" style="width:100%" placeholder="At least 4 characters"></div>
+                <div id="masterWrap" class="hide"><label class="lbl" for="masterValue">Saved Master Passcode</label><input class="field" id="masterValue" readonly style="width:100%" placeholder="Loading saved passcode…"><button type="button" class="attach-pill" id="masterCopy" style="margin-top:6px">📋 Copy passcode</button><div class="hint-note" id="masterNote">Share this passcode with the receiver separately.</div></div>
+              </div>
+              <div class="viral-grid">
+                <label class="viral"><input type="checkbox" id="timeToggle"><span><b>⏳ Time-Capsule Lock</b><span>Sealed until an exact date and time. Receiver sees a live countdown.</span><input class="field hide" id="timeAt" type="datetime-local"></span></label>
+                <label class="viral"><input type="checkbox" id="scratchToggle" checked><span><b>🪙 Vertical Vintage Scratch Card</b><span>A 320×460 antique gold card hides the unlocked secret. Scratch with finger or mouse.</span></span></label>
+                <label class="viral"><input type="checkbox" id="strikeToggle"><span><b>💀 3-Strike Roast &amp; Burn Trap</b><span>Wrong answers get roasted. Three misses permanently burn this envelope in the receiver's browser.</span></span></label>
+              </div>
+            </div>
+
+            <div class="step">
+              <div class="step-head"><span class="step-num">3</span><b>QR style &amp; sealed card</b><small>Make it worth sharing</small></div>
+              <div class="style-pills" id="stylePills"><button type="button" class="on" data-style="classic">Classic</button><button type="button" data-style="liquid">Liquid Dots</button><button type="button" data-style="heart">❤️ Heart Dots</button><button type="button" data-style="retro">👾 Retro Pixel</button><button type="button" data-style="morph">🖼️ Photo-Morph QR</button></div>
+              <div class="morph-panel hide" id="morphPanel">
+                <div class="morph-row"><label class="attach-pill" for="morphFile" style="cursor:pointer">🖼️ Upload Photo / Selfie / Meme</label><input type="file" id="morphFile" accept="image/*" hidden><span class="note" id="morphInfo"></span><button class="attach-remove hide" type="button" id="morphRemove" aria-label="Remove Photo-Morph photo">×</button></div>
+                <div class="morph-preview hide" id="morphPreviewWrap"><img id="morphPreview" alt="Photo-Morph preview"></div>
+                <div class="lbl" style="margin-top:9px">QR silhouette</div>
+                <div class="style-pills" id="shapePills"><button type="button" class="on" data-shape="square">Square</button><button type="button" data-shape="circle">Circle</button><button type="button" data-shape="heart">❤️ Heart</button><button type="button" data-shape="star">★ Star</button><button type="button" data-shape="shield">🛡️ Shield</button><button type="button" data-shape="squircle">Squircle</button></div>
+                <label class="lbl" for="photoBlend" style="margin-top:9px">Photo visibility <span id="blendVal">78%</span></label>
+                <input id="photoBlend" type="range" min="45" max="92" value="78" step="1">
+                <div class="scan-badge" id="scanBadge">Contrast: waiting…</div>
+                <button class="attach-pill" type="button" id="testScanBtn" style="margin-top:5px">🔍 Test scan</button>
+                <div class="hint-note">Level-H 3×3 photo micro-dots: the high-contrast centre dot carries the data while the 8 outer cells show the photo. Silhouette applies to Photo-Morph.</div>
+              </div>
+              <div class="lbl">Center sticker</div>
+              <div class="sticker-row" id="stickerRow"><button type="button" class="on" data-sticker="none">None</button><button type="button" data-sticker="love">💌 Love Seal</button><button type="button" data-sticker="meme">🕶️ Meme</button><button type="button" data-sticker="secret">🔥 Top Secret</button><button type="button" data-sticker="gift">🎁 Gift</button><button type="button" data-sticker="custom">🖼️ Custom Center Image</button></div>
+              <div id="centerCustom" class="hide" style="margin-top:9px;padding:10px;border:1.5px dashed var(--card-border);border-radius:11px;background:var(--bg2)">
+                <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+                  <label class="attach-pill" for="centerImageFile" style="cursor:pointer">🖼️ Upload HD Avatar / Logo</label>
+                  <input type="file" id="centerImageFile" accept="image/*" hidden>
+                  <span class="note" id="centerImageName">No image selected.</span>
+                </div>
+                <label class="lbl" for="centerSize" style="margin-top:8px">Center image size <b id="centerSizeVal">22%</b></label>
+                <input id="centerSize" type="range" min="18" max="28" value="22" step="1">
+                <div class="style-pills" id="centerShapePills" style="margin-top:6px"><button type="button" class="on" data-center-shape="circle">Circle</button><button type="button" data-center-shape="rounded">Rounded Square</button></div>
+                <div class="note" style="margin-top:6px">Level-H QR (30% recovery) + white quiet-zone ring. Keep the face/logo inside the protected centre.</div>
+              </div>
+              <button class="btn pri big-generate" type="button" id="generateBtn">🔒 Seal &amp; Generate QR</button>
+              <div class="note" id="status" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <aside class="qr-side">
+            <div class="side-tabs"><button type="button" class="on" id="cardTab">📱 QR Card</button><button type="button" id="previewTab">✉️ Preview Receiver</button></div>
+            <div class="qr-card-live" id="qrCardLive">
+              <div class="qr-placeholder" id="qrPlaceholder"><div style="font-size:28px">💌</div><b>Your sealed QR card</b><span>Generate an envelope to see the live QR, hint and share actions.</span></div>
+              <div id="qrResult" class="hide">
+                <div class="qr-card-title">🔒 PRIVATE SECRET ENVELOPE</div>
+                <canvas id="qrCanvas" width="1020" height="1020"></canvas>
+                <div class="qr-card-hint" id="qrHint">Hint: answer the secret question.</div>
+                <div class="qr-card-foot">Scan with phone camera to unlock</div>
+              </div>
+            </div>
+            <div class="qr-actions" id="qrActions" style="display:none">
+              <button class="btn pri" type="button" id="downloadCard">⬇ Download QR Card</button>
+              <button class="btn" type="button" id="shareWa">📲 Share on WhatsApp</button>
+              <button class="btn ghost" type="button" id="copyLink">📋 Copy Link</button>
+            </div>
+            <div class="payload-note" id="payloadInfo">QR data lives entirely in the code. No server, no expiry.</div>
+            <div class="trust-pill" style="align-self:center;margin-top:8px">🛡️ 100% Serverless — Zero Database</div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="prose">
+        <h2>A secret envelope, not a public QR</h2>
+        <p>Encrypted text and up to 15 seconds of voice are compressed with LZ-String and sealed with AES-256-GCM. The payload lives inside the QR or the private link, never on a server, and still works after the sender closes the browser.</p>
+        <div style="margin:12px 0"><span class="trust-pill">🛡️ 100% Serverless — Zero Database</span></div>
+        <h2>Photo-Morph QR</h2>
+        <p>Choose Photo-Morph and upload a selfie, portrait or meme. The studio renders a high-contrast duotone portrait under a Level-H QR with crisp finder eyes and center dots. The photo is used only for the artwork and is never uploaded or stored in the payload.</p>
+        <h2>Viral extras</h2>
+        <p><b>Time capsule</b> adds a countdown before the lock appears. <b>Vertical vintage scratch card</b> covers the unlocked secret with antique gold and brass plating. <b>3-strike roast</b> turns wrong answers into funny roasts and burns the envelope after three misses in that browser.</p>
+        <h2>QR limits</h2>
+        <p>A single QR holds roughly 3 KB. Text-only envelopes and Photo-Morph art stay inside the code. A 15-second Opus note is compressed hard; if it exceeds QR capacity it automatically continues as a private encrypted link — still no database. For HD video or large files, use <a href="./secret-chat.html">Live P2P File Drop</a> instead.</p>
+        <div class="faq"><h2>FAQ</h2>
+          <details><summary>Can I use a saved Master Passcode?</summary><p>Yes. Choose Passcode → Saved Master Passcode. The receiver must enter the same passcode separately.</p></details>
+          <details><summary>Why does my QR become a link with a 15s voice note?</summary><p>QR capacity is about 3 KB and a 15-second Opus note is larger. The studio keeps the same encrypted payload and offers a forever private link instead of a dead-end QR.</p></details>
+          <details><summary>What is Photo-Morph QR?</summary><p>A style that turns your uploaded portrait into a high-contrast duotone backdrop for a Level-H QR. The photo is not part of the encrypted payload.</p></details>
+          <details><summary>Does the scratch card work on mobile?</summary><p>Yes. The vertical gold plating supports touch and mouse scratching, then auto-clears at 55%.</p></details>
+          <details><summary>Can the receiver forward the QR?</summary><p>Yes — the QR contains the encrypted data. The lock still applies to anyone who opens it.</p></details>
+        </div>
+      </section>
+    </div>
+
+    <section id="receiverView" aria-label="Secret envelope receiver">
+      <div class="receiver-top"><a href="#" id="backToSend">← Create Your Own Secret QR</a></div>
+      <div class="receiver-stage" id="receiverStage"></div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+<div class="qr-toast" id="qrToast"></div>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const LZ_URL='https://cdn.jsdelivr.net/npm/lz-string@1.5.0/+esm';
+const QR_URL='https://cdn.jsdelivr.net/npm/qrcode@1.5.3/+esm';
+const JSQR_URL='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/+esm';
+const S={LZ:null,QR:null,jsQR:null,voice:'',voiceRec:null,voiceStream:null,voiceChunks:[],voiceTimer:0,voiceStopTimer:0,
+  voiceAudioCtx:null,voiceAnalyser:null,voiceRAF:0,voiceStartedAt:0,waveHistory:[],voiceLimit:15,voiceMime:'',
+  morphArt:null,morphData:null,morphURL:'',shape:'square',photoBlend:.78,lastContrast:0,scanTimer:0,scanSeq:0,lastDrawnText:'',
+  lastEnv:null,lastLink:'',lastEncoded:'',style:'classic',sticker:'none',linkOnly:false,
+  centerImage:null,centerImageURL:'',centerSize:.22,centerShape:'circle',
+  receiver:null,countdown:0,attempts:0,burned:false,preview:false};
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(msg){const t=$('qrToast');t.textContent=msg||'';t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
+function st(msg,cls){const e=$('status');e.textContent=msg||'';e.className='status'+(cls?' '+cls:'');}
+function b64url(bytes){let bin='';for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function unb64url(s){let t=String(s).replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const bin=atob(t);const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out;}
+function makeId(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const a=crypto.getRandomValues(new Uint8Array(10));let s='';for(let i=0;i<a.length;i++)s+=c[a[i]%c.length];return s;}
+function makePassphrase(){const upper='ABCDEFGHJKLMNPQRSTUVWXYZ',lower='abcdefghijkmnopqrstuvwxyz',digit='23456789',sym='!@#$%&*',all=upper+lower+digit+sym,out=[];const pick=set=>set[crypto.getRandomValues(new Uint8Array(1))[0]%set.length];out.push(pick(upper),pick(lower),pick(digit),pick(sym));while(out.length<12)out.push(pick(all));for(let i=out.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint8Array(1))[0]%(i+1);[out[i],out[j]]=[out[j],out[i]];}return out.join('');}
+async function loadLZ(){if(S.LZ)return S.LZ;try{const m=await import(LZ_URL);S.LZ=m.default||m;}catch(e){S.LZ={compressToUint8Array:s=>new TextEncoder().encode(s),decompressFromUint8Array:u=>new TextDecoder().decode(u),compressToEncodedURIComponent:s=>encodeURIComponent(s),decompressFromEncodedURIComponent:s=>decodeURIComponent(s)};}return S.LZ;}
+async function loadQR(){if(S.QR)return S.QR;const m=await import(QR_URL);S.QR=m.default||m;return S.QR;}
+async function loadJsQR(){if(S.jsQR)return S.jsQR;const m=await import(JSQR_URL);S.jsQR=m.default||m;return S.jsQR;}
+async function deriveKey(pass,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+function keyFor(mode,value){return mode==='q'?String(value).trim().toLowerCase():String(value);}
+async function sealData(data,keyText){
+  const LZ=await loadLZ();const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const packed=LZ.compressToUint8Array(JSON.stringify(data));const key=await deriveKey(keyText,salt);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,packed));
+  return {s:b64url(salt),i:b64url(iv),c:b64url(ct)};
+}
+async function unsealData(env,keyText){
+  const LZ=await loadLZ();const salt=unb64url(env.s),iv=unb64url(env.i),ct=unb64url(env.c);const key=await deriveKey(keyText,salt);
+  const raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct));
+  let json=null;try{json=LZ.decompressFromUint8Array(raw);}catch(e){json=new TextDecoder().decode(raw);}
+  return JSON.parse(json);
+}
+async function encodeEnv(env){const LZ=await loadLZ();return 'VXB2:'+LZ.compressToEncodedURIComponent(JSON.stringify(env));}
+async function decodeEnv(encoded){
+  const LZ=await loadLZ();const raw=String(encoded||'').trim();
+  const strip=s=>{s=String(s).trim();const i=s.indexOf('VXB2:');return i>=0?s.slice(i+5):s;};
+  const candidates=[raw];
+  try{const d=decodeURIComponent(raw);if(d!==raw)candidates.push(d);}catch(e){}
+  if(raw.indexOf(' ')>-1)candidates.push(raw.replace(/ /g,'+'));
+  for(const cand of candidates){
+    const s=strip(cand);
+    try{const env=JSON.parse(LZ.decompressFromEncodedURIComponent(s));if(env&&env.v===2)return env;}catch(e){}
+    try{const env=JSON.parse(decodeURIComponent(s));if(env&&env.v===2)return env;}catch(e){}
+  }
+  return null;
+}
+function getMaster(){let p='';try{p=(window.JBPersist&&JBPersist.get('jb_master_passcode'))||localStorage.getItem('jb_master_passcode')||'';}catch(e){}
+  if(!p||p.length<6){p=makePassphrase();try{if(window.JBPersist)JBPersist.put('jb_master_passcode',p);else localStorage.setItem('jb_master_passcode',p);}catch(e){}}
+  return p;}
+function masterNote(){ const p=getMaster(); const el=$('masterValue'); if(el)el.value=p; const n=$('masterNote'); if(n)n.textContent='Copy this passcode and share it separately with the receiver. It stays saved in this browser.'; }
+function lockMode(){const b=document.querySelector('[data-lock].on');return b?b.dataset.lock:'q';}
+function updateLockUI(){
+  const q=lockMode()==='q';$('questionBlock').classList.toggle('hide',!q);$('passBlock').classList.toggle('hide',q);
+  const pm=$('passMode').value;$('pinWrap').classList.toggle('hide',pm!=='pin');$('customWrap').classList.toggle('hide',pm!=='custom');$('masterWrap').classList.toggle('hide',pm!=='master');
+  if(pm==='master')masterNote();
+}
+function bindLockUI(){document.querySelectorAll('[data-lock]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-lock]').forEach(x=>x.classList.toggle('on',x===b));updateLockUI();});$('passMode').onchange=updateLockUI;}
+function currentPass(){const pm=$('passMode').value;if(pm==='master')return getMaster();if(pm==='pin'){const v=$('pin').value.replace(/\D/g,'');if(v.length!==4)throw new Error('Enter a 4-digit PIN.');return v;}const v=$('customPass').value;if(v.length<4)throw new Error('Custom passcode must be at least 4 characters.');return v;}
+function bindComposer(){
+  document.querySelectorAll('[data-lock]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-lock]').forEach(x=>x.classList.toggle('on',x===b));updateLockUI();});
+  $('passMode').onchange=updateLockUI;
+  document.querySelectorAll('#questionPresets button').forEach(b=>b.onclick=()=>{$('question').value=b.dataset.q;$('answer').focus();});
+  $('timeToggle').onchange=()=>{$('timeAt').classList.toggle('hide',!$('timeToggle').checked);if($('timeToggle').checked&&!$('timeAt').value){const d=new Date(Date.now()+3600000);const p=n=>String(n).padStart(2,'0');$('timeAt').value=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());}};
+  document.querySelectorAll('[data-style]').forEach(b=>b.onclick=()=>{
+    S.style=b.dataset.style;
+    document.querySelectorAll('[data-style]').forEach(x=>x.classList.toggle('on',x===b));
+    toggleMorphUI();
+    if(S.style==='morph'&&!S.morphArt){ if(S.lastLink&&S.lastEnv) st('Upload a photo / selfie / meme to render Photo-Morph QR.','err'); return; }
+    if(S.lastLink&&S.lastEnv&&!S.linkOnly)drawQR(S.lastLink);
+  });
+  document.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{
+    S.sticker=b.dataset.sticker;
+    document.querySelectorAll('[data-sticker]').forEach(x=>x.classList.toggle('on',x===b));
+    $('centerCustom').classList.toggle('hide',S.sticker!=='custom');
+    if(S.sticker==='custom'&&!S.centerImage) st('Upload an HD avatar or logo for the centre.','');
+    if(S.lastLink&&S.lastEnv&&!S.linkOnly)drawQR(S.lastLink);
+  });
+  $('centerImageFile').onchange=handleCenterImage;
+  $('centerSize').addEventListener('input',()=>{S.centerSize=Math.max(.18,Math.min(.28,(Number($('centerSize').value)||22)/100));$('centerSizeVal').textContent=Math.round(S.centerSize*100)+'%';if(S.lastLink&&S.lastEnv&&!S.linkOnly)drawQR(S.lastLink);});
+  document.querySelectorAll('[data-center-shape]').forEach(b=>b.onclick=()=>{S.centerShape=b.dataset.centerShape;document.querySelectorAll('[data-center-shape]').forEach(x=>x.classList.toggle('on',x===b));if(S.lastLink&&S.lastEnv&&!S.linkOnly)drawQR(S.lastLink);});
+  $('voiceBtn').onclick=toggleVoice;$('voiceRemove').onclick=resetVoice;
+  $('morphFile').onchange=handleMorphPhoto;$('morphRemove').onclick=removeMorph;
+  document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>{S.shape=b.dataset.shape;document.querySelectorAll('[data-shape]').forEach(x=>x.classList.toggle('on',x===b));if(S.lastLink&&S.lastEnv&&!S.linkOnly&&S.morphArt)drawQR(S.lastLink);});
+  $('photoBlend').addEventListener('input',()=>{S.photoBlend=Math.max(.45,Math.min(.92,Number($('photoBlend').value)/100||.78));$('blendVal').textContent=Math.round(S.photoBlend*100)+'%';if(S.lastLink&&S.lastEnv&&!S.linkOnly&&S.morphArt)drawQR(S.lastLink);});
+  $('testScanBtn').onclick=testScanQR;
+  toggleMorphUI();
+  $('generateBtn').onclick=generate;
+  $('downloadCard').onclick=downloadCard;$('shareWa').onclick=shareWhatsApp;$('copyLink').onclick=copyLink;
+  $('previewTab').onclick=()=>{if(!S.lastEncoded){st('Generate a sealed QR first.','err');return;}openReceiver(S.lastEncoded,true);};
+  $('cardTab').onclick=()=>{toast('QR card view');};
+  $('scanFile').onchange=scanImage;
+  $('masterCopy').onclick=()=>{const v=$('masterValue').value;if(v)copyText(v);};
+  const scanDrop=document.querySelector('label[for="scanFile"]');
+  if(scanDrop){
+    ['dragenter','dragover'].forEach(ev=>scanDrop.addEventListener(ev,e=>{e.preventDefault();scanDrop.classList.add('drag');}));
+    ['dragleave','drop'].forEach(ev=>scanDrop.addEventListener(ev,e=>{e.preventDefault();scanDrop.classList.remove('drag');}));
+    scanDrop.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)scanFile(f);});
+  }$('backToSend').onclick=e=>{e.preventDefault();showSender();};
+  $('timeAt').classList.add('hide');
+  updateLockUI();
+}
+
+/* ---------- 15s voice note + Photo-Morph art ---------- */
+function stopWave(){
+  if(S.voiceRAF){try{cancelAnimationFrame(S.voiceRAF);}catch(e){}S.voiceRAF=0;}
+  if(S.voiceAudioCtx){try{S.voiceAudioCtx.close();}catch(e){}S.voiceAudioCtx=null;}
+  S.voiceAnalyser=null;
+}
+function tickWave(){
+  const c=$('voiceWave');if(!c)return;
+  const x=c.getContext('2d'),w=c.width,h=c.height;
+  if(S.voiceAnalyser){
+    const buf=new Uint8Array(S.voiceAnalyser.fftSize);
+    S.voiceAnalyser.getByteTimeDomainData(buf);
+    let peak=0;
+    for(let i=0;i<buf.length;i++){const d=Math.abs(buf[i]-128)/128;if(d>peak)peak=d;}
+    S.waveHistory.push(Math.max(.05,Math.min(1,peak*2.8)));
+    if(S.waveHistory.length>72)S.waveHistory.shift();
+  }
+  x.clearRect(0,0,w,h);
+  const bars=S.waveHistory.length?S.waveHistory:[.08];
+  const slot=w/Math.max(40,bars.length);
+  const grad=x.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#F0B429');grad.addColorStop(.5,'#E0402A');grad.addColorStop(1,'#1F7A6B');
+  x.fillStyle=grad;
+  bars.forEach((v,i)=>{const bh=Math.max(2,v*(h*.82));const bx=i*slot+slot*.18;x.beginPath();if(x.roundRect)x.roundRect(bx,(h-bh)/2,Math.max(1.5,slot*.64),bh,2);else x.rect(bx,(h-bh)/2,Math.max(1.5,slot*.64),bh);x.fill();});
+  S.voiceRAF=requestAnimationFrame(tickWave);
+}
+async function toggleVoice(){
+  if(S.voiceRec){stopVoice();return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){st('Microphone is not available in this browser.','err');return;}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    S.voiceStream=stream;
+    const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+    const opts=mime?{mimeType:mime,audioBitsPerSecond:16000}:{audioBitsPerSecond:16000};
+    const rec=new MediaRecorder(stream,opts);
+    S.voiceChunks=[];S.voiceMime=mime||'audio/webm';S.waveHistory=[];
+    rec.ondataavailable=e=>{if(e.data.size)S.voiceChunks.push(e.data);};
+    rec.onstop=()=>{
+      const blob=new Blob(S.voiceChunks,{type:S.voiceMime});
+      const r=new FileReader();
+      r.onload=()=>{
+        S.voice=r.result;
+        $('voicePreview').src=S.voice;try{$('voicePreview').load();}catch(e){}
+        $('voiceChip').classList.remove('hide');
+        const secs=Math.max(1,Math.min(S.voiceLimit,Math.round((Date.now()-S.voiceStartedAt)/1000)));
+        $('voiceInfo').textContent=Math.round(blob.size/1024)+' KB · '+secs+'s Opus';
+        $('voiceTime').textContent='00:'+String(secs).padStart(2,'0')+' / 00:15';
+        if(blob.size<800){
+          $('voiceInfo').textContent+=' · mic silent';
+          st('Recorded audio is empty. Check microphone permission and the system input device.','err');
+        }else{
+          try{
+            const AC=window.AudioContext||window.webkitAudioContext;
+            if(AC){const ctx=new AC();fetch(S.voice).then(x=>x.arrayBuffer()).then(buf=>ctx.decodeAudioData(buf)).then(aud=>{const d=aud.getChannelData(0);let sum=0;for(let i=0;i<d.length;i++)sum+=d[i]*d[i];const rms=Math.sqrt(sum/Math.max(1,d.length));if(rms<.004&&S.voice===r.result){$('voiceInfo').textContent+=' · mic silent';st('Recorded audio looks silent. Check microphone permission and the system input device.','err');}try{ctx.close();}catch(e){}}).catch(()=>{try{ctx.close();}catch(e){}});}
+          }catch(e){}
+        }
+      };
+      r.readAsDataURL(blob);
+      try{stream.getTracks().forEach(t=>t.stop());}catch(e){}
+      S.voiceRec=null;S.voiceStream=null;
+      $('voiceBtn').textContent='🎙️ Record 15s Voice Note';
+      clearInterval(S.voiceTimer);clearTimeout(S.voiceStopTimer);
+    };
+    S.voiceRec=rec;S.voiceStartedAt=Date.now();rec.start();
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(AC){
+        S.voiceAudioCtx=new AC();try{await S.voiceAudioCtx.resume();}catch(e){}
+        const src=S.voiceAudioCtx.createMediaStreamSource(stream);
+        S.voiceAnalyser=S.voiceAudioCtx.createAnalyser();S.voiceAnalyser.fftSize=512;src.connect(S.voiceAnalyser);
+      }
+    }catch(e){}
+    $('voiceMeter').classList.remove('hide');
+    $('voiceBtn').textContent='⏹ Stop (15s)';
+    tickWave();
+    clearInterval(S.voiceTimer);
+    S.voiceTimer=setInterval(()=>{
+      const secs=Math.min(S.voiceLimit,Math.floor((Date.now()-S.voiceStartedAt)/1000));
+      $('voiceTime').textContent='00:'+String(secs).padStart(2,'0')+' / 00:15';
+      $('voiceBtn').textContent='⏹ Stop ('+Math.max(0,S.voiceLimit-secs)+'s)';
+      if(secs>=S.voiceLimit)stopVoice();
+    },250);
+    clearTimeout(S.voiceStopTimer);
+    S.voiceStopTimer=setTimeout(()=>stopVoice(),S.voiceLimit*1000);
+  }catch(e){st('Microphone permission was denied.','err');stopWave();$('voiceMeter').classList.add('hide');}
+}
+function stopVoice(){
+  clearInterval(S.voiceTimer);clearTimeout(S.voiceStopTimer);
+  if(S.voiceRec){try{S.voiceRec.stop();}catch(e){}}
+  stopWave();
+}
+function resetVoice(){
+  stopVoice();S.voice='';S.waveHistory=[];
+  $('voiceChip').classList.add('hide');
+  $('voicePreview').removeAttribute('src');
+  $('voiceBtn').textContent='🎙️ Record 15s Voice Note';
+  $('voiceTime').textContent='00:00 / 00:15';
+  const c=$('voiceWave');if(c)c.getContext('2d').clearRect(0,0,c.width,c.height);
+  $('voiceMeter').classList.add('hide');
+}
+
+function toggleMorphUI(){ $('morphPanel').classList.toggle('hide',S.style!=='morph'); }
+function buildMorphArt(im){
+  const c=document.createElement('canvas');c.width=1020;c.height=1020;const x=c.getContext('2d');
+  const s=Math.max(c.width/im.width,c.height/im.height),dw=im.width*s,dh=im.height*s;
+  x.drawImage(im,(c.width-dw)/2,(c.height-dh)/2,dw,dh);
+  try{
+    const d=x.getImageData(0,0,c.width,c.height),a=d.data;
+    for(let i=0;i<a.length;i+=4){
+      const lum=.299*a[i]+.587*a[i+1]+.114*a[i+2];
+      const v=Math.max(0,Math.min(255,(lum-128)*1.55+128));
+      let r,g,b;
+      if(v<128){const t=v/128;r=78+t*110;g=54+t*30;b=42+t*20;}
+      else{const t=(v-128)/127;r=188+t*63;g=86+t*160;b=64+t*172;}
+      a[i]=r;a[i+1]=g;a[i+2]=b;
+    }
+    x.putImageData(d,0,0);
+  }catch(e){}
+  x.globalAlpha=.09;x.strokeStyle='#FBF6EC';x.lineWidth=2;
+  for(let i=-c.height;i<c.width;i+=14){x.beginPath();x.moveTo(i,0);x.lineTo(i+c.height,c.height);x.stroke();}
+  x.globalAlpha=1;
+  return c;
+}
+function handleCenterImage(e){
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  if(!/^image\//.test(f.type||'')){st('Choose an image file.','err');return;}
+  const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{
+    if(S.centerImageURL){try{URL.revokeObjectURL(S.centerImageURL);}catch(err){}}
+    S.centerImageURL=url;S.centerImage=im;
+    $('centerImageName').textContent=f.name+' · '+im.naturalWidth+'×'+im.naturalHeight+' HD';
+    st('Custom centre image ready — Level-H protects the scan.','ok');
+    if(S.lastLink&&S.lastEnv&&!S.linkOnly)drawQR(S.lastLink);
+  };
+  im.onerror=()=>{try{URL.revokeObjectURL(url);}catch(err){}st('Could not read that image.','err');};
+  im.src=url;
+}
+
+function handleMorphPhoto(e){
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{
+    if(S.morphURL){try{URL.revokeObjectURL(S.morphURL);}catch(err){}}
+    S.morphURL=url;S.morphArt=buildMorphArt(im);const mctx=S.morphArt.getContext('2d');S.morphData=mctx.getImageData(0,0,S.morphArt.width,S.morphArt.height).data;
+    $('morphPreview').src=url;
+    $('morphPreviewWrap').classList.remove('hide');
+    $('morphRemove').classList.remove('hide');
+    $('morphInfo').textContent=Math.round(f.size/1024)+' KB source · Level-H art ready';
+    if(S.lastLink&&S.lastEnv&&!S.linkOnly)drawQR(S.lastLink);
+  };
+  im.onerror=()=>{try{URL.revokeObjectURL(url);}catch(err){}st('Could not read that photo.','err');};
+  im.src=url;
+}
+function removeMorph(){
+  if(S.morphURL){try{URL.revokeObjectURL(S.morphURL);}catch(e){}S.morphURL='';}
+  S.morphArt=null;S.morphData=null;
+  $('morphPreview').removeAttribute('src');
+  $('morphPreviewWrap').classList.add('hide');
+  $('morphRemove').classList.add('hide');
+  $('morphInfo').textContent='';
+  if(S.style==='morph'){
+    S.style='classic';
+    document.querySelectorAll('[data-style]').forEach(x=>x.classList.toggle('on',x.dataset.style==='classic'));
+    toggleMorphUI();
+    if(S.lastLink&&S.lastEnv&&!S.linkOnly)drawQR(S.lastLink);
+  }
+}
+
+/* ---------- QR renderer ---------- */
+const QR_SHAPES={square:{safe:1,x:0,y:0},circle:{safe:.66,x:.17,y:.17},heart:{safe:.62,x:.19,y:.19},star:{safe:.58,x:.21,y:.21},shield:{safe:.64,x:.18,y:.18},squircle:{safe:.76,x:.12,y:.12}};
+function qrShapePath(ctx,shape,size){
+  const c=size/2;ctx.beginPath();
+  if(shape==='circle'){ctx.arc(c,c,size*.47,0,Math.PI*2);return;}
+  if(shape==='heart'){
+    const s=size*.42;ctx.moveTo(c,c+s*.75);
+    ctx.bezierCurveTo(c-s*1.15,c+s*.05,c-s*.95,c-s*.85,c-s*.42,c-s*.85);
+    ctx.bezierCurveTo(c-s*.12,c-s*.85,c,c-s*.58,c,c-s*.38);
+    ctx.bezierCurveTo(c,c-s*.58,c+s*.12,c-s*.85,c+s*.42,c-s*.85);
+    ctx.bezierCurveTo(c+s*.95,c-s*.85,c+s*1.15,c+s*.05,c,c+s*.75);
+    ctx.closePath();return;
+  }
+  if(shape==='star'){
+    const outer=size*.48,inner=size*.20;
+    for(let i=0;i<10;i++){const r=i%2?inner:outer,a=-Math.PI/2+i*Math.PI/5,x=c+Math.cos(a)*r,y=c+Math.sin(a)*r;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+    ctx.closePath();return;
+  }
+  if(shape==='shield'){
+    const x=size*.06,y=size*.08,w=size*.88,h=size*.84,r=size*.13;
+    ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h*.55);
+    ctx.quadraticCurveTo(x+w,y+h*.82,x+w*.5,y+h);ctx.quadraticCurveTo(x,y+h*.82,x,y+h*.55);ctx.lineTo(x,y+r);
+    ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();return;
+  }
+  if(shape==='squircle'){const x=size*.04,y=size*.04,w=size*.92,h=size*.92,r=size*.18;if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);return;}
+  ctx.rect(0,0,size,size);
+}
+function qrShapeFill(ctx,shape,size,ad,aw,ah,blend){
+  if(!ad)return;
+  ctx.save();ctx.beginPath();qrShapePath(ctx,shape,size);ctx.clip();
+  const step=Math.max(14,Math.round(size/56));
+  for(let gy=step/2;gy<size;gy+=step)for(let gx=step/2;gx<size;gx+=step){
+    for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++){
+      const dx=gx+(sx-1)*step*.24,dy=gy+(sy-1)*step*.24;
+      if(dx<0||dy<0||dx>=size||dy>=size)continue;
+      const ax=Math.max(0,Math.min(aw-1,Math.floor(dx/size*aw))),ay=Math.max(0,Math.min(ah-1,Math.floor(dy/size*ah))),i=(ay*aw+ax)*4;
+      ctx.fillStyle='rgba('+ad[i]+','+ad[i+1]+','+ad[i+2]+','+blend+')';
+      ctx.beginPath();ctx.arc(dx,dy,Math.max(1.2,step*.14),0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.restore();
+  ctx.beginPath();qrShapePath(ctx,shape,size);ctx.strokeStyle='rgba(20,17,16,.36)';ctx.lineWidth=Math.max(2,size*.003);ctx.stroke();
+}
+function setScanBadge(msg,cls){const b=$('scanBadge');if(!b)return;b.textContent=msg;b.className='scan-badge'+(cls?' '+cls:'');}
+async function testScanQR(){
+  if(!S.lastLink&&!S.lastDrawnText){st('Generate a QR first.','err');return;}
+  setScanBadge('Scan test: checking…','');
+  try{
+    const jsQR=await loadJsQR();const cv=$('qrCanvas'),w=1360,h=1360;
+    const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;const tx=tmp.getContext('2d');tx.imageSmoothingEnabled=true;tx.imageSmoothingQuality='high';tx.drawImage(cv,0,0,w,h);
+    const d=tx.getImageData(0,0,w,h),r=jsQR(d.data,w,h);
+    const c=S.lastContrast?S.lastContrast.toFixed(1):'—';
+    if(r)setScanBadge('✅ Scannable · contrast '+c+':1','ok');
+    else setScanBadge('⚠️ Not detected — lower photo visibility or switch silhouette','warn');
+  }catch(e){setScanBadge('Scanner check unavailable','warn');}
+}
+function centerImagePath(ctx,shape,cx,cy,r){
+  ctx.beginPath();
+  if(shape==='rounded'){const x=cx-r,y=cy-r,w=r*2,h=r*2,rad=r*.28;if(ctx.roundRect)ctx.roundRect(x,y,w,h,rad);else ctx.rect(x,y,w,h);}
+  else ctx.arc(cx,cy,r,0,Math.PI*2);
+}
+function drawCenterImageBadge(ctx,cx,cy,r,paper,base){
+  const pad=r*.14,outer=r+pad;
+  ctx.save();
+  ctx.fillStyle='#FFFFFF';centerImagePath(ctx,S.centerShape,cx,cy,outer);ctx.fill();
+  ctx.strokeStyle='#E0402A';ctx.lineWidth=Math.max(2,base*.012);centerImagePath(ctx,S.centerShape,cx,cy,outer);ctx.stroke();
+  ctx.fillStyle=paper;centerImagePath(ctx,S.centerShape,cx,cy,r*1.06);ctx.fill();
+  ctx.beginPath();centerImagePath(ctx,S.centerShape,cx,cy,r);ctx.clip();
+  const im=S.centerImage,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,d=r*2,s=Math.max(d/iw,d/ih),sw=d/s,sh=d/s;
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,cx-r,cy-r,d,d);
+  ctx.restore();
+}
+function drawStandardQR(ctx,qr,size,style){
+  const n=qr.modules.size,data=qr.modules.data,qz=4,cell=size/(n+qz*2),off=qz*cell;
+  const darkColor='#141110',cream='#FBF6EC';
+  const inFinder=(x,y)=>(x<8&&y<8)||(x>=n-8&&y<8)||(x<8&&y>=n-8);
+  ctx.fillStyle=cream;ctx.fillRect(0,0,size,size);
+  const drawCell=(x,y)=>{
+    const px=off+x*cell,py=off+y*cell;
+    if(style==='liquid'){ctx.beginPath();ctx.arc(px+cell/2,py+cell/2,cell*.5,0,Math.PI*2);ctx.fill();}
+    else if(style==='heart'){heartPath(ctx,px+cell*.5,py+cell*.52,cell*.75);ctx.fill();}
+    else if(style==='retro'){ctx.fillRect(px+cell*.12,py+cell*.12,cell*.76,cell*.76);ctx.fillRect(px+cell*.32,py+cell*.32,cell*.36,cell*.36);}
+    else {ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px+cell*.07,py+cell*.07,cell*.86,cell*.86,cell*.16);else ctx.rect(px+cell*.07,py+cell*.07,cell*.86,cell*.86);ctx.fill();}
+  };
+  ctx.fillStyle=style==='heart'?'#B72E1F':darkColor;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){if(data[y*n+x]&&!inFinder(x,y))drawCell(x,y);}
+  const finder=(x0,y0)=>{
+    ctx.fillStyle=darkColor;ctx.fillRect(off+x0*cell,off+y0*cell,7*cell,7*cell);
+    ctx.fillStyle=cream;ctx.fillRect(off+(x0+1)*cell,off+(y0+1)*cell,5*cell,5*cell);
+    ctx.fillStyle=darkColor;ctx.fillRect(off+(x0+2)*cell,off+(y0+2)*cell,3*cell,3*cell);
+  };
+  finder(0,0);finder(n-7,0);finder(0,n-7);
+  if(S.sticker==='custom'&&S.centerImage){
+    drawCenterImageBadge(ctx,size/2,size/2,size*S.centerSize/2,cream,size);
+  } else if(S.sticker!=='none'){
+    const map={love:'💌',meme:'🕶️',secret:'🔥',gift:'🎁'},cx=size/2,cy=size/2,r=Math.min(size*.075,cell*3.4);
+    ctx.fillStyle=cream;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#E0402A';ctx.lineWidth=size*.012;ctx.stroke();
+    ctx.font=Math.round(r*1.15)+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#141110';ctx.fillText(map[S.sticker]||'💌',cx,cy+2);
+  }
+  S.lastContrast=18;
+}
+function drawMorphQR(ctx,qr,size){
+  const n=qr.modules.size,data=qr.modules.data,cream='#FBF6EC',dark='#141110';
+  const def=QR_SHAPES[S.shape]||QR_SHAPES.square,shaped=S.shape!=='square',qz=shaped?6:4;
+  ctx.fillStyle=cream;ctx.fillRect(0,0,size,size);
+  if(shaped)qrShapeFill(ctx,S.shape,size,S.morphData,S.morphArt.width,S.morphArt.height,S.photoBlend);
+  const safeSize=size*def.safe,safeX=size*def.x,safeY=size*def.y;
+  if(shaped){
+    const pad=Math.round(size*.045);
+    ctx.fillStyle=cream;
+    if(ctx.roundRect){ctx.beginPath();ctx.roundRect(safeX-pad,safeY-pad,safeSize+pad*2,safeSize+pad*2,Math.min(26,size*.03));ctx.fill();}else ctx.fillRect(safeX-pad,safeY-pad,safeSize+pad*2,safeSize+pad*2);
+  }
+  ctx.fillStyle=cream;
+  if(ctx.roundRect){ctx.beginPath();ctx.roundRect(safeX,safeY,safeSize,safeSize,Math.min(18,safeSize*.04));ctx.fill();}else ctx.fillRect(safeX,safeY,safeSize,safeSize);
+  const cell=safeSize/(n+qz*2),offX=safeX+qz*cell,offY=safeY+qz*cell,sub=cell/3;
+  const inFinder=(x,y)=>(x<8&&y<8)||(x>=n-8&&y<8)||(x<8&&y>=n-8);
+  const ad=S.morphData,aw=S.morphArt.width,ah=S.morphArt.height;
+  const dotSize=(S.shape==='square'||S.shape==='star')?.58:.68,dotInset=(1-dotSize)/2,dotRadius=cell*.16;
+  let lightSum=0,lightN=0;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    if(inFinder(x,y))continue;
+    const px=offX+x*cell,py=offY+y*cell,isDark=!!data[y*n+x];
+    const mx=px+cell/2,my=py+cell/2;
+    const ax=Math.max(0,Math.min(aw-1,Math.floor(mx/size*aw))),ay=Math.max(0,Math.min(ah-1,Math.floor(my/size*ah))),i=(ay*aw+ax)*4;
+    ctx.fillStyle='rgba('+ad[i]+','+ad[i+1]+','+ad[i+2]+','+S.photoBlend+')';
+    for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++){if(sx===1&&sy===1)continue;ctx.fillRect(px+sx*sub,py+sy*sub,sub,sub);}
+    if(!isDark){lightSum+=.299*ad[i]+.587*ad[i+1]+.114*ad[i+2];lightN++;}
+  }
+  ctx.fillStyle='rgba(251,246,236,.12)';ctx.fillRect(offX,offY,n*cell,n*cell);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    if(inFinder(x,y))continue;
+    const px=offX+x*cell,py=offY+y*cell,isDark=!!data[y*n+x];
+    ctx.fillStyle=isDark?'#111111':'#FFFFFF';
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px+cell*dotInset,py+cell*dotInset,cell*dotSize,cell*dotSize,dotRadius);else ctx.rect(px+cell*dotInset,py+cell*dotInset,cell*dotSize,cell*dotSize);ctx.fill();
+  }
+  const finder=(x0,y0)=>{
+    ctx.fillStyle=dark;ctx.fillRect(offX+x0*cell,offY+y0*cell,7*cell,7*cell);
+    ctx.fillStyle=cream;ctx.fillRect(offX+(x0+1)*cell,offY+(y0+1)*cell,5*cell,5*cell);
+    ctx.fillStyle=dark;ctx.fillRect(offX+(x0+2)*cell,offY+(y0+2)*cell,3*cell,3*cell);
+  };
+  finder(0,0);finder(n-7,0);finder(0,n-7);
+  if(S.sticker==='custom'&&S.centerImage){
+    drawCenterImageBadge(ctx,offX+n*cell/2,offY+n*cell/2,safeSize*S.centerSize/2,cream,safeSize);
+  } else if(S.sticker!=='none'){
+    const map={love:'💌',meme:'🕶️',secret:'🔥',gift:'🎁'},cx=offX+n*cell/2,cy=offY+n*cell/2,r=Math.min(safeSize*.075,cell*3.4);
+    ctx.fillStyle=cream;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#E0402A';ctx.lineWidth=Math.max(2,size*.012);ctx.stroke();
+    ctx.font=Math.round(r*1.15)+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#141110';ctx.fillText(map[S.sticker]||'💌',cx,cy+2);
+  }
+  const avgLight=lightN?(lightSum/lightN)*.88+251*.12:255;
+  S.lastContrast=((avgLight+5)/22);
+  const c=S.lastContrast.toFixed(1);
+  setScanBadge('Contrast '+c+':1 · '+(S.lastContrast>=6?'Good':'Low — lower photo visibility'),S.lastContrast>=6?'ok':'warn');
+}
+async function drawQR(text,hintEnv){
+  try{
+    const QR=await loadQR();const style=S.style;
+    let qr=null,ecc='';
+    const levels=(style==='morph'||S.sticker==='custom')?['H']:['M','L'];
+    for(const lv of levels){try{qr=QR.create(text,{errorCorrectionLevel:lv});ecc=lv;break;}catch(e){}}
+    if(!qr){st(style==='morph'?'Photo-Morph uses Level H and this payload is too large. Remove the voice note or shorten the message.':'QR payload is too large. Remove the voice note or shorten the message, or use Live P2P for large files.','err');return false;}
+    if(style==='morph'&&(!S.morphArt||!S.morphData)){st('Upload a photo / selfie / meme for Photo-Morph QR.','err');return false;}
+  if(S.sticker==='custom'&&!S.centerImage){st('Upload an HD avatar or logo for the custom centre.','err');return false;}
+    const cv=$('qrCanvas'),ctx=cv.getContext('2d'),size=cv.width;
+    ctx.clearRect(0,0,size,size);
+    if(style==='morph')drawMorphQR(ctx,qr,size);else drawStandardQR(ctx,qr,size,style);
+    S.lastDrawnText=text;
+    $('qrPlaceholder').classList.add('hide');$('qrResult').classList.remove('hide');$('qrActions').style.display='flex';
+    $('qrHint').textContent=hintText(hintEnv||S.lastEnv);
+    $('payloadInfo').textContent='QR payload: '+text.length+' characters · '+(style==='morph'?'Photo-Morph · Level '+ecc+' · '+S.shape+' silhouette · photo '+Math.round(S.photoBlend*100)+'%':'error correction '+ecc)+'. Everything lives inside the code.';
+    return true;
+  }catch(e){st('Could not create the QR. Check the connection and try again.','err');return false;}
+}
+function heartPath(ctx,cx,cy,r){ctx.beginPath();ctx.moveTo(cx,cy+r*.65);ctx.bezierCurveTo(cx-r*1.3,cy-r*.25,cx-r*.55,cy-r*1.1,cx,cy-r*.35);ctx.bezierCurveTo(cx+r*.55,cy-r*1.1,cx+r*1.3,cy-r*.25,cx,cy+r*.65);ctx.closePath();}
+function hintText(env){if(!env)return 'Hint: answer the secret question.';if(env.l==='q')return 'Hint: '+(env.q||'answer the secret question');return env.pin?'Passcode: 4-digit PIN':'Passcode required';}
+
+/* ---------- generate ---------- */
+async function generate(){
+  if(!S.voice&&!$('message').value.trim()){st('Add a message or a 15s voice note first.','err');return;}
+  if(S.style==='morph'&&!S.morphArt){st('Upload a photo / selfie / meme for Photo-Morph QR.','err');return;}
+  try{
+    const lock=lockMode();let answer='',question='',pin=false;
+    if(lock==='q'){question=$('question').value.trim();answer=$('answer').value.trim();if(!question||!answer)throw new Error('Add a question and its answer.');answer=keyFor('q',answer);}
+    else{answer=currentPass();pin=$('passMode').value==='pin';}
+    const at=$('timeToggle').checked?new Date($('timeAt').value).getTime():0;
+    if($('timeToggle').checked&&(!at||at<=Date.now()))throw new Error('Choose a future time for the time capsule.');
+    const data={m:$('message').value.trim(),v:S.voice||'',t:Date.now()};
+    const sealed=await sealData(data,answer);
+    const env={v:2,id:makeId(),l:lock,q:question,at:at||0,sc:$('scratchToggle').checked?1:0,mt:$('strikeToggle').checked?1:0,pin:pin?1:0,s:sealed.s,i:sealed.i,c:sealed.c};
+    const encoded=await encodeEnv(env);
+    const link=location.origin+location.pathname+'#s='+encodeURIComponent(encoded);
+    const ok=await drawQR(link,env);
+    if(!ok){
+      if(link.length<=120000){
+        S.lastEnv=env;S.lastEncoded=encoded;S.lastLink=link;S.linkOnly=true;
+        if(S.style==='morph')setScanBadge('Link-only · QR not generated','warn');
+        $('qrResult').classList.add('hide');
+        $('downloadCard').classList.add('hide');
+        $('qrActions').style.display='flex';
+        $('qrPlaceholder').classList.remove('hide');
+        $('qrPlaceholder').innerHTML='<div style="font-size:28px">🔗</div><b>Too large for one QR</b><span>Your secret is ready as a private encrypted link. Use Copy Link below for the full voice note; WhatsApp may shorten very long links. For a QR, remove the voice note or shorten the message.</span>';
+        $('payloadInfo').textContent='Secret link: '+link.length+' characters. It works forever with zero database, but is too large for a QR code.';
+        st('Too large for one QR - private link ready. Copy Link to share.','err');
+      }
+      return;
+    }
+    S.lastEnv=env;S.lastEncoded=encoded;S.lastLink=link;S.linkOnly=false;
+    $('downloadCard').classList.remove('hide');
+    st('Sealed QR ready. '+data.m.length+' message chars'+(data.v?' · voice':'')+'.','ok');
+  }catch(e){st(e.message||'Could not seal this envelope.','err');}
+}
+function copyText(txt){return navigator.clipboard.writeText(txt).then(()=>toast('Copied.')).catch(()=>{try{const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();toast('Copied.');}catch(e){toast('Copy failed.');}});}
+function copyLink(){if(!S.lastLink){st('Generate a sealed envelope first.','err');return;}copyText(S.lastLink);}
+function shareWhatsApp(){if(!S.lastLink){st('Generate a QR first.','err');return;}if(S.lastLink.length>8000){st('This voice link is very long. Use Copy Link for the full note.','err');return;}window.open('https://wa.me/?text='+encodeURIComponent('🔒 I sent you a sealed secret QR. Open and unlock it: '+S.lastLink),'_blank','noopener');}
+function downloadCard(){
+  if(S.linkOnly){st('This envelope is link-only because it is too large for a QR.','err');return;}
+  if(!S.lastLink||!S.lastEnv){st('Generate a QR first.','err');return;}
+  const qr=$('qrCanvas');const c=document.createElement('canvas');c.width=1800;c.height=2400;const x=c.getContext('2d');x.scale(2,2);
+  x.fillStyle='#F2EADB';x.fillRect(0,0,900,1200);x.strokeStyle='#141110';x.lineWidth=10;x.strokeRect(28,28,844,1144);
+  x.fillStyle='#E0402A';x.fillRect(28,28,844,100);x.fillStyle='#fff';x.font='bold 26px Arial';x.textAlign='center';x.fillText('🔒 100% SERVERLESS SECRET ENVELOPE',450,88);
+  x.fillStyle='#FBF6EC';x.fillRect(80,140,760,760);x.drawImage(qr,90,150,740,740);
+  x.fillStyle='#141110';x.font='bold 26px Arial';const hint=String(hintText(S.lastEnv));x.fillText(hint.length>64?hint.slice(0,61)+'...':hint,450,930);
+  x.font='20px Arial';x.fillStyle='#6E6458';x.fillText('Scan with phone camera to unlock',450,970);
+  x.font='bold 18px Arial';x.fillStyle='#E0402A';x.fillText('VEXELBOX · WORK FAST · CREATE FREE · STAY PRIVATE',450,1030);
+  x.font='14px Arial';x.fillStyle='#6E6458';x.fillText('No server · No database · encrypted inside the QR',450,1060);
+  c.toBlob(b=>{if(!b){st('Could not build the card.','err');return;}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='vexelbox-serverless-secret-card.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);st('High-DPI QR card downloaded.','ok');},'image/png');
+}
+
+/* ---------- scanning ---------- */
+async function scanFile(f){
+  if(!f)return;
+  try{const jsQR=await loadJsQR();const url=URL.createObjectURL(f);const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height);const r=jsQR(d.data,d.width,d.height);URL.revokeObjectURL(url);if(!r||!r.data){$('scanNote').textContent='No QR found in that image.';return;}
+    let txt=r.data,mark='#s=';let i=txt.indexOf(mark);if(i>=0)txt=txt.slice(i+mark.length);else if(txt.indexOf('VXB2:')<0){$('scanNote').textContent='That is not a VexelBox secret QR.';return;}
+    let decoded=txt;try{decoded=decodeURIComponent(txt);}catch(e){}
+    openReceiver(decoded,false);
+  }catch(e){$('scanNote').textContent='Could not read that image.';}
+}
+function scanImage(e){const f=e.target.files&&e.target.files[0];e.target.value='';scanFile(f);}
+
+/* ---------- receiver ---------- */
+async function route(){
+  const h=location.hash||'';
+  if(h.indexOf('#s=')===0){let enc=h.slice(3);try{enc=decodeURIComponent(enc);}catch(e){}openReceiver(enc,false);}
+  else showSender();
+}
+function showSender(){
+  document.body.classList.remove('receiver-mode');$('receiverView').classList.add('hide');$('senderView').classList.remove('hide');
+  if(location.hash){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
+  clearInterval(S.countdown);S.countdown=0;S.receiver=null;
+}
+async function openReceiver(encoded,preview){
+  const env=await decodeEnv(encoded);
+  document.body.classList.add('receiver-mode');$('senderView').classList.add('hide');$('receiverView').classList.remove('hide');
+  S.preview=!!preview;S.receiver={env,encoded,preview:!!preview,attempts:0};
+  if(!env){$('receiverStage').innerHTML='<div class="envelope"><div class="wax">!</div><h2>Envelope not readable</h2><p class="sub">The QR is damaged or from an older format. Ask the sender for a fresh code.</p><div class="receiver-form"><a class="btn pri" href="./qr-code-generator.html">← Create your own</a></div></div>';$('backToSend').textContent='← Create Your Own Secret QR';return;}
+  if(!preview){try{history.replaceState(null,'',location.pathname+location.search+'#s='+encodeURIComponent(encoded));}catch(e){}}
+  $('backToSend').textContent=preview?'← Back to Editor':'← Create Your Own Secret QR';
+  clearInterval(S.countdown);S.countdown=0;S.burned=isBurned(env);renderReceiver();
+}
+function burnKey(id){return 'jb_qr_burn_'+id;}
+function getBurn(env){try{return JSON.parse(localStorage.getItem(burnKey(env.id)))||{n:0,burned:false};}catch(e){return {n:0,burned:false};}}
+function isBurned(env){const b=getBurn(env);return !!(env.mt&&b.burned);}
+function setBurn(env,n,burned){try{localStorage.setItem(burnKey(env.id),JSON.stringify({n,burned:!!burned}));}catch(e){}}
+function updateBurn(env,ok){if(ok){try{localStorage.removeItem(burnKey(env.id));}catch(e){}return;}const b=getBurn(env);b.n=(b.n||0)+1;if(env.mt&&b.n>=3)b.burned=true;setBurn(env,b.n,b.burned);return b;}
+function roast(){const a=['Nice try, CIA! 🕵️','Dosti khatam! 💔','Itni jaldi kya hai? 😏','Galat jawab — dil se try karo.','Access denied, boss. 😎','Yeh lock tumhare liye nahi. 🔒'];let pick=a[Math.floor(Math.random()*a.length)];if(a.length>1&&pick===roast.last){pick=a[(a.indexOf(pick)+1)%a.length];}roast.last=pick;return pick;}
+function fmtLeft(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60),ss=s%60,p=n=>String(n).padStart(2,'0');return d?`${d}d ${p(h)}:${p(m)}:${p(ss)}`:`${p(h)}:${p(m)}:${p(ss)}`;}
+function renderReceiver(){
+  const r=S.receiver,env=r.env,burn=getBurn(env);
+  if(env.mt&&burn.burned){renderBurned();return;}
+  if(env.at&&Date.now()<env.at){renderCapsule(env.at);return;}
+  renderUnlock();
+}
+function renderCapsule(at){
+  const env=S.receiver.env;
+  $('receiverStage').innerHTML='<div class="envelope"><div class="wax">⏳</div><h2>Sealed until later.</h2><p class="sub">This envelope is a time capsule. Come back when the countdown ends.</p><div class="trust-pill">🛡️ 100% Serverless — Zero Database</div><div class="capsule"><small>🔒 Sealed until '+esc(new Date(at).toLocaleString())+'</small><b id="capsuleText">'+fmtLeft(at-Date.now())+'</b></div><div class="hint-note" style="text-align:center">The unlock form will appear automatically.</div></div>';
+  clearInterval(S.countdown);S.countdown=setInterval(()=>{const left=at-Date.now();const el=$('capsuleText');if(el)el.textContent=fmtLeft(left);if(left<=0){clearInterval(S.countdown);renderReceiver();}},1000);
+}
+function renderBurned(){
+  clearInterval(S.countdown);
+  $('receiverStage').innerHTML='<div class="envelope burned"><div class="wax">🔥</div><h2>Envelope burned.</h2><p class="sub">Three wrong attempts. This secret is permanently locked in this browser.</p><div class="burn-note">'+esc(roast())+'<br><br>The sender can create a new envelope if they want to give you another chance.<br><br><span class="trust-pill">🛡️ 100% Serverless — Zero Database</span></div></div>';
+  $('backToSend').textContent=S.receiver.preview?'← Back to Editor':'← Create Your Own Secret QR';
+}
+function renderUnlock(){
+  const env=S.receiver.env;const b=getBurn(env);
+  const q=env.l==='q';
+  const tries=env.mt?Math.max(0,3-(b.n||0)):0;
+  $('receiverStage').innerHTML='<div class="envelope" id="envBox"><div class="wax">✉️</div><h2>'+esc(q?'A secret question':'A locked secret')+'</h2><p class="sub">'+(q?'Answer correctly to break the wax seal.':'Enter the passcode to break the wax seal.')+'</p><div class="trust-pill">🛡️ 100% Serverless — Zero Database</div><div class="receiver-form"><label class="lbl" for="unlockInput">'+(q?esc(env.q||'Secret question'):(env.pin?'4-digit PIN':'Passcode'))+'</label><input class="field" id="unlockInput" '+(q?'':'type="password"')+' '+(env.pin?'inputmode="numeric" maxlength="4"':'autocomplete="off"')+' placeholder="'+(q?'Your answer':'Enter passcode')+'"><button class="btn pri" type="button" id="unlockBtn">🔓 Unlock Envelope</button><div class="receiver-attempt">'+(env.mt?'💀 '+tries+' tries left before burn':'Wrong answers get roasted')+'</div><div class="roast" id="roast"></div></div></div>';
+  const input=$('unlockInput'),btn=$('unlockBtn');
+  const submit=async()=>{if(!input.value.trim()){toast('Write the answer first.');return;}btn.disabled=true;btn.textContent='Opening…';try{
+    const key=keyFor(env.l,env.pin?input.value.replace(/\D/g,''):input.value);const data=await unsealData(env,key);S.receiver.data=data;updateBurn(env,true);const box=$('envBox');if(box)box.classList.add('opening');setTimeout(()=>renderRevealed(data,env),560);
+  }catch(e){const b2=updateBurn(env,false);const el=$('roast');if(el){el.textContent=roast();el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');}btn.disabled=false;btn.textContent='🔓 Unlock Envelope';if(env.mt&&b2.burned){setTimeout(renderBurned,700);}else if(env.mt){const a=document.querySelector('.receiver-attempt');if(a)a.textContent='💀 '+Math.max(0,3-b2.n)+' tries left before burn';}}};
+  btn.onclick=submit;input.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});setTimeout(()=>{try{input.focus();}catch(e){}},100);
+}
+function renderRevealed(data,env){
+  const hasVoice=data.v&&/^data:audio\//.test(data.v);
+  const inner='<div class="secret-message" id="secretMessage"></div>'+(hasVoice?'<audio class="secret-audio" id="secretAudio" controls></audio>':'');
+  const box=env.sc
+    ? '<div class="plated-card" id="platedCard"><span class="plated-corner tl"></span><span class="plated-corner tr"></span><span class="plated-corner bl"></span><span class="plated-corner br"></span><div class="plated-inner" id="revealBox">'+inner+'</div></div>'
+    : '<div class="reveal-box" id="revealBox">'+inner+'</div>';
+  const content='<div class="reveal-card"><div class="reveal-head"><b>Secret unlocked</b><span>✦ sealed with VexelBox</span></div><div class="trust-pill" style="margin:0 0 10px">🛡️ 100% Serverless — Zero Database</div>'+(env.sc&&hasVoice?'<div class="reveal-note" style="text-align:center;margin:0 0 6px">🎙️ Voice note + message are under the gold plating — scratch to reveal.</div>':'')+box+(env.sc?'<div class="reveal-note" style="margin-top:8px;text-align:center">🪙 Scratch the vintage gold plating to break the seal. Auto-clears at 55%.</div>':'')+'<div class="reveal-actions"><button class="btn pri" type="button" id="replyBtn">↩ Seal &amp; Send a Secret Reply</button><span class="reveal-note">Encrypted client-side. No server, no database.</span></div></div>';
+  $('receiverStage').innerHTML=content;
+  const msg=$('secretMessage');msg.textContent=data.m||(hasVoice?'(Voice-only secret.)':'(Empty secret.)');
+  if(hasVoice){$('secretAudio').src=data.v;try{$('secretAudio').load();}catch(e){}}
+  $('replyBtn').onclick=()=>{showSender();$('message').value='Secret reply: ';$('message').focus();toast('Write your secret reply.');};
+  if(env.sc)setTimeout(()=>setupScratch($('revealBox')),90);
+}
+
+/* ---------- scratch ---------- */
+function setupScratch(box){
+  if(!box)return;
+  const c=document.createElement('canvas');c.className='scratch-canvas';
+  const cssW=Math.max(240,box.clientWidth||280),cssH=Math.max(340,box.clientHeight||430);
+  c.width=cssW*2;c.height=cssH*2;box.appendChild(c);
+  const x=c.getContext('2d'),W=c.width,H=c.height;
+  const g=x.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#5f3f10');g.addColorStop(.1,'#d6a94c');g.addColorStop(.24,'#fff3b0');g.addColorStop(.4,'#b37f27');g.addColorStop(.55,'#ffe89a');g.addColorStop(.7,'#8a5f18');g.addColorStop(.86,'#f0cf74');g.addColorStop(1,'#6b4812');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(let i=0;i<140;i++){const yy=Math.random()*H;x.strokeStyle='rgba(255,250,210,'+(0.02+Math.random()*0.07)+')';x.lineWidth=1+Math.random()*2;x.beginPath();x.moveTo(0,yy);x.lineTo(W,yy+(Math.random()*8-4));x.stroke();}
+  for(let i=0;i<700;i++){const px=Math.random()*W,py=Math.random()*H;x.fillStyle=Math.random()>.5?'rgba(255,250,210,.12)':'rgba(55,34,6,.08)';x.fillRect(px,py,1+Math.random()*2,1+Math.random()*2);}
+  const sh=x.createRadialGradient(W*.28,H*.08,0,W*.28,H*.08,W*.95);
+  sh.addColorStop(0,'rgba(255,252,215,.42)');sh.addColorStop(.55,'rgba(255,252,215,.05)');sh.addColorStop(1,'rgba(55,34,6,.28)');
+  x.fillStyle=sh;x.fillRect(0,0,W,H);
+  const line=(inset,color,lw)=>{x.strokeStyle=color;x.lineWidth=lw;x.strokeRect(inset,inset,W-inset*2,H-inset*2);};
+  line(W*.035,'rgba(48,30,4,.85)',Math.max(3,W*.012));
+  line(W*.052,'rgba(255,249,200,.55)',Math.max(1,W*.004));
+  line(W*.075,'rgba(48,30,4,.55)',Math.max(1,W*.003));
+  const corner=(cx,cy,r,a0,a1)=>{x.beginPath();x.arc(cx,cy,r,a0,a1);x.strokeStyle='rgba(48,30,4,.55)';x.lineWidth=Math.max(1,W*.004);x.stroke();};
+  corner(W*.09,H*.09,W*.085,0,Math.PI/2);corner(W*.91,H*.09,W*.085,Math.PI/2,Math.PI);corner(W*.09,H*.91,W*.085,-Math.PI/2,0);corner(W*.91,H*.91,W*.085,Math.PI,Math.PI*1.5);
+  x.textAlign='center';x.textBaseline='middle';
+  x.font='bold '+Math.round(W*.028)+'px Arial';x.fillStyle='rgba(57,36,6,.75)';x.fillText('VEXELBOX · PRIVATE ENVELOPE',W/2,H*.19);
+  const ts=Math.round(W*.072);x.font='bold '+ts+'px Anton, Impact, serif';
+  x.fillStyle='rgba(255,249,205,.55)';x.fillText('SCRATCH TO',W/2+2,H*.36+2);x.fillText('BREAK THE SEAL',W/2+2,H*.45+2);
+  x.fillStyle='rgba(57,36,6,.88)';x.fillText('SCRATCH TO',W/2,H*.36);x.fillText('BREAK THE SEAL',W/2,H*.45);
+  x.beginPath();x.arc(W/2,H*.62,W*.105,0,Math.PI*2);x.fillStyle='rgba(57,36,6,.15)';x.fill();x.strokeStyle='rgba(57,36,6,.8)';x.lineWidth=Math.max(2,W*.008);x.stroke();
+  x.beginPath();x.arc(W/2,H*.62,W*.085,0,Math.PI*2);x.strokeStyle='rgba(255,249,205,.55)';x.lineWidth=1;x.stroke();
+  x.font='bold '+Math.round(W*.1)+'px Anton, Impact, serif';x.fillStyle='rgba(57,36,6,.85)';x.fillText('V',W/2,H*.625);
+  x.font='bold '+Math.round(W*.028)+'px Arial';x.fillStyle='rgba(57,36,6,.8)';x.fillText('SEALED',W/2,H*.755);
+  x.font=Math.round(W*.028)+'px Arial';x.fillStyle='rgba(57,36,6,.72)';x.fillText('Use your finger or mouse',W/2,H*.86);
+  x.globalAlpha=.3;x.strokeStyle='#FFF8D0';x.lineWidth=2;
+  for(let i=0;i<5;i++){const sx=W*(.12+i*.19),sy=H*(.12+((i*7)%11)*.018);x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+W*.09,sy+H*.012);x.stroke();}
+  x.globalAlpha=1;
+  let drawing=false,moves=0,cleared=false;
+  const pos=e=>{const r=c.getBoundingClientRect();return {x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};};
+  const check=()=>{try{const d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]<20)n++;if(n>d.length/4*.55){cleared=true;c.style.opacity='0';c.style.pointerEvents='none';box.classList.add('scratched');setTimeout(()=>{try{c.remove();}catch(e){}},380);}}catch(err){}};
+  const erase=e=>{if(!drawing||cleared)return;const p=pos(e);x.globalCompositeOperation='destination-out';x.beginPath();x.arc(p.x,p.y,Math.max(18,W*.072),0,Math.PI*2);x.fill();moves++;if(moves%6===0)check();};
+  c.addEventListener('pointerdown',e=>{drawing=true;try{c.setPointerCapture(e.pointerId);}catch(err){}erase(e);});
+  c.addEventListener('pointermove',erase);
+  c.addEventListener('pointerup',()=>{drawing=false;});
+  c.addEventListener('pointercancel',()=>{drawing=false;});
+}
+
+/* ---------- boot ---------- */
+bindComposer();
+if(location.hash.indexOf('#s=')===0)route();else showSender();
+window.addEventListener('hashchange',route);
+})();
+</script>
+<script src="./enhance.js?v=40" defer></script>
+</body>
+</html>

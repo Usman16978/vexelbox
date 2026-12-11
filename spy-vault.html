@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-11-spy-vault-5" />
+<title>Spy Vault — Hide Secret Files Inside Any Photo | VexelBox</title>
+<meta name="description" content="Encrypt files with AES-256-GCM and hide them invisibly inside a normal-looking PNG using RGB LSB steganography. Optional passcode, dual-password decoy trap, time-lock and self-expiry. Nothing is uploaded." />
+<link rel="canonical" href="https://vexelbox.com/spy-vault" />
+<meta property="og:title" content="Spy Vault — Hide Secret Files Inside Any Photo | VexelBox" />
+<meta property="og:description" content="Hide PDFs, ZIPs, photos or any file inside a normal PNG. AES-256-GCM, decoy passcode, time-lock and self-expiry." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/spy-vault" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Spy Vault - VexelBox","url":"https://vexelbox.com/spy-vault","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Hide any file inside a PNG photo","AES-256-GCM encryption","Optional passcode","Dual-password decoy trap","Time-capsule unlock date","Self-expiry lock","RGB LSB steganography","Lossless PNG output","Reveal and verify the original file","No upload"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<style>
+.spy-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.spy-badges span{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:4px 8px;background:var(--bg2);color:var(--sub)}
+.spy-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.spy-tabs button{border:1.5px solid var(--card-border);border-radius:999px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:9px;font-weight:700;padding:8px 12px;cursor:pointer}
+.spy-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.spy-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:14px;align-items:start}
+.spy-card{border:1.5px solid var(--card-border);border-radius:14px;background:var(--panel);padding:13px;min-width:0}
+.spy-card h3{font-family:var(--disp);font-weight:400;font-size:18px;margin-bottom:4px}
+.spy-card .sub{font-size:9px;color:var(--sub);line-height:1.45;margin-bottom:9px}
+.spy-drop{border:2px dashed var(--card-border);border-radius:11px;background:var(--bg2);padding:16px;text-align:center;cursor:pointer;transition:.15s}
+.spy-drop.over{border-color:var(--accent);background:rgba(224,64,42,.06)}
+.spy-drop b{display:block;font-size:10px}
+.spy-drop small{display:block;font-size:8px;color:var(--sub);margin-top:2px;line-height:1.4}
+.spy-preview{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.spy-preview img{width:56px;height:56px;object-fit:cover;border-radius:7px;border:1px solid var(--card-border);background:#fff}
+.spy-preview .meta{font-size:9px;color:var(--sub);line-height:1.45;min-width:0;word-break:break-word}
+.spy-preview .meta b{display:block;color:var(--text);font-size:10px}
+.opt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.opt-grid .full{grid-column:1/-1}
+.opt-grid label{font-size:8px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--sub);display:block;margin-bottom:3px}
+.opt-grid .field{width:100%}
+.statusline{font-size:10px;min-height:16px;margin-top:8px;line-height:1.45}
+.statusline.ok{color:var(--teal)}
+.statusline.err{color:var(--accent)}
+.hide{display:none!important}
+.spy-result{border:1.5px solid var(--teal);border-radius:11px;background:rgba(31,122,107,.07);padding:10px;margin-top:9px}
+.spy-result b{display:block;font-size:11px}
+.spy-result p{font-size:9px;color:var(--sub);line-height:1.5;margin-top:3px}
+.spy-result .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.spy-result .btn{padding:7px 10px;font-size:8px;box-shadow:none}
+.spy-note{font-size:8.5px;color:var(--sub);line-height:1.6;margin-top:9px}
+.secret-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--card-border);border-radius:999px;background:var(--bg2);padding:4px 8px;font-size:8px;color:var(--sub);margin-top:6px}
+.spy-det{border:1px solid var(--card-border);border-radius:10px;background:var(--bg2);margin-top:9px;overflow:hidden}
+.spy-det summary{cursor:pointer;padding:9px 10px;font-size:9px;font-weight:700;list-style:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.spy-det summary::-webkit-details-marker{display:none}
+.spy-det summary .tag{font-size:7.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--card-border);border-radius:999px;padding:2px 6px;color:var(--sub);font-weight:700}
+.spy-det[open] summary{border-bottom:1px solid var(--card-border)}
+.adv-body{padding:10px}
+.adv-body .hint{font-size:8px;line-height:1.55;color:var(--sub);margin-top:6px}
+.adv-body textarea.field{min-height:62px;resize:vertical;font-size:12px;padding:9px 11px}
+.adv-body .chk{display:flex;align-items:center;gap:6px;font-size:9px;font-weight:700;color:var(--text);cursor:pointer}
+.adv-body .chk input{accent-color:var(--accent);width:14px;height:14px;flex:none}
+.adv-body input[type=datetime-local]{width:100%;margin-top:4px;font-size:11px;padding:8px 10px}
+.spy-drop.mini{padding:10px;margin-top:7px}
+.spy-drop.mini b{font-size:9px}
+.secret-list{display:grid;gap:5px;margin-top:7px;max-height:170px;overflow:auto}
+.secret-item{display:flex;justify-content:space-between;gap:7px;align-items:center;border:1px solid var(--card-border);border-radius:7px;background:var(--bg2);padding:6px 7px}
+.secret-item .si-thumb{width:38px;height:38px;border-radius:6px;overflow:hidden;border:1px solid var(--card-border);background:var(--panel);display:grid;place-items:center;font-size:16px;flex:none}
+.secret-item .si-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.secret-item .si{min-width:0;flex:1}
+.secret-item b{display:block;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.secret-item small{display:block;font-size:7.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.secret-item button{border:1px solid var(--card-border);border-radius:5px;background:var(--panel);color:var(--text);font-size:8px;cursor:pointer;padding:3px 6px;flex:none}
+.reveal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px}
+.reveal-card{border:1px solid var(--card-border);border-radius:9px;background:var(--bg2);padding:7px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.reveal-media{width:100%;height:145px;border:1px solid var(--card-border);border-radius:6px;background:var(--panel);overflow:hidden;display:grid;place-items:center}
+.reveal-media img,.reveal-media video{width:100%;height:100%;object-fit:contain;display:block;background:#0d0f10;cursor:zoom-in}
+.reveal-media iframe{width:100%;height:145px;border:0;background:#fff}
+.reveal-media.audio{padding:6px;height:auto;display:block}
+.reveal-media audio{width:100%}
+.reveal-media pre{margin:0;padding:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8px;line-height:1.45;white-space:pre-wrap;word-break:break-word;color:var(--sub);width:100%;max-height:145px;overflow:auto}
+.reveal-media .ficon{font-size:32px}
+.reveal-name{font-size:9px;font-weight:700;word-break:break-word}
+.reveal-meta{font-size:7.5px;color:var(--sub);word-break:break-word;line-height:1.4}
+.reveal-actions{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
+.reveal-actions a{border:1px solid var(--card-border);border-radius:6px;background:var(--panel);color:var(--text);font-size:8px;font-weight:700;padding:5px 8px;text-decoration:none}
+.reveal-actions a:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.arrow-flow{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;font-size:8px;color:var(--sub);flex-wrap:wrap}
+.arrow-flow span{border:1px solid var(--card-border);border-radius:999px;padding:3px 7px;background:var(--bg2)}
+@media(max-width:900px){.spy-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.opt-grid{grid-template-columns:1fr}}
+</style>
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text"><b class="brand-name">VEXELBOX</b><span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span></span>
+    </a>
+    <nav class="nav"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#create">Create</a> / Spy Vault</div>
+      <h1>Many files. One photo. Zero visible trace.</h1>
+      <p class="lead">Encrypt one or more files with AES-256-GCM and hide them invisibly in the RGB pixels of a normal-looking PNG. Optional passcode, a decoy password that opens a harmless fake payload, and time-lock or self-expiry rules. The output opens like an ordinary photo.</p>
+      <div class="spy-badges"><span>AES-256-GCM</span><span>RGB LSB</span><span>Lossless PNG</span><span>Optional Passcode</span><span>Decoy Trap</span><span>Time-Lock</span><span>No Upload</span></div>
+    </div>
+
+    <section class="panel">
+      <div class="spy-tabs" role="tablist" aria-label="Spy Vault mode">
+        <button class="on" type="button" data-spy="hide" role="tab" aria-selected="true">🔒 Hide Inside Photo</button>
+        <button type="button" data-spy="reveal" role="tab" aria-selected="false">🔓 Reveal From Photo</button>
+      </div>
+
+      <div id="hidePanel">
+        <div class="spy-grid">
+          <div class="spy-card">
+            <h3>1. Cover photo</h3>
+            <p class="sub">The ordinary-looking image the secret will hide inside. Output is always a lossless PNG.</p>
+            <div class="spy-drop" id="coverDrop"><b>Drop a cover image</b><small>JPG / PNG / WebP · click to choose</small></div>
+            <input type="file" id="coverInput" accept="image/*" hidden>
+            <div class="spy-preview hide" id="coverPreview"><img alt=""><div class="meta"><b></b><span></span></div></div>
+          </div>
+          <div class="spy-card">
+            <h3>2. Secret files &amp; folders</h3>
+            <p class="sub">Attach one or many files — PDF, ZIP, MP3, video, image, TXT or any type. A whole folder is supported. Everything is encrypted before hiding.</p>
+            <div class="spy-drop" id="secretDrop"><b>Drop secret files</b><small>Multiple files · any type · encrypted locally</small></div>
+            <input type="file" id="secretInput" multiple hidden>
+            <div class="row" style="margin-top:7px"><button class="btn ghost" type="button" id="secretFolderPick">📁 Pick a folder</button><input type="file" id="secretFolderInput" webkitdirectory directory multiple hidden></div>
+            <div class="spy-preview hide" id="secretPreview"><div class="meta"><b></b><span></span></div></div>
+            <div class="secret-list" id="secretList"></div>
+            <div class="opt-grid">
+              <div class="full"><label for="hidePass">Optional passcode</label><input class="field" id="hidePass" type="password" placeholder="Leave blank for tool-only extraction"></div>
+              <div class="full"><label for="outName">Output photo name</label><input class="field" id="outName" placeholder="holiday-photo"></div>
+            </div>
+            <details class="spy-det" id="decoyBox">
+              <summary>🎭 Add Decoy Passcode &amp; Fake File/Note <span class="tag">optional</span></summary>
+              <div class="adv-body">
+                <p class="hint">If you are forced to give a passcode, give the decoy one. It opens a harmless note or file. Your real passcode still opens the true secret — and the decoy screen shows no sign that anything else is hidden.</p>
+                <div class="opt-grid">
+                  <div class="full"><label for="decoyPass">Decoy passcode</label><input class="field" id="decoyPass" type="password" placeholder="Must differ from the real passcode"></div>
+                  <div class="full"><label for="decoyNote">Decoy note</label><textarea class="field" id="decoyNote" rows="3" placeholder="e.g. Old shopping list — nothing important here."></textarea></div>
+                </div>
+                <div class="spy-drop mini" id="decoyDrop"><b>Optional innocent decoy file</b><small>Any type · photo, PDF, ZIP · encrypted separately</small></div>
+                <input type="file" id="decoyInput" hidden>
+                <div class="spy-preview hide" id="decoyPreview"><div class="meta"><b></b><span></span></div></div>
+                <button class="btn ghost hide" type="button" id="decoyClear" style="margin-top:7px;padding:6px 9px;font-size:8px;box-shadow:none">✕ Remove decoy file</button>
+              </div>
+            </details>
+            <details class="spy-det">
+              <summary>⏳ Time-Lock / Self-Expiry Rule <span class="tag">optional</span></summary>
+              <div class="adv-body">
+                <label class="chk"><input type="checkbox" id="lockAfterOn"> Unlock only after…</label>
+                <input class="field" id="lockAfter" type="datetime-local" disabled>
+                <label class="chk" style="margin-top:10px"><input type="checkbox" id="expireOn"> Expire permanently after…</label>
+                <input class="field" id="expireAt" type="datetime-local" disabled>
+                <p class="hint">Before the unlock time and after the expiry time the photo refuses to decrypt. Dates are checked against the viewer’s device clock.</p>
+              </div>
+            </details>
+            <div class="btnrow" style="margin-top:10px"><button class="btn pri" type="button" id="hideBtn" disabled>🔒 Hide files inside photo</button></div>
+            <div class="statusline" id="hideStatus"></div>
+            <div id="hideResult"></div>
+            <div class="spy-note">The PNG keeps the cover’s name so it looks ordinary. Hidden file names and details are only visible after unlock. The image carries an invisible <b>VXSPYVLT</b> signature, not a visible logo. Do not resize, crop or convert it to JPEG afterwards.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="revealPanel" class="hide">
+        <div class="spy-grid">
+          <div class="spy-card">
+            <h3>1. Spy Vault photo</h3>
+            <p class="sub">Drop the PNG created by Spy Vault. The original file name, type and bytes are stored inside.</p>
+            <div class="spy-drop" id="vaultDrop"><b>Drop the vault PNG</b><small>PNG only · click to choose</small></div>
+            <input type="file" id="vaultInput" accept="image/png,image/*" hidden>
+            <div class="spy-preview hide" id="vaultPreview"><img alt=""><div class="meta"><b></b><span></span></div></div>
+          </div>
+          <div class="spy-card">
+            <h3>2. Reveal the hidden file</h3>
+            <p class="sub">Enter the passcode if one was set. The original bytes are decrypted and verified.</p>
+            <div class="opt-grid">
+              <div class="full"><label for="revealPass">Passcode (if set)</label><input class="field" id="revealPass" type="password" placeholder="Leave blank if no passcode"></div>
+            </div>
+            <div class="btnrow" style="margin-top:10px"><button class="btn pri" type="button" id="revealBtn" disabled>🔓 Reveal hidden file</button></div>
+            <div class="statusline" id="revealStatus"></div>
+            <div id="revealResult"></div>
+            <div class="spy-note">If the PNG was edited, resized or compressed to JPEG, the vault cannot be recovered.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>How the vault works</h2>
+      <p>Spy Vault encrypts the secret file with <b>AES-256-GCM</b>. With a passcode, the key is derived with <b>PBKDF2-SHA-256</b> and a random salt. Without a passcode, a random key is stored in the vault header — convenient, but the passcode is the stronger option.</p>
+      <p>The encrypted packet is written into the <b>least significant bit</b> of each RGB channel of the cover image. One bit per channel, three bits per pixel. The cover canvas automatically scales up when the secret needs more room; the change is invisible at normal viewing size. The output is a lossless PNG so the bits survive exactly.</p>
+      <h2>Capacity</h2>
+      <p>The page supports payloads up to roughly 10 MB after automatic cover scaling (a practical memory cap). A larger cover photo reduces how much scaling is needed. Very large secrets may fail on low-memory phones.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Is the hidden file really encrypted?</summary><p>Yes. The secret bytes are AES-256-GCM encrypted before any bits are hidden. With a passcode, the key is derived with PBKDF2-SHA-256; without one, a random key is stored in the header.</p></details>
+        <details><summary>Can I hide multiple files or a folder?</summary><p>Yes. Attach as many files as you need or pick a whole folder. The reveal screen lists every hidden file with its name, path and size, and offers individual downloads plus a Download all ZIP button.</p></details>
+        <details><summary>Does the photo look different?</summary><p>Only the least significant RGB bit changes. At normal viewing size the difference is invisible. The cover may be scaled up to fit the secret.</p></details>
+        <details><summary>Why must the output stay PNG?</summary><p>JPEG and other lossy formats change pixel values, destroying the hidden bits. Keep the downloaded PNG untouched.</p></details>
+        <details><summary>What is the decoy passcode trap?</summary><p>You can arm a second passcode that opens a harmless decoy note or file. If someone forces you to hand over a passcode, give them the decoy one — it reveals only the fake payload, with no visible sign that a real vault is also hidden inside the same image.</p></details>
+        <details><summary>How do the time-lock and self-expiry rules work?</summary><p>Seal an image with “Unlock only after” and it refuses decryption until that moment. Set “Expire permanently after” and it refuses decryption forever once the deadline passes. The rule is checked against the viewer’s device clock.</p></details>
+        <details><summary>What if I forget the passcode?</summary><p>The file cannot be decrypted. There is no recovery backdoor.</p></details>
+        <details><summary>Is anything uploaded?</summary><p>No. Encryption, hiding and extraction all run in this browser.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const MAX_PIXELS = 30000000;
+let coverFile = null, secretFiles = [], vaultFile = null, decoyFile = null;
+let coverUrl = '', vaultUrl = '', decoyUrl = '', outNameTouched = false;
+let revealUrls = [];
+const MAGIC = 'VXSPYVLT';
+
+function setStatus(id,msg,cls){ const e=$(id); if(!e)return; e.textContent=msg||''; e.className='statusline'+(cls?' '+cls:''); }
+function human(n){ n=Number(n)||0; if(n<1024)return n+' B'; const u=['KB','MB','GB']; let i=-1,x=n; do{x/=1024;i++;}while(x>=1024&&i<u.length-1); return x.toFixed(i?1:0)+' '+u[i]; }
+function cleanName(s,fallback){ return String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').replace(/^\.+|\.+$/g,'').replace(/\.(png|jpg|jpeg|webp)$/i,'').trim().slice(0,80) || fallback || 'spy-vault'; }
+function spyIcon(type,name){
+  const t=String(type||''), e=String(name||'').split('.').pop().toLowerCase();
+  if(/^image\//.test(t)||/^(png|jpe?g|gif|webp|svg|bmp|avif)$/.test(e)) return '🖼️';
+  if(/^video\//.test(t)||/^(mp4|mov|webm|mkv|avi)$/.test(e)) return '🎬';
+  if(/^audio\//.test(t)||/^(mp3|wav|ogg|m4a|aac)$/.test(e)) return '🎵';
+  if(t==='application/pdf'||e==='pdf') return '📕';
+  if(/^(zip|rar|7z|tar|gz)$/.test(e)) return '🗜️';
+  if(/^text\/|^(txt|md|csv|json)$/.test(t)||/^(txt|md|csv|json)$/.test(e)) return '📄';
+  return '📎';
+}
+function b64(bytes){ let s=''; const chunk=0x8000; for(let i=0;i<bytes.length;i+=chunk) s+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk)); return btoa(s); }
+function unb64(s){ const bin=atob(String(s||'')); const out=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i); return out; }
+function loadImage(file){ return new Promise((res,rej)=>{ const url=URL.createObjectURL(file); const img=new Image(); img.onload=()=>{ URL.revokeObjectURL(url); res(img); }; img.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('image')); }; img.src=url; }); }
+function drawCover(img,w,h){
+  const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w)); c.height=Math.max(1,Math.round(h));
+  const ctx=c.getContext('2d',{willReadFrequently:true}); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+  ctx.drawImage(img,0,0,c.width,c.height);
+  return c;
+}
+function setPreview(boxId,url,name,size){
+  const box=$(boxId); if(!box) return;
+  box.classList.remove('hide');
+  const img=box.querySelector('img'); if(img) img.src=url;
+  const b=box.querySelector('b'); if(b) b.textContent=name||'';
+  const s=box.querySelector('span'); if(s) s.textContent=size?human(size):'';
+}
+function writeU32(view,off,val){ view.setUint32(off,val,false); }
+function readU32FromBits(data,totalPixels,pos){
+  let v=0;
+  for(let i=0;i<32;i++){
+    const bitPos=pos+i;
+    const pix=Math.floor(bitPos/3), ch=bitPos%3;
+    v=(v<<1)|(data[pix*4+ch]&1);
+  }
+  return v>>>0;
+}
+function readBytesFromBits(data,pos,count){
+  const out=new Uint8Array(count);
+  let bit=pos;
+  for(let i=0;i<count;i++){
+    let v=0;
+    for(let b=0;b<8;b++){
+      const pix=Math.floor(bit/3), ch=bit%3;
+      v=(v<<1)|(data[pix*4+ch]&1);
+      bit++;
+    }
+    out[i]=v;
+  }
+  return out;
+}
+async function deriveKey(pass,salt){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:180000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+
+$('coverDrop').onclick=()=>$('coverInput').click();
+$('coverInput').onchange=e=>{ const f=e.target.files[0]; if(f) setCover(f); e.target.value=''; };
+$('coverDrop').addEventListener('dragover',e=>{e.preventDefault();$('coverDrop').classList.add('over');});
+$('coverDrop').addEventListener('dragleave',()=>$('coverDrop').classList.remove('over'));
+$('coverDrop').addEventListener('drop',e=>{e.preventDefault();$('coverDrop').classList.remove('over');if(e.dataTransfer.files[0])setCover(e.dataTransfer.files[0]);});
+function setCover(f){
+  if(!f || !/^image\//.test(f.type||'')){ setStatus('hideStatus','Choose an image cover.','err'); return; }
+  coverFile=f;
+  if(coverUrl) URL.revokeObjectURL(coverUrl);
+  coverUrl=URL.createObjectURL(f);
+  setPreview('coverPreview',coverUrl,f.name,f.size);
+  if(!outNameTouched || !$('outName').value) $('outName').value=cleanName(f.name.replace(/\.[^.]+$/,''),'photo');
+  $('hideBtn').disabled=!(coverFile && secretFiles.length);
+  $('hideBtn').textContent='🔒 Hide files inside photo';
+  setStatus('hideStatus','Cover ready. Add one or more secret files.','ok');
+}
+$('outName').addEventListener('input',()=>{ outNameTouched=true; });
+
+function renderSecretList(){
+  const list=$('secretList'); if(!list) return;
+  list.innerHTML='';
+  let total=0;
+  secretFiles.forEach((f,i)=>{
+    total+=f.size;
+    const row=document.createElement('div'); row.className='secret-item';
+    const thumb=document.createElement('div'); thumb.className='si-thumb';
+    if(/^image\//.test(f.type||'')){
+      const img=document.createElement('img'); const u=URL.createObjectURL(f); img.src=u; img.alt='';
+      img.onload=()=>{ try{URL.revokeObjectURL(u)}catch(e){} };
+      thumb.appendChild(img);
+    } else {
+      thumb.textContent=spyIcon(f.type,f.name);
+    }
+    const info=document.createElement('div'); info.className='si';
+    const b=document.createElement('b'); b.textContent=f.name;
+    const s=document.createElement('small'); s.textContent=(f.webkitRelativePath?f.webkitRelativePath+' · ':'')+human(f.size);
+    info.appendChild(b); info.appendChild(s);
+    row.appendChild(thumb); row.appendChild(info);
+    const del=document.createElement('button'); del.type='button'; del.textContent='✕'; del.title='Remove';
+    del.onclick=()=>{ secretFiles.splice(i,1); renderSecretList(); };
+    row.appendChild(del);
+    list.appendChild(row);
+  });
+  if(secretFiles.length){
+    setPreview('secretPreview','',secretFiles.length+' secret file'+(secretFiles.length===1?'':'s'),total);
+  } else {
+    $('secretPreview').classList.add('hide');
+  }
+  $('hideBtn').disabled=!(coverFile && secretFiles.length);
+}
+function addSecretFiles(files){
+  const list=[...files].filter(Boolean);
+  if(!list.length) return;
+  secretFiles.push(...list);
+  renderSecretList();
+  const total=secretFiles.reduce((a,f)=>a+f.size,0);
+  setStatus('hideStatus',secretFiles.length+' file'+(secretFiles.length===1?'':'s')+' ready · '+human(total)+'.','ok');
+}
+$('secretDrop').onclick=()=>$('secretInput').click();
+$('secretInput').onchange=e=>{ addSecretFiles(e.target.files); e.target.value=''; };
+$('secretFolderPick').onclick=()=>$('secretFolderInput').click();
+$('secretFolderInput').onchange=e=>{ addSecretFiles(e.target.files); e.target.value=''; };
+$('secretDrop').addEventListener('dragover',e=>{e.preventDefault();$('secretDrop').classList.add('over');});
+$('secretDrop').addEventListener('dragleave',()=>$('secretDrop').classList.remove('over'));
+$('secretDrop').addEventListener('drop',e=>{e.preventDefault();$('secretDrop').classList.remove('over');addSecretFiles(e.dataTransfer.files);});
+
+$('hideBtn').onclick=async()=>{
+  if(!coverFile || !secretFiles.length) return;
+  const realPass=$('hidePass').value;
+  const decoyPass=$('decoyPass').value;
+  const decoyNote=$('decoyNote').value.trim();
+  const wantDecoy=!!(decoyPass||decoyNote||decoyFile);
+  if(wantDecoy){
+    if(!realPass){ setStatus('hideStatus','Set a real passcode first — a decoy only works with a real passcode.','err'); return; }
+    if(!decoyPass){ setStatus('hideStatus','Add a decoy passcode for the fake payload.','err'); return; }
+    if(decoyPass===realPass){ setStatus('hideStatus','Decoy passcode must be different from the real passcode.','err'); return; }
+    if(!decoyNote && !decoyFile){ setStatus('hideStatus','Add a decoy note or an innocent decoy file.','err'); return; }
+  }
+  const nb=lockVal('lockAfterOn','lockAfter','unlock');
+  if(nb===undefined) return;
+  const ex=lockVal('expireOn','expireAt','expiry');
+  if(ex===undefined) return;
+  const now=Date.now();
+  if(nb && nb<now+60000){ setStatus('hideStatus','Unlock time must be at least a minute in the future.','err'); return; }
+  if(ex && ex<now+60000){ setStatus('hideStatus','Expiry time must be at least a minute in the future.','err'); return; }
+  if(nb && ex && nb>=ex){ setStatus('hideStatus','Unlock time must be before the expiry time.','err'); return; }
+  const locks={nb:nb||0,ex:ex||0};
+  $('hideBtn').disabled=true;
+  try{
+    setStatus('hideStatus','Encrypting '+secretFiles.length+' secret file'+(secretFiles.length===1?'':'s')+'…');
+    const real=await buildInner(secretFiles,locks);
+    const realSealed=await sealPayload(real.pkg,realPass);
+    const slots=[realSealed.slot];
+    let decoySealed=null, decoyTotal=0;
+    if(wantDecoy){
+      const dfiles=[];
+      if(decoyNote) dfiles.push(new File([decoyNote],'note.txt',{type:'text/plain'}));
+      if(decoyFile) dfiles.push(decoyFile);
+      const dec=await buildInner(dfiles,locks);
+      decoyTotal=dec.totalData;
+      decoySealed=await sealPayload(dec.pkg,decoyPass);
+      slots.push(decoySealed.slot);
+    }
+    const header={v:3,c:now,sl:slots};
+    if(locks.nb) header.nb=locks.nb;
+    if(locks.ex) header.ex=locks.ex;
+    const ohb=new TextEncoder().encode(JSON.stringify(header));
+    const total=ohb.length+realSealed.ct.length+(decoySealed?decoySealed.ct.length:0);
+    const packet=new Uint8Array(4+4+total);
+    const dv=new DataView(packet.buffer);
+    dv.setUint32(0,total,false); dv.setUint32(4,ohb.length,false);
+    packet.set(ohb,8);
+    let po=8+ohb.length;
+    packet.set(realSealed.ct,po); po+=realSealed.ct.length;
+    if(decoySealed){ packet.set(decoySealed.ct,po); po+=decoySealed.ct.length; }
+    const need=Math.ceil(packet.length*8/3);
+    if(need>MAX_PIXELS) throw new Error('too-large');
+    setStatus('hideStatus','Hiding '+human(packet.length)+' of encrypted vault data in the photo…');
+    const img=await loadImage(coverFile);
+    let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+    if(!w||!h) throw new Error('image');
+    let pixels=w*h;
+    if(pixels<need){
+      const scale=Math.sqrt(need/pixels)*1.02;
+      w=Math.ceil(w*scale); h=Math.ceil(h*scale); pixels=w*h;
+    }
+    while(pixels*3/8 < packet.length){ w+=1; pixels=w*h; }
+    if(pixels>MAX_PIXELS) throw new Error('too-large');
+    const canvas=drawCover(img,w,h);
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    const imageData=ctx.getImageData(0,0,canvas.width,canvas.height);
+    const data=imageData.data;
+    const bits=packet.length*8;
+    let bit=0;
+    for(let i=0;i<data.length && bit<bits;i+=4){
+      for(let c=0;c<3 && bit<bits;c++){
+        const byte=packet[bit>>3];
+        const b=(byte>>(7-(bit&7)))&1;
+        data[i+c]=(data[i+c]&254)|b;
+        bit++;
+      }
+    }
+    ctx.putImageData(imageData,0,0);
+    const blob=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error('png')),'image/png'));
+    const name=cleanName($('outName').value,'photo')+'.png';
+    const url=URL.createObjectURL(blob);
+    const extras=[];
+    if(wantDecoy) extras.push('decoy passcode armed');
+    if(locks.nb) extras.push('sealed until '+fmtDate(locks.nb));
+    if(locks.ex) extras.push('expires '+fmtDate(locks.ex));
+    const summaryParts=[canvas.width+'×'+canvas.height+' PNG',human(blob.size),human(real.totalData)+' hidden','encrypted '+(realPass?'with your passcode':'with an embedded random key')+(wantDecoy?' + a separate decoy payload':'')];
+    $('hideResult').innerHTML='<div class="spy-result"><b>Photo ready — '+secretFiles.length+' hidden file'+(secretFiles.length===1?'':'s')+'</b><p>'+summaryParts.join(' · ')+'.'+(extras.length?' '+extras.join(' · ')+'.':'')+' The download keeps your cover name.</p><div class="row"><a class="btn pri" id="hideDownload" href="'+url+'" download="'+esc(name)+'">⬇ Download photo</a></div></div>';
+    setStatus('hideStatus','Done. Download the PNG — it looks like a normal photo.','ok');
+    setPreview('coverPreview',url,name,blob.size);
+  }catch(e){
+    setStatus('hideStatus',e && e.message==='too-large' ? 'Files are too large for this cover. Use a bigger photo or fewer/smaller files.' : 'Could not hide the files. Try another cover image.','err');
+  }finally{ $('hideBtn').disabled=false; }
+};
+
+$('vaultDrop').onclick=()=>$('vaultInput').click();
+$('vaultInput').onchange=e=>{ const f=e.target.files[0]; if(f) setVault(f); e.target.value=''; };
+$('vaultDrop').addEventListener('dragover',e=>{e.preventDefault();$('vaultDrop').classList.add('over');});
+$('vaultDrop').addEventListener('dragleave',()=>$('vaultDrop').classList.remove('over'));
+$('vaultDrop').addEventListener('drop',e=>{e.preventDefault();$('vaultDrop').classList.remove('over');if(e.dataTransfer.files[0])setVault(e.dataTransfer.files[0]);});
+function setVault(f){
+  if(!f || !/^image\//.test(f.type||'')){ setStatus('revealStatus','Choose a Spy Vault PNG photo.','err'); return; }
+  vaultFile=f;
+  if(vaultUrl) URL.revokeObjectURL(vaultUrl);
+  vaultUrl=URL.createObjectURL(f);
+  setPreview('vaultPreview',vaultUrl,f.name,f.size);
+  $('revealBtn').disabled=false;
+  setStatus('revealStatus','Photo loaded. Enter the passcode if one was set.','ok');
+}
+
+let lastRevealed=[];
+async function loadJSZip(){
+  const mod=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm');
+  return mod.default||mod;
+}
+function revealPreview(f){
+  const wrap=document.createElement('div'); wrap.className='reveal-media';
+  const type=String(f.blob.type||''), name=String(f.name||'');
+  if(/^image\//.test(type)){
+    const a=document.createElement('a'); a.href=f.url; a.target='_blank'; a.rel='noopener'; a.title='Open full image';
+    const img=document.createElement('img'); img.src=f.url; img.alt=name;
+    a.appendChild(img); wrap.appendChild(a);
+  } else if(/^video\//.test(type)){
+    const v=document.createElement('video'); v.controls=true; v.preload='metadata'; v.src=f.url; wrap.appendChild(v);
+  } else if(/^audio\//.test(type)){
+    wrap.classList.add('audio');
+    const au=document.createElement('audio'); au.controls=true; au.preload='metadata'; au.src=f.url; wrap.appendChild(au);
+  } else if(type==='application/pdf' || /\.pdf$/i.test(name)){
+    const fr=document.createElement('iframe'); fr.src=f.url; fr.title=name; wrap.appendChild(fr);
+  } else if(/^text\//.test(type) || /^(txt|md|csv|json|log|xml|html|css|js)$/i.test(name.split('.').pop())){
+    const pre=document.createElement('pre'); pre.textContent='Loading…'; wrap.appendChild(pre);
+    f.blob.slice(0,4000).text().then(txt=>{
+      pre.textContent=txt.slice(0,1200) + (f.blob.size>4000?'\n…':'' );
+    }).catch(()=>{ pre.textContent='Preview unavailable.'; });
+  } else {
+    const ic=document.createElement('span'); ic.className='ficon'; ic.textContent=spyIcon(type,name); wrap.appendChild(ic);
+  }
+  return wrap;
+}
+function revealCard(f){
+  const card=document.createElement('div'); card.className='reveal-card';
+  card.appendChild(revealPreview(f));
+  const nm=document.createElement('div'); nm.className='reveal-name'; nm.textContent=f.name; card.appendChild(nm);
+  const meta=document.createElement('div'); meta.className='reveal-meta';
+  meta.textContent=(f.path?f.path+' · ':'')+human(f.size)+' · '+(f.blob.type||'file');
+  card.appendChild(meta);
+  const acts=document.createElement('div'); acts.className='reveal-actions';
+  const dl=document.createElement('a'); dl.href=f.url; dl.download=f.name; dl.textContent='⬇ Download'; acts.appendChild(dl);
+  if(/^(image|video)\//.test(f.blob.type||'') || f.blob.type==='application/pdf'){
+    const op=document.createElement('a'); op.href=f.url; op.target='_blank'; op.rel='noopener'; op.textContent='Open'; acts.appendChild(op);
+  }
+  card.appendChild(acts);
+  return card;
+}
+$('revealBtn').onclick=async()=>{
+  if(!vaultFile) return;
+  $('revealBtn').disabled=true;
+  setStatus('revealStatus','Reading the hidden vault…');
+  try{
+    const img=await loadImage(vaultFile);
+    const w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+    if(!w||!h) throw new Error('image');
+    const canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true}); ctx.drawImage(img,0,0,w,h);
+    const data=ctx.getImageData(0,0,w,h).data;
+    const capacity=Math.floor(w*h*3/8);
+    if(capacity<16) throw new Error('empty');
+    const total=readU32FromBits(data,w*h,0);
+    const hlen=readU32FromBits(data,w*h,32);
+    if(!total||!hlen||hlen>200000||total<hlen||4+total>capacity) throw new Error('empty');
+    const hb=readBytesFromBits(data,64,hlen);
+    const header=JSON.parse(new TextDecoder().decode(hb));
+    if(!header || typeof header!=='object') throw new Error('bad');
+    if(header.nb||header.ex) checkLock(header);
+    let plain;
+    if(header.v===3 && Array.isArray(header.sl)){
+      plain=await openV3(header,data,total,hlen);
+    } else {
+      const ct=readBytesFromBits(data,64+hlen*8,total-hlen);
+      let key;
+      if(header.key){ key=await crypto.subtle.importKey('raw',unb64(header.key),{name:'AES-GCM'},false,['decrypt']); }
+      else {
+        const pass=$('revealPass').value;
+        if(!pass) throw new Error('passcode');
+        key=await deriveKey(pass,unb64(header.salt));
+      }
+      plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(header.iv)},key,ct));
+    }
+    if(plain.length<16) throw new Error('bad');
+    const magic=new TextDecoder().decode(plain.subarray(0,8));
+    if(magic!==MAGIC) throw new Error('bad');
+    const dv=new DataView(plain.buffer,plain.byteOffset,plain.byteLength);
+    const hh=dv.getUint32(8,false), dl=dv.getUint32(12,false);
+    if(16+hh+dl>plain.length) throw new Error('bad');
+    const inner=JSON.parse(new TextDecoder().decode(plain.subarray(16,16+hh)));
+    if(inner && (inner.nb||inner.ex)) checkLock(inner);
+    const files=Array.isArray(inner.files)?inner.files:[];
+    let off=16+hh;
+    revealUrls.forEach(u=>{ try{URL.revokeObjectURL(u)}catch(e){} });
+    revealUrls=[];
+    lastRevealed=[];
+    let made=0;
+    for(const f of files){
+      const size=Number(f.size)||0;
+      if(off+size>plain.length) throw new Error('bad');
+      const bytes=plain.slice(off,off+size); off+=size;
+      const blob=new Blob([bytes],{type:f.type||'application/octet-stream'});
+      const url=URL.createObjectURL(blob); revealUrls.push(url);
+      lastRevealed.push({name:f.name||('file-'+(made+1)),path:f.path||'',blob,url,size});
+      made++;
+    }
+    if(!made) throw new Error('bad');
+    const result=document.createElement('div'); result.className='spy-result';
+    const head=document.createElement('b'); head.textContent=made+' hidden file'+(made===1?'':'s')+' revealed';
+    const p=document.createElement('p'); p.textContent='The encrypted VXSPYVLT signature matched and every byte was restored. Preview below, then download individually or as one ZIP.';
+    const grid=document.createElement('div'); grid.className='reveal-grid';
+    lastRevealed.forEach(f=>grid.appendChild(revealCard(f)));
+    result.appendChild(head); result.appendChild(p); result.appendChild(grid);
+    if(made>1){
+      const row=document.createElement('div'); row.className='row'; row.style.marginTop='8px';
+      const zipBtn=document.createElement('button'); zipBtn.type='button'; zipBtn.className='btn pri'; zipBtn.id='downloadAllZip'; zipBtn.textContent='⬇ Download all (ZIP)';
+      row.appendChild(zipBtn); result.appendChild(row);
+    }
+    const host=$('revealResult'); host.innerHTML=''; host.appendChild(result);
+    if(made>1){
+      $('downloadAllZip').onclick=async()=>{
+        try{
+          const JSZip=await loadJSZip(); const zip=new JSZip();
+          lastRevealed.forEach(f=>zip.file(f.path||f.name,f.blob));
+          const blob=await zip.generateAsync({type:'blob'});
+          const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=cleanName($('outName').value||'spy-files','spy-files')+'-files.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),8000);
+          setStatus('revealStatus','ZIP ready. Check your downloads.','ok');
+        }catch(e){ setStatus('revealStatus','ZIP engine unavailable. Download the files individually.','err'); }
+      };
+    }
+    setStatus('revealStatus','Unlocked. '+made+' hidden file'+(made===1?'':'s')+' ready.','ok');
+  }catch(e){
+    let msg='Wrong passcode or this is not a Spy Vault PNG.';
+    if(e && e.message==='passcode') msg='This vault needs the correct passcode.';
+    else if(e && e.message==='empty') msg='No Spy Vault signature found in this photo.';
+    else if(e && e.message==='sealed') msg='⏳ Sealed until '+fmtDate(e.ts)+'.';
+    else if(e && e.message==='expired') msg='🔥 Payload expired on '+fmtDate(e.ts)+'.';
+    setStatus('revealStatus',msg,'err');
+  }finally{ $('revealBtn').disabled=false; }
+};
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---- decoy payload + time-lock helpers ---- */
+function toLocalInput(d){
+  const p=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
+}
+function fmtDate(ts){
+  const d=new Date(Number(ts));
+  if(!isFinite(d.getTime())) return 'the set date';
+  try{ return d.toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+  catch(e){ return d.toString(); }
+}
+function lockVal(onId,dateId,label){
+  if(!$(onId).checked) return null;
+  const v=$(dateId).value;
+  const t=v?new Date(v).getTime():NaN;
+  if(!isFinite(t)){ setStatus('hideStatus','Choose a valid '+label+' date and time.','err'); return undefined; }
+  return t;
+}
+function checkLock(obj){
+  const now=Date.now();
+  const nb=Number(obj.nb||0), ex=Number(obj.ex||0);
+  if(nb && now<nb){ const e=new Error('sealed'); e.ts=nb; throw e; }
+  if(ex && now>=ex){ const e=new Error('expired'); e.ts=ex; throw e; }
+}
+async function buildInner(files,locks){
+  const entries=[]; let totalData=0;
+  for(const f of files){
+    entries.push({name:f.name,type:f.type||'application/octet-stream',size:f.size,path:f.webkitRelativePath||''});
+    totalData+=f.size;
+  }
+  const meta={v:2,files:entries,created:Date.now(),nb:(locks&&locks.nb)||0,ex:(locks&&locks.ex)||0};
+  const hb=new TextEncoder().encode(JSON.stringify(meta));
+  const pkg=new Uint8Array(16+hb.length+totalData);
+  pkg.set(new TextEncoder().encode(MAGIC),0);
+  const dv=new DataView(pkg.buffer);
+  dv.setUint32(8,hb.length,false); dv.setUint32(12,totalData,false);
+  pkg.set(hb,16);
+  let off=16+hb.length;
+  for(const f of files){
+    const bytes=new Uint8Array(await f.arrayBuffer());
+    pkg.set(bytes,off); off+=bytes.length;
+  }
+  return {pkg,totalData};
+}
+async function sealPayload(pkg,pass){
+  let key, salt=null, raw=null;
+  if(pass){
+    salt=crypto.getRandomValues(new Uint8Array(16));
+    key=await deriveKey(pass,salt);
+  } else {
+    const r=crypto.getRandomValues(new Uint8Array(32));
+    raw=b64(r);
+    key=await crypto.subtle.importKey('raw',r,{name:'AES-GCM'},false,['encrypt']);
+  }
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,pkg));
+  const slot={i:b64(iv),l:ct.length};
+  if(salt) slot.s=b64(salt); else slot.k=raw;
+  return {slot,ct};
+}
+async function openV3(header,data,total,hlen){
+  const pass=$('revealPass').value;
+  const base=64+hlen*8;
+  const available=(total-hlen)*8;
+  let bitOff=0;
+  for(const slot of header.sl){
+    if(!slot || typeof slot!=='object') continue;
+    const len=Number(slot.l)||0;
+    if(!(len>0) || bitOff+len*8>available){ bitOff+=Math.max(0,len)*8; continue; }
+    const ct=readBytesFromBits(data,base+bitOff,len);
+    bitOff+=len*8;
+    try{
+      let key=null;
+      if(slot.k) key=await crypto.subtle.importKey('raw',unb64(slot.k),{name:'AES-GCM'},false,['decrypt']);
+      else if(slot.s && pass) key=await deriveKey(pass,unb64(slot.s));
+      else continue;
+      if(!slot.i) continue;
+      const p=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(slot.i)},key,ct));
+      if(p.length>=16) return p;
+    }catch(err){ /* wrong pass for this slot — try the next one */ }
+  }
+  throw new Error('passcode');
+}
+
+/* ---- decoy file picker ---- */
+function setDecoy(f){
+  if(!f) return;
+  decoyFile=f;
+  if(decoyUrl){ try{URL.revokeObjectURL(decoyUrl)}catch(e){} }
+  decoyUrl=/^image\//.test(f.type||'')?URL.createObjectURL(f):'';
+  setPreview('decoyPreview',decoyUrl,f.name,f.size);
+  $('decoyClear').classList.remove('hide');
+  setStatus('hideStatus','Decoy file ready: '+f.name+'.','ok');
+}
+$('decoyDrop').onclick=()=>$('decoyInput').click();
+$('decoyInput').onchange=e=>{ const f=e.target.files[0]; if(f) setDecoy(f); e.target.value=''; };
+$('decoyDrop').addEventListener('dragover',e=>{e.preventDefault();$('decoyDrop').classList.add('over');});
+$('decoyDrop').addEventListener('dragleave',()=>$('decoyDrop').classList.remove('over'));
+$('decoyDrop').addEventListener('drop',e=>{e.preventDefault();$('decoyDrop').classList.remove('over');if(e.dataTransfer.files[0])setDecoy(e.dataTransfer.files[0]);});
+$('decoyClear').onclick=()=>{
+  decoyFile=null;
+  if(decoyUrl){ try{URL.revokeObjectURL(decoyUrl)}catch(e){} decoyUrl=''; }
+  $('decoyPreview').classList.add('hide');
+  $('decoyClear').classList.add('hide');
+  setStatus('hideStatus','Decoy file removed.','ok');
+};
+
+/* ---- time-lock inputs ---- */
+$('lockAfterOn').onchange=()=>{
+  $('lockAfter').disabled=!$('lockAfterOn').checked;
+  if($('lockAfterOn').checked && !$('lockAfter').value) $('lockAfter').value=toLocalInput(new Date(Date.now()+86400000));
+};
+$('expireOn').onchange=()=>{
+  $('expireAt').disabled=!$('expireOn').checked;
+  if($('expireOn').checked && !$('expireAt').value) $('expireAt').value=toLocalInput(new Date(Date.now()+7*86400000));
+};
+
+document.querySelectorAll('[data-spy]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-spy]').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-selected',x===b?'true':'false'); });
+  $('hidePanel').classList.toggle('hide',b.dataset.spy!=='hide');
+  $('revealPanel').classList.toggle('hide',b.dataset.spy!=='reveal');
+});
+window.addEventListener('pagehide',()=>{ if(coverUrl) URL.revokeObjectURL(coverUrl); if(vaultUrl) URL.revokeObjectURL(vaultUrl); revealUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); });
+</script>
+</body>
+</html>

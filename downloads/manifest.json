@@ -1,0 +1,6 @@
+﻿{
+  "_note": "Hosted VexelAssist installers. Update these values when a new build is uploaded.",
+  "windows": "VexelAssist.exe",
+  "mac": "",
+  "linux": ""
+}

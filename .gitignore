@@ -1,0 +1,15 @@
+# Large local installers — never commit these
+downloads/*.exe
+downloads/*.msi
+downloads/*.dmg
+downloads/*.pkg
+downloads/*.AppImage
+*.exe
+
+# Local tooling and caches
+__pycache__/
+*.pyc
+.vercel/
+*.log
+Thumbs.db
+.DS_Store

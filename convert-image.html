@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Convert Image Online Free — JPG, PNG &amp; WebP Converter</title>
+<meta name="description" content="Convert JPG to PNG, PNG to JPG or WebP in bulk right in your browser. No upload, no login, no watermark — a free image format converter for Pakistan." />
+<link rel="canonical" href="https://vexelbox.com/convert-image" />
+<meta property="og:title" content="Convert Image Online Free — JPG, PNG &amp; WebP Converter" />
+<meta property="og:description" content="Convert JPG to PNG, PNG to JPG or WebP in bulk right in your browser. No upload, no login, no watermark — a free image format converter for Pakistan." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/convert-image" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#F2EADB" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script src="./state.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Image Format Converter","url":"https://vexelbox.com/convert-image","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["JPG to PNG","PNG to JPG","WebP conversion","Bulk download"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Image","item":"https://vexelbox.com/#image"},{"@type":"ListItem","position":3,"name":"Image Format Converter","item":"https://vexelbox.com/convert-image"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is bulk conversion free?","acceptedAnswer":{"@type":"Answer","text":"Yes, completely free with no limit."}},{"@type":"Question","name":"Does PNG transparency survive?","acceptedAnswer":{"@type":"Answer","text":"Yes for PNG output. JPG flattens transparency to white."}},{"@type":"Question","name":"Is AVIF supported?","acceptedAnswer":{"@type":"Answer","text":"Not yet. JPG, PNG and WebP are supported."}}]}</script>
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text">
+        <b class="brand-name">VEXELBOX</b>
+        <span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span>
+      </span>
+    </a>
+    <nav class="nav">
+      <a href="./index.html#masti">Masti</a>
+      <a href="./index.html#image">Image</a>
+      <a href="./index.html#pdf">PDF</a>
+      <a class="cta" href="./compress-image.html">Compress image</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#image">Image</a> / Convert Image</div>
+      <h1>Convert image format.</h1>
+      <p class="lead">Convert JPG, PNG and WebP in bulk. One click, no upload, no login, no watermark — everything runs in your browser.</p>
+    </div>
+
+    <section class="panel" aria-label="Image converter">
+      <div class="drop" id="drop">
+        <div class="big">🔄</div>
+        <b>Drop images here</b>
+        <small>or click to choose · multiple files allowed</small>
+      </div>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+
+      <div class="row">
+        <div style="flex:1;min-width:160px">
+          <label class="lbl" for="fmt">Convert to</label>
+          <select class="field" id="fmt">
+            <option value="image/jpeg">JPG (photos, forms)</option>
+            <option value="image/png">PNG (transparency)</option>
+            <option value="image/webp">WebP (smallest)</option>
+          </select>
+        </div>
+        <div style="flex:2;min-width:180px">
+          <label class="lbl" for="q">Quality <b id="qv">90%</b></label>
+          <input type="range" id="q" min="30" max="100" value="90">
+        </div>
+        <button class="btn pri" id="go" disabled>Convert →</button>
+      </div>
+
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+      <div class="list" id="list"></div>
+
+      <div class="row hide" id="allRow">
+        <button class="btn gold" id="dlAll">⬇ Download all</button>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>How to convert an image</h2>
+      <ol><li>Choose one or more images.</li><li>Pick the output format — JPG, PNG or WebP.</li><li>Set the quality for JPG or WebP.</li><li>Press Convert and download each file.</li></ol>
+      <h2>Which format should I use?</h2>
+      <ul><li><b>JPG</b> — photos, forms and WhatsApp. Small files, no transparency.</li><li><b>PNG</b> — logos, stickers and transparent backgrounds. Larger files.</li><li><b>WebP</b> — the smallest option for websites.</li></ul>
+      <h2>Privacy</h2>
+      <p>Images are converted inside your browser. There is no server, no upload and no tracking.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Is bulk conversion free?</summary><p>Yes, completely free with no limit.</p></details>
+        <details><summary>Does PNG transparency survive?</summary><p>Yes for PNG output. JPG flattens transparency to white.</p></details>
+        <details><summary>Is AVIF supported?</summary><p>Not yet. JPG, PNG and WebP are supported.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="fbrand"><b>VEXELBOX</b><p>Free browser tools for Pakistan. Work fast, create free, stay private.</p></div>
+      <div><h5>Image</h5><a href="./compress-image.html">Compress Image</a><a href="./convert-image.html">Convert Image</a><a href="./sticker-lab.html">Remove Background</a></div>
+      <div><h5>Masti</h5><a href="./sticker-lab.html">Sticker Lab</a><a href="./sticker-lab.html">Meme Generator</a><a href="./sticker-lab.html">Animated</a></div>
+      <div><h5>More</h5><a href="./index.html#pdf">PDF Tools</a><a href="./index.html#extra">QR &amp; Audio</a></div>
+    </div>
+    <div class="fbottom"><span>© 2026 VexelBox</span><span>No login · No upload</span></div>
+  </div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const files = [];
+
+function setStatus(msg, cls){
+  const el = $('status');
+  el.textContent = msg || '';
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+
+$('q').oninput = ()=> $('qv').textContent = $('q').value + '%';
+
+$('drop').onclick = ()=> $('file').click();
+$('drop').addEventListener('dragover', e=>{ e.preventDefault(); $('drop').style.background = '#F0B429'; });
+$('drop').addEventListener('dragleave', ()=>{ $('drop').style.background = ''; });
+$('drop').addEventListener('drop', e=>{
+  e.preventDefault(); $('drop').style.background = '';
+  addFiles(e.dataTransfer.files);
+});
+$('file').onchange = e=>{ addFiles(e.target.files); e.target.value=''; };
+
+function addFiles(fileList){
+  const arr = [...fileList].filter(f=>f.type.startsWith('image/'));
+  if(!arr.length){ setStatus('Choose image files only.', 'err'); return; }
+  let loaded = 0;
+  arr.forEach(f=>{
+    const url = URL.createObjectURL(f);
+    const im = new Image();
+    im.onload = ()=>{
+      files.push({ file:f, img:im, url, name:f.name.replace(/\.[^.]+$/, '') });
+      if(++loaded === arr.length){
+        $('go').disabled = false;
+        setStatus(`${files.length} image${files.length>1?'s':''} ready — choose a format and press Convert.`, 'ok');
+        renderList();
+      }
+    };
+    im.onerror = ()=>{ if(++loaded === arr.length) setStatus('Some files did not load.', 'err'); };
+    im.src = url;
+  });
+}
+
+function renderList(){
+  const el = $('list');
+  el.innerHTML = '';
+  $('allRow').classList.toggle('hide', files.length === 0);
+  files.forEach(f=>{
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.innerHTML = `
+      <img src="${f.url}" alt="">
+      <span class="nm">${f.name}.${extOf(f.file.type)}</span>
+      <span class="sz">${(f.file.size/1024).toFixed(0)} KB</span>
+    `;
+    if(f.outURL){
+      const a = document.createElement('a');
+      a.className = 'btn pri';
+      a.href = f.outURL;
+      a.download = `${f.name}.${extOf($('fmt').value)}`;
+      a.textContent = '⬇ ' + (f.outSize/1024).toFixed(0) + 'KB';
+      d.appendChild(a);
+    }
+    el.appendChild(d);
+  });
+}
+
+function extOf(type){
+  if(type === 'image/jpeg') return 'jpg';
+  if(type === 'image/png') return 'png';
+  if(type === 'image/webp') return 'webp';
+  return 'png';
+}
+
+function toBlob(c, type, q){
+  return new Promise(res=> c.toBlob(res, type, q));
+}
+
+async function convertAll(){
+  if(!files.length) return;
+  const type = $('fmt').value;
+  const q = Math.max(0.3, (+$('q').value)/100);
+  $('go').disabled = true;
+  setStatus('Converting…');
+
+  for(const f of files){
+    const im = f.img;
+    const c = document.createElement('canvas');
+    c.width = im.naturalWidth;
+    c.height = im.naturalHeight;
+    const ctx = c.getContext('2d');
+    if(type === 'image/jpeg'){
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0,0,c.width,c.height);
+    }
+    ctx.drawImage(im, 0, 0);
+    const blob = await toBlob(c, type, type === 'image/png' ? undefined : q);
+    if(!blob) continue;
+    if(f.outURL) URL.revokeObjectURL(f.outURL);
+    f.outURL = URL.createObjectURL(blob);
+    f.outSize = blob.size;
+  }
+
+  renderList();
+  setStatus(`Done — ${files.length} image${files.length>1?'s':''} converted.`, 'ok');
+  $('go').disabled = false;
+}
+
+$('go').onclick = convertAll;
+
+$('dlAll').onclick = ()=>{
+  files.filter(f=>f.outURL).forEach((f,i)=>{
+    setTimeout(()=>{
+      const a = document.createElement('a');
+      a.href = f.outURL;
+      a.download = `${f.name}.${extOf($('fmt').value)}`;
+      document.body.appendChild(a); a.click(); a.remove();
+    }, i*350);
+  });
+};
+
+$('fmt').onchange = ()=>{
+  files.forEach(f=>{ if(f.outURL){ URL.revokeObjectURL(f.outURL); f.outURL=null; } });
+  renderList();
+};
+</script>
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+  <script src="./enhance.js?v=40" defer></script>
+</body>
+</html>

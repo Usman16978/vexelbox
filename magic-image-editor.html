@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-05-zero-1" />
+<title>Zero-Shift Magic Text Editor — Edit Image Text Without Moving Pixels | VexelBox</title>
+<meta name="description" content="OCR text lines without destroying the image. Click a dashed block, edit the text, and only that exact rectangle is rebuilt. Reset any block to its original pixels. 100% client-side." />
+<link rel="canonical" href="https://vexelbox.com/magic-image-editor" />
+<meta property="og:title" content="Zero-Shift Magic Text Editor — VexelBox" />
+<meta property="og:description" content="Detect text blocks on any JPG, PNG or WebP and edit them surgically. No layout shift, no mass erase, no upload." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/magic-image-editor" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Zero-Shift Magic Text Editor","url":"https://vexelbox.com/magic-image-editor","applicationCategory":"DesignApplication","operatingSystem":"Any","featureList":["OCR text block overlay","Single-block surgical text editing","Median border background patch","Original block pixel snapshots","Per-block reset","Zoom and pan workspace","Full-resolution PNG export","100% client-side"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Image","item":"https://vexelbox.com/#image"},{"@type":"ListItem","position":3,"name":"Zero-Shift Magic Text Editor","item":"https://vexelbox.com/magic-image-editor"}]}</script>
+<script src="./persist.js?v=42"></script>
+<style>
+.hide{display:none!important}
+.zs-panel{padding:20px}
+.zs-bar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding-bottom:13px;border-bottom:1.5px solid var(--card-border)}
+.zs-tools{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.zs-tools .btn{padding:9px 12px;font-size:10px;box-shadow:none}
+.zs-zoom{display:flex;align-items:center;gap:3px;border:1.5px solid var(--card-border);border-radius:999px;padding:3px;background:var(--bg2)}
+.zs-zoom button{width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--text);cursor:pointer;font-size:15px;line-height:1}
+.zs-zoom button:hover{background:var(--gold);color:#141110}
+.zs-zoom span{min-width:48px;text-align:center;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+.zs-status{margin-top:9px}
+.zs-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;margin-top:14px;align-items:start}
+@media(max-width:980px){.zs-layout{grid-template-columns:1fr}.zs-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.zs-side .side-card:first-child{grid-column:1/-1}}
+@media(max-width:680px){.zs-side{grid-template-columns:1fr}}
+.zs-viewport{position:relative;height:min(72vh,720px);min-height:420px;overflow:hidden;border:1.5px solid var(--card-border);border-radius:16px;background-color:#171410;background-image:linear-gradient(45deg,#211d18 25%,transparent 25%,transparent 75%,#211d18 75%),linear-gradient(45deg,#211d18 25%,#171410 25%,#171410 75%,#211d18 75%);background-size:24px 24px;background-position:0 0,12px 12px;touch-action:none}
+.zs-viewport.grabbing{cursor:grabbing}
+.zs-stage{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;box-shadow:0 18px 44px rgba(0,0,0,.35);will-change:transform}
+#zsCanvas{display:block;width:100%;height:100%}
+.zs-overlay{position:absolute;inset:0;pointer-events:none}
+.zs-box{position:absolute;box-sizing:border-box;border:1.5px dashed rgba(224,64,42,.65);background:rgba(224,64,42,.035);pointer-events:auto;cursor:text;border-radius:2px;transition:background .15s,border-color .15s}
+.zs-box:hover,.zs-box.sel{border-style:solid;border-color:var(--accent);background:rgba(224,64,42,.09);box-shadow:0 0 0 2px rgba(224,64,42,.16)}
+.zs-box .zs-tag{position:absolute;left:-1px;top:-18px;display:none;padding:2px 5px;border-radius:4px;background:var(--accent);color:#fff;font-size:8px;font-weight:700;letter-spacing:.04em;white-space:nowrap;pointer-events:none}
+.zs-box.sel .zs-tag{display:block}
+.zs-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#F2EADB;padding:40px 20px;pointer-events:none}
+.zs-empty .big{width:62px;height:62px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:27px;box-shadow:0 10px 34px rgba(224,64,42,.35)}
+.zs-empty b{font-size:14px}
+.zs-empty span{font-size:10.5px;color:rgba(242,234,219,.62);max-width:44ch;line-height:1.55}
+.zs-pill{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;max-width:calc(100% - 20px);padding:8px 13px;border-radius:999px;background:rgba(20,17,16,.94);border:1px solid rgba(242,234,219,.22);color:#F2EADB;box-shadow:0 10px 28px rgba(0,0,0,.28);font-size:10px;font-weight:700;pointer-events:none}
+.zs-pill .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);animation:zsPulse 1.15s infinite;flex:none}
+@keyframes zsPulse{0%{box-shadow:0 0 0 0 rgba(240,180,41,.5)}70%{box-shadow:0 0 0 7px rgba(240,180,41,0)}100%{box-shadow:0 0 0 0 rgba(240,180,41,0)}}
+.zs-pill b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zs-pill span:last-child{font-size:9px;color:rgba(242,234,219,.72);font-variant-numeric:tabular-nums;flex:none}
+.zs-help{font-size:10px;color:var(--sub);line-height:1.55;margin-top:8px}
+.zs-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.side-card{border:1.5px solid var(--card-border);border-radius:14px;background:var(--panel);padding:12px;min-width:0}
+.side-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;font-size:12px;font-weight:700}
+.side-title small{font-size:9px;color:var(--sub);font-weight:700}
+.zs-list{display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto}
+.zs-item{border:1.5px solid transparent;border-radius:8px;padding:7px 8px;cursor:pointer;background:var(--bg2)}
+.zs-item:hover{border-color:var(--card-border)}
+.zs-item.sel{border-color:var(--accent);background:rgba(224,64,42,.06)}
+.zs-item b{display:block;font-size:10px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zs-item span{display:block;font-size:8px;color:var(--sub);margin-top:2px;letter-spacing:.04em}
+.zs-editor .field{width:100%;font-size:12px;line-height:1.45}
+.zs-editor textarea{resize:vertical;min-height:64px}
+.zs-meta{font-size:8px;color:var(--sub);line-height:1.5;margin:7px 0}
+.zs-actions{display:flex;gap:5px;flex-wrap:wrap}
+.zs-actions .btn{font-size:8px;padding:8px 9px;box-shadow:none}
+.zs-trust{display:inline-flex;align-items:center;gap:5px;border:1.5px solid rgba(31,122,107,.32);background:rgba(31,122,107,.08);color:var(--teal);border-radius:999px;padding:5px 9px;font-size:8px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;line-height:1.25;margin-top:9px}
+.zs-helpbox{font-size:9px;color:var(--sub);line-height:1.5;margin-top:8px}
+@media(max-width:680px){.zs-panel{padding:14px}.zs-viewport{height:58vh;min-height:360px}.zs-tools .btn{font-size:9px;padding:8px 9px}.zs-zoom span{min-width:42px}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="./index.html" aria-label="VexelBox Home">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+      <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+      <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+      <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+      <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+      <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+    </svg>
+    <span class="brand-text"><b class="brand-name">VEXELBOX</b><span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span></span>
+  </a>
+  <nav class="nav"></nav>
+</div></header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#image">Image</a> / Zero-Shift Text Editor</div>
+      <h1>Edit text without moving the image.</h1>
+      <p class="lead">Upload a screenshot, invoice or document. Detect text blocks, click one dashed box, and edit only that exact rectangle. Every other pixel stays identical. No mass erase, no layout shift, no upload.</p>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost" href="./magic-editor.html" style="box-shadow:none">🪄 Open multi-layer Magic Editor</a><span class="zs-trust">🛡️ 100% Client-Side · Original Pixels Untouched</span></div>
+    </div>
+
+    <section class="panel zs-panel" aria-label="Zero-shift image text editor">
+      <div class="zs-bar">
+        <div class="zs-tools">
+          <label class="btn pri" for="zsFile" style="cursor:pointer">📷 Upload image</label>
+          <input id="zsFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <button class="btn ghost" id="zsPan" type="button" disabled title="Hand tool / hold Space">✋ Pan</button>
+          <button class="btn ghost" id="zsFit" type="button" disabled>⤢ Fit</button>
+          <button class="btn ghost" id="zsDownload" type="button" disabled>⬇ Download PNG</button>
+          <button class="btn ghost" id="zsResetAll" type="button" disabled>↺ Reset all edits</button>
+        </div>
+        <div class="zs-zoom"><button id="zsZoomOut" type="button" aria-label="Zoom out">−</button><span id="zsZoomLabel">100%</span><button id="zsZoomIn" type="button" aria-label="Zoom in">+</button></div>
+      </div>
+      <div class="status zs-status" id="zsStatus" role="status" aria-live="polite"></div>
+
+      <div class="zs-layout">
+        <div class="zs-left">
+          <div class="zs-viewport" id="zsViewport">
+            <div class="zs-empty" id="zsEmpty">
+              <div class="big">🪶</div>
+              <b>Drop an image or choose a file</b>
+              <span>JPG · PNG · WebP. Text blocks are detected automatically.<br>Nothing is erased until you explicitly edit one block.</span>
+            </div>
+            <div class="zs-stage hide" id="zsStage"><canvas id="zsCanvas"></canvas><div class="zs-overlay" id="zsOverlay"></div></div>
+            <div class="zs-pill hide" id="zsPill" role="status" aria-live="polite"><span class="dot"></span><b id="zsPillText">Detecting text lines…</b><span id="zsPillPct">0%</span></div>
+          </div>
+          <div class="zs-help">Click any <b>dashed box</b> to select a line, then edit it in the right panel. Only that box is patched. Use <b>Reset block</b> to restore the original pixels exactly. Scroll to zoom, hold <b>Space</b> or use Pan to move.</div>
+        </div>
+
+        <aside class="zs-side">
+          <div class="side-card">
+            <div class="side-title"><span>Detected Text Layers</span><small id="zsCount">0</small></div>
+            <div class="zs-list" id="zsList"><div class="note" id="zsListEmpty">Upload an image — text blocks will appear here.</div></div>
+          </div>
+
+          <div class="side-card">
+            <div class="side-title"><span>Selected Block</span><small id="zsSelInfo">None</small></div>
+            <div class="zs-editor hide" id="zsEditor">
+              <label class="lbl" for="zsText">Text</label>
+              <textarea class="field" id="zsText" rows="3" placeholder="Edit this line…"></textarea>
+              <div class="zs-meta" id="zsMeta"></div>
+              <div class="zs-actions"><button class="btn pri" id="zsApply" type="button">Apply surgical edit</button><button class="btn ghost" id="zsResetBlock" type="button">↺ Reset block</button></div>
+              <div class="zs-helpbox">Ctrl + Enter applies. Text is auto-fitted inside the original box width — it never wraps or spills into neighbouring lines.</div>
+            </div>
+            <div class="note" id="zsNoSel">Click a detected text box on the image to edit it.</div>
+            <div class="zs-trust">🛡️ 100% Client-Side · Zero Upload</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>Why zero-shift?</h2>
+      <p>Most OCR “text editors” erase every detected line on upload, then re-render guessed fonts over the whole image. That destroys alignment, indentation and spacing. This studio does the opposite: the original image remains untouched until you explicitly edit one block. Only that block’s exact rectangle is rebuilt, using its own border colour, ink colour, height and alignment.</p>
+      <h2>What gets preserved</h2>
+      <ul><li>Every pixel outside the selected block — untouched.</li><li>Original line bounding box and width.</li><li>Sampled foreground ink colour and bold weight.</li><li>Left / centre / right alignment relative to the box.</li><li>A per-block pixel snapshot for exact Reset Block.</li></ul>
+      <h2>Privacy</h2>
+      <p>OCR runs in your browser with Tesseract.js. The image is never uploaded. Download the edited PNG when you are done.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Does it erase text automatically?</summary><p>No. Upload is non-destructive. Boxes are transparent overlays; pixels change only after you apply an edit.</p></details>
+        <details><summary>Can I restore one line?</summary><p>Yes. Select the block and press Reset block. Its original pixel snapshot is restored exactly.</p></details>
+        <details><summary>Why do words stay inside the box?</summary><p>The new text is measured and horizontally scaled to the original box width. It never wraps into another line.</p></details>
+        <details><summary>Is the image uploaded?</summary><p>No. OCR and export are 100% client-side.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const TESSERACT_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const S={W:0,H:0,imgName:'image',imgURL:'',original:null,originalCtx:null,canvas:null,ctx:null,
+  blocks:[],selected:-1,snapshots:{},busy:false,zoom:1,panX:0,panY:0,panMode:false,space:false,panning:false,lastX:0,lastY:0};
+function status(msg,cls){const e=$('zsStatus');e.textContent=msg||'';e.className='status zs-status'+(cls?' '+cls:'');}
+function setPill(on,msg,pct){const p=$('zsPill');p.classList.toggle('hide',!on);if(msg)$('zsPillText').textContent=msg;if(typeof pct==='number')$('zsPillPct').textContent=Math.round(pct)+'%';}
+function loadScript(src){return new Promise((res,rej)=>{const ex=document.querySelector('script[src="'+src+'"]');if(ex)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+function imgFromURL(url){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function setEnabled(on){['zsPan','zsFit','zsDownload','zsResetAll'].forEach(id=>$(id).disabled=!on);}
+
+$('zsFile').addEventListener('change',e=>{if(e.target.files[0])loadImage(e.target.files[0]);});
+['dragenter','dragover'].forEach(ev=>$('zsViewport').addEventListener(ev,e=>{e.preventDefault();$('zsViewport').style.outline='2px solid var(--accent)';}));
+['dragleave','drop'].forEach(ev=>$('zsViewport').addEventListener(ev,e=>{e.preventDefault();$('zsViewport').style.outline='';}));
+$('zsViewport').addEventListener('drop',e=>{if(e.dataTransfer.files[0])loadImage(e.dataTransfer.files[0]);});
+$('zsZoomOut').addEventListener('click',()=>zoomBy(1/1.2));
+$('zsZoomIn').addEventListener('click',()=>zoomBy(1.2));
+$('zsFit').addEventListener('click',fitView);
+$('zsPan').addEventListener('click',()=>{S.panMode=!S.panMode;$('zsPan').classList.toggle('pri',S.panMode);$('zsViewport').style.cursor=S.panMode?'grab':'';status(S.panMode?'Hand tool on — drag to pan.':'Hand tool off.');});
+$('zsDownload').addEventListener('click',downloadPNG);
+$('zsResetAll').addEventListener('click',resetAll);
+$('zsApply').addEventListener('click',applyEdit);
+$('zsResetBlock').addEventListener('click',()=>resetBlock(S.selected));
+$('zsText').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();applyEdit();}});
+$('zsViewport').addEventListener('wheel',onWheel,{passive:false});
+$('zsViewport').addEventListener('pointerdown',startPan,true);
+window.addEventListener('pointermove',movePan);
+window.addEventListener('pointerup',endPan);
+window.addEventListener('pointercancel',endPan);
+window.addEventListener('resize',()=>{if(S.W)fitView();});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!isTyping(e.target)){S.space=true;e.preventDefault();$('zsViewport').style.cursor='grab';}});
+document.addEventListener('keyup',e=>{if(e.code==='Space'){S.space=false;if(!S.panMode)$('zsViewport').style.cursor='';}});
+function isTyping(el){return el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable);}
+
+async function loadImage(file){
+  if(!file.type.startsWith('image/')){status('Choose a JPG, PNG or WebP image.','err');return;}
+  if(S.busy){status('Please wait for text detection to finish.','err');return;}
+  status('Loading image at original resolution…');
+  try{
+    if(S.imgURL)URL.revokeObjectURL(S.imgURL);
+    S.imgURL=URL.createObjectURL(file);const img=await imgFromURL(S.imgURL);
+    S.W=img.naturalWidth;S.H=img.naturalHeight;S.imgName=file.name.replace(/\.[^.]+$/,'')||'image';
+    S.original=document.createElement('canvas');S.original.width=S.W;S.original.height=S.H;S.originalCtx=S.original.getContext('2d',{willReadFrequently:true});S.originalCtx.drawImage(img,0,0);
+    S.canvas=$('zsCanvas');S.canvas.width=S.W;S.canvas.height=S.H;S.ctx=S.canvas.getContext('2d',{willReadFrequently:true});S.ctx.drawImage(S.original,0,0);
+    S.blocks=[];S.selected=-1;S.snapshots={};
+    $('zsStage').style.width=S.W+'px';$('zsStage').style.height=S.H+'px';
+    $('zsEmpty').classList.add('hide');$('zsStage').classList.remove('hide');
+    renderBoxes();renderList();clearEditor();setEnabled(true);setTimeout(fitView,40);
+    status('Image loaded untouched at '+S.W+'×'+S.H+' px.','ok');
+    await detectText();
+  }catch(e){status('Could not load that image. Try another file.','err');}
+}
+
+function fitView(){
+  if(!S.W)return;
+  const vp=$('zsViewport'),vw=vp.clientWidth,vh=vp.clientHeight;
+  S.zoom=Math.min(vw/S.W,vh/S.H,1)*.96;S.panX=(vw-S.W*S.zoom)/2;S.panY=(vh-S.H*S.zoom)/2;applyView();
+}
+function applyView(){
+  $('zsStage').style.transform='translate('+S.panX+'px,'+S.panY+'px) scale('+S.zoom+')';
+  $('zsZoomLabel').textContent=Math.round(S.zoom*100)+'%';
+}
+function zoomBy(f){
+  if(!S.W)return;const vp=$('zsViewport'),cx=vp.clientWidth/2,cy=vp.clientHeight/2,o=S.zoom,nz=clamp(o*f,.05,8);
+  S.panX=cx-(cx-S.panX)*(nz/o);S.panY=cy-(cy-S.panY)*(nz/o);S.zoom=nz;applyView();
+}
+function onWheel(e){
+  if(!S.W)return;e.preventDefault();const vp=$('zsViewport'),r=vp.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,o=S.zoom,nz=clamp(o*(e.deltaY<0?1.12:1/1.12),.05,8);
+  S.panX=mx-(mx-S.panX)*(nz/o);S.panY=my-(my-S.panY)*(nz/o);S.zoom=nz;applyView();
+}
+function startPan(e){
+  if(!(S.panMode||S.space||e.button===1))return;
+  e.preventDefault();e.stopPropagation();S.panning=true;S.lastX=e.clientX;S.lastY=e.clientY;$('zsViewport').classList.add('grabbing');try{$('zsViewport').setPointerCapture(e.pointerId);}catch(err){}
+}
+function movePan(e){
+  if(!S.panning)return;S.panX+=e.clientX-S.lastX;S.panY+=e.clientY-S.lastY;S.lastX=e.clientX;S.lastY=e.clientY;applyView();
+}
+function endPan(){S.panning=false;$('zsViewport').classList.remove('grabbing');}
+
+function renderBoxes(){
+  const ov=$('zsOverlay');ov.innerHTML='';
+  S.blocks.forEach((b,i)=>{
+    const d=document.createElement('div');d.className='zs-box'+(i===S.selected?' sel':'');d.style.left=b.x0+'px';d.style.top=b.y0+'px';d.style.width=Math.max(2,b.x1-b.x0)+'px';d.style.height=Math.max(2,b.y1-b.y0)+'px';d.title=b.text;
+    const tag=document.createElement('span');tag.className='zs-tag';tag.textContent=b.edited?'edited':Math.round(b.confidence)+'%';d.appendChild(tag);
+    d.addEventListener('click',e=>{e.stopPropagation();selectBlock(i);});
+    ov.appendChild(d);
+  });
+}
+function renderList(){
+  const list=$('zsList');list.innerHTML=''; $('zsCount').textContent=S.blocks.length+'';
+  if(!S.blocks.length){const e=document.createElement('div');e.className='note';e.id='zsListEmpty';e.textContent=S.W?'No text blocks detected. The original image is still untouched.':'Upload an image — text blocks will appear here.';list.appendChild(e);return;}
+  S.blocks.forEach((b,i)=>{
+    const it=document.createElement('div');it.className='zs-item'+(i===S.selected?' sel':'');
+    const t=document.createElement('b');t.textContent=b.text||'(empty)';
+    const s=document.createElement('span');s.textContent=Math.round(b.confidence)+'% confidence · '+(b.edited?'edited':'original');it.appendChild(t);it.appendChild(s);
+    it.addEventListener('click',()=>selectBlock(i));list.appendChild(it);
+  });
+}
+function selectBlock(i){
+  S.selected=i;renderBoxes();renderList();const b=S.blocks[i];if(!b)return clearEditor();
+  $('zsNoSel').classList.add('hide');$('zsEditor').classList.remove('hide');$('zsSelInfo').textContent='Line '+(i+1);
+  $('zsText').value=b.text;$('zsMeta').textContent=Math.round(b.confidence)+'% confidence · box '+Math.round(b.x0)+','+Math.round(b.y0)+' → '+Math.round(b.x1)+','+Math.round(b.y1)+(b.edited?' · edited':' · original pixels');
+  $('zsApply').disabled=false;$('zsResetBlock').disabled=!S.snapshots[b.id];setTimeout(()=>$('zsText').focus(),40);
+}
+function clearEditor(){
+  $('zsEditor').classList.add('hide');$('zsNoSel').classList.remove('hide');$('zsSelInfo').textContent='None';
+}
+function applyEdit(){
+  if(S.selected<0||S.busy)return;const b=S.blocks[S.selected];if(!b)return;
+  editBlock(S.selected,$('zsText').value);
+}
+function medianOf(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+function medianColor(pixels){
+  if(!pixels.length)return {r:255,g:255,b:255,l:255};
+  const sorted=pixels.slice().sort((a,b)=>a.l-b.l),lo=Math.floor(sorted.length*.15),hi=Math.max(lo+1,Math.ceil(sorted.length*.85)),core=sorted.slice(lo,hi);
+  const bins=new Map();for(const p of core){const k=(p.r>>4)+','+(p.g>>4)+','+(p.b>>4);let b=bins.get(k);if(!b){b={n:0,px:[]};bins.set(k,b);}b.n++;b.px.push(p);}
+  let best=null;for(const b of bins.values())if(!best||b.n>best.n)best=b;const use=best?best.px:core;
+  const r=Math.round(medianOf(use.map(p=>p.r))),g=Math.round(medianOf(use.map(p=>p.g))),b=Math.round(medianOf(use.map(p=>p.b)));
+  return {r,g,b,l:.299*r+.587*g+.114*b};
+}
+function borderMedian(ctx,x,y,w,h,t){
+  const sx=Math.max(0,x-t),sy=Math.max(0,y-t),ex=Math.min(S.W,x+w+t),ey=Math.min(S.H,y+h+t),sw=ex-sx,sh=ey-sy;
+  if(sw<1||sh<1)return {r:255,g:255,b:255,l:255};
+  let d;try{d=ctx.getImageData(sx,sy,sw,sh).data;}catch(e){return {r:255,g:255,b:255,l:255};}
+  const px=[];const add=(xx,yy)=>{const i=((yy-sy)*sw+(xx-sx))*4;if(d[i+3]<16)return;const r=d[i],g=d[i+1],b=d[i+2];px.push({r,g,b,l:.299*r+.587*g+.114*b});};
+  for(let yy=Math.max(0,y-t);yy<Math.max(0,y);yy++)for(let xx=sx;xx<ex;xx++)add(xx,yy);
+  for(let yy=Math.min(S.H,y+h);yy<Math.min(S.H,y+h+t);yy++)for(let xx=sx;xx<ex;xx++)add(xx,yy);
+  for(let xx=Math.max(0,x-t);xx<Math.max(0,x);xx++)for(let yy=sy;yy<ey;yy++)add(xx,yy);
+  for(let xx=Math.min(S.W,x+w);xx<Math.min(S.W,x+w+t);xx++)for(let yy=sy;yy<ey;yy++)add(xx,yy);
+  return medianColor(px);
+}
+function dist(a,b){return Math.hypot(a.r-b.r,a.g-b.g,a.b-b.b);}
+function analyzeInk(ctx,x,y,w,h,bg){
+  const d=ctx.getImageData(x,y,w,h).data,fg=[];
+  for(let i=0;i<d.length;i+=4){const p={r:d[i],g:d[i+1],b:d[i+2],l:.299*d[i]+.587*d[i+1]+.114*d[i+2]};if(dist(p,bg)>48)fg.push(p);}
+  if(!fg.length)return {color:'#141110',bold:false,align:'left'};
+  const light=bg.l>128;fg.sort((a,b)=>light?a.l-b.l:b.l-a.l);
+  const take=Math.max(1,Math.floor(fg.length*.35));let r=0,g=0,b=0;for(let i=0;i<take;i++){r+=fg[i].r;g+=fg[i].g;b+=fg[i].b;}
+  const color='#'+[r/take,g/take,b/take].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+  // stroke thickness / ink density
+  let ink=0;const rowRuns=[];let minX=w,maxX=0;
+  for(let yy=0;yy<h;yy++){let run=0;for(let xx=0;xx<w;xx++){const i=(yy*w+xx)*4;const p={r:d[i],g:d[i+1],b:d[i+2]};const on=dist(p,bg)>48;if(on){ink++;if(xx<minX)minX=xx;if(xx>maxX)maxX=xx;run++;}else{if(run){rowRuns.push(run);run=0;}}}if(run)rowRuns.push(run);}
+  const ratio=ink/(w*h);const avgRun=rowRuns.length?rowRuns.reduce((a,c)=>a+c,0)/rowRuns.length:0;
+  const bold=ratio>.14||avgRun>Math.max(2,h*.075);
+  let align='left';if(maxX>minX){const lm=minX,rm=w-1-maxX;if(lm>w*.08&&rm>w*.08&&Math.abs(lm-rm)<w*.14)align='center';else if(rm<lm*.55)align='right';}
+  return {color,bold,align};
+}
+function editBlock(i,text){
+  const b=S.blocks[i];if(!b)return;
+  const x=Math.max(0,Math.floor(b.x0)),y=Math.max(0,Math.floor(b.y0)),w=Math.max(2,Math.floor(b.x1-b.x0)),h=Math.max(2,Math.floor(b.y1-b.y0));
+  try{
+    if(!S.snapshots[b.id])S.snapshots[b.id]=S.ctx.getImageData(x,y,w,h);
+    const bg=borderMedian(S.ctx,x,y,w,h,2);
+    const ink=analyzeInk(S.ctx,x,y,w,h,bg);
+    S.ctx.fillStyle='rgb('+bg.r+','+bg.g+','+bg.b+')';S.ctx.fillRect(x,y,w,h);
+    if(text.trim())drawFitted(S.ctx,text.trim(),x,y,w,h,ink);
+    b.text=text;b.edited=true;b._lastText=text;
+    renderBoxes();renderList();selectBlock(i);
+    status('Surgical edit applied to line '+(i+1)+'. All other pixels untouched.','ok');
+  }catch(e){status('Could not edit that block.','err');}
+}
+function drawFitted(ctx,text,x,y,w,h,ink){
+  const fontPx=Math.max(6,Math.round(h*.82));
+  ctx.save();ctx.fillStyle=ink.color;ctx.textBaseline='middle';ctx.font=(ink.bold?'700 ':'400 ')+fontPx+'px "Space Grotesk", Arial, sans-serif';
+  const maxW=Math.max(4,w*.98),tw=Math.max(1,ctx.measureText(text).width),scale=Math.min(1,maxW/tw);
+  const px=ink.align==='center'?x+w/2:ink.align==='right'?x+w-1:x+1,py=y+h*.53;
+  ctx.textAlign=ink.align;
+  if(scale<1){ctx.translate(px,py);ctx.scale(scale,1);ctx.fillText(text,0,0);}else ctx.fillText(text,px,py);
+  ctx.restore();
+}
+function resetBlock(i){
+  const b=S.blocks[i];if(!b)return;const snap=S.snapshots[b.id];if(!snap){status('This block has not been edited yet.','');return;}
+  try{S.ctx.putImageData(snap,Math.max(0,Math.floor(b.x0)),Math.max(0,Math.floor(b.y0)));b.text=b.originalText;b.edited=false;renderBoxes();renderList();selectBlock(i);status('Block '+(i+1)+' restored to its exact original pixels.','ok');}catch(e){status('Could not reset that block.','err');}
+}
+function resetAll(){
+  if(!S.W)return;S.ctx.drawImage(S.original,0,0);S.blocks.forEach(b=>{b.text=b.originalText;b.edited=false;});S.snapshots={};S.selected=-1;renderBoxes();renderList();clearEditor();status('All edits cleared. Original image restored.','ok');
+}
+function downloadPNG(){
+  if(!S.W)return;const a=document.createElement('a');a.href=S.canvas.toDataURL('image/png');a.download=S.imgName+'-zero-shift.png';document.body.appendChild(a);a.click();a.remove();status('Edited PNG downloaded at '+S.W+'×'+S.H+'.','ok');
+}
+
+function parseBlocks(res,scale){
+  const out=[];
+  const push=(bbox,text,conf)=>{
+    if(!bbox||!text||!text.trim())return;if(typeof conf==='number'&&conf<30)return;
+    const clean=text.replace(/[^A-Za-z0-9]/g,'');if(!clean.length)return;
+    const x0=bbox.x0/scale,y0=bbox.y0/scale,x1=bbox.x1/scale,y1=bbox.y1/scale;
+    if(x1-x0<2||y1-y0<2)return;
+    out.push({id:'b'+out.length,x0,y0,x1,y1,text:text.trim(),originalText:text.trim(),confidence:typeof conf==='number'?conf:0,edited:false});
+  };
+  (res.data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>{
+    let text=(l.text||'').trim(),conf=l.confidence;
+    if(l.words&&l.words.length){text=l.words.map(w=>w.text).filter(Boolean).join(' ');const cs=l.words.map(w=>w.confidence).filter(n=>typeof n==='number');if(cs.length)conf=cs.reduce((a,c)=>a+c,0)/cs.length;}
+    push(l.bbox,text,conf);
+  })));
+  if(!out.length&&res.data.lines)res.data.lines.forEach(l=>push(l.bbox,l.text,l.confidence));
+  out.sort((a,b)=>a.y0-b.y0||a.x0-b.x0);out.forEach((b,i)=>b.id='b'+i);return out;
+}
+async function detectText(){
+  if(!S.W||S.busy)return;S.busy=true;setEnabled(false);
+  setPill(true,'✨ Detecting text lines…',6);status('Detecting text blocks without touching the image…','ok');
+  let worker=null;
+  try{
+    await loadScript(TESSERACT_URL);
+    setPill(true,'Preparing OCR image…',14);
+    let scale=2;const maxSide=Math.max(S.W,S.H);if(maxSide*scale>5200)scale=5200/maxSide;
+    const c=document.createElement('canvas');c.width=Math.round(S.W*scale);c.height=Math.round(S.H*scale);const cx=c.getContext('2d');cx.filter='grayscale(1) contrast(1.28)';cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(S.original,0,0,c.width,c.height);
+    worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status)setPill(true,'OCR · '+m.status,Math.max(16,Math.min(82,Math.round((m.progress||0)*82))));}});
+    const res=await worker.recognize(c,{}, {blocks:true});try{await worker.terminate();worker=null;}catch(e){}
+    S.blocks=parseBlocks(res,scale);S.selected=-1;S.snapshots={};renderBoxes();renderList();clearEditor();
+    setPill(false);
+    if(!S.blocks.length)status('No editable text found. The original image is still untouched.','');
+    else status(S.blocks.length+' text block(s) detected. Click any dashed box — the image itself has not been modified.','ok');
+  }catch(e){
+    if(worker){try{await worker.terminate();}catch(err){}}
+    setPill(false);status('OCR could not load. Check the connection and try again. The image is still untouched.','err');
+  }finally{S.busy=false;setEnabled(true);}
+}
+})();
+</script>
+<script src="./enhance.js?v=40" defer></script>
+</body>
+</html>

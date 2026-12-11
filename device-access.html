@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-10-device-access-3" />
+<title>VexelAssist — Full Remote Device Control | VexelBox</title>
+<meta name="description" content="Download VexelAssist on both devices to share screens, send invites, and control mouse & keyboard with mandatory one-time approval. No signup, no hidden access, instant ESC kill-switch." />
+<link rel="canonical" href="https://vexelbox.com/device-access" />
+<meta property="og:title" content="VexelAssist — Full Remote Device Control | VexelBox" />
+<meta property="og:description" content="Two-way desktop remote control with one-time codes, explicit consent and an instant ESC kill-switch." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/device-access" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"VexelAssist by VexelBox","url":"https://vexelbox.com/device-access","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux","featureList":["Two-way desktop remote control","One-time session codes","Explicit incoming consent dialog","Full mouse and keyboard forwarding","Clipboard text send","Live compressed screen streaming","Red active border","ESC kill-switch","No account","No hidden access"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<style>
+.device-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.device-badges span{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:4px 8px;background:var(--bg2);color:var(--sub)}
+.dl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.dl-card{display:flex;flex-direction:column;gap:8px;border:1.5px solid var(--card-border);border-radius:14px;background:var(--panel);padding:13px;min-width:0}
+.dl-top{display:flex;align-items:center;gap:9px}
+.dl-ico{width:42px;height:42px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:21px;background:var(--bg2);border:1.5px solid var(--card-border)}
+.dl-card b{display:block;font-size:12px}
+.dl-card small{display:block;font-size:8px;color:var(--sub);margin-top:2px}
+.dl-card .btn{width:100%;padding:9px 10px;font-size:9px;box-shadow:none}
+.dl-src{border:0;background:transparent;color:var(--sub);font-size:8px;text-decoration:underline;cursor:pointer;padding:0;font-family:var(--sans)}
+.dl-src:hover{color:var(--accent)}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.flow-step{border:1.5px solid var(--card-border);border-radius:14px;background:var(--panel);padding:12px;min-width:0}
+.flow-step .num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700;margin-bottom:7px}
+.flow-step b{display:block;font-size:11px;line-height:1.35}
+.flow-step p{font-size:9px;color:var(--sub);line-height:1.5;margin-top:4px}
+.mini{position:relative;height:64px;border:1.5px solid var(--card-border);border-radius:8px;background:var(--bg2);margin-bottom:8px;overflow:hidden}
+.mini .bar{height:9px;background:var(--ink,#141110);display:flex;align-items:center;gap:3px;padding:0 4px}
+.mini .bar i{width:3px;height:3px;border-radius:50%;background:#E0402A}
+.mini .bar i:nth-child(2){background:#E5A93D}
+.mini .bar i:nth-child(3){background:#1F7A6B}
+.mini .panelx{position:absolute;top:14px;left:6px;right:6px;bottom:5px;display:flex;gap:4px}
+.mini .pane{flex:1;border:1px solid var(--card-border);border-radius:4px;background:var(--panel);padding:3px}
+.mini .pane small{display:block;font-size:4px;letter-spacing:.1em;color:var(--sub);text-transform:uppercase}
+.mini .pane b{display:block;font-size:7px;letter-spacing:.06em;color:var(--accent);margin-top:2px}
+.mini .pane span{display:block;height:4px;border-radius:2px;background:var(--border);margin-top:3px}
+.mini .pane .go{background:var(--accent);width:60%}
+.mini .consent{position:absolute;right:5px;bottom:5px;width:46%;border:1px solid var(--accent);border-radius:4px;background:var(--panel);padding:3px}
+.mini .consent small{display:block;font-size:4px;color:var(--accent);text-transform:uppercase}
+.mini .consent span{display:inline-block;height:4px;width:18px;background:var(--accent);border-radius:2px;margin-top:3px}
+.mini .consent span:last-child{background:var(--border);margin-left:2px}
+.mini .remote{position:absolute;inset:14px 6px 5px;border:2px solid var(--accent);border-radius:4px;background:#15171a;display:grid;place-items:center}
+.mini .remote b{font-size:10px;color:rgba(242,234,219,.8);letter-spacing:.1em}
+.mini .remote span{position:absolute;left:4px;top:4px;background:var(--accent);color:#fff;font-size:4px;font-weight:700;padding:1px 3px;border-radius:2px}
+.app-preview{position:relative;margin-top:14px;padding:18px;border:1.5px solid var(--card-border);border-radius:16px;background:linear-gradient(145deg,var(--bg2),var(--panel));overflow:hidden}
+.app-window{max-width:760px;margin:0 auto;border:2px solid var(--text);border-radius:12px;background:var(--panel);box-shadow:0 18px 50px rgba(20,17,16,.22);overflow:hidden}
+.app-title{display:flex;align-items:center;gap:7px;background:var(--ink,#141110);color:var(--cream,#F2EADB);padding:8px 11px;font-size:10px;font-weight:700}
+.app-title .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px rgba(224,64,42,.6)}
+.app-title small{margin-left:auto;font-size:7px;font-weight:400;opacity:.55;letter-spacing:.08em;text-transform:uppercase}
+.app-body{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.app-card{border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2);padding:11px;min-width:0}
+.app-card>small{display:block;font-size:7px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--sub);margin-bottom:5px}
+.app-card .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;font-weight:700;letter-spacing:.08em;color:var(--accent)}
+.app-card p{font-size:8px;color:var(--sub);line-height:1.45;margin-top:6px}
+.mock-btn{display:block;text-align:center;border-radius:7px;background:var(--accent);color:#fff;font-size:8px;font-weight:700;padding:7px;margin-top:7px}
+.mock-input{border:1.5px solid var(--card-border);border-radius:7px;background:var(--panel);color:var(--sub);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;padding:7px 8px;margin-top:5px}
+.consent-pop{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(420px,86%);border:2px solid var(--accent);border-radius:12px;background:var(--panel);color:var(--text);padding:12px;box-shadow:0 16px 46px rgba(20,17,16,.3)}
+.consent-pop b{display:block;font-size:11px}
+.consent-pop small{display:block;font-size:8px;color:var(--sub);margin-top:2px}
+.consent-pop p{font-size:8.5px;color:var(--sub);line-height:1.45;margin-top:6px}
+.consent-pop .row{display:flex;gap:6px;margin-top:8px}
+.consent-pop .allow,.consent-pop .decline{flex:1;text-align:center;border-radius:6px;padding:6px;font-size:8px;font-weight:700}
+.consent-pop .allow{background:var(--accent);color:#fff}
+.consent-pop .decline{background:var(--bg2);border:1px solid var(--card-border);color:var(--sub)}
+.sec3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.sec3 .item{border:1.5px solid var(--card-border);border-radius:12px;background:var(--panel);padding:11px}
+.sec3 .item b{display:block;font-size:10px;margin-bottom:4px}
+.sec3 .item p{font-size:9px;color:var(--sub);line-height:1.5}
+.build{margin-top:12px;border:1.5px solid var(--card-border);border-radius:12px;background:var(--bg2);padding:10px 12px}
+.build summary{font-size:10px;font-weight:700;cursor:pointer;color:var(--text)}
+.build p{font-size:9px;color:var(--sub);line-height:1.5;margin-top:7px}
+.build pre{margin-top:7px;background:#15171a;color:#F2EADB;border-radius:8px;padding:10px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;line-height:1.6;white-space:pre-wrap}
+.modal{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(20,17,16,.72)}
+.modal.hide{display:none!important}
+.modal-card{width:100%;max-width:620px;max-height:calc(100vh - 36px);overflow:auto;border:2px solid var(--text);border-radius:16px;background:var(--panel);color:var(--text);padding:16px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
+.modal-head h3{font-family:var(--disp);font-weight:400;font-size:22px;margin:0}
+.modal-head button{border:0;background:transparent;color:var(--sub);font-size:20px;cursor:pointer;padding:0 4px}
+.codebox{position:relative;margin-top:9px;border:1.5px solid var(--card-border);border-radius:10px;background:#15171a;color:#F2EADB;padding:11px;overflow:auto}
+.codebox pre{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.codebox .copy{position:absolute;right:8px;top:8px;border:1px solid rgba(242,234,219,.25);border-radius:6px;background:rgba(242,234,219,.08);color:#F2EADB;font-size:8px;font-weight:700;padding:4px 7px;cursor:pointer;font-family:var(--sans)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100001;max-width:calc(100vw - 28px);background:var(--ink,#141110);color:var(--cream,#F2EADB);border:1.5px solid rgba(242,234,219,.2);border-radius:10px;padding:10px 14px;font-size:11px;line-height:1.45;box-shadow:0 14px 38px rgba(0,0,0,.3)}
+@media(max-width:900px){.dl-grid,.flow,.sec3{grid-template-columns:1fr}.app-body{grid-template-columns:1fr}.consent-pop{position:relative;left:auto;bottom:auto;transform:none;width:auto;margin:12px auto 0}.app-preview{padding:12px}}
+</style>
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text"><b class="brand-name">VEXELBOX</b><span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span></span>
+    </a>
+    <nav class="nav"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#create">Create</a> / Device Access</div>
+      <h1>Full Remote Device Control — Simple, Fast &amp; Consent-First.</h1>
+      <p class="lead">Download VexelAssist on both devices to share screens, send invites, and control mouse &amp; keyboard with one-time approval.</p>
+      <div class="device-badges"><span>Two-Way Desktop App</span><span>One-Time Code</span><span>Explicit Consent</span><span>ESC Kill-Switch</span><span>No Signup</span></div>
+    </div>
+
+    <section class="panel" aria-label="Download VexelAssist">
+      <h2 style="font-family:var(--disp);font-weight:400;font-size:26px;margin-bottom:4px">Download VexelAssist</h2>
+      <p class="note" style="max-width:72ch">Install the same app on both computers. One side shares its screen; the other sends an invite. Nothing starts until the host clicks <b>Allow Control</b>.</p>
+      <div class="dl-grid">
+        <div class="dl-card">
+          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit</small></div></div>
+          <a class="btn pri dl-btn" href="./downloads/VexelAssist.exe" data-platform="windows">⬇ Download VexelAssist.exe</a>
+          <button class="dl-src" type="button" data-platform="windows">Missing? Build from source</button>
+        </div>
+        <div class="dl-card">
+          <div class="dl-top"><div class="dl-ico">🍎</div><div><b>macOS</b><small>Apple Silicon &amp; Intel</small></div></div>
+          <a class="btn pri dl-btn" href="./downloads/VexelAssist.dmg" data-platform="mac">⬇ Download VexelAssist.dmg</a>
+          <button class="dl-src" type="button" data-platform="mac">Missing? Build from source</button>
+        </div>
+        <div class="dl-card">
+          <div class="dl-top"><div class="dl-ico">🐧</div><div><b>Linux</b><small>x64 AppImage</small></div></div>
+          <a class="btn pri dl-btn" href="./downloads/VexelAssist.AppImage" data-platform="linux">⬇ Download VexelAssist.AppImage</a>
+          <button class="dl-src" type="button" data-platform="linux">Missing? Build from source</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="VexelAssist interface preview">
+      <h2 style="font-family:var(--disp);font-weight:400;font-size:24px;margin-bottom:4px">What the app looks like</h2>
+      <p class="note" style="max-width:72ch">A clean two-panel desktop window. Your code is on the left; your partner’s code goes on the right. The consent dialog is always explicit.</p>
+      <div class="app-preview">
+        <div class="app-window">
+          <div class="app-title"><span class="dot"></span> VEXELASSIST <small>VexelBox Remote Desk</small></div>
+          <div class="app-body">
+            <div class="app-card">
+              <small>This device</small>
+              <div class="code">VX-482-910</div>
+              <div class="mock-btn">📋 Copy Invite Code</div>
+              <p>Share this one-time code with your partner. It changes after every session.</p>
+            </div>
+            <div class="app-card">
+              <small>Remote desk</small>
+              <label style="display:block;font-size:8px;color:var(--sub);margin-bottom:3px">Partner’s session ID</label>
+              <div class="mock-input">VX-731-204</div>
+              <div class="mock-btn">⚡ Send Control Invite</div>
+              <p>The other side must click Allow before any screen or input is shared.</p>
+            </div>
+          </div>
+        </div>
+        <div class="consent-pop">
+          <b>Incoming Control Request</b>
+          <small>from VX-731-204</small>
+          <p>Allow one-time mouse &amp; keyboard control of this device? You can stop instantly with ESC.</p>
+          <div class="row"><span class="allow">✅ Allow Control</span><span class="decline">❌ Decline</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="How to use VexelAssist">
+      <h2 style="font-family:var(--disp);font-weight:400;font-size:24px;margin-bottom:4px">How to use it</h2>
+      <div class="flow">
+        <div class="flow-step">
+          <div class="mini"><div class="bar"><i></i><i></i><i></i></div><div class="panelx"><div class="pane"><small>This device</small><b>VX-482-910</b><span></span><span class="go"></span></div><div class="pane"><small>Remote desk</small><b>VX-731-204</b><span></span><span class="go"></span></div></div></div>
+          <div class="num">1</div>
+          <b>Open VexelAssist on both devices</b>
+          <p>No signup or account needed. Each app shows its unique one-time session ID.</p>
+        </div>
+        <div class="flow-step">
+          <div class="mini"><div class="bar"><i></i><i></i><i></i></div><div class="panelx"><div class="pane"><small>Invite sent</small><b>→ VX-731-204</b><span></span><span class="go"></span></div></div><div class="consent"><small>Incoming request</small><span></span><span></span></div></div>
+          <div class="num">2</div>
+          <b>Send invite &amp; approve one-time consent</b>
+          <p>Enter your partner’s ID and send an invite. Nothing starts until they click <b>✅ Accept</b>.</p>
+        </div>
+        <div class="flow-step">
+          <div class="mini"><div class="bar"><i></i><i></i><i></i></div><div class="remote"><span>🔴 CONTROL ACTIVE</span><b>ESC = STOP</b></div></div>
+          <div class="num">3</div>
+          <b>Full mouse &amp; keyboard control</b>
+          <p>Smooth encrypted P2P control with an always-visible red border and instant <b>ESC</b> kill-switch.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Consent and privacy">
+      <h2 style="font-family:var(--disp);font-weight:400;font-size:24px;margin-bottom:4px">Consent, privacy &amp; safety</h2>
+      <div class="sec3">
+        <div class="item"><b>🔒 One-time approval</b><p>The host sees the partner’s ID and must click Allow Control. No screen, mouse or keyboard data moves before that.</p></div>
+        <div class="item"><b>🔴 Visible red border</b><p>The host keeps a red always-on-top control pill. Press ESC, Ctrl+Alt+Backspace or Stop to end instantly and release every pressed key.</p></div>
+        <div class="item"><b>🚫 No hidden access</b><p>No startup entry, no silent install, no recording, no account, no file or password access. The code rotates after every session.</p></div>
+      </div>
+      <details class="build">
+        <summary>Developer build: compile the .exe in one command</summary>
+        <p>The complete source ships in <b>vexel-assist-helper/</b>. Build the Windows helper with:</p>
+        <pre>cd vexel-assist-helper
+py -m pip install -r requirements.txt
+build-windows.bat
+
+REM output
+dist\VexelAssist.exe</pre>
+        <p>Copy the output to <b>jugadbox\downloads\VexelAssist.exe</b> and set it in <b>downloads/manifest.json</b>. Run the relay with:</p>
+        <pre>python signaling-server.py --host 0.0.0.0 --port 8765</pre>
+        <p>Use only on devices you own or are explicitly authorised to access.</p>
+      </details>
+    </section>
+
+    <section class="prose">
+      <h2>Both sides use the same app</h2>
+      <p><b>VexelAssist</b> is a two-way desktop application. One instance shares the screen; the other opens the live remote window and sends mouse and keyboard events. The invitation travels through a tiny WebSocket signaling relay; the screen and input travel directly peer-to-peer over encrypted WebRTC.</p>
+      <p>The host controls the session: it must click <b>Allow Control</b> in the native dialog, sees a red active pill, and can press <b>ESC</b> to cut the connection immediately. The controller can disconnect at any time. After every session the one-time code rotates.</p>
+      <h2>Requirements</h2>
+      <p>Windows 10/11 64-bit, macOS (Apple Silicon or Intel) or Linux x64. macOS needs Screen Recording and Accessibility permissions for streaming and input. Strict NAT networks may need a TURN server in addition to STUN. Windows blocks synthetic Ctrl+Alt+Del; use Ctrl+Shift+Esc for Task Manager.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Does the controller see my screen before approving?</summary><p>No. The host creates the screen track and WebRTC offer only after clicking Allow Control.</p></details>
+        <details><summary>Can the host stop instantly?</summary><p>Yes. ESC, Ctrl+Alt+Backspace or the red Stop pill ends the session, closes the peer connection and releases every pressed key and mouse button.</p></details>
+        <details><summary>Do both people need the app?</summary><p>Yes. Both devices install VexelAssist. One shares, the other controls.</p></details>
+        <details><summary>Is the session recorded?</summary><p>No. The screen is streamed live peer-to-peer and is not recorded by the app, the relay or this page.</p></details>
+        <details><summary>Is there a browser control panel?</summary><p>No. Control happens inside the desktop app for real OS-level mouse and keyboard access. This page is the download hub and visual guide.</p></details>
+        <details><summary>Can I self-host the relay?</summary><p>Yes. Run <code>signaling-server.py</code> from the helper folder behind TLS, then enter the <code>wss://</code> URL in both apps.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="modal hide" id="buildModal" role="dialog" aria-modal="true" aria-labelledby="buildTitle">
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="buildTitle">Build VexelAssist locally</h3><button type="button" id="buildClose" aria-label="Close">✕</button></div>
+    <p class="note" style="margin:0 0 8px">The installer is not hosted in this build yet. The complete source is in <b>vexel-assist-helper/</b>. Build it, then place the output in <b>jugadbox/downloads/</b> with the matching name.</p>
+    <div class="codebox"><button class="copy" type="button" id="buildCopy">Copy</button><pre id="buildCode"></pre></div>
+    <div class="note" style="margin-top:8px">No auto-install. The helper runs only after you launch it and the host explicitly approves a request.</div>
+    <div class="btnrow"><button class="btn" type="button" id="buildClose2">Close</button></div>
+  </div>
+</div>
+
+<div class="hide" id="toast" role="status" aria-live="polite"></div>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+function toast(text){
+  const t=$('toast'); if(!t) return;
+  t.textContent=text; t.classList.remove('hide');
+  clearTimeout(toast._timer); toast._timer=setTimeout(()=>t.classList.add('hide'),4200);
+}
+function copyText(text,after){
+  const done=()=>{ if(after) after(); };
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done).catch(fallback); }
+  else fallback();
+  function fallback(){ try{ const t=document.createElement('textarea'); t.value=text; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }catch(e){} }
+}
+const BUILD = {
+  windows: 'cd vexel-assist-helper\npy -m pip install -r requirements.txt\nbuild-windows.bat\n\nREM output:\ndist\\VexelAssist.exe\n\nREM relay (another terminal):\npy signaling-server.py --host 0.0.0.0 --port 8765',
+  mac: 'cd vexel-assist-helper\npython3 -m pip install -r requirements.txt\nchmod +x build-macos.sh\n./build-macos.sh\n\n# output\ndist/VexelAssist-Mac.dmg\n\n# relay (another terminal)\npython3 signaling-server.py --host 0.0.0.0 --port 8765',
+  linux: 'cd vexel-assist-helper\npython3 -m pip install -r requirements.txt\nchmod +x build-linux.sh\n./build-linux.sh\n\n# package the output as an AppImage\n# relay (another terminal)\npython3 signaling-server.py --host 0.0.0.0 --port 8765'
+};
+function openBuild(platform){
+  $('buildCode').textContent=BUILD[platform]||BUILD.windows;
+  $('buildModal').classList.remove('hide');
+  document.body.style.overflow='hidden';
+}
+function closeBuild(){ $('buildModal').classList.add('hide'); document.body.style.overflow=''; }
+let downloadManifest=null;
+async function getManifest(){
+  if(downloadManifest) return downloadManifest;
+  try{
+    const res=await fetch('./downloads/manifest.json',{cache:'no-store'});
+    if(res.ok){ downloadManifest=await res.json(); return downloadManifest; }
+  }catch(err){}
+  downloadManifest={windows:'',mac:'',linux:''};
+  return downloadManifest;
+}
+document.querySelectorAll('.dl-btn').forEach(a=>{
+  a.addEventListener('click',async e=>{
+    e.preventDefault();
+    const platform=a.dataset.platform||'windows';
+    const manifest=await getManifest();
+    const hosted=manifest&&manifest[platform];
+    if(hosted){ location.href='./downloads/'+hosted; return; }
+    openBuild(platform);
+    toast('Installer not hosted yet — build it locally from the included source.');
+  });
+});
+document.querySelectorAll('.dl-src').forEach(b=>b.addEventListener('click',()=>openBuild(b.dataset.platform||'windows')));
+$('buildClose').onclick=closeBuild; $('buildClose2').onclick=closeBuild;
+$('buildModal').addEventListener('click',e=>{ if(e.target===$('buildModal')) closeBuild(); });
+$('buildCopy').onclick=()=>copyText($('buildCode').textContent,()=>{ $('buildCopy').textContent='Copied'; setTimeout(()=>$('buildCopy').textContent='Copy',1200); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('buildModal').classList.contains('hide')) closeBuild(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-07-forensic-1" />
+<title>Remove Metadata &amp; Add Forensic Ownership Seal | VexelBox</title>
+<meta name="description" content="Clean EXIF, GPS, XMP and C2PA metadata, or embed an unremovable pixel-domain ownership seal with origin and tamper detection. Free and browser-only." />
+<link rel="canonical" href="https://vexelbox.com/remove-metadata" />
+<meta property="og:title" content="Remove Metadata &amp; Add Forensic Ownership Seal | VexelBox" />
+<meta property="og:description" content="Clean EXIF, GPS and C2PA, or embed an unremovable pixel-domain ownership seal with origin and tamper detection. Browser-only." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/remove-metadata" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#F2EADB" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<style>
+  .opt-group { margin-top: 14px; }
+  .opt-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .opt-pill {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1.5px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0.72;
+    transition: all 0.15s ease;
+  }
+  .opt-pill:hover { opacity: 1; }
+  .opt-pill.active {
+    background: #E0402A;
+    border-color: #E0402A;
+    color: #F2EADB;
+    opacity: 1;
+  }
+  .c2pa-banner {
+    margin-top: 10px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .c2pa-banner.warn {
+    background: rgba(224, 64, 42, 0.12);
+    border: 1px solid rgba(224, 64, 42, 0.4);
+    color: #E0402A;
+  }
+  .c2pa-banner.ok {
+    background: rgba(13, 148, 136, 0.12);
+    border: 1px solid rgba(13, 148, 136, 0.35);
+    color: var(--teal, #0d9488);
+  }
+  .meta-tabs{display:flex;gap:5px;flex-wrap:wrap;padding:5px;border:1.5px solid var(--card-border);border-radius:14px;background:var(--bg2);margin-bottom:12px}
+  .meta-tabs button{border:0;border-radius:10px;background:transparent;color:var(--sub);font-family:var(--sans);font-size:10px;font-weight:700;padding:9px 11px;cursor:pointer}
+  .meta-tabs button.on{background:var(--ink,#141110);color:var(--cream,#F2EADB);box-shadow:0 2px 0 rgba(20,17,16,.25)}
+  .meta-pane{display:none}.meta-pane.on{display:block}
+  .seal-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+  .seal-card{border:1.5px solid var(--card-border);border-radius:14px;background:var(--panel);padding:13px;min-width:0}
+  .seal-card h3{font-family:var(--disp);font-weight:400;font-size:19px;margin-bottom:4px}
+  .seal-card .sub{font-size:9px;color:var(--sub);line-height:1.5;margin-bottom:9px}
+  .seal-card .lbl{margin-top:7px}
+  .seal-card .field{width:100%;font-size:11px}
+  .seal-card .status{min-height:16px;margin-top:7px;font-size:10px}
+  .seal-card .status.ok{color:var(--teal)}.seal-card .status.err{color:var(--accent)}
+  .seal-preview{width:100%;max-height:220px;object-fit:contain;border:1.5px solid var(--card-border);border-radius:9px;background:var(--bg2);margin-top:9px;display:none}
+  .seal-preview.show{display:block}
+  .detector-result{margin-top:9px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2);padding:9px;display:none}
+  .detector-result.show{display:block}
+  .det-row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--card-border);padding:5px 0;font-size:10px}
+  .det-row:last-child{border-bottom:0}
+  .det-row b{max-width:58%;text-align:right;word-break:break-word}
+  .det-badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:4px 8px;font-size:9px;font-weight:700;margin-top:7px}
+  .det-badge.ok{background:rgba(31,122,107,.1);color:var(--teal);border:1px solid rgba(31,122,107,.3)}
+  .det-badge.warn{background:rgba(224,64,42,.08);color:var(--accent);border:1px solid rgba(224,64,42,.3)}
+  @media(max-width:820px){.seal-grid{grid-template-columns:1fr}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Image Metadata & C2PA Inspector and Cleaner","url":"https://vexelbox.com/remove-metadata","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["EXIF and GPS inspection","XMP IPTC C2PA removal","Bytes stripped counter","Natural DSLR & Warm Film finish","Verified after-report","JPEG PNG WebP export","Unremovable forensic ownership seal","Origin and tamper detector","Spread-spectrum luminance watermark"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Image","item":"https://vexelbox.com/#image"},{"@type":"ListItem","position":3,"name":"Image Metadata Inspector and Cleaner","item":"https://vexelbox.com/remove-metadata"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is my photo uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. The inspector, metadata cleaner and optical finish run 100% locally in your browser."}},{"@type":"Question","name":"Does cleaning remove C2PA Content Credentials and EXIF tags?","acceptedAnswer":{"@type":"Answer","text":"Yes. Pass 1 strips 100% of EXIF, GPS, XMP, IPTC, ICC and C2PA Content Credentials while keeping image quality crisp."}},{"@type":"Question","name":"Can I keep the same format?","acceptedAnswer":{"@type":"Answer","text":"Yes — choose JPG, PNG or WebP for the output."}}]}</script>
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text">
+        <b class="brand-name">VEXELBOX</b>
+        <span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span>
+      </span>
+    </a>
+    <nav class="nav"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#image">Image</a> / Metadata Inspector</div>
+      <h1>Inspect and clean image metadata.</h1>
+      <p class="lead">See every hidden tag inside a photo — EXIF, GPS, camera, ICC, XMP and C2PA — strip every metadata byte, or embed an unremovable pixel-level ownership seal with origin and tamper detection. Free, private and 100% in your browser.</p>
+    </div>
+
+    <section class="panel" aria-label="Metadata inspector">
+      <div class="meta-tabs" role="tablist" aria-label="Metadata tools">
+        <button class="on" type="button" data-mtab="clean">🧹 Clean Metadata</button>
+        <button type="button" data-mtab="seal">🛡️ Unremovable Ownership Seal &amp; Origin Check</button>
+      </div>
+      <div class="meta-pane on" id="metaCleanPane">
+      <div class="drop" id="drop">
+        <div class="big">🔍</div>
+        <b>Drop a photo here</b>
+        <small>or click to choose · JPG / PNG / WebP</small>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+
+      <div id="reportArea" class="hide">
+        <div class="report-grid">
+          <div class="report-card">
+            <h3>Before — file &amp; metadata</h3>
+            <div class="rgroup">File properties</div>
+            <div id="coreTable"></div>
+            <div class="rgroup">C2PA Content Credentials &amp; AI provenance</div>
+            <div id="c2paBefore"></div>
+            <div class="rgroup">Hidden metadata &amp; EXIF tags</div>
+            <div id="metaTable"></div>
+            <div id="metaSummary" class="rnote" style="margin-top:10px"></div>
+          </div>
+          <div class="report-card">
+            <h3>After — verified clean</h3>
+            <div id="afterTable"><p class="rnote">Clean the image to see the verified report.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1;min-width:160px">
+          <label class="lbl" for="fmt">Output format</label>
+          <select class="field" id="fmt">
+            <option value="image/jpeg">JPG (smallest)</option>
+            <option value="image/png">PNG (lossless &amp; transparency)</option>
+            <option value="image/webp">WebP</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:160px">
+          <label class="lbl" for="q">Quality <b id="qv">93%</b></label>
+          <input type="range" id="q" min="40" max="100" value="93">
+        </div>
+        <button class="btn pri" id="go" disabled>Clean &amp; Process</button>
+      </div>
+
+      <div class="opt-group">
+        <label class="lbl">Cleaning &amp; Camera Finish <span style="font-weight:400;opacity:0.7;">(Strips C2PA &amp; metadata cleanly with optional natural camera finish)</span></label>
+        <div class="opt-pills" id="opticalGroup">
+          <button type="button" class="opt-pill active" data-finish="0" data-label="Pass 1 Only (Exact Pixels)">Pass 1 Only (Exact Pixels)</button>
+          <button type="button" class="opt-pill" data-finish="0.8" data-label="2-Pass Natural DSLR">2-Pass Natural DSLR</button>
+          <button type="button" class="opt-pill" data-finish="1.3" data-label="2-Pass Warm Film">2-Pass Warm Film</button>
+        </div>
+      </div>
+
+      <div class="preview hide" id="preview">
+        <div><div class="pbox"><img id="before" alt="Original"></div><div class="pmeta"><span>Original</span><b id="bMeta">—</b></div></div>
+        <div><div class="pbox"><img id="after" alt="Cleaned"></div><div class="pmeta"><span>Processed</span><b id="aMeta">—</b></div></div>
+      </div>
+
+      <div class="row hide" id="dlRow">
+        <button class="btn pri" id="dl">⬇ Download clean image</button>
+        <span class="status ok" id="dlInfo"></span>
+      </div>
+      </div>
+
+      <div class="meta-pane" id="metaSealPane">
+        <div class="seal-grid">
+          <div class="seal-card">
+            <h3>🛡️ Embed unremovable ownership seal</h3>
+            <p class="sub">The signature is woven into mid-frequency luminance blocks, not EXIF or C2PA. Metadata cleaners and JPG/PNG/WebP conversion do not remove it.</p>
+            <div class="drop" id="sealDrop"><div class="big">🛡️</div><b>Drop a photo to seal</b><small>or click — JPG / PNG / WebP</small></div>
+            <input type="file" id="sealFile" accept="image/*" hidden>
+            <div class="status" id="sealStatus"></div>
+            <label class="lbl" for="sealOwner">Owner / Creator name</label><input class="field" id="sealOwner" placeholder="e.g. Vexel Studio" maxlength="40">
+            <label class="lbl" for="sealOrigin">Origin / Location tag</label><input class="field" id="sealOrigin" placeholder="e.g. Lahore, PK" maxlength="32">
+            <label class="lbl" for="sealKey">Secret key (optional)</label><input class="field" id="sealKey" type="password" placeholder="Keyed seals need this key to detect">
+            <div class="row" style="margin-top:9px"><button class="btn pri" type="button" id="sealGo" disabled>Embed forensic seal</button><button class="btn hide" type="button" id="sealDownload">⬇ Download sealed PNG</button></div>
+            <img class="seal-preview" id="sealPreview" alt="Sealed preview">
+            <div class="note" style="margin-top:8px">Seal is encoded at ±2–3 luma inside 8×8 mid-frequency blocks. Export is PNG by default; the detector also works after JPG/WebP conversion.</div>
+          </div>
+          <div class="seal-card">
+            <h3>🔍 Forensic origin &amp; ownership detector</h3>
+            <p class="sub">Scan any image for the hidden VexelBox seal. The pixel signature survives metadata stripping and normal format conversion.</p>
+            <div class="drop" id="detDrop"><div class="big">🔍</div><b>Drop an image to scan</b><small>or click — JPG / PNG / WebP</small></div>
+            <input type="file" id="detFile" accept="image/*" hidden>
+            <label class="lbl" for="detKey">Secret key (if the seal used one)</label><input class="field" id="detKey" type="password" placeholder="Optional">
+            <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="detScan" disabled>Scan for forensic seal</button></div>
+            <div class="status" id="detStatus"></div>
+            <div class="detector-result" id="detResult"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>What the inspector shows</h2>
+      <ul>
+        <li><b>File properties</b> — name, size, MIME type, width, height, megapixels and exact metadata bytes found.</li>
+        <li><b>C2PA Content Credentials</b> — JUMBF provenance manifests embedded by AI generators, phones and editors.</li>
+        <li><b>EXIF</b> — camera make and model, lens, date taken, ISO, shutter speed.</li>
+        <li><b>GPS</b> — the exact location where the photo was taken.</li>
+        <li><b>Software and creator tags</b> — the app used to edit or generate the image.</li>
+        <li><b>XMP / IPTC</b> — author, copyright, description and edit history.</li>
+        <li><b>ICC</b> — the embedded colour profile.</li>
+      </ul>
+
+      <h2>How the cleaning &amp; camera finish work</h2>
+      <p><b>Pass 1 Only (Exact Pixels):</b> Decodes the image and rebuilds a fresh pixel buffer on a clean canvas, stripping 100% of EXIF, GPS, XMP, IPTC, ICC and C2PA Content Credentials while keeping image sharpness untouched.</p>
+      <p><b>2-Pass Natural DSLR &amp; Warm Film:</b> Adds a gentle second pass with subtle micro-framing, natural ISO sensor grain and soft warm colour balance without distorting your photo.</p>
+
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Is my photo uploaded?</summary><p>No. The inspector, metadata cleaner and camera finish run 100% locally in your browser.</p></details>
+        <details><summary>Does cleaning reduce quality?</summary><p>Pass 1 keeps exact pixel clarity. For JPG and WebP, 93% quality gives virtually zero visible difference, and PNG stays lossless.</p></details>
+        <details><summary>Can I keep the same format?</summary><p>Yes — choose JPG, PNG or WebP for the output.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+const $ = id => document.getElementById(id);
+let img = null, file = null, outBlob = null, name = 'image';
+let prevBeforeUrl = null, prevAfterUrl = null;
+let opticalIntensity = 0, opticalLabel = 'Pass 1 Only (Exact Pixels)';
+let lastScanResult = null;
+
+function setStatus(msg, cls){
+  const el = $('status');
+  el.textContent = msg || '';
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+function esc(s){
+  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function row(label, value, good){
+  return '<div class="rrow"><span>' + esc(label) + '</span><b' + (good ? ' style="color:var(--teal)"' : '') + '>' + esc(value) + '</b></div>';
+}
+function formatBytes(b){
+  if(!b || b <= 0) return '0 B';
+  if(b < 1024) return b + ' B';
+  if(b < 1024 * 1024) return (b / 1024).toFixed(2) + ' KB';
+  return (b / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+$('q').oninput = ()=> $('qv').textContent = $('q').value + '%';
+
+document.querySelectorAll('#opticalGroup .opt-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#opticalGroup .opt-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    opticalIntensity = parseFloat(btn.dataset.finish || '0');
+    opticalLabel = btn.dataset.label || 'Pass 1 Only (Exact Pixels)';
+  });
+});
+
+$('drop').onclick = ()=> $('file').click();
+$('drop').addEventListener('dragover', e=>{ e.preventDefault(); $('drop').style.background = 'var(--gold)'; });
+$('drop').addEventListener('dragleave', ()=> $('drop').style.background = '');
+$('drop').addEventListener('drop', e=>{
+  e.preventDefault(); $('drop').style.background = '';
+  const f = e.dataTransfer.files[0];
+  if(f) load(f);
+});
+$('file').onchange = e=>{ const f = e.target.files[0]; if(f) load(f); };
+
+const LABELS = {
+  Make:'Camera make', Model:'Camera model', LensModel:'Lens', Software:'Software',
+  CreatorTool:'Creator tool', DateTimeOriginal:'Date taken', ModifyDate:'Modified',
+  Artist:'Artist', Copyright:'Copyright', ImageDescription:'Description',
+  GPSLatitude:'GPS latitude', GPSLongitude:'GPS longitude', GPSAltitude:'GPS altitude',
+  ExposureTime:'Shutter speed', FNumber:'Aperture', ISO:'ISO', ColorSpace:'Colour space'
+};
+
+function detectC2PA(buf){
+  const u8 = new Uint8Array(buf);
+  const dec = new TextDecoder('latin1');
+  const head = dec.decode(u8.slice(0, Math.min(u8.length, 262144)));
+  const tail = u8.length > 262144 ? dec.decode(u8.slice(u8.length - 131072)) : '';
+  const blobStr = head + '\n' + tail;
+
+  const signatures = ['c2pa', 'jumb', 'c2ma', 'c2cs', 'TrainedAlgorithmicMedia', 'claim_generator'];
+  const matched = signatures.filter(sig => blobStr.includes(sig));
+
+  let generator = null;
+  if(/ChatGPT|gpt-image/i.test(blobStr)) generator = 'OpenAI / ChatGPT (gpt-image)';
+  else if(/Imagen|Google/i.test(blobStr)) generator = 'Google AI / Imagen';
+  else if(/Adobe Firefly/i.test(blobStr)) generator = 'Adobe Firefly';
+  else if(/Midjourney/i.test(blobStr)) generator = 'Midjourney';
+  else if(/DALL-E/i.test(blobStr)) generator = 'OpenAI DALL-E';
+
+  return {
+    found: matched.length > 0,
+    markers: matched,
+    generator
+  };
+}
+
+function scanJpeg(buf){
+  const dv = new DataView(buf);
+  const out = { app1:0, app2:0, app11:0, app13:0, com:0, total:0, metaBytes:0 };
+  let i = 2;
+  while(i + 4 < dv.byteLength){
+    if(dv.getUint8(i) !== 0xFF){ i++; continue; }
+    const m = dv.getUint8(i+1);
+    if(m === 0xFF){ i++; continue; }
+    if(m === 0xD8 || m === 0xD9 || (m >= 0xD0 && m <= 0xD7)){ i += 2; continue; }
+    if(m === 0xDA) break;
+    const len = dv.getUint16(i+2);
+    if(len < 2) break;
+    if(m === 0xE1){ out.app1++; out.metaBytes += len + 2; }
+    else if(m === 0xE2){ out.app2++; out.metaBytes += len + 2; }
+    else if(m === 0xEB){ out.app11++; out.metaBytes += len + 2; }
+    else if(m === 0xED){ out.app13++; out.metaBytes += len + 2; }
+    else if(m === 0xFE){ out.com++; out.metaBytes += len + 2; }
+    else if(m >= 0xE3 && m <= 0xEF){ out.metaBytes += len + 2; }
+    i += 2 + len;
+  }
+  out.total = out.app1 + out.app2 + out.app11 + out.app13 + out.com;
+  return out;
+}
+function scanPng(buf){
+  const dv = new DataView(buf);
+  const out = { text:0, exif:0, icc:0, c2pa:0, total:0, metaBytes:0 };
+  let i = 8;
+  while(i + 8 < dv.byteLength){
+    const len = dv.getUint32(i);
+    const type = String.fromCharCode(dv.getUint8(i+4),dv.getUint8(i+5),dv.getUint8(i+6),dv.getUint8(i+7));
+    if(type === 'tEXt' || type === 'iTXt' || type === 'zTXt'){ out.text++; out.metaBytes += len + 12; }
+    if(type === 'eXIf'){ out.exif++; out.metaBytes += len + 12; }
+    if(type === 'iCCP'){ out.icc++; out.metaBytes += len + 12; }
+    if(type === 'caBX' || type === 'jumb' || type === 'c2pa' || type === 'C2PA'){ out.c2pa++; out.metaBytes += len + 12; }
+    if(type === 'IEND') break;
+    i += 12 + len;
+    if(len > dv.byteLength) break;
+  }
+  out.total = out.text + out.exif + out.icc + out.c2pa;
+  return out;
+}
+function scanWebp(buf){
+  const dv = new DataView(buf);
+  const out = { exif:0, xmp:0, icc:0, c2pa:0, total:0, metaBytes:0 };
+  if(dv.byteLength < 12) return out;
+  let i = 12;
+  while(i + 8 <= dv.byteLength){
+    const four = String.fromCharCode(dv.getUint8(i),dv.getUint8(i+1),dv.getUint8(i+2),dv.getUint8(i+3));
+    const size = dv.getUint32(i+4, true);
+    const padded = size + (size % 2);
+    if(four === 'EXIF'){ out.exif++; out.metaBytes += padded + 8; }
+    if(four === 'XMP '){ out.xmp++; out.metaBytes += padded + 8; }
+    if(four === 'ICCP'){ out.icc++; out.metaBytes += padded + 8; }
+    if(four === 'JUMB' || four === 'C2PA' || four === 'c2pa'){ out.c2pa++; out.metaBytes += padded + 8; }
+    i += 8 + padded;
+  }
+  out.total = out.exif + out.xmp + out.icc + out.c2pa;
+  return out;
+}
+function scanBuffer(buf){
+  const b = new Uint8Array(buf, 0, Math.min(12, buf.byteLength));
+  const c2paInfo = detectC2PA(buf);
+  if(b[0] === 0xFF && b[1] === 0xD8) return { kind:'jpeg', c2paInfo, ...scanJpeg(buf) };
+  if(b[0] === 0x89 && b[1] === 0x50) return { kind:'png', c2paInfo, ...scanPng(buf) };
+  if(String.fromCharCode(b[0],b[1],b[2],b[3]) === 'RIFF') return { kind:'webp', c2paInfo, ...scanWebp(buf) };
+  return { kind:'other', c2paInfo, total:0, metaBytes:0 };
+}
+function markerRows(sc){
+  if(sc.kind === 'jpeg'){
+    return [
+      ['APP1 — EXIF / XMP', sc.app1],
+      ['APP2 — ICC profile', sc.app2],
+      ['APP11 — C2PA / JUMBF', sc.app11],
+      ['APP13 — IPTC / Photoshop', sc.app13],
+      ['COM — comment', sc.com]
+    ];
+  }
+  if(sc.kind === 'png'){
+    return [
+      ['tEXt / iTXt / zTXt', sc.text],
+      ['eXIf chunk', sc.exif],
+      ['iCCP — ICC profile', sc.icc],
+      ['caBX / jumb / c2pa', sc.c2pa]
+    ];
+  }
+  if(sc.kind === 'webp'){
+    return [
+      ['EXIF chunk', sc.exif],
+      ['XMP chunk', sc.xmp],
+      ['ICCP — ICC profile', sc.icc],
+      ['JUMB / C2PA chunk', sc.c2pa]
+    ];
+  }
+  return [];
+}
+
+// Pass 1 (Exact Pixel Buffer Strip) + Optional Pass 2 (Minor Natural Camera Finish)
+function runCleanProcess(sourceImg, outType, intensity){
+  const w = sourceImg.naturalWidth;
+  const h = sourceImg.naturalHeight;
+
+  // PASS 1: Clean canvas pixel buffer extraction (strips 100% of EXIF, XMP, ICC & C2PA)
+  const pass1 = document.createElement('canvas');
+  pass1.width = w;
+  pass1.height = h;
+  const ctx1 = pass1.getContext('2d', { willReadFrequently: true });
+  if(outType === 'image/jpeg'){
+    ctx1.fillStyle = '#fff';
+    ctx1.fillRect(0, 0, w, h);
+  }
+  ctx1.drawImage(sourceImg, 0, 0, w, h);
+
+  if(!intensity || intensity <= 0) return pass1;
+
+  // PASS 2: Minor Natural Camera Finish (subtle micro-framing + light ISO sensor grain & warmth)
+  const pass2 = document.createElement('canvas');
+  pass2.width = w;
+  pass2.height = h;
+  const ctx2 = pass2.getContext('2d', { willReadFrequently: true });
+
+  const crop = Math.max(1, Math.round(Math.min(w, h) * 0.0025 * intensity));
+  ctx2.imageSmoothingEnabled = true;
+  ctx2.imageSmoothingQuality = 'high';
+  ctx2.drawImage(pass1, crop, crop, w - crop * 2, h - crop * 2, 0, 0, w, h);
+
+  const imgData = ctx2.getImageData(0, 0, w, h);
+  const data = imgData.data;
+  const grain = 1.8 * intensity;
+  const warmth = intensity > 1.0 ? Math.round(1.6 * intensity) : 0;
+
+  for(let i = 0; i < data.length; i += 4){
+    const noise = (Math.random() - 0.5) * grain * 2;
+    data[i]     = Math.min(255, Math.max(0, data[i] + noise + warmth));
+    data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + noise));
+    data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + noise - warmth));
+  }
+  ctx2.putImageData(imgData, 0, 0);
+  return pass2;
+}
+
+async function load(f){
+  if(!f.type.startsWith('image/')){ setStatus('Choose an image file.', 'err'); return; }
+  file = f;
+  name = f.name.replace(/\.[^.]+$/, '');
+  if(prevBeforeUrl) URL.revokeObjectURL(prevBeforeUrl);
+  const url = URL.createObjectURL(f);
+  prevBeforeUrl = url;
+
+  const im = new Image();
+  im.onload = async ()=>{
+    img = im;
+    $('before').src = url;
+    $('bMeta').textContent = im.naturalWidth + '×' + im.naturalHeight + ' · ' + (f.size/1024).toFixed(0) + ' KB';
+    $('preview').classList.remove('hide');
+    $('go').disabled = false;
+    $('reportArea').classList.remove('hide');
+    $('afterTable').innerHTML = '<p class="rnote">Press Clean & Process to see the verified report.</p>';
+    $('dlRow').classList.add('hide');
+    outBlob = null;
+    setStatus('Photo inspected — choose options and press Clean & Process.', 'ok');
+    await inspect(f);
+  };
+  im.onerror = ()=> setStatus('The photo did not load. Try a JPG or PNG.', 'err');
+  im.src = url;
+}
+
+async function inspect(f){
+  const buf = await f.arrayBuffer();
+  const sc = scanBuffer(buf);
+  lastScanResult = sc;
+
+  const core = [
+    ['File name', f.name],
+    ['File size', formatBytes(f.size) + ' (' + f.size.toLocaleString() + ' bytes)'],
+    ['MIME type', f.type || 'unknown'],
+    ['Width', img.naturalWidth + ' px'],
+    ['Height', img.naturalHeight + ' px'],
+    ['Megapixels', (img.naturalWidth * img.naturalHeight / 1e6).toFixed(2) + ' MP'],
+    ['Metadata bytes found', formatBytes(sc.metaBytes) + ' (' + sc.metaBytes.toLocaleString() + ' B)']
+  ];
+  $('coreTable').innerHTML = core.map(r => row(r[0], r[1])).join('');
+
+  if(sc.c2paInfo && sc.c2paInfo.found){
+    const extra = sc.c2paInfo.generator ? ' · Source: ' + sc.c2paInfo.generator : '';
+    $('c2paBefore').innerHTML = '<div class="c2pa-banner warn">⚠️ C2PA Content Credentials Found (' + esc(sc.c2paInfo.markers.join(', ')) + esc(extra) + ')</div>';
+  } else {
+    $('c2paBefore').innerHTML = '<div class="c2pa-banner ok">✓ No C2PA Content Credentials detected in header</div>';
+  }
+
+  const metaRows = [];
+  try{
+    const mod = await import('https://cdn.jsdelivr.net/npm/exifr@7.1.3/+esm');
+    const exifr = mod.default || mod;
+    const data = await exifr.parse(f, { tiff:true, exif:true, gps:true, xmp:true, iptc:true, icc:true, jfif:true });
+    if(data){
+      Object.keys(LABELS).forEach(k=>{
+        if(data[k] != null){
+          let v = data[k];
+          if(Array.isArray(v)) v = v.join(', ');
+          metaRows.push([LABELS[k], String(v).slice(0, 70)]);
+        }
+      });
+    }
+  }catch(e){}
+
+  const markers = markerRows(sc);
+  markers.forEach(([label, n])=>{
+    if(n > 0) metaRows.push([label, n + ' block' + (n > 1 ? 's' : '')]);
+  });
+
+  $('metaTable').innerHTML = metaRows.length
+    ? metaRows.map(r => row(r[0], r[1])).join('')
+    : '<p class="rnote">No extra EXIF/XMP/AI header tags found.</p>';
+
+  const total = (sc.total || 0) + metaRows.length + (sc.c2paInfo && sc.c2paInfo.found ? 1 : 0);
+  $('metaSummary').innerHTML = total
+    ? '<span class="rbadge warn">' + total + ' tag(s) · ' + formatBytes(sc.metaBytes) + '</span> Stripped automatically when you clean the image.'
+    : '<span class="rbadge ok">Clean header</span> No removable metadata was detected.';
+}
+
+$('go').onclick = async ()=>{
+  if(!img || !file) return;
+  const type = $('fmt').value;
+  const q = (+$('q').value) / 100;
+
+  const cleanCanvas = runCleanProcess(img, type, opticalIntensity);
+  const blob = await new Promise(r => cleanCanvas.toBlob(r, type, type === 'image/png' ? undefined : q));
+  if(!blob){ setStatus('Could not process the image.', 'err'); return; }
+
+  outBlob = blob;
+  const afterBuf = await blob.arrayBuffer();
+  const sc2 = scanBuffer(afterBuf);
+  const privacy = sc2.kind === 'jpeg' ? (sc2.app1 + sc2.app11 + sc2.app13 + sc2.com)
+                 : sc2.kind === 'png' ? (sc2.text + sc2.exif + sc2.c2pa)
+                 : (sc2.exif + sc2.xmp + sc2.c2pa);
+  const icc = sc2.kind === 'jpeg' ? sc2.app2 : sc2.icc;
+
+  const prevMetaBytes = lastScanResult ? lastScanResult.metaBytes : 0;
+  const strippedMetaBytes = Math.max(0, prevMetaBytes - sc2.metaBytes);
+  const netByteDelta = file.size - blob.size;
+  const strippedSummary = strippedMetaBytes > 0
+    ? strippedMetaBytes.toLocaleString() + ' bytes (' + formatBytes(strippedMetaBytes) + ')'
+    : (netByteDelta > 0 ? netByteDelta.toLocaleString() + ' bytes reduced' : '100% header purged');
+
+  const rows2 = [
+    ['EXIF / XMP / IPTC', privacy ? privacy + ' block(s) remaining' : '0 — stripped'],
+    ['C2PA Credentials', (sc2.c2paInfo && sc2.c2paInfo.found) ? 'Remaining' : '0 — purged'],
+    ['Bytes stripped', strippedSummary],
+    ['Finish mode', opticalLabel],
+    ['Colour profile', icc ? 'sRGB (added by browser)' : 'none'],
+    ['New file size', formatBytes(blob.size) + ' (' + blob.size.toLocaleString() + ' bytes)'],
+    ['Dimensions', cleanCanvas.width + '×' + cleanCanvas.height],
+    ['Output format', type.replace('image/', '').toUpperCase()]
+  ];
+
+  $('afterTable').innerHTML =
+    '<span class="rbadge ' + (privacy ? 'warn' : 'ok') + '">' + (privacy ? 'Some tags remain' : 'Verified clean · ' + strippedSummary + ' stripped') + '</span>' +
+    rows2.map(r => row(r[0], r[1], !privacy)).join('');
+
+  if(prevAfterUrl) URL.revokeObjectURL(prevAfterUrl);
+  const u = URL.createObjectURL(blob);
+  prevAfterUrl = u;
+
+  $('after').src = u;
+  $('aMeta').textContent = cleanCanvas.width + '×' + cleanCanvas.height + ' · ' + (blob.size/1024).toFixed(0) + ' KB';
+  $('dlRow').classList.remove('hide');
+  $('dlInfo').textContent = privacy ? 'Try PNG output for a fully clean header.' : 'Verified — 0 EXIF, XMP, GPS or C2PA.';
+  setStatus(privacy ? 'Cleaned, but some tags remain. Try PNG.' : 'Cleaned and verified — ready to download.', privacy ? 'err' : 'ok');
+};
+
+$('dl').onclick = ()=>{
+  if(!outBlob) return;
+  const type = $('fmt').value;
+  const dlUrl = URL.createObjectURL(outBlob);
+  const a = document.createElement('a');
+  a.href = dlUrl;
+  a.download = name + '-clean.' + (type === 'image/jpeg' ? 'jpg' : type === 'image/png' ? 'png' : 'webp');
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
+};
+</script>
+  <script src="./enhance.js?v=40" defer></script>
+<script>
+/* VEXELBOX forensic ownership seal */
+(function(){
+  const $=id=>document.getElementById(id);
+  const PAYLOAD=96, STRENGTH=3.0;
+  const MAGIC=[0x56,0x58,0x57,0x31];
+  let sealFile=null,sealImg=null,sealBlob=null,detFile=null,detImg=null;
+  function setStatus(id,msg,cls){const e=$(id);e.textContent=msg||'';e.className='status'+(cls?' '+cls:'');}
+  function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
+  function hash16(s){return hashStr(s)&0xffff;}
+  function crc32(bytes){let c=0xffffffff;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
+  function w32(b,o,v){b[o]=(v>>>24)&255;b[o+1]=(v>>>16)&255;b[o+2]=(v>>>8)&255;b[o+3]=v&255;}
+  function r32(b,o){return ((b[o]<<24)|(b[o+1]<<16)|(b[o+2]<<8)|b[o+3])>>>0;}
+  function mulberry32(a){return function(){a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};}
+  function seedFor(w,h,key){return (hashStr(key||'vexelbox-seal') ^ Math.imul(w,73856093) ^ Math.imul(h,19349663))>>>0;}
+  function blocksFor(w,h,key){
+    const cols=Math.floor(w/8),rows=Math.floor(h/8),list=[];
+    for(let i=0;i<cols*rows;i++)list.push(i);
+    const rng=mulberry32(seedFor(w,h,key));
+    for(let i=list.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
+    return {cols,rows,list};
+  }
+  function makePattern(){
+    const p=new Float64Array(64);let mean=0;
+    for(let y=0;y<8;y++)for(let x=0;x<8;x++){const v=Math.cos((2*x+1)*4*Math.PI/16)*Math.cos((2*y+1)*2*Math.PI/16);p[y*8+x]=v;mean+=v;}
+    mean/=64;let max=0;for(let i=0;i<64;i++){p[i]-=mean;max=Math.max(max,Math.abs(p[i]));}
+    if(max)for(let i=0;i<64;i++)p[i]/=max;
+    return p;
+  }
+  const PAT=makePattern();
+  function repeatsFor(total){return Math.max(1,Math.min(5,Math.floor(total/(PAYLOAD*8))));}
+  function keystream(key,len){ const out=new Uint8Array(len);const rng=mulberry32(hashStr(key)||1);for(let i=0;i<len;i++)out[i]=Math.floor(rng()*256);return out; }
+  function makePayload(owner,origin,key){
+    const b=new Uint8Array(PAYLOAD);b.set(MAGIC,0);b[4]=1;b[5]=key?1:0;
+    w32(b,6,Math.floor(Date.now()/1000));b[10]=(hash16(key)>>>8)&255;b[11]=hash16(key)&255;
+    const ob=new TextEncoder().encode(owner||'Anonymous');const olen=Math.min(40,ob.length);b[12]=olen;b.set(ob.subarray(0,olen),13);
+    const rb=new TextEncoder().encode(origin||'');const rlen=Math.min(32,rb.length);b[53]=rlen;b.set(rb.subarray(0,rlen),54);
+    w32(b,86,crc32(b.subarray(0,86)));
+    if(key){const ks=keystream(key,86);for(let i=0;i<86;i++)b[i]^=ks[i];}
+    return b;
+  }
+  function parsePayload(b,key,keyed){
+    if(b[0]!==MAGIC[0]||b[1]!==MAGIC[1]||b[2]!==MAGIC[2]||b[3]!==MAGIC[3])return null;
+    const flag=b[5],ts=r32(b,6),kh=(b[10]<<8)|b[11],olen=Math.min(40,b[12]),rlen=Math.min(32,b[53]);
+    const owner=new TextDecoder().decode(b.subarray(13,13+olen)),origin=new TextDecoder().decode(b.subarray(54,54+rlen));
+    const stored=r32(b,86),calc=crc32(b.subarray(0,86));
+    return {owner,origin,timestamp:ts,keyed:!!flag,keyHash:kh,integrity:stored===calc,keyOk:!flag||!key?null:(kh===hash16(key)),confidence:0};
+  }
+  function embedBytes(bytes,img){
+    const c=document.createElement('canvas');c.width=img.naturalWidth||img.width;c.height=img.naturalHeight||img.height;
+    const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+    const data=ctx.getImageData(0,0,c.width,c.height);const px=data.data;
+    const bl=blocksFor(c.width,c.height,currentKey);
+    const rep=repeatsFor(bl.list.length),need=bytes.length*8*rep;if(bl.list.length<need)throw new Error('Image is too small for the seal. Use a larger photo.');
+    let bit=0;const strength=rep>=5?3.0:(rep>=3?4.0:5.5);
+    for(let bi=0;bi<bytes.length*8;bi++){
+      const on=(bytes[bi>>3]>>(7-(bi&7)))&1;const delta=on?strength:-strength;
+      for(let r=0;r<rep;r++){
+        const idx=bl.list[bi*rep+r],bx=(idx%bl.cols)*8,by=Math.floor(idx/bl.cols)*8;
+        for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+          const o=((by+y)*c.width+(bx+x))*4,d=delta*PAT[y*8+x];
+          px[o]=Math.max(0,Math.min(255,px[o]+d));px[o+1]=Math.max(0,Math.min(255,px[o+1]+d));px[o+2]=Math.max(0,Math.min(255,px[o+2]+d));
+        }
+      }
+      bit++;
+    }
+    ctx.putImageData(data,0,0);return c;
+  }
+  let currentKey='';
+  function readSeal(img,key){
+    const c=document.createElement('canvas');c.width=img.naturalWidth||img.width;c.height=img.naturalHeight||img.height;
+    const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+    const data=ctx.getImageData(0,0,c.width,c.height).data;
+    const bl=blocksFor(c.width,c.height,key),rep=repeatsFor(bl.list.length),need=PAYLOAD*8*rep;if(bl.list.length<need)return null;
+    const bytes=new Uint8Array(PAYLOAD);let agreement=0,conf=0;
+    for(let bi=0;bi<PAYLOAD*8;bi++){
+      let votes=0,total=0;
+      for(let r=0;r<rep;r++){
+        const idx=bl.list[bi*rep+r],bx=(idx%bl.cols)*8,by=Math.floor(idx/bl.cols)*8;
+        let mean=0;for(let y=0;y<8;y++)for(let x=0;x<8;x++){const o=((by+y)*c.width+(bx+x))*4;mean+=0.299*data[o]+0.587*data[o+1]+0.114*data[o+2];}
+        mean/=64;let corr=0;for(let y=0;y<8;y++)for(let x=0;x<8;x++){const o=((by+y)*c.width+(bx+x))*4;corr+=(0.299*data[o]+0.587*data[o+1]+0.114*data[o+2]-mean)*PAT[y*8+x];}
+        total+=Math.abs(corr);if(corr>0)votes++;
+      }
+      const bit=votes>=Math.ceil(rep/2)?1:0;if(bit)bytes[bi>>3]|=1<<(7-(bi&7));
+      agreement+=Math.max(votes,rep-votes)/rep;conf+=total/rep;
+    }
+    let parsed=null,unmasked=bytes;
+    if(key){const ks=keystream(key,PAYLOAD);const test=bytes.slice();for(let i=0;i<86;i++)test[i]^=ks[i];parsed=parsePayload(test,key,true);if(parsed)unmasked=test;}
+    if(!parsed){parsed=parsePayload(bytes,'',false);unmasked=bytes;}
+    if(!parsed)return null;
+    parsed.confidence=Math.round(agreement/(PAYLOAD*8)*100);
+    parsed.keyMasked=!!parsed.keyed;
+    return parsed;
+  }
+  /* tabs */
+  document.querySelectorAll('[data-mtab]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('[data-mtab]').forEach(x=>x.classList.toggle('on',x===b));
+    document.querySelectorAll('.meta-pane').forEach(p=>p.classList.remove('on'));
+    const target=$('meta'+(b.dataset.mtab==='clean'?'Clean':'Seal')+'Pane');if(target)target.classList.add('on');
+  });
+  function loadImage(file){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'))};im.src=u;});}
+  /* embed */
+  $('sealDrop').onclick=()=>$('sealFile').click();
+  $('sealFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{sealFile=f;sealImg=await loadImage(f);$('sealGo').disabled=false;setStatus('sealStatus',f.name+' · '+(sealImg.naturalWidth||sealImg.width)+'×'+sealImg.naturalHeight+' ready','ok');}catch(err){setStatus('sealStatus','Could not read that image.','err');}};
+  $('sealDrop').addEventListener('dragover',e=>{e.preventDefault();$('sealDrop').style.background='var(--gold)';});
+  $('sealDrop').addEventListener('dragleave',()=>$('sealDrop').style.background='');
+  $('sealDrop').addEventListener('drop',async e=>{e.preventDefault();$('sealDrop').style.background='';const f=e.dataTransfer.files[0];if(!f)return;try{sealFile=f;sealImg=await loadImage(f);$('sealGo').disabled=false;setStatus('sealStatus',f.name+' ready','ok');}catch(err){setStatus('sealStatus','Could not read that image.','err');}});
+  $('sealGo').onclick=()=>{
+    if(!sealImg)return;const owner=$('sealOwner').value.trim()||'Anonymous',origin=$('sealOrigin').value.trim(),key=$('sealKey').value;
+    setStatus('sealStatus','Embedding forensic seal…');
+    try{
+      currentKey=key;const bytes=makePayload(owner,origin,key);const canvas=embedBytes(bytes,sealImg);
+      canvas.toBlob(b=>{
+        if(!b){setStatus('sealStatus','Could not encode the image.','err');return;}
+        if(sealBlob)URL.revokeObjectURL(sealBlob);sealBlob=URL.createObjectURL(b);
+        $('sealPreview').src=sealBlob;$('sealPreview').classList.add('show');$('sealDownload').classList.remove('hide');
+        const check=readSeal(canvas,key);
+        setStatus('sealStatus','Seal embedded · '+(check?('detector verified '+check.confidence+'%'):'verify with the detector'),'ok');
+      },'image/png');
+    }catch(err){console.warn(err);setStatus('sealStatus',err.message||'Seal failed.','err');}
+  };
+  $('sealDownload').onclick=()=>{if(sealBlob){const a=document.createElement('a');a.href=sealBlob;a.download='sealed-'+($('sealOwner').value.trim().replace(/[^a-z0-9]+/gi,'-')||'image')+'.png';document.body.appendChild(a);a.click();a.remove();}};
+  /* detector */
+  $('detDrop').onclick=()=>$('detFile').click();
+  $('detFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{detFile=f;detImg=await loadImage(f);$('detScan').disabled=false;setStatus('detStatus',f.name+' ready to scan.','ok');}catch(err){setStatus('detStatus','Could not read that image.','err');}};
+  $('detDrop').addEventListener('dragover',e=>{e.preventDefault();$('detDrop').style.background='var(--gold)';});
+  $('detDrop').addEventListener('dragleave',()=>$('detDrop').style.background='');
+  $('detDrop').addEventListener('drop',async e=>{e.preventDefault();$('detDrop').style.background='';const f=e.dataTransfer.files[0];if(!f)return;try{detFile=f;detImg=await loadImage(f);$('detScan').disabled=false;setStatus('detStatus',f.name+' ready to scan.','ok');}catch(err){setStatus('detStatus','Could not read that image.','err');}});
+  $('detScan').onclick=()=>{
+    if(!detImg)return;const key=$('detKey').value;setStatus('detStatus','Scanning pixel signature…');
+    try{
+      const r=readSeal(detImg,key);const box=$('detResult');
+      if(!r){box.classList.remove('show');box.innerHTML='';setStatus('detStatus','No VexelBox forensic seal found. If the creator used a secret key, enter it and scan again.','err');return;}
+      const ts=r.timestamp?new Date(r.timestamp*1000).toLocaleString():'—';
+      const integrity=r.integrity?'✅ Intact · CRC verified':'⚠️ Tampered / signature damaged';
+      const keyNote=r.keyed?(r.keyOk===false?'⚠️ Key mismatch':'🔐 Keyed seal'):'Public seal';
+      box.innerHTML='<div class="det-row"><span>Creator / Owner</span><b>'+String(r.owner||'Anonymous').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</b></div>'+
+        '<div class="det-row"><span>Origin / Location</span><b>'+String(r.origin||'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</b></div>'+
+        '<div class="det-row"><span>Creation timestamp</span><b>'+ts+'</b></div>'+
+        '<div class="det-row"><span>Signature confidence</span><b>'+r.confidence+'%</b></div>'+
+        '<span class="det-badge '+(r.integrity?'ok':'warn')+'">'+integrity+'</span> <span class="det-badge '+(r.keyed&&r.keyOk===false?'warn':'ok')+'">'+keyNote+'</span>';
+      box.classList.add('show');setStatus('detStatus','Forensic seal detected.','ok');
+    }catch(err){console.warn(err);setStatus('detStatus','Could not scan this image.','err');}
+  };
+})();
+</script>
+</body>
+</html>

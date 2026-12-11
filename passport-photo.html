@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Passport &amp; CNIC Photo Maker — Free A4 Print Sheet Online</title>
+<meta name="description" content="Make a print-ready passport or CNIC photo sheet on A4. Pick 35×45mm or 2×2in, background colour and 8–12 copies, then download a 300 DPI JPEG free." />
+<link rel="canonical" href="https://vexelbox.com/passport-photo" />
+<meta property="og:title" content="Passport &amp; CNIC Photo Maker — Free A4 Print Sheet Online" />
+<meta property="og:description" content="Make a print-ready passport or CNIC photo sheet on A4. Pick 35×45mm or 2×2in, background colour and 8–12 copies, then download a 300 DPI JPEG free." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/passport-photo" />
+<meta name="theme-color" content="#F2EADB" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script src="./state.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Passport and CNIC Photo Maker","url":"https://vexelbox.com/passport-photo","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["35×45mm and 2×2in","White or blue background","8–12 copies on A4","300 DPI export"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Image","item":"https://vexelbox.com/#image"},{"@type":"ListItem","position":3,"name":"Passport and CNIC Photo Maker","item":"https://vexelbox.com/passport-photo"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is 35×45mm right for a Pakistani passport?","acceptedAnswer":{"@type":"Answer","text":"Yes, that is the standard passport size. Choose 50×70mm for visas."}},{"@type":"Question","name":"Why is the background not changing?","acceptedAnswer":{"@type":"Answer","text":"The photo must be a transparent PNG. Use Remove Background first."}},{"@type":"Question","name":"What is the print quality?","acceptedAnswer":{"@type":"Answer","text":"The A4 sheet is 2480×3508 px at 300 DPI."}}]}</script>
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text">
+        <b class="brand-name">VEXELBOX</b>
+        <span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span>
+      </span>
+    </a>
+  <nav class="nav"><a href="./index.html#masti">Masti</a><a href="./index.html#image">Image</a><a href="./index.html#pdf">PDF</a><a class="cta" href="./compress-image.html">Compress</a></nav>
+</div></header>
+
+<main><div class="wrap">
+  <div class="toolhead">
+    <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#image">Image</a> / Passport Photo</div>
+    <h1>Passport photo sheet.</h1>
+    <p class="lead">Upload a selfie, pick a size and background, and download an A4 sheet with 8–12 print-ready photos at 300 DPI.</p>
+  </div>
+
+  <section class="panel">
+    <div class="drop" id="drop"><div class="big">🪪</div><b>Drop a photo here</b><small>or click to choose · best: transparent PNG</small></div>
+    <input type="file" id="file" accept="image/*" hidden>
+
+    <div class="row">
+      <div style="flex:1;min-width:150px"><label class="lbl" for="size">Photo size</label>
+        <select class="field" id="size">
+          <option value="35x45">35 × 45 mm (passport)</option>
+          <option value="50x70">50 × 70 mm (visa)</option>
+          <option value="25x30">25 × 30 mm (CNIC)</option>
+          <option value="51x51">2 × 2 inch (US)</option>
+        </select>
+      </div>
+      <div style="flex:1;min-width:130px"><label class="lbl" for="bg">Background</label>
+        <select class="field" id="bg">
+          <option value="#FFFFFF">White</option>
+          <option value="#2E6FD8">Blue</option>
+          <option value="#E8E8E8">Light grey</option>
+          <option value="#F2EADB">Cream</option>
+        </select>
+      </div>
+      <div style="flex:1;min-width:110px"><label class="lbl" for="n">Copies</label>
+        <select class="field" id="n"><option>8</option><option>12</option><option>6</option><option>4</option></select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div style="flex:1;min-width:150px"><label class="lbl" for="zoom">Zoom <b id="zv">1.0×</b></label><input type="range" id="zoom" min="100" max="220" value="100"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl" for="oy">Move up/down</label><input type="range" id="oy" min="-50" max="50" value="0"></div>
+    </div>
+
+    <div class="status" id="status"></div>
+    <div class="row">
+      <button class="btn" id="useLast" style="display:none">Use last image</button>
+      <button class="btn" id="prev" disabled>Preview sheet</button>
+      <button class="btn pri" id="dl" disabled>⬇ Download A4 JPEG</button>
+    </div>
+    <div class="pbox hide" id="sheetBox" style="margin-top:14px;min-height:200px;background:#fff"><canvas id="sheet" style="max-height:60vh;width:auto"></canvas></div>
+    <div class="row"><button class="btn" id="toBg">Remove background first →</button></div>
+    <div class="note" style="margin-top:10px;font-size:11px;color:var(--mute)">Tip: the background colour only shows when the image is a transparent cutout. Use the button above — your photo is carried over, no re-upload.</div>
+  </section>
+
+  <section class="prose">
+      <h2>How to make a passport photo sheet</h2>
+      <ol><li>Upload a selfie or a transparent cutout PNG.</li><li>Pick the size, background and number of copies.</li><li>Use zoom and move to frame the face.</li><li>Preview, then download the A4 JPEG.</li></ol>
+      <p>The sheet is generated at 300 DPI, so any photo shop can print it normally.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Is 35×45mm right for a Pakistani passport?</summary><p>Yes, that is the standard passport size. Choose 50×70mm for visas.</p></details>
+        <details><summary>Why is the background not changing?</summary><p>The photo must be a transparent PNG. Use Remove Background first.</p></details>
+        <details><summary>What is the print quality?</summary><p>The A4 sheet is 2480×3508 px at 300 DPI.</p></details>
+      </div>
+    </section>
+</div></main>
+
+<footer><div class="wrap"><div class="fgrid">
+  <div class="fbrand"><b>VEXELBOX</b><p>Free browser tools for Pakistan.</p></div>
+  <div><h5>Image</h5><a href="./compress-image.html">Compress Image</a><a href="./convert-image.html">Convert Image</a><a href="./remove-background.html">Remove Background</a></div>
+  <div><h5>Masti</h5><a href="./sticker-lab.html">Sticker Lab</a><a href="./sticker-lab.html">Meme Generator</a></div>
+  <div><h5>More</h5><a href="./index.html#pdf">PDF Tools</a><a href="./qr-code-generator.html">QR Code</a></div>
+</div><div class="fbottom"><span>© 2026 VexelBox</span><span>No login · No upload</span></div></div></footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let img=null, outBlob=null;
+const A4W=2480, A4H=3508, DPI=300;
+
+function setStatus(m,c){const e=$('status');e.textContent=m||'';e.className='status'+(c?' '+c:'');}
+$('drop').onclick=()=>$('file').click();
+$('drop').addEventListener('dragover',e=>{e.preventDefault();$('drop').style.background='#F0B429';});
+$('drop').addEventListener('dragleave',()=>$('drop').style.background='');
+$('drop').addEventListener('drop',e=>{e.preventDefault();$('drop').style.background='';const f=e.dataTransfer.files[0];if(f)load(f);});
+$('file').onchange=e=>{const f=e.target.files[0];if(f)load(f);};
+
+function load(f){
+  if(!f.type.startsWith('image/')){setStatus('Choose an image.','err');return;}
+  const im=new Image();
+  im.onload=()=>{img=im;$('prev').disabled=false;$('dl').disabled=true;setStatus('Photo ready.','ok');
+    try{ if(window.JB) JB.save(JB.toDataURL(im)); }catch(e){}
+  };
+  im.onerror=()=>setStatus('Could not load.','err');
+  im.src=URL.createObjectURL(f);
+}
+$('zoom').oninput=()=>$('zv').textContent=(+$('zoom').value/100).toFixed(1)+'×';
+
+function mm(v){ return Math.round(v/25.4*DPI); }
+
+function drawPhoto(ctx,x,y,w,h){
+  const bg=$('bg').value;
+  ctx.fillStyle=bg; ctx.fillRect(x,y,w,h);
+  if(!img) return;
+  const zoom=+$('zoom').value/100;
+  const oy=+$('oy').value/100;
+  const ir=img.width/img.height, r=w/h;
+  let sw,sh;
+  if(ir>r){ sh=img.height; sw=sh*r; } else { sw=img.width; sh=sw/r; }
+  sw/=zoom; sh/=zoom;
+  const sx=(img.width-sw)/2;
+  let sy=(img.height-sh)*(0.5+oy*0.5);
+  sy=Math.max(0,Math.min(img.height-sh, sy));
+  ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
+}
+
+function makeSheet(){
+  const [wm,hm]=$('size').value.split('x').map(Number);
+  const pw=mm(wm), ph=mm(hm);
+  const n=+$('n').value;
+  const cols=n<=4?2:4;
+  const rows=Math.ceil(n/cols);
+  const gap=Math.round(mm(4));
+  const blockW=cols*pw+(cols-1)*gap;
+  const blockH=rows*ph+(rows-1)*gap;
+  const ox=Math.round((A4W-blockW)/2);
+  const oy=Math.round((A4H-blockH)/2);
+
+  const c=document.createElement('canvas'); c.width=A4W; c.height=A4H;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,A4W,A4H);
+  let i=0;
+  for(let r=0;r<rows;r++) for(let col=0;col<cols;col++){
+    if(i>=n) break;
+    const x=ox+col*(pw+gap), y=oy+r*(ph+gap);
+    drawPhoto(ctx,x,y,pw,ph);
+    ctx.strokeStyle='#ddd'; ctx.lineWidth=2; ctx.strokeRect(x,y,pw,ph);
+    i++;
+  }
+  return c;
+}
+
+$('prev').onclick=()=>{
+  const c=makeSheet();
+  const box=$('sheet');
+  box.width=c.width; box.height=c.height;
+  box.getContext('2d').drawImage(c,0,0);
+  $('sheetBox').classList.remove('hide');
+  $('dl').disabled=false;
+  setStatus('Sheet ready — download it.','ok');
+};
+$('dl').onclick=()=>{
+  const c=makeSheet();
+  c.toBlob(b=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(b);
+    a.download='passport-sheet-a4.jpg';
+    document.body.appendChild(a); a.click(); a.remove();
+  },'image/jpeg',0.95);
+};
+
+/* carry the photo to Remove Background, and bring it back */
+$('toBg').onclick = ()=>{
+  if(img){ try{ if(window.JB) JB.save(JB.toDataURL(img)); }catch(e){} }
+  location.href = './remove-background.html?from=passport';
+};
+
+function loadFromState(){
+  try{
+    var st = window.JB ? JB.load() : null;
+    if(!st || !st.url){ setStatus('No previous image found.', 'err'); return; }
+    var im = new Image();
+    im.onload = ()=>{
+      img = im;
+      $('prev').disabled = false;
+      $('dl').disabled = true;
+      $('useLast').style.display = 'none';
+      setStatus('Loaded your last image — pick a background and preview.', 'ok');
+    };
+    im.onerror = ()=> setStatus('Could not load the last image.', 'err');
+    im.src = st.url;
+  }catch(e){}
+}
+$('useLast').onclick = loadFromState;
+
+(function(){
+  try{
+    var st = window.JB ? JB.load() : null;
+    if(st && st.url){
+      $('useLast').style.display = 'inline-flex';
+      var params = new URLSearchParams(location.search);
+      if(params.get('from') === 'bg') loadFromState();
+    }
+  }catch(e){}
+})();
+</script>
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+  <script src="./enhance.js?v=40" defer></script>
+</body>
+</html>

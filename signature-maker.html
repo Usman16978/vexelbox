@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Virtual Signature Studio — Draw or Type Signature Free</title>
+<meta name="description" content="Draw a smooth signature or type your name in 6 handwritten fonts. Trim, add a date stamp and download a transparent PNG — free, no upload." />
+<link rel="canonical" href="https://vexelbox.com/signature-maker" />
+<meta property="og:title" content="Virtual Signature Studio — Draw or Type Signature" />
+<meta property="og:description" content="Smooth draw pad, 6 handwritten fonts, transparent PNG export." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/signature-maker" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&family=Allura&family=Alex+Brush&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Great+Vibes&family=Satisfy&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=36">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Virtual Signature Studio","url":"https://vexelbox.com/signature-maker","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Smooth draw signature pad","3 pen nib styles","6 handwritten signature fonts","Auto-trim transparent PNG","Copy to clipboard"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Utilities","item":"https://vexelbox.com/#more"},{"@type":"ListItem","position":3,"name":"Virtual Signature","item":"https://vexelbox.com/signature-maker"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is the signature background transparent?","acceptedAnswer":{"@type":"Answer","text":"Yes. The PNG is auto-trimmed and transparent, ready to drop on PDFs and documents."}},{"@type":"Question","name":"Can I type my signature instead of drawing?","acceptedAnswer":{"@type":"Answer","text":"Yes. Type your name and choose from six handwritten signature fonts, then adjust slant and size."}},{"@type":"Question","name":"Can I add a date stamp?","acceptedAnswer":{"@type":"Answer","text":"Yes. The optional digital signature stamp adds a small date line beneath the signature."}},{"@type":"Question","name":"Is my signature uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Drawing, typing and export all happen in your browser."}}]}</script>
+<style>
+.sig-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sig-pad-wrap{position:relative;border:2px solid var(--text);border-radius:14px;background:repeating-linear-gradient(0deg,var(--bg2),var(--bg2) 28px,var(--panel) 28px,var(--panel) 29px);overflow:hidden;touch-action:none}
+#signPad{display:block;width:100%;cursor:crosshair;touch-action:none}
+.sig-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+.sig-swatch{width:34px;height:34px;border-radius:50%;border:2px solid var(--border);cursor:pointer;padding:0}
+.sig-swatch.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,64,42,.18)}
+.font-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(max-width:620px){.font-grid{grid-template-columns:1fr 1fr}}
+.font-card{border:1.5px solid var(--border);border-radius:12px;background:var(--panel);padding:10px;cursor:pointer;text-align:center;transition:.18s;min-height:74px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.font-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.font-card.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,64,42,.14)}
+.font-card b{font-size:20px;font-weight:400;line-height:1.2;color:var(--text)}
+.font-card span{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}
+.sig-preview{border:2px solid var(--border);border-radius:14px;background:repeating-linear-gradient(0deg,var(--bg2),var(--bg2) 28px,var(--panel) 28px,var(--panel) 29px);overflow:hidden}
+#typePreview{display:block;width:100%;height:auto}
+</style>
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text">
+        <b class="brand-name">VEXELBOX</b>
+        <span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span>
+      </span>
+    </a>
+    <nav class="nav"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Utilities</a> / Virtual Signature</div>
+      <h1>Virtual signature studio.</h1>
+      <p class="lead">Draw a smooth signature with three pen styles, or type your name in six handwritten fonts. Auto-trim, date stamp and export a transparent PNG.</p>
+    </div>
+
+    <div class="sig-tabs">
+      <button class="btn pri" type="button" data-sigtabs="draw">✍️ Draw Signature</button>
+      <button class="btn" type="button" data-sigtabs="type">⌨️ Type Signature</button>
+    </div>
+
+    <section class="panel" id="drawPanel" aria-label="Draw signature">
+      <div class="sig-row">
+        <div style="flex:1;min-width:160px">
+          <label class="lbl" for="nib">Pen nib</label>
+          <select class="field" id="nib" style="width:100%">
+            <option value="fountain">Fountain Pen</option>
+            <option value="fine">Fine Ballpoint</option>
+            <option value="calligraphy">Calligraphy Nib</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:150px">
+          <label class="lbl" for="sigSize">Thickness <b id="sigSizeV">4</b> px</label>
+          <input type="range" id="sigSize" min="1" max="10" value="4" style="width:100%">
+        </div>
+      </div>
+      <div class="sig-row" id="drawColors">
+        <span class="lbl" style="margin:0">Ink</span>
+        <button class="sig-swatch on" type="button" data-ink="#141413" style="background:#141413" title="Jet Black"></button>
+        <button class="sig-swatch" type="button" data-ink="#1D4ED8" style="background:#1D4ED8" title="Royal Blue"></button>
+        <button class="sig-swatch" type="button" data-ink="#0F172A" style="background:#0F172A" title="Dark Navy"></button>
+        <button class="sig-swatch" type="button" data-ink="#E0402A" style="background:#E0402A" title="Vermilion"></button>
+        <button class="btn ghost" type="button" id="sigUndo">↶ Undo</button>
+        <button class="btn ghost" type="button" id="sigClear">Clear pad</button>
+      </div>
+      <div class="sig-pad-wrap" id="padWrap"><canvas id="signPad"></canvas></div>
+      <div class="note" style="margin-top:8px">Mouse, touch and stylus supported. The fountain pen thins with speed; calligraphy changes width with stroke angle.</div>
+    </section>
+
+    <section class="panel hide" id="typePanel" aria-label="Type signature">
+      <div class="sig-row">
+        <div style="flex:1;min-width:200px">
+          <label class="lbl" for="sigName">Your name or initials</label>
+          <input class="field" id="sigName" value="Muhammad Ali" placeholder="e.g. Muhammad Ali" style="width:100%">
+        </div>
+      </div>
+      <div class="sig-row">
+        <div style="flex:1;min-width:150px">
+          <label class="lbl" for="typeSize">Size <b id="typeSizeV">96</b></label>
+          <input type="range" id="typeSize" min="40" max="150" value="96" style="width:100%">
+        </div>
+        <div style="flex:1;min-width:150px">
+          <label class="lbl" for="typeSlant">Slant / Angle <b id="typeSlantV">0°</b></label>
+          <input type="range" id="typeSlant" min="-15" max="15" value="0" style="width:100%">
+        </div>
+      </div>
+      <div class="sig-row" id="typeColors">
+        <span class="lbl" style="margin:0">Ink</span>
+        <button class="sig-swatch on" type="button" data-ink="#141413" style="background:#141413" title="Jet Black"></button>
+        <button class="sig-swatch" type="button" data-ink="#1D4ED8" style="background:#1D4ED8" title="Royal Blue"></button>
+        <button class="sig-swatch" type="button" data-ink="#0F172A" style="background:#0F172A" title="Dark Navy"></button>
+        <button class="sig-swatch" type="button" data-ink="#E0402A" style="background:#E0402A" title="Vermilion"></button>
+      </div>
+      <div class="font-grid" id="fontGrid"></div>
+      <div class="sig-preview" style="margin-top:12px"><canvas id="typePreview"></canvas></div>
+    </section>
+
+    <section class="panel" aria-label="Export signature">
+      <div class="row" style="align-items:center;justify-content:space-between">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600"><input type="checkbox" id="dateStamp"> E-Sign date stamp — “Signed digitally · [today]”</label>
+        <span class="note" id="sigStatus"></span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn pri" type="button" id="sigDownload">⬇ Download Transparent PNG</button>
+        <button class="btn" type="button" id="sigCopy">📋 Copy Signature</button>
+      </div>
+      <div class="note" style="margin-top:8px">Auto-trim removes empty space around the signature. PNG keeps a transparent background.</div>
+    </section>
+
+    <section class="prose">
+      <h2>Draw or type — both are real signatures</h2>
+      <p>The draw pad uses smoothed pointer strokes and pressure-like width changes, so the result is not jagged. The type tab renders your name in six Google handwriting fonts with adjustable slant and size. Every export is trimmed to the ink and saved as a transparent PNG.</p>
+      <h2>How to use it</h2>
+      <ol>
+        <li>Pick <b>Draw Signature</b> or <b>Type Signature</b>.</li>
+        <li>Choose ink, nib/font and thickness or size.</li>
+        <li>Optional: enable the E-Sign date stamp.</li>
+        <li>Download the PNG or copy it to the clipboard.</li>
+      </ol>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>Is the background transparent?</summary><p>Yes. The PNG is auto-trimmed and transparent, ready for PDFs and Word.</p></details>
+        <details><summary>Can I type instead of drawing?</summary><p>Yes. Type your name and choose from six handwritten signature fonts.</p></details>
+        <details><summary>Can I add a date stamp?</summary><p>Yes. The optional stamp adds “Signed digitally · [date]” beneath the signature.</p></details>
+        <details><summary>Is my signature uploaded?</summary><p>No. Everything is drawn, rendered and exported in your browser.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=55"></script>
+<script src="./footer.js?v=55"></script>
+<script>
+const $ = id => document.getElementById(id);
+let activeTab = 'draw';
+let drawInk = '#141413', typeInk = '#141413', typeFont = 'Dancing Script';
+const FONTS = [
+  ['Dancing Script', 'Dancing Script'],
+  ['Great Vibes', 'Great Vibes'],
+  ['Alex Brush', 'Alex Brush'],
+  ['Caveat', 'Caveat'],
+  ['Satisfy', 'Satisfy'],
+  ['Allura', 'Allura']
+];
+
+function statusSig(msg){ $('sigStatus').textContent = msg || ''; }
+function setTab(which){
+  activeTab = which;
+  document.querySelectorAll('[data-sigtabs]').forEach(b => b.classList.toggle('pri', b.dataset.sigtabs === which));
+  $('drawPanel').classList.toggle('hide', which !== 'draw');
+  $('typePanel').classList.toggle('hide', which !== 'type');
+  if (which === 'type') { renderType(); }
+  if (which === 'draw') { resizePad(); }
+}
+document.querySelectorAll('[data-sigtabs]').forEach(b => b.onclick = () => setTab(b.dataset.sigtabs));
+
+/* ---------- draw pad ---------- */
+const pad = $('signPad');
+const pctx = pad.getContext('2d');
+let dpr = Math.max(1, window.devicePixelRatio || 1);
+let strokes = [], current = null, drawing = false;
+
+function resizePad(){
+  if (!$('padWrap').clientWidth) return;
+  const w = Math.max(280, $('padWrap').clientWidth);
+  const h = Math.min(340, Math.max(220, Math.round(w * 0.38)));
+  const data = strokes;
+  pad.width = Math.round(w * dpr); pad.height = Math.round(h * dpr);
+  pad.style.height = h + 'px';
+  pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  strokes = data;
+  redrawPad();
+}
+function padPoint(e){
+  const r = pad.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
+}
+function strokeWidth(style, base, a, b){
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const dist = Math.hypot(dx, dy);
+  const speed = Math.min(1, dist / 22);
+  if (style === 'fine') return base * 0.65;
+  if (style === 'calligraphy') return Math.max(0.6, base * (0.55 + 0.55 * Math.abs(Math.sin(Math.atan2(dy, dx) + 0.6))));
+  return Math.max(0.8, base * (1.15 - speed * 0.65));
+}
+function drawStroke(s){
+  if (!s.points.length) return;
+  pctx.strokeStyle = s.color; pctx.fillStyle = s.color; pctx.lineCap = 'round'; pctx.lineJoin = 'round';
+  if (s.points.length === 1){
+    pctx.beginPath(); pctx.arc(s.points[0].x, s.points[0].y, Math.max(0.8, s.size / 2), 0, Math.PI * 2); pctx.fill(); return;
+  }
+  for (let i = 1; i < s.points.length; i++){
+    const a = s.points[i - 1], b = s.points[i];
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    pctx.beginPath(); pctx.lineWidth = strokeWidth(s.style, s.size, a, b);
+    pctx.moveTo(a.x, a.y); pctx.quadraticCurveTo(a.x, a.y, mx, my); pctx.stroke();
+  }
+}
+function redrawPad(){
+  pctx.clearRect(0, 0, pad.width, pad.height);
+  strokes.forEach(drawStroke);
+}
+function startStroke(e){
+  e.preventDefault();
+  pad.setPointerCapture && pad.setPointerCapture(e.pointerId);
+  const p = padPoint(e);
+  current = { color: drawInk, style: $('nib').value, size: +$('sigSize').value, points: [p] };
+  strokes.push(current); drawing = true;
+}
+function moveStroke(e){
+  if (!drawing || !current) return;
+  const p = padPoint(e);
+  const last = current.points[current.points.length - 1];
+  if (Math.hypot(p.x - last.x, p.y - last.y) < 0.7) return;
+  current.points.push(p);
+  redrawPad();
+}
+function endStroke(){ drawing = false; current = null; }
+pad.addEventListener('pointerdown', startStroke);
+pad.addEventListener('pointermove', moveStroke);
+pad.addEventListener('pointerup', endStroke);
+pad.addEventListener('pointercancel', endStroke);
+$('sigUndo').onclick = () => { strokes.pop(); redrawPad(); };
+$('sigClear').onclick = () => { strokes = []; redrawPad(); };
+$('sigSize').oninput = () => { $('sigSizeV').textContent = $('sigSize').value; };
+document.querySelectorAll('#drawColors [data-ink]').forEach(b => b.onclick = () => {
+  drawInk = b.dataset.ink;
+  document.querySelectorAll('#drawColors .sig-swatch').forEach(x => x.classList.toggle('on', x === b));
+});
+
+/* ---------- type signature ---------- */
+const typeCanvas = $('typePreview');
+const tctx = typeCanvas.getContext('2d');
+function setupTypeCanvas(){
+  const w = 900, h = 260;
+  typeCanvas.width = Math.round(w * dpr); typeCanvas.height = Math.round(h * dpr);
+  tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function renderType(){
+  if (!$('sigName')) return;
+  setupTypeCanvas();
+  const w = 900, h = 260;
+  tctx.clearRect(0, 0, w, h);
+  const name = $('sigName').value.trim() || 'Your Name';
+  const size = +$('typeSize').value;
+  const angle = (+$('typeSlant').value) * Math.PI / 180;
+  tctx.save();
+  tctx.translate(w / 2, h / 2);
+  tctx.rotate(angle);
+  tctx.font = size + 'px "' + typeFont + '", cursive';
+  tctx.fillStyle = typeInk;
+  tctx.textAlign = 'center';
+  tctx.textBaseline = 'middle';
+  tctx.fillText(name, 0, 0);
+  tctx.restore();
+}
+function renderFontGrid(){
+  const box = $('fontGrid'); box.innerHTML = '';
+  FONTS.forEach(([css, label]) => {
+    const card = document.createElement('button');
+    card.type = 'button'; card.className = 'font-card' + (typeFont === css ? ' on' : '');
+    const b = document.createElement('b'); b.style.fontFamily = '"' + css + '", cursive'; b.textContent = $('sigName').value.trim() || 'Muhammad Ali';
+    const s = document.createElement('span'); s.textContent = label;
+    card.appendChild(b); card.appendChild(s);
+    card.onclick = () => { typeFont = css; renderFontGrid(); renderType(); };
+    box.appendChild(card);
+  });
+}
+$('sigName').oninput = () => { renderFontGrid(); renderType(); };
+$('typeSize').oninput = () => { $('typeSizeV').textContent = $('typeSize').value; renderType(); };
+$('typeSlant').oninput = () => { $('typeSlantV').textContent = $('typeSlant').value + '°'; renderType(); };
+document.querySelectorAll('#typeColors [data-ink]').forEach(b => b.onclick = () => {
+  typeInk = b.dataset.ink;
+  document.querySelectorAll('#typeColors .sig-swatch').forEach(x => x.classList.toggle('on', x === b));
+  renderType();
+});
+
+/* ---------- trim / stamp / export ---------- */
+function trimCanvas(src, padding){
+  padding = padding == null ? 16 : padding;
+  const w = src.width, h = src.height;
+  const d = src.getContext('2d').getImageData(0, 0, w, h).data;
+  let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    if (d[(y * w + x) * 4 + 3] > 10){
+      found = true;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  }
+  if (!found) return null;
+  const cw = maxX - minX + 1, ch = maxY - minY + 1;
+  const out = document.createElement('canvas');
+  out.width = cw + padding * 2; out.height = ch + padding * 2;
+  out.getContext('2d').drawImage(src, minX, minY, cw, ch, padding, padding, cw, ch);
+  return out;
+}
+function buildExport(){
+  const src = activeTab === 'draw' ? pad : typeCanvas;
+  const trimmed = trimCanvas(src, 18);
+  if (!trimmed){ statusSig('Nothing to export yet.'); return null; }
+  if (!$('dateStamp').checked) return trimmed;
+  const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  const text = 'Signed digitally · ' + date;
+  const line = document.createElement('canvas');
+  line.width = Math.max(trimmed.width, 220); line.height = 26;
+  const lc = line.getContext('2d');
+  lc.font = '12px "Space Grotesk", sans-serif'; lc.fillStyle = '#5B564D'; lc.textAlign = 'center'; lc.textBaseline = 'middle';
+  lc.fillText(text, line.width / 2, 13);
+  const out = document.createElement('canvas');
+  out.width = line.width; out.height = trimmed.height + 26;
+  out.getContext('2d').drawImage(trimmed, 0, 0);
+  out.getContext('2d').drawImage(line, 0, trimmed.height);
+  return out;
+}
+$('sigDownload').onclick = () => {
+  const c = buildExport(); if (!c) return;
+  c.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'vexelbox-signature.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    statusSig('Transparent PNG downloaded.');
+  }, 'image/png');
+};
+$('sigCopy').onclick = () => {
+  const c = buildExport(); if (!c) return;
+  c.toBlob(async blob => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      statusSig('Signature copied to clipboard.');
+    } catch (e) {
+      statusSig('Clipboard blocked — use Download instead.');
+    }
+  }, 'image/png');
+};
+
+/* ---------- boot ---------- */
+setupTypeCanvas();
+renderFontGrid();
+renderType();
+resizePad();
+setTab('draw');
+window.addEventListener('resize', () => { resizePad(); renderType(); });
+document.fonts.ready.then(() => { renderType(); renderFontGrid(); });
+</script>
+<script src="./enhance.js?v=40" defer></script>
+</body>
+</html>
