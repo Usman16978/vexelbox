@@ -35,7 +35,9 @@ npx vercel --prod
 ### Notes
 
 - No environment variables are required.
-- The Windows installer is ~64 MB. It is under Vercel's static file limit; the first upload just takes a moment.
+- **The installer is not committed to Git.** `downloads/VexelAssist.exe` is 64 MB (over GitHub's 50 MB warning) and is excluded by `.gitignore`; the local file is kept. If you deploy through the **Vercel Git integration**, the exe will not be in the repo, so either:
+  - deploy with `npx vercel --prod` from this folder (the CLI uploads the local exe), or
+  - attach the exe to a GitHub Release and point the download link at that asset.
 - Add your domain (`vexelbox.com`) in **Project → Settings → Domains**. Canonical tags, `robots.txt` and `sitemap.xml` already point at `https://vexelbox.com`.
 - Camera, microphone and screen capture require HTTPS — Vercel provides it automatically.
 
