@@ -43,6 +43,12 @@ npx vercel --prod
 
 ## 2. AirDrop on multiple devices
 
+### Do you actually need the relay?
+
+The relay is **only** for AirDrop between **different browsers or devices**. Everything else — image tools, PDF tools, invoice maker, video tools, QR, Spy Vault, signature, screen recorder — runs 100% in the browser and never touches it. AirDrop between tabs of the **same browser** also works without the relay (via `BroadcastChannel`).
+
+For local testing, running the relay on your own PC is enough. For the **public HTTPS site**, browsers cannot connect to `ws://192.168.x.x:8787` (mixed-content block) and other people's devices cannot reach your PC, so a public `wss://` relay is required.
+
 AirDrop has two transports:
 
 | Transport | Works across |
@@ -77,7 +83,6 @@ Vercel Functions do **not** support long-lived WebSockets, so the relay runs as 
 [Deploy the AirDrop relay to Render](https://render.com/deploy?repo=https://github.com/Usman16978/vexelbox)
 
 `render.yaml` in this repo creates a free Python web service that runs `airdrop-relay.py`. When it goes live, copy its URL (for example `https://vexelbox-airdrop-relay.onrender.com`) and open this **once on every device**:
-
 ```
 https://your-site.vercel.app/airdrop.html?relay=wss://vexelbox-airdrop-relay.onrender.com/ws
 ```
@@ -91,6 +96,14 @@ const DEFAULT_RELAY = 'wss://vexelbox-airdrop-relay.onrender.com/ws';
 ```
 
 Every visitor then connects automatically; `?relay=` can still override it.
+
+### Deploy the relay as its own folder
+
+`relay-deploy/` is a **self-contained bundle** (`app.py`, `requirements.txt`, `render.yaml`, `Dockerfile`, `Procfile`, `README.md`). Deploy that folder as its own repo or point a Render/Railway/Fly service at it, then use `wss://<host>/ws`.
+
+### Site + relay on one Render project?
+
+They can live in one Render **project/blueprint**, but the relay still has to be its own **web service** (Python runtime + port) — a static site cannot host WebSockets. Vercel remains the better host for the static site, and the relay is one tiny service either way. A true single-service deployment would need a custom HTTP + WebSocket server; this static site does not use one.
 
 Notes:
 
