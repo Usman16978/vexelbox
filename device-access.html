@@ -132,8 +132,8 @@
       <p class="note" style="max-width:72ch">Install the same app on both computers. One side shares its screen; the other sends an invite. Nothing starts until the host clicks <b>Allow Control</b>.</p>
       <div class="dl-grid">
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit</small></div></div>
-          <a class="btn pri dl-btn" href="./downloads/VexelAssist.exe" data-platform="windows">⬇ Download VexelAssist.exe</a>
+          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit · 64 MB</small></div></div>
+          <a class="btn pri dl-btn" href="https://github.com/Usman16978/vexelbox/releases/latest/download/VexelAssist.exe" data-platform="windows">⬇ Download VexelAssist.exe</a>
           <button class="dl-src" type="button" data-platform="windows">Missing? Build from source</button>
         </div>
         <div class="dl-card">
@@ -247,7 +247,7 @@ dist\VexelAssist.exe</pre>
 <div class="modal hide" id="buildModal" role="dialog" aria-modal="true" aria-labelledby="buildTitle">
   <div class="modal-card">
     <div class="modal-head"><h3 id="buildTitle">Build VexelAssist locally</h3><button type="button" id="buildClose" aria-label="Close">✕</button></div>
-    <p class="note" style="margin:0 0 8px">The installer is not hosted in this build yet. The complete source is in <b>vexel-assist-helper/</b>. Build it, then place the output in <b>jugadbox/downloads/</b> with the matching name.</p>
+    <p class="note" style="margin:0 0 8px">The Windows installer is hosted on GitHub Releases and the download button links to it directly. If a download is unavailable, the complete source is in <b>vexel-assist-helper/</b>. Build it, then place the output in <b>jugadbox/downloads/</b> with the matching name.</p>
     <div class="codebox"><button class="copy" type="button" id="buildCopy">Copy</button><pre id="buildCode"></pre></div>
     <div class="note" style="margin-top:8px">No auto-install. The helper runs only after you launch it and the host explicitly approves a request.</div>
     <div class="btnrow"><button class="btn" type="button" id="buildClose2">Close</button></div>
@@ -301,7 +301,7 @@ document.querySelectorAll('.dl-btn').forEach(a=>{
     const platform=a.dataset.platform||'windows';
     const manifest=await getManifest();
     const hosted=manifest&&manifest[platform];
-    if(hosted){ location.href='./downloads/'+hosted; return; }
+    if(hosted){ location.href=/^https?:\/\//i.test(hosted)?hosted:'./downloads/'+hosted; return; }
     openBuild(platform);
     toast('Installer not hosted yet — build it locally from the included source.');
   });

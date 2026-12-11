@@ -1,38 +1,38 @@
 VexelAssist download folder
 ===========================
 
-Place the built native helper binaries here so the Download buttons on
-device-access.html work:
+Windows
+-------
+The 64 MB Windows build is hosted as a GitHub Release asset (kept out of Git
+so the repository stays small):
 
-  VexelAssist.exe          (Windows x64)
-  VexelAssist.dmg          (macOS Apple Silicon + Intel)
-  VexelAssist.AppImage     (Linux x64)
+  https://github.com/Usman16978/vexelbox/releases/latest/download/VexelAssist.exe
 
+The download button on device-access.html points there directly. To publish a
+new build, upload it to a GitHub Release with the asset name VexelAssist.exe
+(any tag works; the "latest" URL always resolves to the newest release).
+
+macOS / Linux
+-------------
 Build them from the source in:
 
   vexel-assist-helper/
 
-Windows:
+and host the result the same way (GitHub Release) or place it in this folder.
+
+Windows build from source:
   cd vexel-assist-helper
   build-windows.bat
   copy dist\VexelAssist.exe ..\jugadbox\downloads\VexelAssist.exe
 
-macOS:
-  ./build-macos.sh
-  copy dist/VexelAssist-Mac.dmg to jugadbox/downloads/VexelAssist.dmg
+If a platform URL is missing, the website shows a "Build from source" modal
+instead of a broken download. Nothing installs automatically.
 
-Linux:
-  ./build-linux.sh
-  package dist/VexelAssist as an AppImage and copy it here as
-  jugadbox/downloads/VexelAssist.AppImage
-
-If a binary is missing, the website shows a "Build from source" modal instead
-of a broken download. Nothing installs automatically.
-
-After uploading a binary, set its filename in manifest.json, for example:
+manifest.json accepts either a relative file name (served from this folder)
+or an absolute URL (served from GitHub Releases / any CDN):
 
   {
-    "windows": "VexelAssist.exe",
-    "mac": "VexelAssist.dmg",
-    "linux": "VexelAssist.AppImage"
+    "windows": "https://github.com/Usman16978/vexelbox/releases/latest/download/VexelAssist.exe",
+    "mac": "",
+    "linux": ""
   }

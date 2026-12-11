@@ -1,6 +1,6 @@
 # Deploy VexelBox
 
-VexelBox is a **100% static site** — HTML, CSS, JS and the Windows installer. No build step, no database, no server code. Any static host works; Vercel is the recommended default.
+VexelBox is a **100% static site** — HTML, CSS, JS, with the Windows installer hosted as a GitHub Release asset. No build step, no database, no server code. Any static host works; Vercel is the recommended default.
 
 ---
 
@@ -35,9 +35,7 @@ npx vercel --prod
 ### Notes
 
 - No environment variables are required.
-- **The installer is not committed to Git.** `downloads/VexelAssist.exe` is 64 MB (over GitHub's 50 MB warning) and is excluded by `.gitignore`; the local file is kept. If you deploy through the **Vercel Git integration**, the exe will not be in the repo, so either:
-  - deploy with `npx vercel --prod` from this folder (the CLI uploads the local exe), or
-  - attach the exe to a GitHub Release and point the download link at that asset.
+- **The installer lives in GitHub Releases, not in Git** (64 MB is over GitHub's 50 MB warning). `downloads/manifest.json` and the Device Access button point at `https://github.com/Usman16978/vexelbox/releases/latest/download/VexelAssist.exe`, so Git-based Vercel deploys keep a working download without the binary in the repo. Publish a new build by uploading it to a new release with the asset name `VexelAssist.exe`.
 - Add your domain (`vexelbox.com`) in **Project → Settings → Domains**. Canonical tags, `robots.txt` and `sitemap.xml` already point at `https://vexelbox.com`.
 - Camera, microphone and screen capture require HTTPS — Vercel provides it automatically.
 
@@ -72,30 +70,34 @@ Open `http://<PC-LAN-IP>:8766/airdrop.html` on each phone/laptop (same Wi-Fi). A
 
 ### B. Hosted relay for the deployed site
 
-Vercel Functions do **not** support long-lived WebSockets, so host the relay separately — Render, Railway, Fly.io, a VPS, anything that can run Python.
+Vercel Functions do **not** support long-lived WebSockets, so the relay runs as a separate tiny service.
 
-Example (Render / Railway / Fly):
+**One-click (Render free plan):**
 
-```bash
-pip install "websockets>=12"
-python airdrop-relay.py --host 0.0.0.0 --port $PORT
-```
+[Deploy the AirDrop relay to Render](https://render.com/deploy?repo=https://github.com/Usman16978/vexelbox)
 
-Start command for platforms that inject `$PORT`:
-
-```bash
-python airdrop-relay.py --host 0.0.0.0 --port $PORT
-```
-
-Then open this **once on every device**:
+`render.yaml` in this repo creates a free Python web service that runs `airdrop-relay.py`. When it goes live, copy its URL (for example `https://vexelbox-airdrop-relay.onrender.com`) and open this **once on every device**:
 
 ```
-https://your-site.vercel.app/airdrop.html?relay=wss://your-relay.example.com/ws
+https://your-site.vercel.app/airdrop.html?relay=wss://vexelbox-airdrop-relay.onrender.com/ws
 ```
 
-The relay URL is saved in `localStorage`, so later visits can use the plain `/airdrop` page. Use `wss://` on HTTPS sites, and keep the `/ws` path. To clear a saved relay, open `airdrop.html?relay=off`.
+That saves the relay in `localStorage`, so later visits can use the plain `/airdrop` page. To clear it, open `airdrop.html?relay=off`.
 
-> The relay broadcasts messages to every client connected to it. Use your own relay for private testing; do not treat a shared public relay as confidential.
+For a permanent site-wide default, set the relay in `airdrop.html` once and push:
+
+```js
+const DEFAULT_RELAY = 'wss://vexelbox-airdrop-relay.onrender.com/ws';
+```
+
+Every visitor then connects automatically; `?relay=` can still override it.
+
+Notes:
+
+- Use `wss://` on HTTPS sites and keep the `/ws` path.
+- Render's free plan sleeps after idle; the first connection can take ~30–60 seconds.
+- Any other WebSocket host works too: `pip install "websockets>=12"` then `python airdrop-relay.py --host 0.0.0.0 --port $PORT`.
+- The relay broadcasts to every client connected to it. Run your own; do not treat a shared public relay as confidential.
 
 ---
 
@@ -104,7 +106,7 @@ The relay URL is saved in `localStorage`, so later visits can use the plain `/ai
 - [ ] `/` loads, nav and footer render
 - [ ] `/spy-vault` loads (clean URL) and hide/reveal round-trips
 - [ ] `/airdrop` shows `● TAB MODE` without a relay, `● LAN RELAY` with one
-- [ ] `/downloads/VexelAssist.exe` downloads the installer
+- [ ] `/downloads/VexelAssist.exe` points at the GitHub Release and downloads the installer
 - [ ] Service worker registers and `caches.keys()` shows the latest `vexelbox-vNN`
 - [ ] 0 console errors on Home, Spy Vault, AirDrop, Video Tools
 - [ ] Mobile 360 px: no horizontal overflow

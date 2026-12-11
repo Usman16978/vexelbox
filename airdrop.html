@@ -209,6 +209,9 @@
 const $ = id => document.getElementById(id);
 const CHANNEL = 'vx-airdrop-radar-v1';
 const RELAY_PORT = 8787;
+/* Optional: hardcode your deployed relay here once (e.g. 'wss://vexelbox-relay.onrender.com/ws').
+   Leave empty to auto-detect a LAN relay or use ?relay= per device. */
+const DEFAULT_RELAY = '';
 const MAX_FILE = 50 * 1024 * 1024;
 const NAMES = ['Cyber Falcon','Neon Tiger','Ghost Lynx','Pixel Otter','Nova Raven','Quantum Fox','Solar Wolf','Echo Panther','Turbo Koala','Mint Cobra'];
 let myId = sessionStorage.getItem('vx_airdrop_id');
@@ -279,21 +282,24 @@ function relayOverride(){
   }
   try{ return localStorage.getItem('jb-airdrop-relay')||''; }catch(e){ return ''; }
 }
+function normalizeRelay(raw){
+  let u=String(raw||'').trim();
+  if(/^https:\/\//i.test(u)) u='wss://'+u.slice(8);
+  else if(/^http:\/\//i.test(u)) u='ws://'+u.slice(7);
+  else if(!/^wss?:\/\//i.test(u)) u=(location.protocol==='https:'?'wss://':'ws://')+u;
+  if(!/\/ws\/?$/i.test(u) && !/\/$/.test(u)) u+='/ws';
+  return u;
+}
 function relayUrl(){
+  const preset=(DEFAULT_RELAY||'').trim();
+  if(preset) return normalizeRelay(preset);
   const custom=relayOverride().trim();
-  if(custom){
-    let u=custom;
-    if(/^https:\/\//i.test(u)) u='wss://'+u.slice(8);
-    else if(/^http:\/\//i.test(u)) u='ws://'+u.slice(7);
-    else if(!/^wss?:\/\//i.test(u)) u=(location.protocol==='https:'?'wss://':'ws://')+u;
-    if(!/\/ws\/?$/i.test(u) && !/\/$/.test(u)) u+='/ws';
-    return u;
-  }
+  if(custom) return normalizeRelay(custom);
   let host = location.hostname;
   if(host === 'localhost') host = '127.0.0.1';
   return (location.protocol==='https:'?'wss:':'ws:') + '//' + host + ':' + RELAY_PORT + '/ws';
 }
-function hasRelayTarget(){ return !!relayOverride() || isPrivateHost(); }
+function hasRelayTarget(){ return !!((DEFAULT_RELAY||'').trim()) || !!relayOverride() || isPrivateHost(); }
 
 function post(obj){
   if(!obj.mid) obj.mid = newMid();
