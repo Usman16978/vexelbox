@@ -56,7 +56,7 @@
         megaHTML(g.items) +
         '</div>';
     });
-    html += '<a class="cta" href="./airdrop.html">📡 AirDrop</a>';
+    html += '<a class="cta" href="./secret-chat.html">💬 P2P Chat</a>';
     html += '<button class="theme-btn" id="jbTheme" type="button" aria-label="Toggle theme">🌙</button>';
     html += '<button class="mob-btn" id="jbMob" type="button" aria-label="Menu">☰</button>';
     nav.innerHTML = html;
