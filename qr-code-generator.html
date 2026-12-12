@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="vexelbox-build" content="2026-12-12-qr-10" />
+<meta name="vexelbox-build" content="2026-12-12-qr-11" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Secret QR Envelope Studio — 15s Encrypted Voice, Photo-Morph QR &amp; Vintage Scratch Card | VexelBox</title>
 <meta name="description" content="Create a 100% serverless secret QR with encrypted text and up to 15 seconds of voice, a Photo-Morph QR portrait, time capsule, vintage gold scratch card and a 3-strike roast trap. No database, no upload." />
@@ -204,6 +204,8 @@ body.receiver-mode #receiverView{display:block}
               <div class="voice-recorder">
                 <div class="attach-row">
                   <button class="attach-pill" type="button" id="voiceBtn">🎙️ Record 15s Voice Note</button>
+                  <button class="attach-pill" type="button" id="voiceUploadBtn">📁 Upload voice file</button>
+                  <input type="file" id="voiceUploadInput" accept="audio/*" hidden>
                   <span class="trust-pill">🛡️ 100% Serverless — Zero Database</span>
                 </div>
                 <div class="voice-meter hide" id="voiceMeter"><canvas id="voiceWave" width="600" height="80"></canvas><div class="voice-time" id="voiceTime">00:00 / 00:15</div></div>
@@ -409,6 +411,23 @@ function bindComposer(){
   $('centerSize').addEventListener('input',()=>{S.centerSize=Math.max(.18,Math.min(.28,(Number($('centerSize').value)||22)/100));$('centerSizeVal').textContent=Math.round(S.centerSize*100)+'%';if(S.lastLink&&S.lastEnv&&!S.linkOnly)drawQR(S.lastLink);});
   document.querySelectorAll('[data-center-shape]').forEach(b=>b.onclick=()=>{S.centerShape=b.dataset.centerShape;document.querySelectorAll('[data-center-shape]').forEach(x=>x.classList.toggle('on',x===b));if(S.lastLink&&S.lastEnv&&!S.linkOnly)drawQR(S.lastLink);});
   $('voiceBtn').onclick=toggleVoice;$('voiceRemove').onclick=resetVoice;
+$('voiceUploadBtn').onclick=()=>$('voiceUploadInput').click();
+$('voiceUploadInput').onchange=e=>{
+  const f=e.target.files[0]; e.target.value='';
+  if(!f) return;
+  if(S.voiceRec){ st('Stop the recording first, then upload a file.','err'); return; }
+  const r=new FileReader();
+  r.onload=()=>{
+    S.voice=r.result;
+    $('voicePreview').src=S.voice;try{$('voicePreview').load();}catch(e){}
+    $('voiceChip').classList.remove('hide');
+    $('voiceMeter').classList.add('hide');
+    $('voiceInfo').textContent=f.name+' · '+Math.round(f.size/1024)+' KB (uploaded)';
+    st('Voice file attached.','ok');
+  };
+  r.onerror=()=>st('Could not read that audio file.','err');
+  r.readAsDataURL(f);
+};
   $('morphFile').onchange=handleMorphPhoto;$('morphRemove').onclick=removeMorph;
   document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>{S.shape=b.dataset.shape;document.querySelectorAll('[data-shape]').forEach(x=>x.classList.toggle('on',x===b));if(S.lastLink&&S.lastEnv&&!S.linkOnly&&S.morphArt)drawQR(S.lastLink);});
   $('photoBlend').addEventListener('input',()=>{S.photoBlend=Math.max(.45,Math.min(.92,Number($('photoBlend').value)/100||.78));$('blendVal').textContent=Math.round(S.photoBlend*100)+'%';if(S.lastLink&&S.lastEnv&&!S.linkOnly&&S.morphArt)drawQR(S.lastLink);});
@@ -455,9 +474,18 @@ function tickWave(){
   bars.forEach((v,i)=>{const bh=Math.max(2,v*(h*.82));const bx=i*slot+slot*.18;x.beginPath();if(x.roundRect)x.roundRect(bx,(h-bh)/2,Math.max(1.5,slot*.64),bh,2);else x.rect(bx,(h-bh)/2,Math.max(1.5,slot*.64),bh);x.fill();});
   S.voiceRAF=requestAnimationFrame(tickWave);
 }
+function voiceError(e){
+  const n=(e&&e.name)||'';
+  if(!window.isSecureContext) return 'Microphone needs an HTTPS page. Open the https:// site.';
+  if(n==='NotAllowedError'||n==='SecurityError') return 'Microphone is blocked. Tap the lock icon → Site settings → Microphone → Allow. On Android also allow Chrome in Settings → Apps → Chrome → Permissions → Microphone. Or use “Upload voice file”.';
+  if(n==='NotFoundError') return 'No microphone found on this device. Use “Upload voice file”.';
+  if(n==='NotReadableError'||n==='AbortError') return 'Microphone is busy in another app. Close it and try again, or upload a voice file.';
+  if(n==='TypeError') return 'This browser blocked microphone access. Open the site in Chrome/Safari, or upload a voice file.';
+  return 'Could not start the microphone. Allow permission and try again, or upload a voice file.';
+}
 async function toggleVoice(){
   if(S.voiceRec){stopVoice();return;}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){st('Microphone is not available in this browser.','err');return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){st(voiceError(new Error('unavailable')),'err');return;}
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
     S.voiceStream=stream;
@@ -513,7 +541,7 @@ async function toggleVoice(){
     },250);
     clearTimeout(S.voiceStopTimer);
     S.voiceStopTimer=setTimeout(()=>stopVoice(),S.voiceLimit*1000);
-  }catch(e){st('Microphone permission was denied.','err');stopWave();$('voiceMeter').classList.add('hide');}
+  }catch(e){st(voiceError(e),'err');stopWave();$('voiceMeter').classList.add('hide');}
 }
 function stopVoice(){
   clearInterval(S.voiceTimer);clearTimeout(S.voiceStopTimer);

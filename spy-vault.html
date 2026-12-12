@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-11-spy-vault-5" />
+<meta name="vexelbox-build" content="2026-12-12-spy-vault-6" />
 <title>Spy Vault — Hide Secret Files Inside Any Photo | VexelBox</title>
-<meta name="description" content="Encrypt files with AES-256-GCM and hide them invisibly inside a normal-looking PNG using RGB LSB steganography. Optional passcode, dual-password decoy trap, time-lock and self-expiry. Nothing is uploaded." />
+<meta name="description" content="Encrypt files with AES-256-GCM and hide them invisibly inside a normal-looking PNG using RGB LSB steganography. Required passcode, change-passcode tool, decoy trap, time-lock and self-expiry. Nothing is uploaded." />
 <link rel="canonical" href="https://vexelbox.com/spy-vault" />
 <meta property="og:title" content="Spy Vault — Hide Secret Files Inside Any Photo | VexelBox" />
 <meta property="og:description" content="Hide PDFs, ZIPs, photos or any file inside a normal PNG. AES-256-GCM, decoy passcode, time-lock and self-expiry." />
@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css?v=37">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Spy Vault - VexelBox","url":"https://vexelbox.com/spy-vault","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Hide any file inside a PNG photo","AES-256-GCM encryption","Optional passcode","Dual-password decoy trap","Time-capsule unlock date","Self-expiry lock","RGB LSB steganography","Lossless PNG output","Reveal and verify the original file","No upload"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Spy Vault - VexelBox","url":"https://vexelbox.com/spy-vault","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Hide any file inside a PNG photo","AES-256-GCM encryption","Required passcode","Change passcode tool","Dual-password decoy trap","Time-capsule unlock date","Self-expiry lock","RGB LSB steganography","Lossless PNG output","Reveal and verify the original file","No upload"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
 <style>
 .spy-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .spy-badges span{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:4px 8px;background:var(--bg2);color:var(--sub)}
@@ -121,8 +121,8 @@
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#create">Create</a> / Spy Vault</div>
       <h1>Many files. One photo. Zero visible trace.</h1>
-      <p class="lead">Encrypt one or more files with AES-256-GCM and hide them invisibly in the RGB pixels of a normal-looking PNG. Optional passcode, a decoy password that opens a harmless fake payload, and time-lock or self-expiry rules. The output opens like an ordinary photo.</p>
-      <div class="spy-badges"><span>AES-256-GCM</span><span>RGB LSB</span><span>Lossless PNG</span><span>Optional Passcode</span><span>Decoy Trap</span><span>Time-Lock</span><span>No Upload</span></div>
+      <p class="lead">Encrypt one or more files with AES-256-GCM and hide them invisibly in the RGB pixels of a normal-looking PNG. A passcode is required; add a decoy password that opens a harmless fake payload, plus time-lock or self-expiry rules. The output opens like an ordinary photo.</p>
+      <div class="spy-badges"><span>AES-256-GCM</span><span>RGB LSB</span><span>Lossless PNG</span><span>Passcode Required</span><span>Decoy Trap</span><span>Time-Lock</span><span>No Upload</span></div>
     </div>
 
     <section class="panel">
@@ -149,7 +149,7 @@
             <div class="spy-preview hide" id="secretPreview"><div class="meta"><b></b><span></span></div></div>
             <div class="secret-list" id="secretList"></div>
             <div class="opt-grid">
-              <div class="full"><label for="hidePass">Optional passcode</label><input class="field" id="hidePass" type="password" placeholder="Leave blank for tool-only extraction"></div>
+              <div class="full"><label for="hidePass">Passcode (required)</label><input class="field" id="hidePass" type="password" placeholder="Required — needed to reveal"></div>
               <div class="full"><label for="outName">Output photo name</label><input class="field" id="outName" placeholder="holiday-photo"></div>
             </div>
             <details class="spy-det" id="decoyBox">
@@ -197,12 +197,26 @@
             <h3>2. Reveal the hidden file</h3>
             <p class="sub">Enter the passcode if one was set. The original bytes are decrypted and verified.</p>
             <div class="opt-grid">
-              <div class="full"><label for="revealPass">Passcode (if set)</label><input class="field" id="revealPass" type="password" placeholder="Leave blank if no passcode"></div>
+              <div class="full"><label for="revealPass">Passcode</label><input class="field" id="revealPass" type="password" placeholder="Enter the vault passcode"></div>
             </div>
             <div class="btnrow" style="margin-top:10px"><button class="btn pri" type="button" id="revealBtn" disabled>🔓 Reveal hidden file</button></div>
             <div class="statusline" id="revealStatus"></div>
             <div id="revealResult"></div>
             <div class="spy-note">If the PNG was edited, resized or compressed to JPEG, the vault cannot be recovered.</div>
+            <details class="spy-det" id="changeBox">
+              <summary>🔑 Change passcode <span class="tag">old + new</span></summary>
+              <div class="adv-body">
+                <p class="hint">Uses the Spy Vault PNG loaded above. Enter the old passcode, then a new one. The hidden files, decoy payload and time-lock stay intact; a fresh PNG is created.</p>
+                <div class="opt-grid">
+                  <div class="full"><label for="oldPass">Old passcode</label><input class="field" id="oldPass" type="password" placeholder="Current passcode"></div>
+                  <div class="full"><label for="newPass">New passcode</label><input class="field" id="newPass" type="password" placeholder="At least 4 characters"></div>
+                  <div class="full"><label for="newPass2">Confirm new passcode</label><input class="field" id="newPass2" type="password" placeholder="Repeat the new passcode"></div>
+                </div>
+                <div class="btnrow" style="margin-top:8px"><button class="btn pri" type="button" id="changeBtn">🔑 Change passcode</button></div>
+                <div class="statusline" id="changeStatus"></div>
+                <div id="changeResult"></div>
+              </div>
+            </details>
           </div>
         </div>
       </div>
@@ -210,12 +224,13 @@
 
     <section class="prose">
       <h2>How the vault works</h2>
-      <p>Spy Vault encrypts the secret file with <b>AES-256-GCM</b>. With a passcode, the key is derived with <b>PBKDF2-SHA-256</b> and a random salt. Without a passcode, a random key is stored in the vault header — convenient, but the passcode is the stronger option.</p>
+      <p>Spy Vault encrypts the secret files with <b>AES-256-GCM</b>. A passcode is <b>required</b>; the key is derived with <b>PBKDF2-SHA-256</b> and a random salt. Older vaults created before this rule can still be revealed.</p>
       <p>The encrypted packet is written into the <b>least significant bit</b> of each RGB channel of the cover image. One bit per channel, three bits per pixel. The cover canvas automatically scales up when the secret needs more room; the change is invisible at normal viewing size. The output is a lossless PNG so the bits survive exactly.</p>
       <h2>Capacity</h2>
-      <p>The page supports payloads up to roughly 10 MB after automatic cover scaling (a practical memory cap). A larger cover photo reduces how much scaling is needed. Very large secrets may fail on low-memory phones.</p>
+      <p>The page supports payloads up to roughly <b>22 MB</b> after automatic cover scaling (a practical memory cap). A larger cover photo reduces how much scaling is needed. Very large secrets may fail on low-memory phones — keep a little headroom for 12 MB files.</p>
       <div class="faq"><h2>FAQ</h2>
-        <details><summary>Is the hidden file really encrypted?</summary><p>Yes. The secret bytes are AES-256-GCM encrypted before any bits are hidden. With a passcode, the key is derived with PBKDF2-SHA-256; without one, a random key is stored in the header.</p></details>
+        <details><summary>Is the hidden file really encrypted?</summary><p>Yes. The secret bytes are AES-256-GCM encrypted before any bits are hidden. A passcode is required and the key is derived with PBKDF2-SHA-256. Older vaults created before the passcode rule can still be revealed.</p></details>
+        <details><summary>How do I change the passcode?</summary><p>Drop the existing PNG in Reveal, open “Change passcode”, enter the old and new passcode, then download the updated PNG. The hidden files, decoy payload and time-lock remain intact; the old passcode stops working.</p></details>
         <details><summary>Can I hide multiple files or a folder?</summary><p>Yes. Attach as many files as you need or pick a whole folder. The reveal screen lists every hidden file with its name, path and size, and offers individual downloads plus a Download all ZIP button.</p></details>
         <details><summary>Does the photo look different?</summary><p>Only the least significant RGB bit changes. At normal viewing size the difference is invisible. The cover may be scaled up to fit the secret.</p></details>
         <details><summary>Why must the output stay PNG?</summary><p>JPEG and other lossy formats change pixel values, destroying the hidden bits. Keep the downloaded PNG untouched.</p></details>
@@ -235,7 +250,7 @@
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const MAX_PIXELS = 30000000;
+const MAX_PIXELS = 60000000;
 let coverFile = null, secretFiles = [], vaultFile = null, decoyFile = null;
 let coverUrl = '', vaultUrl = '', decoyUrl = '', outNameTouched = false;
 let revealUrls = [];
@@ -371,6 +386,8 @@ $('hideBtn').onclick=async()=>{
   const decoyPass=$('decoyPass').value;
   const decoyNote=$('decoyNote').value.trim();
   const wantDecoy=!!(decoyPass||decoyNote||decoyFile);
+    if(!realPass){ setStatus('hideStatus','A passcode is required. Set one before hiding files.','err'); return; }
+    if(realPass.length<4){ setStatus('hideStatus','Use a passcode with at least 4 characters.','err'); return; }
   if(wantDecoy){
     if(!realPass){ setStatus('hideStatus','Set a real passcode first — a decoy only works with a real passcode.','err'); return; }
     if(!decoyPass){ setStatus('hideStatus','Add a decoy passcode for the fake payload.','err'); return; }
@@ -449,7 +466,7 @@ $('hideBtn').onclick=async()=>{
     if(wantDecoy) extras.push('decoy passcode armed');
     if(locks.nb) extras.push('sealed until '+fmtDate(locks.nb));
     if(locks.ex) extras.push('expires '+fmtDate(locks.ex));
-    const summaryParts=[canvas.width+'×'+canvas.height+' PNG',human(blob.size),human(real.totalData)+' hidden','encrypted '+(realPass?'with your passcode':'with an embedded random key')+(wantDecoy?' + a separate decoy payload':'')];
+    const summaryParts=[canvas.width+'×'+canvas.height+' PNG',human(blob.size),human(real.totalData)+' hidden','encrypted with your passcode'+(wantDecoy?' + a separate decoy payload':'')];
     $('hideResult').innerHTML='<div class="spy-result"><b>Photo ready — '+secretFiles.length+' hidden file'+(secretFiles.length===1?'':'s')+'</b><p>'+summaryParts.join(' · ')+'.'+(extras.length?' '+extras.join(' · ')+'.':'')+' The download keeps your cover name.</p><div class="row"><a class="btn pri" id="hideDownload" href="'+url+'" download="'+esc(name)+'">⬇ Download photo</a></div></div>';
     setStatus('hideStatus','Done. Download the PNG — it looks like a normal photo.','ok');
     setPreview('coverPreview',url,name,blob.size);
@@ -607,6 +624,123 @@ $('revealBtn').onclick=async()=>{
     else if(e && e.message==='expired') msg='🔥 Payload expired on '+fmtDate(e.ts)+'.';
     setStatus('revealStatus',msg,'err');
   }finally{ $('revealBtn').disabled=false; }
+};
+
+$('changeBtn').onclick=async()=>{
+  if(!vaultFile){ setStatus('changeStatus','Drop the Spy Vault PNG above first.','err'); return; }
+  const oldPass=$('oldPass').value;
+  const newPass=$('newPass').value;
+  const newPass2=$('newPass2').value;
+  if(!newPass || newPass.length<4){ setStatus('changeStatus','New passcode must have at least 4 characters.','err'); return; }
+  if(newPass!==newPass2){ setStatus('changeStatus','New passcode and confirmation do not match.','err'); return; }
+  if(oldPass && oldPass===newPass){ setStatus('changeStatus','New passcode must be different from the old one.','err'); return; }
+  $('changeBtn').disabled=true;
+  setStatus('changeStatus','Unlocking with the old passcode…');
+  try{
+    const img=await loadImage(vaultFile);
+    const w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+    if(!w||!h) throw new Error('image');
+    const src=document.createElement('canvas'); src.width=w; src.height=h;
+    const sctx=src.getContext('2d',{willReadFrequently:true}); sctx.drawImage(img,0,0,w,h);
+    const data=sctx.getImageData(0,0,w,h).data;
+    const capacity=Math.floor(w*h*3/8);
+    const total=readU32FromBits(data,w*h,0);
+    const hlen=readU32FromBits(data,w*h,32);
+    if(!total||!hlen||hlen>200000||total<hlen||4+total>capacity) throw new Error('empty');
+    const header=JSON.parse(new TextDecoder().decode(readBytesFromBits(data,64,hlen)));
+    let plain=null, slotIndex=-1, cts=[];
+    let newSlots=null;
+    if(header.v===3 && Array.isArray(header.sl)){
+      const base=64+hlen*8; let bitOff=0;
+      for(let i=0;i<header.sl.length;i++){
+        const sl=header.sl[i]||{};
+        const len=Number(sl.l)||0;
+        const c=readBytesFromBits(data,base+bitOff,len); bitOff+=len*8; cts.push(c);
+      }
+      for(let i=0;i<header.sl.length;i++){
+        const sl=header.sl[i]||{};
+        const c=cts[i];
+        try{
+          let key=null;
+          if(sl.k) key=await crypto.subtle.importKey('raw',unb64(sl.k),{name:'AES-GCM'},false,['decrypt']);
+          else if(sl.s && oldPass) key=await deriveKey(oldPass,unb64(sl.s));
+          else continue;
+          if(!sl.i) continue;
+          const p=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(sl.i)},key,c));
+          if(p.length>=16){ plain=p; slotIndex=i; break; }
+        }catch(e){}
+      }
+      newSlots=header.sl.slice();
+    } else {
+      const c=readBytesFromBits(data,64+hlen*8,total-hlen);
+      const iv=unb64(header.iv); cts=[c]; slotIndex=0;
+      let key;
+      if(header.key) key=await crypto.subtle.importKey('raw',unb64(header.key),{name:'AES-GCM'},false,['decrypt']);
+      else {
+        if(!oldPass) throw new Error('old');
+        key=await deriveKey(oldPass,unb64(header.salt));
+      }
+      plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,c));
+      newSlots=[];
+    }
+    if(!plain) throw new Error('old');
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    const newKey=await deriveKey(newPass,salt);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const newCt=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},newKey,plain));
+    const newSlot={s:b64(salt),i:b64(iv),l:newCt.length};
+    if(newSlots.length && slotIndex>=0) newSlots[slotIndex]=newSlot;
+    else newSlots=[newSlot];
+    if(!cts.length) cts=[newCt];
+    const header2={v:3,c:Date.now(),sl:newSlots};
+    if(header.nb) header2.nb=header.nb;
+    if(header.ex) header2.ex=header.ex;
+    const ohb=new TextEncoder().encode(JSON.stringify(header2));
+    const payloadLen=cts.reduce((a,c)=>a+c.length,0);
+    const total2=ohb.length+payloadLen;
+    const packet=new Uint8Array(4+4+total2);
+    const dv=new DataView(packet.buffer);
+    dv.setUint32(0,total2,false); dv.setUint32(4,ohb.length,false);
+    packet.set(ohb,8);
+    let po=8+ohb.length;
+    for(let i=0;i<cts.length;i++){
+      const c=(i===slotIndex || (header.v!==3 && i===0))?newCt:cts[i];
+      packet.set(c,po); po+=c.length;
+    }
+    const need=Math.ceil(packet.length*8/3);
+    if(need>MAX_PIXELS) throw new Error('too-large');
+    let nw=w, nh=h, pixels=w*h;
+    if(pixels<need){
+      const scale=Math.sqrt(need/pixels)*1.02;
+      nw=Math.ceil(nw*scale); nh=Math.ceil(nh*scale); pixels=nw*nh;
+    }
+    while(pixels*3/8 < packet.length){ nw+=1; pixels=nw*nh; }
+    if(pixels>MAX_PIXELS) throw new Error('too-large');
+    const out=drawCover(img,nw,nh);
+    const octx=out.getContext('2d',{willReadFrequently:true});
+    const imageData=octx.getImageData(0,0,out.width,out.height);
+    const buf=imageData.data;
+    const bits=packet.length*8;
+    let bit=0;
+    for(let i=0;i<buf.length && bit<bits;i+=4){
+      for(let c=0;c<3 && bit<bits;c++){
+        const byte=packet[bit>>3];
+        const b=(byte>>(7-(bit&7)))&1;
+        buf[i+c]=(buf[i+c]&254)|b;
+        bit++;
+      }
+    }
+    octx.putImageData(imageData,0,0);
+    const blob=await new Promise((res,rej)=>out.toBlob(b=>b?res(b):rej(new Error('png')),'image/png'));
+    const name=cleanName(vaultFile.name.replace(/\.[^.]+$/,''),'vault')+'.png';
+    vaultFile=new File([blob],name,{type:'image/png'});
+    const url=URL.createObjectURL(blob);
+    $('changeResult').innerHTML='<div class="spy-result"><b>Passcode changed</b><p>The same hidden files were re-encrypted with the new passcode. The other payload and any time-lock rule are unchanged. Download the new PNG below.</p><div class="row"><a class="btn pri" id="changeDownload" href="'+url+'" download="'+esc(name)+'">⬇ Download updated photo</a></div></div>';
+    setPreview('vaultPreview',url,name,blob.size);
+    setStatus('changeStatus','Passcode changed. Download the updated PNG and use the new passcode.','ok');
+  }catch(e){
+    setStatus('changeStatus',e && e.message==='too-large' ? 'This vault is too large to re-encrypt in this browser.' : (e && e.message==='old' ? 'Old passcode is wrong.' : 'Could not change the passcode for this vault.'),'err');
+  }finally{ $('changeBtn').disabled=false; }
 };
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
