@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="vexelbox-build" content="2026-12-07-qr-9" />
+<meta name="vexelbox-build" content="2026-12-12-qr-10" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Secret QR Envelope Studio — 15s Encrypted Voice, Photo-Morph QR &amp; Vintage Scratch Card | VexelBox</title>
 <meta name="description" content="Create a 100% serverless secret QR with encrypted text and up to 15 seconds of voice, a Photo-Morph QR portrait, time capsule, vintage gold scratch card and a 3-strike roast trap. No database, no upload." />
@@ -101,6 +101,10 @@ textarea.field{resize:vertical;min-height:74px}
 .qr-toast.show{opacity:1;transform:translate(-50%,0)}
 /* receiver */
 body.receiver-mode #senderView{display:none}
+body.receiver-mode header.top,
+body.receiver-mode footer{display:none!important}
+body.receiver-mode main{padding-top:6px}
+body.receiver-mode #receiverView{padding:22px 0 42px}
 #receiverView{display:none;padding:30px 0 50px}
 body.receiver-mode #receiverView{display:block}
 .receiver-top{display:flex;justify-content:center;margin-bottom:18px}
@@ -277,8 +281,8 @@ body.receiver-mode #receiverView{display:block}
               </div>
             </div>
             <div class="qr-actions" id="qrActions" style="display:none">
-              <button class="btn pri" type="button" id="downloadCard">⬇ Download QR Card</button>
-              <button class="btn" type="button" id="shareWa">📲 Share on WhatsApp</button>
+              <button class="btn pri" type="button" id="downloadCard">Download QR Card</button>
+              <button class="btn" type="button" id="shareWa">Share QR + Link</button>
               <button class="btn ghost" type="button" id="copyLink">📋 Copy Link</button>
             </div>
             <div class="payload-note" id="payloadInfo">QR data lives entirely in the code. No server, no expiry.</div>
@@ -331,7 +335,7 @@ const S={LZ:null,QR:null,jsQR:null,voice:'',voiceRec:null,voiceStream:null,voice
   morphArt:null,morphData:null,morphURL:'',shape:'square',photoBlend:.78,lastContrast:0,scanTimer:0,scanSeq:0,lastDrawnText:'',
   lastEnv:null,lastLink:'',lastEncoded:'',style:'classic',sticker:'none',linkOnly:false,
   centerImage:null,centerImageURL:'',centerSize:.22,centerShape:'circle',
-  receiver:null,countdown:0,attempts:0,burned:false,preview:false};
+  receiver:null,countdown:0,attempts:0,burned:false,preview:false,cardBlob:null};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(msg){const t=$('qrToast');t.textContent=msg||'';t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
 function st(msg,cls){const e=$('status');e.textContent=msg||'';e.className='status'+(cls?' '+cls:'');}
@@ -787,7 +791,7 @@ async function generate(){
     const ok=await drawQR(link,env);
     if(!ok){
       if(link.length<=120000){
-        S.lastEnv=env;S.lastEncoded=encoded;S.lastLink=link;S.linkOnly=true;
+        S.lastEnv=env;S.lastEncoded=encoded;S.lastLink=link;S.linkOnly=true;S.cardBlob=null;
         if(S.style==='morph')setScanBadge('Link-only · QR not generated','warn');
         $('qrResult').classList.add('hide');
         $('downloadCard').classList.add('hide');
@@ -799,26 +803,56 @@ async function generate(){
       }
       return;
     }
-    S.lastEnv=env;S.lastEncoded=encoded;S.lastLink=link;S.linkOnly=false;
+    S.lastEnv=env;S.lastEncoded=encoded;S.lastLink=link;S.linkOnly=false;S.cardBlob=null;
+    buildCardBlob().then(b=>{S.cardBlob=b;}).catch(()=>{});
     $('downloadCard').classList.remove('hide');
     st('Sealed QR ready. '+data.m.length+' message chars'+(data.v?' · voice':'')+'.','ok');
   }catch(e){st(e.message||'Could not seal this envelope.','err');}
 }
 function copyText(txt){return navigator.clipboard.writeText(txt).then(()=>toast('Copied.')).catch(()=>{try{const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();toast('Copied.');}catch(e){toast('Copy failed.');}});}
 function copyLink(){if(!S.lastLink){st('Generate a sealed envelope first.','err');return;}copyText(S.lastLink);}
-function shareWhatsApp(){if(!S.lastLink){st('Generate a QR first.','err');return;}if(S.lastLink.length>8000){st('This voice link is very long. Use Copy Link for the full note.','err');return;}window.open('https://wa.me/?text='+encodeURIComponent('🔒 I sent you a sealed secret QR. Open and unlock it: '+S.lastLink),'_blank','noopener');}
-function downloadCard(){
+function buildCardBlob(){
+  return new Promise((resolve,reject)=>{
+    if(S.linkOnly)return reject(new Error('link-only'));
+    if(!S.lastLink||!S.lastEnv)return reject(new Error('no-qr'));
+    try{
+      const qr=$('qrCanvas');const c=document.createElement('canvas');c.width=1800;c.height=2400;const x=c.getContext('2d');x.scale(2,2);
+      x.fillStyle='#F2EADB';x.fillRect(0,0,900,1200);x.strokeStyle='#141110';x.lineWidth=10;x.strokeRect(28,28,844,1144);
+      x.fillStyle='#E0402A';x.fillRect(28,28,844,100);x.fillStyle='#fff';x.font='bold 26px Arial';x.textAlign='center';x.fillText('🔒 100% SERVERLESS SECRET ENVELOPE',450,88);
+      x.fillStyle='#FBF6EC';x.fillRect(80,140,760,760);x.drawImage(qr,90,150,740,740);
+      x.fillStyle='#141110';x.font='bold 26px Arial';const hint=String(hintText(S.lastEnv));x.fillText(hint.length>64?hint.slice(0,61)+'...':hint,450,930);
+      x.font='20px Arial';x.fillStyle='#6E6458';x.fillText('Scan with phone camera to unlock',450,970);
+      x.font='bold 18px Arial';x.fillStyle='#E0402A';x.fillText('VEXELBOX · WORK FAST · CREATE FREE · STAY PRIVATE',450,1030);
+      x.font='14px Arial';x.fillStyle='#6E6458';x.fillText('No server · No database · encrypted inside the QR',450,1060);
+      c.toBlob(b=>b?resolve(b):reject(new Error('png')),'image/png');
+    }catch(e){reject(e);}
+  });
+}
+function downloadBlob(blob,filename){
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+async function downloadCard(){
   if(S.linkOnly){st('This envelope is link-only because it is too large for a QR.','err');return;}
   if(!S.lastLink||!S.lastEnv){st('Generate a QR first.','err');return;}
-  const qr=$('qrCanvas');const c=document.createElement('canvas');c.width=1800;c.height=2400;const x=c.getContext('2d');x.scale(2,2);
-  x.fillStyle='#F2EADB';x.fillRect(0,0,900,1200);x.strokeStyle='#141110';x.lineWidth=10;x.strokeRect(28,28,844,1144);
-  x.fillStyle='#E0402A';x.fillRect(28,28,844,100);x.fillStyle='#fff';x.font='bold 26px Arial';x.textAlign='center';x.fillText('🔒 100% SERVERLESS SECRET ENVELOPE',450,88);
-  x.fillStyle='#FBF6EC';x.fillRect(80,140,760,760);x.drawImage(qr,90,150,740,740);
-  x.fillStyle='#141110';x.font='bold 26px Arial';const hint=String(hintText(S.lastEnv));x.fillText(hint.length>64?hint.slice(0,61)+'...':hint,450,930);
-  x.font='20px Arial';x.fillStyle='#6E6458';x.fillText('Scan with phone camera to unlock',450,970);
-  x.font='bold 18px Arial';x.fillStyle='#E0402A';x.fillText('VEXELBOX · WORK FAST · CREATE FREE · STAY PRIVATE',450,1030);
-  x.font='14px Arial';x.fillStyle='#6E6458';x.fillText('No server · No database · encrypted inside the QR',450,1060);
-  c.toBlob(b=>{if(!b){st('Could not build the card.','err');return;}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='vexelbox-serverless-secret-card.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);st('High-DPI QR card downloaded.','ok');},'image/png');
+  try{ const b=await buildCardBlob(); downloadBlob(b,'vexelbox-serverless-secret-card.png'); st('High-DPI QR card downloaded.','ok'); }
+  catch(e){ st('Could not build the card.','err'); }
+}
+async function shareWhatsApp(){
+  if(!S.lastLink){st('Generate a QR first.','err');return;}
+  if(S.linkOnly){st('This envelope is link-only (too large for a QR). Copy the link and share it.','err');copyLink();return;}
+  const text=S.lastLink.length>8000?'🔒 VexelBox secret QR — scan the image to unlock.':'🔒 I sent you a sealed secret QR. Scan the image or open: '+S.lastLink;
+  try{
+    const blob=S.cardBlob||await buildCardBlob();
+    const file=new File([blob],'vexelbox-secret-qr.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+      await navigator.share({files:[file],title:'VexelBox secret QR',text});
+      st('QR card shared.','ok');
+      return;
+    }
+  }catch(e){ if(e&&e.name==='AbortError')return; }
+  try{ const blob=await buildCardBlob(); downloadBlob(blob,'vexelbox-secret-qr.png'); }catch(e){}
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
+  st('QR image downloaded — attach it in WhatsApp (or use your phone share sheet).','ok');
 }
 
 /* ---------- scanning ---------- */
