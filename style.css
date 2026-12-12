@@ -2,19 +2,19 @@
    VEXELBOX — shared design system (light + dark)
    ============================================================ */
 :root{
-  --bg:#F2EADB;
-  --bg2:#F8F2E6;
-  --panel:#FBF6EC;
-  --panel2:#F3EBDC;
-  --border:#D8CCB8;
-  --text:#141110;
-  --sub:#6E6458;
+  --bg:#FFFFFF;
+  --bg2:#F7F7F5;
+  --panel:#FFFFFF;
+  --panel2:#F1F1EE;
+  --border:#E2E0DA;
+  --text:#141413;
+  --sub:#6B6862;
   --accent:#E0402A;
   --gold:#F0B429;
   --teal:#1F7A6B;
-  --shadow:rgba(20,17,16,.18);
-  --card-border:rgba(20,20,19,.14);
-  --dot:rgba(20,17,16,.10);
+  --shadow:rgba(20,17,16,.12);
+  --card-border:rgba(20,20,19,.12);
+  --dot:rgba(20,17,16,.05);
   --disp:'Anton',Impact,sans-serif;
   --sans:'Space Grotesk',system-ui,sans-serif;
   --urdu:'Noto Nastaliq Urdu',serif;

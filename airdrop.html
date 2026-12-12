@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-11-airdrop-5" />
+<meta name="vexelbox-build" content="2026-12-12-airdrop-6" />
 <title>AirDrop — Local Radar &amp; Live Text | VexelBox</title>
 <meta name="description" content="A zero-link local radar for VexelBox tabs: beam clipboard text, multiple files or folders, and walkie-talkie voice pings in one click. No upload, no account." />
 <link rel="canonical" href="https://vexelbox.com/airdrop" />
@@ -14,14 +14,14 @@
 <meta property="og:image" content="https://vexelbox.com/og-image.png" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
-<meta name="theme-color" content="#F2EADB" />
+<meta name="theme-color" content="#FFFFFF" />
 <meta name="robots" content="index,follow,max-image-preview:large" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=36">
+<link rel="stylesheet" href="./style.css?v=37">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AirDrop Local Radar - VexelBox","url":"https://vexelbox.com/airdrop","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Automatic local radar","Live text sync","Multi-file and folder beam","Walkie-talkie voice ping","No account","No upload"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
 <style>
 .air-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
@@ -98,7 +98,18 @@
 .xfer-bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .15s}
 .audio-line audio{width:100%;height:32px;margin-top:5px}
 @media(max-width:900px){.air-grid{grid-template-columns:1fr}.radar{width:min(310px,82vw)}}
-@media(max-width:600px){.radar-wrap{min-height:340px}.node{max-width:120px}.node b,.node small{max-width:64px}}
+@media(max-width:600px){
+  .wrap{padding-left:10px;padding-right:10px}
+  .panel{padding:10px 8px}
+  .air-card{padding:10px 8px}
+  .radar-wrap{min-height:365px;padding:4px 0 26px;margin:0 -8px;width:calc(100% + 16px)}
+  .radar{width:calc(100% - 4px);max-width:344px;margin:8px auto}
+  .you{width:82px;height:82px}
+  .node{max-width:138px;padding:5px 6px}
+  .node b{font-size:8px;max-width:84px}
+  .node small{font-size:6.5px;max-width:84px}
+  .radar-foot{font-size:7.5px}
+}
 </style>
 <script src="./persist.js?v=42"></script>
 </head>
@@ -202,8 +213,8 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=55"></script>
-<script src="./footer.js?v=55"></script>
+<script src="./nav.js?v=56"></script>
+<script src="./footer.js?v=56"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);

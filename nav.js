@@ -61,6 +61,10 @@
     html += '<button class="mob-btn" id="jbMob" type="button" aria-label="Menu">☰</button>';
     nav.innerHTML = html;
 
+    /* keep the hamburger visible even while the mobile panel is closed */
+    var mobEarly = document.getElementById('jbMob');
+    if (mobEarly && nav.parentNode) nav.parentNode.insertBefore(mobEarly, nav.nextSibling);
+
     var themeBtn = document.getElementById('jbTheme');
     function syncTheme() {
       themeBtn.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
