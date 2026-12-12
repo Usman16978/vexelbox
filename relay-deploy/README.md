@@ -1,9 +1,9 @@
 # VexelBox AirDrop relay — standalone deploy bundle
 
 This folder is the **only thing you need to deploy the AirDrop relay separately**.
-It is a ~70-line Python WebSocket server. It broadcasts small JSON messages
-(presence, live text, file chunks, voice pings) to every browser connected to it
-and stores nothing.
+It ships as a tiny Python WebSocket server for local/LAN use and a Cloudflare
+Worker for a free public relay. It forwards small JSON messages (presence, live
+text, file chunks, voice pings) and stores nothing.
 
 > The main site keeps its own copy at `../airdrop-relay.py` for local development.
 > If you change one, copy it to the other.
@@ -29,9 +29,29 @@ Then open `http://<LAN-IP>:8787`? No — the relay only speaks WebSocket at
 `ws://<LAN-IP>:8787/ws`. Open the site on the same Wi-Fi and it connects
 automatically when served from a private host.
 
-## Deploy on Deno Deploy (recommended — free and always-on)
+## Deploy on Cloudflare Workers (recommended — free, always-on)
 
-Deno Deploy keeps the relay awake, supports WebSockets natively, and has a free tier. No card, no server.
+Cloudflare Workers + Durable Objects is the long-term free option: no sleep, no
+server, WebSocket Hibernation, and a free tier that is plenty for this relay.
+The complete guide is in [`cloudflare/README.md`](./cloudflare/README.md).
+
+```bash
+cd relay-deploy/cloudflare
+npm install
+npx wrangler login
+npx wrangler deploy
+```
+
+Relay URL:
+
+```
+wss://<worker-name>.<your-subdomain>.workers.dev/ws
+```
+
+## Deploy on Deno Deploy (legacy — sunset April 2027)
+
+> Deno Deploy is being shut down in April 2027 and new sign-ups may be closed.
+> Use Cloudflare instead. This section is kept only for existing Deno projects.
 
 1. Go to <https://dash.deno.com> → **New Project** → connect GitHub → pick the VexelBox repo.
 2. Set **Entrypoint** to `relay-deploy/deno.ts`.

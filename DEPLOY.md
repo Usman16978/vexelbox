@@ -78,21 +78,33 @@ Open `http://<PC-LAN-IP>:8766/airdrop.html` on each phone/laptop (same Wi-Fi). A
 
 Vercel Functions do **not** support long-lived WebSockets, so the relay runs as a separate tiny service.
 
-**Recommended free relay — Deno Deploy (always-on):**
+**Recommended free relay — Cloudflare Workers (always-on):**
 
-1. <https://dash.deno.com> → **New Project** → connect GitHub → pick this repo.
-2. Entrypoint: `relay-deploy/deno.ts`
-3. Deploy; your relay is `wss://<project>.deno.dev/ws`.
+1. `cd relay-deploy/cloudflare`
+2. `npm install`
+3. `npx wrangler login` (free Cloudflare account)
+4. `npx wrangler deploy`
 
-Then use `?relay=wss://<project>.deno.dev/ws` once per device, or set `DEFAULT_RELAY` in `airdrop.html` (below) so every visitor connects automatically.
+Wrangler prints your URL; the relay endpoint is:
+
+```
+wss://<worker-name>.<your-subdomain>.workers.dev/ws
+```
+
+Full guide: `relay-deploy/cloudflare/README.md`. Cloudflare Workers Free is always-on, supports WebSockets with hibernation, and needs no card.
+
+> Deno Deploy is being sunset in April 2027, so do not start new projects there.
 
 **Alternative — Render (free, sleeps when idle):**
 
 [Deploy the AirDrop relay to Render](https://render.com/deploy?repo=https://github.com/Usman16978/vexelbox)
 
-`render.yaml` in this repo creates a free Python web service that runs `airdrop-relay.py`. When it goes live, copy its URL (for example `https://vexelbox-airdrop-relay.onrender.com`) and open this **once on every device**:
+`render.yaml` in this repo creates a free Python web service that runs `airdrop-relay.py`. Render's free plan sleeps after idle, so the first connection can take 30–60 seconds.
+
+Copy your relay URL (Cloudflare or Render) and open this **once on every device**:
+
 ```
-https://your-site.vercel.app/airdrop.html?relay=wss://vexelbox-airdrop-relay.onrender.com/ws
+https://your-site.vercel.app/airdrop.html?relay=wss://<relay-host>/ws
 ```
 
 That saves the relay in `localStorage`, so later visits can use the plain `/airdrop` page. To clear it, open `airdrop.html?relay=off`.
@@ -100,7 +112,7 @@ That saves the relay in `localStorage`, so later visits can use the plain `/aird
 For a permanent site-wide default, set the relay in `airdrop.html` once and push:
 
 ```js
-const DEFAULT_RELAY = 'wss://vexelbox-airdrop-relay.onrender.com/ws';
+const DEFAULT_RELAY = 'wss://<relay-host>/ws';
 ```
 
 Every visitor then connects automatically; `?relay=` can still override it.

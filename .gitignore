@@ -13,3 +13,9 @@ __pycache__/
 *.log
 Thumbs.db
 .DS_Store
+
+# Cloudflare relay local build
+relay-deploy/cloudflare/node_modules/
+relay-deploy/cloudflare/.wrangler/
+relay-deploy/cloudflare/dist/
+
