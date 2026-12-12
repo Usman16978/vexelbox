@@ -78,7 +78,15 @@ Open `http://<PC-LAN-IP>:8766/airdrop.html` on each phone/laptop (same Wi-Fi). A
 
 Vercel Functions do **not** support long-lived WebSockets, so the relay runs as a separate tiny service.
 
-**One-click (Render free plan):**
+**Recommended free relay — Deno Deploy (always-on):**
+
+1. <https://dash.deno.com> → **New Project** → connect GitHub → pick this repo.
+2. Entrypoint: `relay-deploy/deno.ts`
+3. Deploy; your relay is `wss://<project>.deno.dev/ws`.
+
+Then use `?relay=wss://<project>.deno.dev/ws` once per device, or set `DEFAULT_RELAY` in `airdrop.html` (below) so every visitor connects automatically.
+
+**Alternative — Render (free, sleeps when idle):**
 
 [Deploy the AirDrop relay to Render](https://render.com/deploy?repo=https://github.com/Usman16978/vexelbox)
 

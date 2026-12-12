@@ -29,7 +29,33 @@ Then open `http://<LAN-IP>:8787`? No — the relay only speaks WebSocket at
 `ws://<LAN-IP>:8787/ws`. Open the site on the same Wi-Fi and it connects
 automatically when served from a private host.
 
-## Deploy on Render (free)
+## Deploy on Deno Deploy (recommended — free and always-on)
+
+Deno Deploy keeps the relay awake, supports WebSockets natively, and has a free tier. No card, no server.
+
+1. Go to <https://dash.deno.com> → **New Project** → connect GitHub → pick the VexelBox repo.
+2. Set **Entrypoint** to `relay-deploy/deno.ts`.
+3. Deploy. Your relay URL is:
+
+```
+wss://<project>.deno.dev/ws
+```
+
+`https://<project>.deno.dev/` returns a small health page.
+
+Use it in the site once per device:
+
+```
+https://your-site.vercel.app/airdrop.html?relay=wss://<project>.deno.dev/ws
+```
+
+or hardcode it in `airdrop.html`:
+
+```js
+const DEFAULT_RELAY = 'wss://<project>.deno.dev/ws';
+```
+
+## Deploy on Render (free, but sleeps)
 
 1. Push this folder to its own GitHub repo, **or** create a Render Web Service
    from the main repo with **Root Directory** = `relay-deploy`.
@@ -39,18 +65,6 @@ automatically when served from a private host.
 
 ```
 wss://<your-service>.onrender.com/ws
-```
-
-Use it in the site once per device:
-
-```
-https://your-site.vercel.app/airdrop.html?relay=wss://<your-service>.onrender.com/ws
-```
-
-or hardcode it in `airdrop.html`:
-
-```js
-const DEFAULT_RELAY = 'wss://<your-service>.onrender.com/ws';
 ```
 
 Render's free plan sleeps after idle, so the first connection can take
