@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-12-airdrop-7" />
+<meta name="vexelbox-build" content="2026-12-12-airdrop-8" />
 <title>AirDrop — Local Radar &amp; Live Text | VexelBox</title>
 <meta name="description" content="A zero-link local radar for VexelBox tabs: beam clipboard text, multiple files or folders, and walkie-talkie voice pings in one click. No upload, no account." />
 <link rel="canonical" href="https://vexelbox.com/airdrop" />
@@ -159,7 +159,6 @@
             <input class="field" id="airName" maxlength="24" placeholder="Your display name" style="max-width:190px;flex:1;min-width:130px;font-size:11px;padding:8px 10px" autocomplete="nickname">
             <button class="btn ghost" id="airNameSave" type="button" style="padding:7px 10px;font-size:8px;box-shadow:none">Save name</button>
           </div>
-          <div class="note" style="margin-top:8px;font-size:9px;line-height:1.5">Run <code>airdrop-relay.py</code> on the computer serving this page. On a hosted site, open <code>airdrop.html?relay=wss://your-relay/ws</code> once. Browsers on the same host/Wi-Fi connect automatically and discover each other instantly. Without a relay, the radar falls back to tabs inside the same browser.</div>
         </div>
 
         <div class="air-card">
@@ -325,8 +324,8 @@ function post(obj){
 function helloPayload(){ return {t:'hello', id:myId, from:myId, name:myName, os:myOS}; }
 function setRelay(state){
   const el = $('relayState'); if(!el) return;
-  if(state==='lan'){ el.textContent='● LAN RELAY'; el.style.color='#8fe0c7'; el.title='Local relay connected — cross-browser radar is live'; }
-  else { el.textContent='● TAB MODE'; el.style.color='rgba(242,234,219,.55)'; el.title='Start airdrop-relay.py for cross-browser and Wi-Fi radar'; }
+  if(state==='lan'){ el.textContent='● LAN RELAY'; el.style.color='#8fe0c7'; el.title='Relay connected - nearby devices are live'; }
+  else { el.textContent='● TAB MODE'; el.style.color='rgba(242,234,219,.55)'; el.title='Relay offline - tap to retry'; }
 }
 function connectRelay(){
   if(!hasRelayTarget()){ setRelay('tab'); return; }
@@ -335,7 +334,7 @@ function connectRelay(){
   relay.onopen = ()=>{ relayOpen=true; setRelay('lan'); setStatus('radarStatus','LAN relay connected. Radar is live.','ok'); post(helloPayload()); };
   relay.onmessage = e=>{ try{ handle(JSON.parse(e.data)); }catch(err){} };
   relay.onerror = ()=>{};
-  relay.onclose = ()=>{ relayOpen=false; setRelay('tab'); clearTimeout(relayRetry); relayRetry=setTimeout(connectRelay,3000); };
+  relay.onclose = ()=>{ relayOpen=false; setRelay('tab'); setStatus('radarStatus','Relay offline. Tap the relay pill to retry.','err'); clearTimeout(relayRetry); relayRetry=setTimeout(connectRelay,3000); };
 }
 
 function renderTargets(){
@@ -520,6 +519,11 @@ function start(){
   }
   setRelay('tab');
   connectRelay();
+  $('relayState').addEventListener('click',()=>{
+    clearTimeout(relayRetry);
+    if(relay){try{relay.close();}catch(e){}}
+    relay=null;relayOpen=false;setRelay('tab');setStatus('radarStatus','Retrying relay…');setTimeout(connectRelay,250);
+  });
   beat();
   setInterval(beat,1500);
   renderRadar();
