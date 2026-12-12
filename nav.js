@@ -10,7 +10,7 @@
   var groups = [
     { label: 'Create & Share', items: [
       ['🧩','Sticker Lab','Stickers, memes, animation & roast','./sticker-lab.html'],
-      ['📡','AirDrop','Local radar, live text, files & voice ping','./airdrop.html'],
+      ['📡','AirDrop','Local radar, live text, files & voice ping','./airdrop.html?v=8'],
       ['🕵️','Spy Vault','Hide secret files inside a photo','./spy-vault.html'],
       ['🔳','QR Code','Encrypted QR, link & magic reply','./qr-code-generator.html'],
       ['💬','P2P Chat, File Drop & Screen','Live AirDrop, screen share & vault','./secret-chat.html'],

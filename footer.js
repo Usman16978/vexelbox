@@ -59,7 +59,7 @@
       '</div>' +
       col('Create & Share', [
         ['Sticker Lab', './sticker-lab.html'],
-        ['AirDrop Radar', './airdrop.html'],
+        ['AirDrop Radar', './airdrop.html?v=8'],
         ['Spy Vault', './spy-vault.html'],
         ['QR Code', './qr-code-generator.html'],
         ['P2P Chat & File Drop', './secret-chat.html'],
