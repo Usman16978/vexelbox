@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """
-VexelBox AirDrop — tiny zero-link LAN relay.
+VexelBox AirDrop — tiny room-based relay.
 
 Run this on the same computer that serves the VexelBox site:
 
     python app.py --host 0.0.0.0 --port 8787
 
-Every browser that opens airdrop.html on this host/network connects to
-ws://<host>:8787/ws automatically and sees the other browsers in the radar.
-The relay only forwards small JSON messages (presence, live text, base64 file
-chunks and voice pings); it does not store anything.
+Every browser opens airdrop.html and connects to ws://<host>:8787/ws.
+
+Privacy: clients are grouped into a room by their network address. Devices on
+the same Wi-Fi (/24 for private ranges, full public IP behind a proxy) see each
+other; unrelated visitors on other networks do not. The relay only forwards
+small JSON messages (presence, live text, file chunks, voice pings) and stores
+nothing.
 
 For a public HTTPS site, run it behind a TLS reverse proxy and use wss://.
 """
@@ -22,15 +25,60 @@ import logging
 
 import websockets
 
-CLIENTS: set = set()
+ROOMS: dict[str, set] = {}
+
+
+def _client_ip(websocket) -> str:
+    ip = ""
+    try:
+        forwarded = websocket.request.headers.get("x-forwarded-for", "")
+        if forwarded:
+            ip = forwarded.split(",")[0].strip()
+    except Exception:
+        pass
+    if not ip:
+        try:
+            ip = websocket.remote_address[0]
+        except Exception:
+            ip = "unknown"
+    if ip.startswith("::ffff:"):
+        ip = ip[7:]
+    return ip
+
+
+def room_for(websocket) -> str:
+    ip = _client_ip(websocket)
+    low = ip.lower()
+    if ip in ("::1", "127.0.0.1") or low.startswith("fe80:") or low.startswith("fc") or low.startswith("fd"):
+        return "lan"
+    if ":" in ip:
+        # Public IPv6: group by /64 so one network stays together.
+        return "v6-" + ":".join(ip.split(":")[:4])
+    parts = ip.split(".")
+    if len(parts) == 4:
+        try:
+            a, b = int(parts[0]), int(parts[1])
+            private = (
+                a == 10
+                or (a == 172 and 16 <= b <= 31)
+                or (a == 192 and b == 168)
+                or a == 127
+            )
+            if private:
+                return "lan"
+        except ValueError:
+            pass
+        return "ip-" + ip
+    return "room-" + ip
 
 
 async def handler(websocket, path=None):
-    CLIENTS.add(websocket)
+    room = room_for(websocket)
+    peers = ROOMS.setdefault(room, set())
+    peers.add(websocket)
     try:
         async for message in websocket:
-            # Broadcast the exact payload to every other connected browser.
-            for peer in list(CLIENTS):
+            for peer in list(peers):
                 if peer is websocket:
                     continue
                 try:
@@ -38,7 +86,9 @@ async def handler(websocket, path=None):
                 except Exception:
                     pass
     finally:
-        CLIENTS.discard(websocket)
+        peers.discard(websocket)
+        if not peers:
+            ROOMS.pop(room, None)
 
 
 async def run(host: str, port: int) -> None:

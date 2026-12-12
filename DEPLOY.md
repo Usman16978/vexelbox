@@ -118,7 +118,7 @@ Notes:
 - Use `wss://` on HTTPS sites and keep the `/ws` path.
 - Render's free plan sleeps after idle; the first connection can take ~30–60 seconds.
 - Any other WebSocket host works too: `pip install "websockets>=12"` then `python airdrop-relay.py --host 0.0.0.0 --port $PORT`.
-- The relay broadcasts to every client connected to it. Run your own; do not treat a shared public relay as confidential.
+- The relay only forwards messages inside the same **network room** (same private Wi-Fi, or same public IP). Unrelated visitors on other networks do not see each other. Run your own relay; do not treat a shared public relay as confidential.
 
 ---
 

@@ -87,7 +87,8 @@ Put it behind any TLS reverse proxy (Caddy, Nginx, Cloudflare Tunnel) and use
 
 ## Security note
 
-The relay broadcasts each message to every connected client. The browser-side
-`to` field filters who displays it, but anyone connected to the same relay can
-receive the raw messages. Run your own relay and do not use a shared public one
-for sensitive files.
+The relay groups clients into rooms by network address: devices on the same
+private Wi-Fi share one room, and public clients are grouped by their public IP.
+Messages are broadcast only inside that room, so unrelated visitors on other
+networks do not see each other. Still, run your own relay and do not use a
+shared public relay for sensitive files.
