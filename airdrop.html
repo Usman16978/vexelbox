@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-12-airdrop-8" />
+<meta name="vexelbox-build" content="2026-12-12-airdrop-9" />
 <title>AirDrop — Local Radar &amp; Live Text | VexelBox</title>
 <meta name="description" content="A zero-link local radar for VexelBox tabs: beam clipboard text, multiple files or folders, and walkie-talkie voice pings in one click. No upload, no account." />
 <link rel="canonical" href="https://vexelbox.com/airdrop" />
@@ -225,7 +225,7 @@ const CHANNEL = 'vx-airdrop-radar-v1';
 const RELAY_PORT = 8787;
 /* Optional: hardcode your deployed relay here once (e.g. 'wss://vexelbox-relay.onrender.com/ws').
    Leave empty to auto-detect a LAN relay or use ?relay= per device. */
-const DEFAULT_RELAY = 'wss://vexelbox-airdrop-relay.green-peanut.workers.dev/ws';
+const DEFAULT_RELAY = 'wss://vexelbox-airdrop-relay.vexelbox-airdrop-relay.workers.dev/ws';
 const MAX_FILE = 50 * 1024 * 1024;
 const NAMES = ['Cyber Falcon','Neon Tiger','Ghost Lynx','Pixel Otter','Nova Raven','Quantum Fox','Solar Wolf','Echo Panther','Turbo Koala','Mint Cobra'];
 let myId = sessionStorage.getItem('vx_airdrop_id');
@@ -249,6 +249,7 @@ const transfers = new Map();
 const nodes = $('nodes');
 let selectedTarget = 'all';
 let channel = null, relay = null, relayOpen = false, relayRetry = 0;
+let polling = false, pollTimer = 0, pollAbort = null, pollEpoch = '', pollSince = 0, pollFails = 0, relayConnectTimer = 0;
 let voiceRec = null, voiceChunks = [], voiceStream = null, voiceTimer = 0;
 let pendingFiles = [];
 let sendingFiles = false;
@@ -314,27 +315,73 @@ function relayUrl(){
   return (location.protocol==='https:'?'wss:':'ws:') + '//' + host + ':' + RELAY_PORT + '/ws';
 }
 function hasRelayTarget(){ return !!((DEFAULT_RELAY||'').trim()) || !!relayOverride() || isPrivateHost(); }
-
+function relayHttpBase(){
+  const u=relayUrl();
+  if(!/^wss:\/\//i.test(u)) return '';
+  return u.replace(/^wss:\/\//i,'https://').replace(/\/ws\/?$/i,'');
+}
+let pollSendQueue=Promise.resolve();
+function pollingSend(json){
+  const base=relayHttpBase(); if(!base) return;
+  pollSendQueue=pollSendQueue.then(()=>fetch(base+'/send',{method:'POST',headers:{'content-type':'text/plain'},body:json,cache:'no-store'})).catch(()=>{});
+}
 function post(obj){
   if(!obj.mid) obj.mid = newMid();
   const json = JSON.stringify(obj);
   if(relayOpen && relay && relay.readyState === 1){ try{ relay.send(json); }catch(e){} }
+  else if(polling){ pollingSend(json); }
   if(channel){ try{ channel.postMessage(obj); }catch(e){} }
 }
 function helloPayload(){ return {t:'hello', id:myId, from:myId, name:myName, os:myOS}; }
 function setRelay(state){
   const el = $('relayState'); if(!el) return;
-  if(state==='lan'){ el.textContent='● LAN RELAY'; el.style.color='#8fe0c7'; el.title='Relay connected - nearby devices are live'; }
+  if(state==='lan'){ el.textContent='● LAN RELAY'; el.style.color='#8fe0c7'; el.title='WebSocket relay connected - nearby devices are live'; }
+  else if(state==='poll'){ el.textContent='● HTTPS RELAY'; el.style.color='#8fe0c7'; el.title='HTTPS relay fallback connected - nearby devices are live'; }
   else { el.textContent='● TAB MODE'; el.style.color='rgba(242,234,219,.55)'; el.title='Relay offline - tap to retry'; }
+}
+function stopPolling(){
+  polling=false; clearTimeout(pollTimer); pollTimer=0;
+  if(pollAbort){ try{ pollAbort.abort(); }catch(e){} } pollAbort=null;
+}
+function startPolling(){
+  if(polling) return;
+  if(!relayHttpBase()) return;
+  polling=true; pollFails=0;
+  setRelay('poll');
+  setStatus('radarStatus','HTTPS relay fallback connected. Radar is live.','ok');
+  pollLoop();
+}
+async function pollLoop(){
+  if(!polling) return;
+  const base=relayHttpBase(); if(!base){ polling=false; return; }
+  const ctl=new AbortController(); pollAbort=ctl;
+  const to=setTimeout(()=>ctl.abort(),26000);
+  try{
+    const res=await fetch(base+'/poll?since='+pollSince+'&epoch='+encodeURIComponent(pollEpoch),{cache:'no-store',signal:ctl.signal});
+    clearTimeout(to);
+    if(!res.ok) throw new Error('poll');
+    const j=await res.json();
+    if(j.epoch!==pollEpoch){ pollEpoch=j.epoch; pollSince=0; }
+    if(Array.isArray(j.messages)) j.messages.forEach(raw=>{ try{ handle(JSON.parse(raw)); }catch(e){} });
+    if(typeof j.next==='number') pollSince=j.next;
+    pollFails=0; setRelay('poll');
+  }catch(e){
+    clearTimeout(to);
+    pollFails++;
+    if(pollFails>=3){ setRelay('tab'); setStatus('radarStatus','Relay offline. Tap the relay pill to retry.','err'); }
+  }
+  if(polling) pollTimer=setTimeout(pollLoop, pollFails?1500:120);
 }
 function connectRelay(){
   if(!hasRelayTarget()){ setRelay('tab'); return; }
   if(relay && (relay.readyState===0 || relay.readyState===1)) return;
-  try{ relay = new WebSocket(relayUrl()); }catch(e){ setRelay('tab'); return; }
-  relay.onopen = ()=>{ relayOpen=true; setRelay('lan'); setStatus('radarStatus','LAN relay connected. Radar is live.','ok'); post(helloPayload()); };
+  try{ relay = new WebSocket(relayUrl()); }catch(e){ startPolling(); return; }
+  clearTimeout(relayConnectTimer);
+  relayConnectTimer=setTimeout(()=>{ if(relay && relay.readyState!==1){ try{ relay.close(); }catch(e){} startPolling(); } },6000);
+  relay.onopen = ()=>{ clearTimeout(relayConnectTimer); relayOpen=true; stopPolling(); setRelay('lan'); setStatus('radarStatus','WebSocket relay connected. Radar is live.','ok'); post(helloPayload()); };
   relay.onmessage = e=>{ try{ handle(JSON.parse(e.data)); }catch(err){} };
-  relay.onerror = ()=>{};
-  relay.onclose = ()=>{ relayOpen=false; setRelay('tab'); setStatus('radarStatus','Relay offline. Tap the relay pill to retry.','err'); clearTimeout(relayRetry); relayRetry=setTimeout(connectRelay,3000); };
+  relay.onerror = ()=>{ if(!relayOpen){ startPolling(); } };
+  relay.onclose = ()=>{ clearTimeout(relayConnectTimer); relayOpen=false; if(!polling) startPolling(); clearTimeout(relayRetry); relayRetry=setTimeout(connectRelay,20000); };
 }
 
 function renderTargets(){
@@ -518,16 +565,19 @@ function start(){
     channel.onmessage=e=>handle(e.data);
   }
   setRelay('tab');
-  connectRelay();
+  if(new URLSearchParams(location.search).get('poll')==='1') startPolling();
+  else connectRelay();
   $('relayState').addEventListener('click',()=>{
     clearTimeout(relayRetry);
+    stopPolling(); pollFails=0; pollEpoch=''; pollSince=0;
     if(relay){try{relay.close();}catch(e){}}
-    relay=null;relayOpen=false;setRelay('tab');setStatus('radarStatus','Retrying relay…');setTimeout(connectRelay,250);
+    relay=null;relayOpen=false;setRelay('tab');setStatus('radarStatus','Retrying relay...');
+    setTimeout(()=>{ if(new URLSearchParams(location.search).get('poll')==='1') startPolling(); else connectRelay(); },250);
   });
   beat();
   setInterval(beat,1500);
   renderRadar();
-  setStatus('radarStatus', hasRelayTarget() ? 'Looking for the relay.' : 'Tab-only radar. Add a relay for cross-device discovery.','ok');
+  setStatus('radarStatus', hasRelayTarget() ? (polling ? 'HTTPS relay connected. Radar is live.' : 'Looking for the relay.') : 'Tab-only radar. Add a relay for cross-device discovery.','ok');
   window.addEventListener('pagehide',()=>{
     post({t:'bye',from:myId,id:myId});
     try{ if(channel) channel.close(); }catch(e){}

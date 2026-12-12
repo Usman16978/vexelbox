@@ -1,19 +1,31 @@
 // VexelBox AirDrop relay — Cloudflare Workers + Durable Objects
 //
-// Free plan friendly: WebSocket Hibernation keeps idle rooms off the clock.
-// Deploy:
+// WebSocket relay with an HTTPS long-poll fallback for networks/proxies that
+// block WebSocket upgrades. Deploy:
 //   cd relay-deploy/cloudflare
 //   npm install
 //   npx wrangler login
 //   npx wrangler deploy
 //
-// Relay URL: wss://<worker-name>.<your-subdomain>.workers.dev/ws
-//
-// Clients are grouped into rooms by network address, so unrelated visitors on
-// other networks do not see each other. Same Wi-Fi / same public IP = one room.
+// Relay: wss://<worker>.workers.dev/ws
+// Fallback: https://<worker>.workers.dev/send | /poll
 
 interface Env {
   RELAY: DurableObjectNamespace;
+}
+
+const CORS: Record<string, string> = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET,POST,OPTIONS",
+  "access-control-allow-headers": "content-type",
+  "cache-control": "no-store",
+};
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", ...CORS },
+  });
 }
 
 function roomFor(request: Request): string {
@@ -59,6 +71,10 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: CORS });
+    }
+
     if (url.pathname === "/ws") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
         return new Response("Expected WebSocket upgrade", { status: 426 });
@@ -67,25 +83,112 @@ export default {
       return env.RELAY.get(id).fetch(request);
     }
 
+    if (url.pathname === "/send" || url.pathname === "/poll") {
+      const id = env.RELAY.idFromName(roomFor(request));
+      return env.RELAY.get(id).fetch(request);
+    }
+
     if (url.pathname === "/" || url.pathname === "/health") {
       return new Response("VexelBox AirDrop relay OK", {
         status: 200,
-        headers: { "content-type": "text/plain; charset=utf-8" },
+        headers: { "content-type": "text/plain; charset=utf-8", ...CORS },
       });
     }
 
-    return new Response("Not found", { status: 404 });
+    return new Response("Not found", { status: 404, headers: CORS });
   },
 } satisfies ExportedHandler<Env>;
 
+type Waiter = { since: number; resolve: (r: Response) => void; timer: number };
+
 export class Relay {
   private state: DurableObjectState;
+  private msgs: { id: number; data: string; at: number }[] = [];
+  private nextId = 1;
+  private epoch = Math.random().toString(36).slice(2, 10);
+  private waiters: Waiter[] = [];
 
   constructor(state: DurableObjectState) {
     this.state = state;
   }
 
+  private prune() {
+    const cutoff = Date.now() - 60000;
+    this.msgs = this.msgs.filter((m) => m.at > cutoff);
+    if (this.msgs.length > 600) this.msgs.splice(0, this.msgs.length - 600);
+  }
+
+  private push(data: string, source: WebSocket | null, toWs: boolean) {
+    this.prune();
+    this.msgs.push({ id: this.nextId++, data, at: Date.now() });
+
+    if (toWs) {
+      for (const peer of this.state.getWebSockets()) {
+        if (peer === source) continue;
+        try {
+          peer.send(data);
+        } catch {
+          try {
+            peer.close();
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    }
+
+    const list = this.msgs.slice();
+    this.waiters = this.waiters.filter((w) => {
+      const pending = list.filter((m) => m.id > w.since);
+      if (!pending.length) return true;
+      clearTimeout(w.timer);
+      w.resolve(
+        json({
+          epoch: this.epoch,
+          next: this.nextId - 1,
+          messages: pending.map((m) => m.data),
+        }),
+      );
+      return false;
+    });
+  }
+
   async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+
+    if (url.pathname.endsWith("/send")) {
+      if (request.method !== "POST") {
+        return json({ error: "POST required" }, 405);
+      }
+      const data = await request.text();
+      if (data) this.push(data, null, true);
+      return json({ ok: true, epoch: this.epoch, next: this.nextId - 1 });
+    }
+
+    if (url.pathname.endsWith("/poll")) {
+      const epoch = url.searchParams.get("epoch") || "";
+      let since = Number(url.searchParams.get("since")) || 0;
+      if (epoch !== this.epoch) since = 0;
+      this.prune();
+      const pending = this.msgs.filter((m) => m.id > since);
+      if (pending.length) {
+        return json({
+          epoch: this.epoch,
+          next: this.nextId - 1,
+          messages: pending.map((m) => m.data),
+        });
+      }
+      return new Promise<Response>((resolve) => {
+        const timer = setTimeout(() => {
+          this.waiters = this.waiters.filter((w) => w.timer !== timer);
+          resolve(
+            json({ epoch: this.epoch, next: this.nextId - 1, messages: [] }),
+          );
+        }, 20000);
+        this.waiters.push({ since, resolve, timer });
+      });
+    }
+
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return new Response("Expected WebSocket", { status: 426 });
     }
@@ -103,15 +206,19 @@ export class Relay {
     ws: WebSocket,
     message: string | ArrayBuffer,
   ): Promise<void> {
-    for (const peer of this.state.getWebSockets()) {
-      if (peer === ws) continue;
-      try {
-        peer.send(message);
-      } catch {
+    if (typeof message === "string") {
+      this.push(message, ws, true);
+    } else {
+      for (const peer of this.state.getWebSockets()) {
+        if (peer === ws) continue;
         try {
-          peer.close();
+          peer.send(message);
         } catch {
-          // ignore
+          try {
+            peer.close();
+          } catch {
+            /* ignore */
+          }
         }
       }
     }
@@ -121,7 +228,7 @@ export class Relay {
     try {
       ws.close();
     } catch {
-      // ignore
+      /* ignore */
     }
   }
 }
