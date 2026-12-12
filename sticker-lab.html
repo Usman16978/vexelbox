@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="vexelbox-build" content="2026-12-07-sticker-2" />
+<meta name="vexelbox-build" content="2026-12-12-sticker-3" />
 <meta name="theme-color" content="#FFFFFF" />
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -267,13 +267,13 @@ select{
 </style>
 <style id="theme">
 :root{
-  --ink:#F2EADB;          /* page canvas */
-  --ink2:#F8F2E6;         /* panel */
-  --card:#FBF6EC;
-  --card2:#F5EDDF;
-  --line:#D8CCB8;
-  --cream:#141110;        /* text / ink */
-  --mute:#7C7266;
+  --ink:#FFFFFF;          /* page canvas */
+  --ink2:#F7F7F5;         /* panel */
+  --card:#FFFFFF;
+  --card2:#F1F1EE;
+  --line:#E2E0DA;
+  --cream:#141413;        /* text / ink */
+  --mute:#6B6862;
   --acid:#E0402A;         /* vermilion */
   --pink:#D6336C;
   --cyan:#1F7A6B;
@@ -2928,8 +2928,8 @@ applyHash();
 <style>
 /* shared site header (same markup and colours as every other page) */
 header.top{
-  --bg:#F2EADB;--bg2:#EDE5D5;--panel:#FBF6EC;--panel2:#F4EEDF;--text:#141110;--sub:#5B564D;
-  --border:#141110;--accent:#E0402A;--gold:#F0B429;--shadow:#D8CCB8;--disp:'Anton',sans-serif;--sans:'Space Grotesk',system-ui,sans-serif;
+  --bg:#FFFFFF;--bg2:#F7F7F5;--panel:#FFFFFF;--panel2:#F1F1EE;--text:#141413;--sub:#6B6862;
+  --border:#141110;--accent:#E0402A;--gold:#F0B429;--shadow:#E2E0DA;--disp:'Anton',sans-serif;--sans:'Space Grotesk',system-ui,sans-serif;
   position:sticky;top:0;z-index:60;background:var(--bg);border-bottom:3px solid var(--text);padding:0;display:block;
 }
 header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:66px;gap:14px;max-width:1180px;margin:0 auto;padding:0 22px}
@@ -3031,9 +3031,29 @@ html[data-theme="dark"] .marquee{background:#D8FF3E;color:#08080C;border-bottom-
 .vs-actions{display:flex;gap:5px;flex-wrap:wrap}
 .vs-actions .btn{font-size:9px;padding:8px 10px;box-shadow:none}
 @media(max-width:520px){.vs-badge{font-size:22px}.vs-photos{gap:5px}}
+/* mobile + scroll reliability */
+html,body{height:auto;min-height:100%}
+body{overflow-y:auto;-webkit-overflow-scrolling:touch}
+main{min-height:0}
+@media(max-width:760px){
+  .stagebox{touch-action:pan-y}
+}
+@media(max-width:600px){
+  .stagewrap{padding:9px}
+  .stagefoot{flex-wrap:wrap;gap:6px}
+  .stagefoot .btn{flex:1 1 46%}
+  .tabs{overflow-x:auto;justify-content:flex-start}
+  .tabs button{min-width:88px;padding:11px 4px 9px;font-size:8.5px}
+  .sticker-page-head{padding:14px 12px 0!important}
+  .sticker-page-head h1{font-size:clamp(26px,8vw,34px);line-height:1}
+  .sticker-page-head .lead{font-size:12px}
+  header.top .wrap{padding:0 12px}
+  header.top .badges{display:none}
+  .marquee div{animation-duration:18s}
+}
 </style>
-<script src="./nav.js?v=56"></script>
-<script src="./footer.js?v=56"></script>
+<script src="./nav.js?v=57"></script>
+<script src="./footer.js?v=57"></script>
   <script src="./enhance.js?v=40" defer></script>
 <script>
 /* VEXELBOX — webcam face-puppet + VS roast battle */
