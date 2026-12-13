@@ -17,10 +17,9 @@
       ['🖥️','Device Access','Two-way desktop app, one-time consent & ESC kill-switch','./device-access.html']
     ]},
     { label: 'Image', items: [
-      ['🎬','Video Background Remover','AI cutout & replace a video background','./video-background-remover.html'],
       ['🗜️','Compress Image','Exact KB for forms','./compress-image.html'],
       ['🔄','Convert Image','JPG, PNG, WebP','./convert-image.html'],
-      ['✂️','Remove Background','AI person cutout & plain BG','./remove-background.html'],
+      ['✂️','Remove Background','Photos & video, transparent PNG/WebM','./remove-background.html'],
       ['🪪','Passport Photo','A4 print sheet','./passport-photo.html'],
       ['🧹','Clean Metadata','Strip EXIF, C2PA & camera finish','./remove-metadata.html'],
       ['🪄','Image Editor','Add text, draw, whiteout & export','./magic-editor.html']

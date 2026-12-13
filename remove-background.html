@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Free AI Background Remover — Human Face &amp; Body Cutout</title>
-<meta name="description" content="Remove the background from photos and keep only human faces and bodies. Transparent PNG by default, with white, blue and gray backgrounds — full resolution, no upload." />
+<title>AI Background Remover — Photos &amp; Video Cutout | VexelBox</title>
+<meta name="description" content="Remove the background from photos and videos in your browser. Keep human faces and bodies, replace the background and download a transparent PNG or a WebM clip. No upload." />
 <link rel="canonical" href="https://vexelbox.com/remove-background" />
-<meta property="og:title" content="Free AI Background Remover — Human Cutout" />
-<meta property="og:description" content="Human-only segmentation at full resolution. Plain white background by default." />
+<meta property="og:title" content="AI Background Remover — Photo &amp; Video Cutout" />
+<meta property="og:description" content="Human-only cutout for photos and video, with transparent PNG and WebM export. No upload." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://vexelbox.com/remove-background" />
 <meta property="og:image" content="https://vexelbox.com/og-image.png" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
 <meta name="theme-color" content="#FFFFFF" />
+<meta name="vexelbox-build" content="2026-12-13-bg-photo-video-2" />
 <meta name="robots" content="index,follow,max-image-preview:large" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -22,15 +23,28 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css?v=37">
 <script src="./state.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Human Background Remover","url":"https://vexelbox.com/remove-background","applicationCategory":"MultimediaApplication","operatingSystem":"Any","featureList":["Human face and body segmentation","Full-resolution compositing","Plain white background default","Passport blue and gray swatches","Transparent PNG export"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Background Remover — Photo & Video","url":"https://vexelbox.com/remove-background","applicationCategory":"MultimediaApplication","operatingSystem":"Any","featureList":["Human face and body segmentation for photos and video","Full-resolution photo compositing","Video background replacement with WebM recording","Plain white background default","Passport blue and gray swatches","Transparent PNG and WebM export"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Image","item":"https://vexelbox.com/#image"},{"@type":"ListItem","position":3,"name":"Remove Background","item":"https://vexelbox.com/remove-background"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does it remove only people?","acceptedAnswer":{"@type":"Answer","text":"Yes. The selfie segmenter keeps human faces and bodies and ignores walls, furniture and background items."}},{"@type":"Question","name":"Is the resolution reduced?","acceptedAnswer":{"@type":"Answer","text":"No. The mask is upscaled smoothly and composited on the untouched original-resolution image."}},{"@type":"Question","name":"What background is applied by default?","acceptedAnswer":{"@type":"Answer","text":"Transparent. You can switch to plain white, passport blue, soft gray or a custom colour."}},{"@type":"Question","name":"Does it work for a group of people?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every human in the photo is kept; faces are not turned white."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does it work on video as well as photos?","acceptedAnswer":{"@type":"Answer","text":"Yes. Switch to Video inside the same tool, upload a clip, then record with a new background and download it as WebM."}},{"@type":"Question","name":"Does it remove only people?","acceptedAnswer":{"@type":"Answer","text":"Yes. The selfie segmenter keeps human faces and bodies and ignores walls, furniture and background items."}},{"@type":"Question","name":"Is the photo resolution reduced?","acceptedAnswer":{"@type":"Answer","text":"No. The photo mask is upscaled smoothly and composited on the untouched original-resolution image."}},{"@type":"Question","name":"What background is applied by default?","acceptedAnswer":{"@type":"Answer","text":"Transparent for photos. For video choose any colour or a background image before recording."}},{"@type":"Question","name":"Does it work for a group of people?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every human in the photo or video is kept; faces are not turned white."}}]}</script>
 <style>
 .bg-swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bg-swatch{width:38px;height:38px;border-radius:10px;border:2px solid var(--border);cursor:pointer;padding:0;position:relative}
 .bg-swatch.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,64,42,.18)}
 .bg-swatch.checker{background-image:linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,#fff 25%,#fff 75%,#ccc 75%);background-size:12px 12px;background-position:0 0,6px 6px}
 #cv{display:block;max-width:100%;max-height:65vh;width:auto;height:auto;margin:0 auto;border-radius:12px;background-color:#fff;background-image:linear-gradient(45deg,#d9d2c4 25%,transparent 25%,transparent 75%,#d9d2c4 75%),linear-gradient(45deg,#d9d2c4 25%,#fff 25%,#fff 75%,#d9d2c4 75%);background-size:18px 18px;background-position:0 0,9px 9px}
+.media-toggle{display:inline-flex;gap:3px;padding:3px;margin:0 0 12px;border:1.5px solid var(--card-border);border-radius:999px;background:var(--bg2)}
+.media-toggle button{border:0;background:transparent;color:var(--sub);font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.03em;padding:8px 16px;border-radius:999px;cursor:pointer}
+.media-toggle button.on{background:var(--accent);color:#fff}
+.media-toggle button:disabled{opacity:.5;cursor:not-allowed}
+.vb-stage{margin-top:12px;border:1.5px solid var(--card-border);border-radius:12px;background:#0d0f10;overflow:hidden;display:flex;justify-content:center}
+#vCanvas{display:block;max-width:100%;max-height:65vh;width:auto;height:auto;background:#101412}
+.vb-preview{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:9px;color:var(--sub)}
+.vb-preview img{width:46px;height:46px;object-fit:cover;border-radius:7px;border:1px solid var(--card-border)}
+@media(max-width:600px){
+  .media-toggle{width:100%}
+  .media-toggle button{flex:1;padding:9px 8px}
+  #vCanvas{max-height:52vh}
+}
 </style>
 <script src="./persist.js?v=42"></script>
 </head>
@@ -59,17 +73,23 @@
   <div class="wrap">
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#image">Image</a> / Remove Background</div>
-      <h1>Human background remover.</h1>
-      <p class="lead">Keep only human faces and bodies. The mask is upscaled to the original resolution, so nothing is shrunk or compressed. Plain white background by default.</p>
+      <h1>Remove a background. Photo or video.</h1>
+      <p class="lead">Keep only human faces and bodies, then drop in a clean background. Photos export as full-resolution PNG; videos record with the new background and download as WebM — all inside this one tool.</p>
       <div class="jb-flow" aria-hidden="true">
-        <span class="jb-flow-step">📷 Photo</span><span class="jb-flow-arrow">→</span>
-        <span class="jb-flow-step">🧍 Human mask</span><span class="jb-flow-arrow">→</span>
-        <span class="jb-flow-step">🖼 Plain background</span><span class="jb-flow-arrow">→</span>
-        <span class="jb-flow-step">⬇ Full-res PNG</span>
+        <span class="jb-flow-step">📷 Photo / 🎬 Video</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">🧍 AI person mask</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">🖼 New background</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">⬇ PNG / WebM</span>
       </div>
     </div>
 
-    <section class="panel" aria-label="Remove background">
+    <section class="panel" aria-label="Background remover">
+      <div class="media-toggle" role="tablist" aria-label="Photo or video">
+        <button class="on" type="button" id="mediaImage" role="tab" aria-selected="true">🖼 Image</button>
+        <button type="button" id="mediaVideo" role="tab" aria-selected="false">🎬 Video</button>
+      </div>
+
+      <div id="imageTool">
       <div class="drop" id="drop">
         <div class="big">✂️</div>
         <b>Drop a photo here</b>
@@ -106,7 +126,35 @@
           <button class="btn pri" type="button" id="dl" disabled>⬇ Download full-resolution PNG</button>
           <button class="btn" type="button" id="toPassport">Send to Passport →</button>
         </div>
-        <div class="note" style="margin-top:8px">Transparent is the default. Choose white, passport blue or gray after processing. Human mode keeps people; Fast mode is for a plain wall.</div>
+        <div class="note" style="margin-top:8px">Transparent is the default for photos. Choose white, passport blue or gray after processing. Human mode keeps people; Fast mode is for a plain wall. Videos are handled in the Video tab above.</div>
+      </div>
+      </div>
+
+      <div id="videoTool" class="hide">
+        <div class="drop" id="vDrop">
+          <div class="big">🎬</div>
+          <b>Drop a video here</b>
+          <small>or click to choose · MP4 / WebM / MOV · short clips work best</small>
+        </div>
+        <input type="file" id="vFile" accept="video/*" hidden>
+        <div class="status" id="vStatus" role="status" aria-live="polite"></div>
+
+        <div id="vEditor" class="hide">
+          <div class="vb-stage"><canvas id="vCanvas" width="640" height="360"></canvas></div>
+          <div class="row" style="margin-top:10px;align-items:center">
+            <span class="lbl" style="margin:0">Background</span>
+            <input type="color" id="vBgColor" value="#F2EADB" class="field" style="width:44px;height:38px;padding:3px" title="Background colour">
+            <button class="btn ghost" type="button" id="vBgPick" style="padding:7px 10px;font-size:9px;box-shadow:none">🖼️ Background image</button>
+            <input type="file" id="vBgInput" accept="image/*" hidden>
+            <button class="btn pri" type="button" id="vStart">▶ Start &amp; record</button>
+            <button class="btn ghost" type="button" id="vStop" disabled>⏹ Stop</button>
+            <button class="btn" type="button" id="vDownload" disabled>⬇ Download WebM</button>
+            <button class="btn ghost" type="button" id="vChange">🎬 Another video</button>
+          </div>
+          <div class="vb-preview hide" id="vBgPreview"><img alt=""><span></span><button class="btn ghost" type="button" id="vBgClear" style="padding:5px 8px;font-size:8px;box-shadow:none">✕ Remove</button></div>
+          <div class="note" id="vInfo" style="margin-top:8px"></div>
+          <div class="note" style="margin-top:6px">Recording plays the clip in real time with the new background, then saves a WebM with the original audio. Keep clips short and 720p or lower for smooth results. Everything stays in your browser.</div>
+        </div>
       </div>
     </section>
 
@@ -115,13 +163,16 @@
       <p>Human mode keeps faces, hair and bodies — including groups. Walls, furniture, text and other background items are ignored. The original pixel buffer is never resized; only the soft alpha mask is upscaled to the full resolution.</p>
       <h2>Backgrounds</h2>
       <p>The cutout opens on a transparent checkerboard. Use the swatches for plain white, passport blue, soft gray or a custom colour. Hair and edge smoothness can be adjusted from 0 to 5px.</p>
+      <h2>Photo + video, one tool</h2>
+      <p>Switch between Image and Video at the top. Image keeps the original resolution and exports a transparent or filled PNG. Video runs the same person segmentation frame by frame, lets you pick a colour or background image, records the result and downloads a WebM with the original audio.</p>
       <h2>Limits</h2>
-      <p>Selfie segmentation is strongest on people. Very dark hair on a dark background, heavy motion blur or a person mostly outside the frame can leave rough edges. Fast mode only works well with a uniform wall.</p>
+      <p>Selfie segmentation is strongest on people. Very dark hair on a dark background, heavy motion blur or a person mostly outside the frame can leave rough edges. Fast mode only works well with a uniform wall. For video, keep clips short and 720p or lower — phones can get warm while the model runs.</p>
       <div class="faq"><h2>FAQ</h2>
+        <details><summary>Does it work on video as well as photos?</summary><p>Yes. Open the Video tab, upload a clip, choose a background and press Start &amp; record. The processed clip downloads as WebM.</p></details>
         <details><summary>Does it remove only people?</summary><p>Yes. Human mode keeps faces and bodies and ignores background objects.</p></details>
-        <details><summary>Is the resolution reduced?</summary><p>No. Compositing happens on the original-resolution image.</p></details>
-        <details><summary>What background is default?</summary><p>Transparent. White, blue, gray and custom colours are one click away.</p></details>
-        <details><summary>Does it keep a group of people?</summary><p>Yes. Every human in the frame is kept.</p></details>
+        <details><summary>Is the photo resolution reduced?</summary><p>No. Compositing happens on the original-resolution image.</p></details>
+        <details><summary>What background is default?</summary><p>Photos open on transparent. White, blue, gray and custom colours are one click away. Videos start on a warm neutral colour.</p></details>
+        <details><summary>Does the video keep its audio?</summary><p>Yes, when the browser supports capturing the video's audio track into the recording.</p></details>
       </div>
     </section>
   </div>
@@ -129,8 +180,8 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=62"></script>
-<script src="./footer.js?v=62"></script>
+<script src="./nav.js?v=63"></script>
+<script src="./footer.js?v=63"></script>
 <script>
 const $ = id => document.getElementById(id);
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -427,7 +478,272 @@ document.addEventListener('DOMContentLoaded',()=>{ const b=document.getElementBy
     }
   }catch(e){}
 })();
+
+/* ================= Photo / Video mode inside one tool ================= */
+let media = 'image';
+const vCanvas = $('vCanvas'), vCtx = vCanvas.getContext('2d');
+const vPersonCanvas = document.createElement('canvas'), vPersonCtx = vPersonCanvas.getContext('2d');
+let vMaskCanvas = null, vMaskCtx = null, vMaskData = null, vMaskW = 0, vMaskH = 0;
+const vState = {
+  video: null, seg: null, segPromise: null, running: false, busy: false,
+  recorder: null, chunks: [], url: '', timer: 0, lastTs: 0,
+  bgImage: null, audioCtx: null, audioSrc: null, audioDest: null, name: 'video'
+};
+
+function vst(msg, cls){ const e = $('vStatus'); e.textContent = msg || ''; e.className = 'status' + (cls ? ' ' + cls : ''); }
+function setMedia(m){
+  if (m !== 'video' && vState.running) vStopRec();
+  media = m;
+  $('mediaImage').classList.toggle('on', m === 'image');
+  $('mediaVideo').classList.toggle('on', m === 'video');
+  $('mediaImage').setAttribute('aria-selected', m === 'image' ? 'true' : 'false');
+  $('mediaVideo').setAttribute('aria-selected', m === 'video' ? 'true' : 'false');
+  $('imageTool').classList.toggle('hide', m !== 'image');
+  $('videoTool').classList.toggle('hide', m !== 'video');
+  if (m === 'video') { if (vState.video && vState.video.readyState >= 2 && !vState.running) vDrawBase(); }
+}
+$('mediaImage').onclick = () => setMedia('image');
+$('mediaVideo').onclick = () => setMedia('video');
+if ((location.hash || '').toLowerCase() === '#video') setMedia('video');
+
+$('vDrop').onclick = () => $('vFile').click();
+$('vFile').onchange = e => { const f = e.target.files[0]; if (f) vLoad(f); e.target.value = ''; };
+['dragenter', 'dragover'].forEach(ev => $('vDrop').addEventListener(ev, e => { e.preventDefault(); $('vDrop').classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => $('vDrop').addEventListener(ev, e => { e.preventDefault(); $('vDrop').classList.remove('over'); }));
+$('vDrop').addEventListener('drop', e => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) vLoad(f); });
+
+async function ensureVideoSegmenter(){
+  if (vState.seg) return vState.seg;
+  if (vState.segPromise) return vState.segPromise;
+  vState.segPromise = (async () => {
+    try {
+      const mp = await import(MP);
+      if (!mp.ImageSegmenter) throw new Error('model');
+      const fileset = await quietTensorLogs(() => mp.FilesetResolver.forVisionTasks(MP_WASM));
+      vState.seg = await quietTensorLogs(() => mp.ImageSegmenter.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' },
+        runningMode: 'VIDEO',
+        outputCategoryMask: false,
+        outputConfidenceMasks: true
+      }));
+      return vState.seg;
+    } catch (e) {
+      vState.segPromise = null;
+      const err = new Error('model');
+      err.cause = e;
+      throw err;
+    }
+  })();
+  return vState.segPromise;
+}
+
+function vMaskFrom(result){
+  if (!result || !result.confidenceMasks || !result.confidenceMasks.length) return null;
+  const m = result.confidenceMasks[result.confidenceMasks.length - 1];
+  const mw = m.width, mh = m.height;
+  if (!mw || !mh) return null;
+  const data = m.getAsFloat32Array();
+  if (!vMaskCanvas || vMaskW !== mw || vMaskH !== mh) {
+    vMaskCanvas = document.createElement('canvas');
+    vMaskCanvas.width = mw; vMaskCanvas.height = mh;
+    vMaskCtx = vMaskCanvas.getContext('2d');
+    vMaskData = vMaskCtx.createImageData(mw, mh);
+    vMaskW = mw; vMaskH = mh;
+  }
+  const d = vMaskData.data;
+  let kept = 0;
+  for (let i = 0; i < mw * mh; i++) {
+    const a = Math.max(0, Math.min(1, data[i])) * 255;
+    if (a > 32) kept++;
+    const j = i * 4;
+    d[j] = 255; d[j + 1] = 255; d[j + 2] = 255; d[j + 3] = a;
+  }
+  if (kept > mw * mh * 0.92) for (let i = 0; i < mw * mh; i++) d[i * 4 + 3] = 255 - d[i * 4 + 3];
+  vMaskCtx.putImageData(vMaskData, 0, 0);
+  return vMaskCanvas;
+}
+
+function vDrawBg(){
+  const w = vCanvas.width, h = vCanvas.height;
+  if (vState.bgImage) {
+    const img = vState.bgImage;
+    const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    vCtx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  } else {
+    vCtx.fillStyle = $('vBgColor').value || '#F2EADB';
+    vCtx.fillRect(0, 0, w, h);
+  }
+}
+
+function vDrawFrame(source, mask){
+  const w = vCanvas.width, h = vCanvas.height;
+  if (!source) return;
+  if (mask) {
+    if (vPersonCanvas.width !== w || vPersonCanvas.height !== h) { vPersonCanvas.width = w; vPersonCanvas.height = h; }
+    vPersonCtx.clearRect(0, 0, w, h);
+    vPersonCtx.globalCompositeOperation = 'source-over';
+    vPersonCtx.drawImage(source, 0, 0, w, h);
+    vPersonCtx.globalCompositeOperation = 'destination-in';
+    vPersonCtx.drawImage(mask, 0, 0, w, h);
+    vPersonCtx.globalCompositeOperation = 'source-over';
+  }
+  vCtx.clearRect(0, 0, w, h);
+  vDrawBg();
+  vCtx.drawImage(mask ? vPersonCanvas : source, 0, 0, w, h);
+}
+function vDrawBase(){ if (vState.video && vState.video.readyState >= 2) vDrawFrame(vState.video, null); }
+
+function vLoop(){
+  if (!vState.running) return;
+  if (!vState.busy && vState.video && vState.video.readyState >= 2) {
+    vState.busy = true;
+    try {
+      const t = Math.max(vState.lastTs + 1, Math.round((vState.video.currentTime || 0) * 1000));
+      vState.lastTs = t;
+      const res = vState.seg.segmentForVideo(vState.video, t);
+      const mask = vMaskFrom(res);
+      if (mask) vDrawFrame(vState.video, mask);
+      if (res && res.close) res.close();
+    } catch (e) { /* a dropped frame is fine */ }
+    vState.busy = false;
+  }
+  vState.timer = setTimeout(vLoop, 33);
+}
+
+function vHasAudio(v){
+  try {
+    if (typeof v.mozHasAudio === 'boolean') return v.mozHasAudio;
+    if (typeof v.webkitAudioDecodedByteCount === 'number') return v.webkitAudioDecodedByteCount > 0;
+    if (v.audioTracks && typeof v.audioTracks.length === 'number') return v.audioTracks.length > 0;
+  } catch (e) {}
+  return true;
+}
+
+function vSetupAudio(){
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!vState.audioCtx) vState.audioCtx = new AC();
+    if (!vState.audioSrc) {
+      vState.audioSrc = vState.audioCtx.createMediaElementSource(vState.video);
+      vState.audioDest = vState.audioCtx.createMediaStreamDestination();
+      vState.audioSrc.connect(vState.audioDest);
+      vState.audioSrc.connect(vState.audioCtx.destination);
+    }
+    vState.audioCtx.resume().catch(() => {});
+  } catch (e) {}
+}
+
+function vLoad(file){
+  if (!/^video\//.test(file.type || '')) { vst('Choose a video file (MP4, WebM or MOV).', 'err'); return; }
+  if (vState.running) vStopRec();
+  if (vState.audioSrc) { try { vState.audioSrc.disconnect(); } catch (e) {} vState.audioSrc = null; vState.audioDest = null; }
+  if (vState.video) { try { vState.video.pause(); } catch (e) {} URL.revokeObjectURL(vState.video.src); vState.video.remove(); }
+  const v = document.createElement('video');
+  v.playsInline = true; v.muted = false; v.loop = false; v.preload = 'auto';
+  v.src = URL.createObjectURL(file);
+  v.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+  document.body.appendChild(v);
+  vState.video = v;
+  vState.name = (file.name || 'video').replace(/\.[^.]+$/, '') || 'video';
+  v.onloadedmetadata = () => {
+    const vw = v.videoWidth || 640, vh = v.videoHeight || 360;
+    const scale = Math.min(1, 640 / vw);
+    vCanvas.width = Math.max(2, Math.round(vw * scale));
+    vCanvas.height = Math.max(2, Math.round(vh * scale));
+    $('vDrop').classList.add('hide');
+    $('vEditor').classList.remove('hide');
+    $('vStart').disabled = false; $('vStop').disabled = true; $('vDownload').disabled = true;
+    $('vInfo').textContent = vw + '×' + vh + ' source · output ' + vCanvas.width + '×' + vCanvas.height;
+    vst('Video loaded — choose a background, then Start & record.', 'ok');
+    try { v.currentTime = 0.05; } catch (e) {}
+    v.onseeked = () => { vDrawBase(); v.onseeked = null; };
+  };
+  v.onerror = () => vst('Could not read that video format. Try MP4 or WebM.', 'err');
+  v.ondurationchange = () => { if (isFinite(v.duration) && v.duration > 0) $('vInfo').textContent = (v.videoWidth || 0) + '×' + (v.videoHeight || 0) + ' source · ' + Math.round(v.duration) + 's · output ' + vCanvas.width + '×' + vCanvas.height; };
+}
+
+$('vBgPick').onclick = () => $('vBgInput').click();
+$('vBgInput').onchange = e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    vState.bgImage = img;
+    $('vBgPreview').classList.remove('hide');
+    $('vBgPreview img').src = img.src;
+    $('vBgPreview span').textContent = f.name;
+    if (!vState.running) vDrawBase();
+    vst('Background image ready.', 'ok');
+  };
+  img.onerror = () => vst('Could not read that background image.', 'err');
+  img.src = URL.createObjectURL(f);
+};
+$('vBgClear').onclick = () => { vState.bgImage = null; $('vBgPreview').classList.add('hide'); if (!vState.running) vDrawBase(); };
+$('vBgColor').oninput = () => { if (!vState.running) vDrawBase(); };
+$('vChange').onclick = () => $('vFile').click();
+
+function vStopRec(){
+  vState.running = false;
+  clearTimeout(vState.timer);
+  try { if (vState.video) vState.video.pause(); } catch (e) {}
+  if (vState.recorder && vState.recorder.state !== 'inactive') { try { vState.recorder.stop(); } catch (e) {} }
+  $('vStop').disabled = true;
+}
+$('vStop').onclick = () => { vStopRec(); vst('Stopped. Preparing the recording…'); };
+
+$('vStart').onclick = async () => {
+  if (!vState.video) return;
+  if (!window.MediaRecorder) { vst('This browser cannot record video. Try Chrome or Edge.', 'err'); return; }
+  $('vStart').disabled = true; $('vStop').disabled = false; $('vDownload').disabled = true;
+  vst('Loading the AI model…');
+  try {
+    await ensureVideoSegmenter();
+    const withAudio = vHasAudio(vState.video);
+    if (withAudio) vSetupAudio();
+    const stream = vCanvas.captureStream(30);
+    if (withAudio && vState.audioDest) vState.audioDest.stream.getAudioTracks().forEach(t => { try { stream.addTrack(t); } catch (e) {} });
+    let mime = 'video/webm;codecs=vp9,opus';
+    if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm;codecs=vp8,opus';
+    if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm';
+    vState.chunks = [];
+    vState.recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3500000 });
+    vState.recorder.ondataavailable = e => { if (e.data && e.data.size) vState.chunks.push(e.data); };
+    vState.recorder.onstop = () => {
+      vState.running = false;
+      const blob = new Blob(vState.chunks, { type: mime.split(';')[0] || 'video/webm' });
+      if (vState.url) URL.revokeObjectURL(vState.url);
+      vState.url = URL.createObjectURL(blob);
+      $('vDownload').disabled = false; $('vStop').disabled = true; $('vStart').disabled = false;
+      vst('Recording ready · ' + Math.round(blob.size / 1024) + ' KB · ' + vCanvas.width + '×' + vCanvas.height + '. Download it.', 'ok');
+    };
+    vState.running = true; vState.lastTs = 0;
+    vState.video.currentTime = 0;
+    await vState.video.play();
+    vState.recorder.start(1000);
+    vLoop();
+    vst('Recording with the AI background… playback is live above.', 'ok');
+    vState.video.onended = () => { if (vState.running) vStopRec(); };
+  } catch (e) {
+    console.warn(e);
+    vState.running = false;
+    vst(e && e.message === 'model'
+      ? 'The AI model could not load. Check the connection and refresh.'
+      : 'Could not start video background removal for this clip.', 'err');
+    $('vStart').disabled = false; $('vStop').disabled = true;
+  }
+};
+
+$('vDownload').onclick = () => {
+  if (!vState.url) return;
+  const a = document.createElement('a');
+  a.href = vState.url;
+  a.download = vState.name + '-no-bg.webm';
+  document.body.appendChild(a); a.click(); a.remove();
+  vst('WebM downloaded.', 'ok');
+};
 </script>
-<script src="./enhance.js?v=41" defer></script>
+<script src="./enhance.js?v=42" defer></script>
 </body>
 </html>

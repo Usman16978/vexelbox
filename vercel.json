@@ -4,6 +4,11 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/video-background-remover",
+      "destination": "/remove-background#video",
+      "permanent": false
+    },
+    {
       "source": "/downloads/VexelAssist.exe",
       "destination": "https://github.com/Usman16978/vexelbox/releases/latest/download/VexelAssist.exe",
       "permanent": false
