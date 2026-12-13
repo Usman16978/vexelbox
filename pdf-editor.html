@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-editor-1" />
+<title>PDF Editor — Add Text, Whiteout, Draw &amp; Save | VexelBox</title>
+<meta name="description" content="Open any PDF in your browser, add text, cover sections with whiteout, draw, delete pages and save a new PDF. No upload, no OCR, no account." />
+<link rel="canonical" href="https://vexelbox.com/pdf-editor" />
+<meta property="og:title" content="PDF Editor — Add Text, Whiteout, Draw &amp; Save | VexelBox" />
+<meta property="og:description" content="Edit any PDF in the browser: text, whiteout, drawing, page delete and save. No upload." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/pdf-editor" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#FFFFFF" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=37">
+<style>
+.pe-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.pe-tool{border:1.5px solid var(--card-border);border-radius:9px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:9px;font-weight:700;padding:8px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.pe-tool.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.pe-tool:disabled{opacity:.45;cursor:not-allowed}
+.pe-sep{width:1px;height:22px;background:var(--card-border);margin:0 3px}
+.pe-color{width:34px;height:34px;padding:2px;border:1.5px solid var(--card-border);border-radius:8px;background:var(--panel);cursor:pointer}
+.pe-size{width:68px;border:1.5px solid var(--card-border);border-radius:8px;background:var(--bg2);color:var(--text);font-size:10px;padding:7px}
+.pe-stage{position:relative;margin:0 auto;max-width:100%;border:1.5px solid var(--card-border);border-radius:12px;background:#e8e6df;overflow:auto;display:flex;justify-content:center;align-items:flex-start;min-height:240px;padding:10px}
+.pe-page{position:relative;line-height:0;max-width:100%}
+.pe-page canvas{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+.pe-page #peOverlay{position:absolute;left:0;top:0;max-width:100%;height:auto;background:transparent;touch-action:none;cursor:crosshair}
+.pe-drop{padding:34px 18px;text-align:center;border:2px dashed var(--card-border);border-radius:12px;background:var(--bg2);cursor:pointer}
+.pe-drop b{display:block;font-size:13px}.pe-drop small{display:block;font-size:9px;color:var(--sub);margin-top:4px}
+.pe-drop.over{border-color:var(--accent);background:rgba(224,64,42,.05)}
+.pe-status{font-size:9px;min-height:15px;margin-top:8px;color:var(--sub)}
+.pe-status.err{color:var(--accent)}.pe-status.ok{color:var(--teal)}
+.pe-foot{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:11px;border-top:1.5px solid var(--card-border)}
+.pe-pageinfo{font-size:9px;font-weight:700;color:var(--sub);min-width:70px;text-align:center}
+@media(max-width:600px){.pe-tool{font-size:8px;padding:7px 8px}.pe-stage{min-height:200px;max-height:60vh}.pe-page #peOverlay,.pe-page canvas{max-height:60vh}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text"><b class="brand-name">VEXELBOX</b><span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span></span>
+    </a>
+    <nav class="nav"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#pdf">PDF Tools</a> / PDF Editor</div>
+      <h1>Edit any PDF, right here.</h1>
+      <p class="lead">Upload a PDF, add text, cover sections with whiteout, draw, remove pages and save a new PDF. No OCR, no Word conversion, no upload — everything runs in your browser.</p>
+      <div class="spy-badges"><span>Any PDF</span><span>Add Text</span><span>Whiteout</span><span>Freehand Draw</span><span>Delete Pages</span><span>Save PDF</span><span>No Upload</span></div>
+    </div>
+
+    <section class="panel">
+      <div class="pe-drop" id="peDrop"><b>Drop a PDF here</b><small>Click to choose · one PDF at a time</small></div>
+      <input type="file" id="peInput" accept="application/pdf,.pdf" hidden>
+
+      <div class="hide" id="peWorkspace">
+        <div class="pe-bar">
+          <button class="pe-tool on" type="button" data-ptool="text" id="peText">T Text</button>
+          <button class="pe-tool" type="button" data-ptool="whiteout" id="peWhite">▭ Whiteout</button>
+          <button class="pe-tool" type="button" data-ptool="draw" id="peDraw">✏️ Draw</button>
+          <span class="pe-sep"></span>
+          <input class="pe-color" type="color" id="peColor" value="#E0402A" aria-label="Color">
+          <input class="pe-size" type="number" id="peSize" min="6" max="90" value="18" aria-label="Size">
+          <span class="pe-sep"></span>
+          <button class="pe-tool" type="button" id="peUndo" disabled>↶ Undo</button>
+          <button class="pe-tool" type="button" id="pePrev">← Prev</button>
+          <span class="pe-pageinfo" id="pePageInfo">1 / 1</span>
+          <button class="pe-tool" type="button" id="peNext">Next →</button>
+          <button class="pe-tool" type="button" id="peDelPage">🗑 Page</button>
+        </div>
+
+        <div class="pe-stage" id="peStage">
+          <div class="pe-page" id="pePageBox">
+            <canvas id="pePageCanvas"></canvas>
+            <canvas id="peOverlay"></canvas>
+          </div>
+        </div>
+
+        <div class="pe-status" id="peStatus"></div>
+
+        <div class="pe-foot">
+          <button class="btn pri" type="button" id="peSave">⬇ Save edited PDF</button>
+          <button class="btn ghost" type="button" id="peReset">Change PDF</button>
+          <span class="note" id="peInfo"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>What this editor does</h2>
+      <p>Open any normal PDF, add text anywhere, cover a name/price/section with whiteout, draw freehand, remove pages you don't want, then save a fresh PDF. The original file is never uploaded or changed.</p>
+      <p>Text is flattened into the saved PDF. This is an annotation/redaction editor, not an OCR converter and not a Word-to-PDF tool.</p>
+      <div class="faq">
+        <details><summary>Can I edit existing PDF text?</summary><p>You can add new text, cover existing text with whiteout and write again on top. Directly changing the original embedded text is not supported.</p></details>
+        <details><summary>Does it support scanned PDFs?</summary><p>Yes, as images/pages. You can add text, whiteout and draw on them. OCR is intentionally not included.</p></details>
+        <details><summary>Is my PDF uploaded?</summary><p>No. Parsing, rendering, editing and saving all happen in this browser.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+
+<script src="./nav.js?v=60"></script>
+<script src="./footer.js?v=60"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs';
+const PDFJS_WORKER='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs';
+const PDFLIB='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
+const S={bytes:null,doc:null,pages:[],sel:0,tool:'text',color:'#E0402A',size:18,scale:1,dispW:0,dispH:0,drawing:null,hist:[]};
+let pdfjsLib=null, pdfLibMod=null;
+
+function status(msg,cls){ const e=$('peStatus'); e.textContent=msg||''; e.className='pe-status'+(cls?' '+cls:''); }
+async function getPdfJs(){ if(!pdfjsLib){ pdfjsLib=await import(PDFJS); pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER; } return pdfjsLib; }
+async function getPdfLib(){ if(!pdfLibMod){ pdfLibMod=await import(PDFLIB); } return pdfLibMod; }
+
+$('peDrop').onclick=()=>$('peInput').click();
+$('peInput').onchange=e=>{ const f=e.target.files[0]; if(f) openPdf(f); e.target.value=''; };
+['dragenter','dragover'].forEach(ev=>$('peDrop').addEventListener(ev,e=>{e.preventDefault();$('peDrop').classList.add('over');}));
+['dragleave','drop'].forEach(ev=>$('peDrop').addEventListener(ev,e=>{e.preventDefault();$('peDrop').classList.remove('over');}));
+$('peDrop').addEventListener('drop',e=>{ const f=e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) openPdf(f); });
+
+async function openPdf(file){
+  if(!file || !/pdf$/i.test(file.name||'') && file.type!=='application/pdf'){ status('Choose a PDF file.','err'); return; }
+  status('Opening PDF…');
+  try{
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const pdfjs=await getPdfJs();
+    const doc=await pdfjs.getDocument({data:bytes.slice()}).promise;
+    S.bytes=bytes; S.doc=doc; S.pages=[]; S.sel=0; S.hist=[];
+    for(let i=0;i<doc.numPages;i++) S.pages.push({src:i,anns:[]});
+    $('peDrop').classList.add('hide'); $('peWorkspace').classList.remove('hide');
+    $('peInfo').textContent=doc.numPages+' page'+(doc.numPages===1?'':'s')+' · '+Math.round(file.size/1024)+' KB';
+    await renderPage(); status('PDF loaded. Add text, whiteout or draw.','ok');
+  }catch(e){ console.warn(e); status('Could not open that PDF. It may be encrypted or damaged.','err'); }
+}
+
+function applyTool(){
+  document.querySelectorAll('[data-ptool]').forEach(b=>b.classList.toggle('on',b.dataset.ptool===S.tool));
+  const ov=$('peOverlay'); ov.style.cursor=S.tool==='text'?'text':'crosshair';
+}
+document.querySelectorAll('[data-ptool]').forEach(b=>b.onclick=()=>{ S.tool=b.dataset.ptool; applyTool(); });
+$('peColor').oninput=e=>S.color=e.target.value;
+$('peSize').oninput=e=>S.size=Math.max(6,Math.min(90,Number(e.target.value)||18));
+
+async function renderPage(){
+  if(!S.doc) return;
+  const item=S.pages[S.sel]; if(!item) return;
+  const page=await S.doc.getPage(item.src+1);
+  const base=page.getViewport({scale:1});
+  const maxW=Math.max(280,($('peStage').clientWidth||820)-24);
+  const maxH=Math.min(1000,Math.max(360,(window.innerHeight||700)-260));
+  const scale=Math.min(maxW/base.width,maxH/base.height,2);
+  const vp=page.getViewport({scale});
+  const pc=$('pePageCanvas'), ov=$('peOverlay');
+  pc.width=Math.round(vp.width); pc.height=Math.round(vp.height);
+  ov.width=pc.width; ov.height=pc.height;
+  S.dispW=pc.width; S.dispH=pc.height; S.scale=scale;
+  const ctx=pc.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,pc.width,pc.height);
+  try{ await Promise.race([page.render({canvasContext:ctx,viewport:vp}).promise,new Promise(r=>setTimeout(r,4000))]); }catch(e){}
+  $('pePageInfo').textContent=(S.sel+1)+' / '+S.pages.length;
+  $('pePrev').disabled=S.sel<=0; $('peNext').disabled=S.sel>=S.pages.length-1;
+  $('peDelPage').disabled=S.pages.length<=1;
+  drawOverlay();
+}
+function drawOverlay(){
+  const ov=$('peOverlay'), ctx=ov.getContext('2d');
+  ctx.clearRect(0,0,ov.width,ov.height);
+  const anns=S.pages[S.sel]?S.pages[S.sel].anns:[];
+  for(const a of anns){
+    if(a.type==='text'){
+      ctx.fillStyle=a.color; ctx.font='600 '+Math.max(8,a.size)+'px "Space Grotesk", Arial'; ctx.textBaseline='top';
+      ctx.fillText(a.text,a.x*ov.width,a.y*ov.height);
+    }else if(a.type==='rect'){
+      ctx.fillStyle='#ffffff'; ctx.fillRect(a.x*ov.width,a.y*ov.height,a.w*ov.width,a.h*ov.height);
+    }else if(a.type==='draw'){
+      ctx.strokeStyle=a.color; ctx.lineWidth=Math.max(1,a.width); ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.beginPath(); a.points.forEach((p,i)=>{ const x=p[0]*ov.width,y=p[1]*ov.height; if(i)ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.stroke();
+    }
+  }
+}
+function pushHist(){
+  const p=S.pages[S.sel]; if(!p)return;
+  S.hist.push(JSON.stringify(p.anns)); if(S.hist.length>30)S.hist.shift();
+  $('peUndo').disabled=S.hist.length===0;
+}
+$('peUndo').onclick=()=>{
+  const p=S.pages[S.sel]; if(!p||!S.hist.length)return;
+  p.anns=JSON.parse(S.hist.pop()); $('peUndo').disabled=S.hist.length===0; drawOverlay();
+};
+
+function norm(e){
+  const r=$('peOverlay').getBoundingClientRect();
+  return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))};
+}
+$('peOverlay').addEventListener('pointerdown',e=>{
+  if(!S.doc||!S.pages.length)return;
+  const p=S.pages[S.sel]; if(!p)return;
+  const pt=norm(e);
+  if(S.tool==='text'){
+    const text=prompt('Text to add:','Text');
+    if(!text)return;
+    pushHist();
+    p.anns.push({type:'text',x:pt.x,y:pt.y,text,color:S.color,size:S.size});
+    drawOverlay(); return;
+  }
+  if(S.tool==='whiteout'){
+    pushHist(); S.drawing={type:'rect',x:pt.x,y:pt.y,w:0,h:0}; $('peOverlay').setPointerCapture(e.pointerId); return;
+  }
+  if(S.tool==='draw'){
+    pushHist(); S.drawing={type:'draw',color:S.color,width:S.size/3,points:[[pt.x,pt.y]]}; $('peOverlay').setPointerCapture(e.pointerId);
+  }
+});
+$('peOverlay').addEventListener('pointermove',e=>{
+  if(!S.drawing)return;
+  const pt=norm(e), d=S.drawing;
+  if(d.type==='rect'){ d.w=pt.x-d.x; d.h=pt.y-d.y; }
+  else d.points.push([pt.x,pt.y]);
+  const ov=$('peOverlay'), ctx=ov.getContext('2d');
+  if(d.type==='rect'){
+    drawOverlay();
+    ctx.fillStyle='rgba(255,255,255,.85)';
+    ctx.fillRect(d.x*ov.width,d.y*ov.height,d.w*ov.width,d.h*ov.height);
+  }else{
+    ctx.strokeStyle=d.color; ctx.lineWidth=Math.max(1,d.width); ctx.lineCap='round'; ctx.lineJoin='round';
+    const n=d.points.length; if(n>1){ const a=d.points[n-2],b=d.points[n-1]; ctx.beginPath(); ctx.moveTo(a[0]*ov.width,a[1]*ov.height); ctx.lineTo(b[0]*ov.width,b[1]*ov.height); ctx.stroke(); }
+  }
+});
+function endDraw(){
+  if(!S.drawing)return;
+  const p=S.pages[S.sel], d=S.drawing;
+  if(d.type==='rect'){
+    if(d.w<0){ d.x+=d.w; d.w=-d.w; } if(d.h<0){ d.y+=d.h; d.h=-d.h; }
+    if(d.w>0.005&&d.h>0.005) p.anns.push({type:'rect',x:d.x,y:d.y,w:d.w,h:d.h});
+  }else if(d.type==='draw'&&d.points.length>1){
+    p.anns.push(d);
+  }
+  S.drawing=null; drawOverlay();
+}
+$('peOverlay').addEventListener('pointerup',endDraw);
+$('peOverlay').addEventListener('pointercancel',endDraw);
+
+$('pePrev').onclick=async()=>{ if(S.sel>0){ S.sel--; S.hist=[]; $('peUndo').disabled=true; await renderPage(); } };
+$('peNext').onclick=async()=>{ if(S.sel<S.pages.length-1){ S.sel++; S.hist=[]; $('peUndo').disabled=true; await renderPage(); } };
+$('peDelPage').onclick=async()=>{ if(S.pages.length<=1)return; S.pages.splice(S.sel,1); if(S.sel>=S.pages.length)S.sel=S.pages.length-1; S.hist=[]; await renderPage(); status('Page removed. Save to keep the change.','ok'); };
+$('peReset').onclick=()=>{ S.bytes=null; S.doc=null; S.pages=[]; $('peWorkspace').classList.add('hide'); $('peDrop').classList.remove('hide'); status(''); };
+
+function hexToRgb(hex){
+  const h=String(hex||'#E0402A').replace('#',''); return {r:parseInt(h.slice(0,2),16)/255,g:parseInt(h.slice(2,4),16)/255,b:parseInt(h.slice(4,6),16)/255};
+}
+$('peSave').onclick=async()=>{
+  if(!S.bytes||!S.pages.length)return;
+  $('peSave').disabled=true; status('Building the edited PDF…');
+  try{
+    const {PDFDocument,StandardFonts,rgb}=await getPdfLib();
+    const src=await PDFDocument.load(S.bytes.slice());
+    const out=await PDFDocument.create();
+    const font=await out.embedFont(StandardFonts.Helvetica);
+    for(const item of S.pages){
+      const [pg]=await out.copyPages(src,[item.src]);
+      out.addPage(pg);
+      const W=pg.getWidth(), H=pg.getHeight();
+      for(const a of item.anns){
+        if(a.type==='text'){
+          const size=Math.max(6,a.size*(W/S.dispW));
+          pg.drawText(String(a.text||''),{x:a.x*W,y:H-a.y*H-size*1.15,size,font,color:rgb(hexToRgb(a.color).r,hexToRgb(a.color).g,hexToRgb(a.color).b)});
+        }else if(a.type==='rect'){
+          pg.drawRectangle({x:a.x*W,y:H-(a.y+a.h)*H,width:a.w*W,height:a.h*H,color:rgb(1,1,1)});
+        }else if(a.type==='draw'&&a.points&&a.points.length>1){
+          const col=hexToRgb(a.color);
+          for(let i=1;i<a.points.length;i++){
+            const p1=a.points[i-1],p2=a.points[i];
+            pg.drawLine({start:{x:p1[0]*W,y:H-p1[1]*H},end:{x:p2[0]*W,y:H-p2[1]*H},thickness:Math.max(1,a.width*(W/S.dispW)),color:rgb(col.r,col.g,col.b)});
+          }
+        }
+      }
+    }
+    const bytes=await out.save();
+    const blob=new Blob([bytes],{type:'application/pdf'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='vexelbox-edited.pdf';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),6000);
+    status('Edited PDF saved. Check your downloads.','ok');
+  }catch(e){ console.warn(e); status('Could not save this PDF. Try a smaller/simpler PDF.','err'); }
+  finally{ $('peSave').disabled=false; }
+};
+</script>
+</body>
+</html>

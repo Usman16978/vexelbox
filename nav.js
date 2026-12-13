@@ -10,7 +10,7 @@
   var groups = [
     { label: 'Create & Share', items: [
       ['🧩','Sticker Lab','Stickers, memes, animation & roast','./sticker-lab.html'],
-      ['📡','AirDrop','Local radar, live text, files & voice ping','./airdrop.html?v=8'],
+      ['📡','AirDrop','Local radar, live text, files & voice ping','./airdrop.html?v=9'],
       ['🕵️','Spy Vault','Hide secret files inside a photo','./spy-vault.html'],
       ['🔳','QR Code','Encrypted QR, link & magic reply','./qr-code-generator.html'],
       ['💬','P2P Chat, File Drop & Screen','Live AirDrop, screen share & vault','./secret-chat.html'],
@@ -22,10 +22,11 @@
       ['✂️','Remove Background','AI person cutout & plain BG','./remove-background.html'],
       ['🪪','Passport Photo','A4 print sheet','./passport-photo.html'],
       ['🧹','Clean Metadata','Strip EXIF, C2PA & camera finish','./remove-metadata.html'],
-      ['🪄','Magic Editor + Image to Word','Edit any word & keep layout in DOCX','./magic-editor.html']
+      ['🪄','Image Editor','Add text, draw, whiteout & export','./magic-editor.html']
     ]},
     { label: 'PDF Tools', items: [
-      ['📚','All-in-One PDF Studio','Images, time-lock vault, merge/split, compress, Word & OCR','./pdf-studio.html'],
+      ['📝','PDF Editor','Text, whiteout, draw and save any PDF','./pdf-editor.html'],
+      ['📚','All-in-One PDF Studio','Images, vault, merge/split, compress & organize','./pdf-studio.html'],
       ['🔐','Merge, Split & Protected PDF','Offline hardware-locked capsule, merge/split & anti-edit','./merge-split-pdf.html'],
 
     ]},

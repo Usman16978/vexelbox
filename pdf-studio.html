@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="vexelbox-build" content="2026-12-07-pdf-studio-3" />
-<title>All-in-One PDF Studio — Images, Merge, Compress, Word &amp; OCR</title>
+<title>All-in-One PDF Studio - Images, Merge, Compress &amp; Organize</title>
 <meta name="description" content="One private PDF studio: images to PDF, merge/split/organize pages, target-size compression, Word to PDF, PDF to Word and scanned OCR. No upload, no login." />
 <link rel="canonical" href="https://vexelbox.com/pdf-studio" />
 <meta property="og:title" content="All-in-One PDF Studio — Images, Merge, Compress, Word &amp; OCR" />
@@ -109,6 +109,7 @@
 @media(max-width:600px){.pdf-dl-tray{left:8px;right:8px;bottom:8px;transform:none;max-width:none}.pdf-dl-tray b{max-width:180px}}
 @media(max-width:900px){.studio-grid{grid-template-columns:1fr}.docx-page{padding:12mm}.opt-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.ptab-btn{font-size:9px;padding:8px 9px}.udrop{padding:11px}.img-card{grid-template-columns:18px 58px minmax(0,1fr);row-gap:5px}.img-actions{grid-column:2/-1;justify-content:flex-start}.img-thumb{width:58px;height:46px}.page-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}}
+#tabWordPdf,.ptab-btn[data-ptab="word-pdf"]{display:none!important}
 </style>
 <script src="./persist.js?v=42"></script>
 </head>
@@ -135,8 +136,8 @@
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#pdf">PDF</a> / PDF Studio</div>
       <h1>One PDF studio.</h1>
-      <p class="lead">Self-destruct time-lock vault, images to PDF, merge/split/organize, target-size compression, Word ↔ PDF and scanned OCR — all in one private workspace. Nothing is uploaded.</p>
-      <div class="pdf-hero-badges"><span>Time-Lock Vault</span><span>Images → PDF</span><span>Merge &amp; Split</span><span>Organize Pages</span><span>Smart Compress</span><span>Word ↔ PDF</span><span>OCR</span></div>
+      <p class="lead">Self-destruct time-lock vault, images to PDF, merge/split/organize, target-size compression and a full browser PDF editor - all in one private workspace. Nothing is uploaded.</p>
+      <div class="pdf-hero-badges"><span>Time-Lock Vault</span><span>Images to PDF</span><span>Merge &amp; Split</span><span>Organize Pages</span><span>Smart Compress</span><span>PDF Editor</span></div>
     </div>
 
     <section class="panel" aria-label="PDF Studio">
@@ -147,12 +148,12 @@
         <button class="ptab-btn" type="button" data-ptab="compress" role="tab" aria-selected="false">📉 Smart Compressor</button>
         <button class="ptab-btn" type="button" data-ptab="word-pdf" role="tab" aria-selected="false">📝 Word ↔ PDF + OCR</button>
       </div>
+      <div class="note" style="margin-bottom:10px"><a href="./pdf-editor.html"><b>Open the full PDF Editor</b></a> - add text, whiteout, draw, delete pages and save a new PDF.</div>
 
       <div class="udrop" id="udrop">
         <div class="ud-icon">📥</div>
-        <div class="ud-main"><b>Drop files here — smart detection</b><small>Images open Images→PDF, DOCX opens Word↔PDF, PDFs go to the active PDF tool. Click to choose.</small></div>
-        <button class="btn pri" type="button" id="uPick">Choose files</button>
-        <input type="file" id="uInput" accept="image/*,.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
+        <div class="ud-main"><b>Drop files here - smart detection</b><small>Images open Images-to-PDF, PDFs go to the active PDF tool. Click to choose.</small></div>
+        <input type="file" id="uInput" accept="image/*,.pdf,application/pdf" multiple hidden>
       </div>
 
       <!-- IMAGES -->
@@ -376,8 +377,8 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=59"></script>
-<script src="./footer.js?v=59"></script>
+<script src="./nav.js?v=60"></script>
+<script src="./footer.js?v=60"></script>
 <script>
 (function(){
 'use strict';
@@ -1096,7 +1097,8 @@ $('ocrText').onclick=()=>{ if(!ocrPages.length) return; const text=ocrPages.map(
     '.msg[hidden]{display:none}.msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#f7f3ec;color:#30343a}'+
     '.msg div{max-width:420px;border:1px solid #d8d1c5;border-radius:14px;background:#fff;padding:26px 24px;box-shadow:0 10px 30px rgba(0,0,0,.12)}'+
     '.msg b{display:block;font-size:18px;margin-bottom:6px}.msg span{font-size:12px;color:#6b7077;line-height:1.5}'+
-    '</style></head><body><iframe id="pdfFrame" title="Document"></iframe><div id="msg" class="msg" hidden><div><b>Document unavailable</b><span>This document is no longer available. Please contact the sender for a new copy.</span></div></div>'+
+    '#tabWordPdf,.ptab-btn[data-ptab="word-pdf"]{display:none!important}
+</style></head><body><iframe id="pdfFrame" title="Document"></iframe><div id="msg" class="msg" hidden><div><b>Document unavailable</b><span>This document is no longer available. Please contact the sender for a new copy.</span></div></div>'+
     '<script>(function(){const K="'+c.key+'",I="'+c.iv+'",C="'+c.cipher+'",E='+(c.expires||0)+',L='+(c.limit||0)+',D='+J(c.id)+';const $=id=>document.getElementById(id);let U="";function b64(s){const bin=atob(s),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}function dead(){try{localStorage.setItem("vx_"+D,"1")}catch(e){}}function fail(){const f=$("pdfFrame");if(f){f.style.display="none";f.removeAttribute("src")}const m=$("msg");if(m)m.hidden=false}function destroy(){dead();if(U){try{URL.revokeObjectURL(U)}catch(e){}U=""}const f=$("pdfFrame");if(f){f.removeAttribute("src");f.src="about:blank";f.style.display="none"}const m=$("msg");if(m){m.hidden=false;m.querySelector("b").textContent="Document closed";m.querySelector("span").textContent="This document is no longer available. Please contact the sender for a new copy."}}async function start(){if(E&&Date.now()>E){fail();return}try{if(L>0&&localStorage.getItem("vx_"+D)==="1"){fail();return}}catch(e){}try{const key=await crypto.subtle.importKey("raw",b64(K),{name:"AES-GCM"},false,["decrypt"]);const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(I)},key,b64(C));const bytes=new Uint8Array(pt);U=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));const f=$("pdfFrame");f.src=U+"#toolbar=0&navpanes=0&scrollbar=0";f.style.display="block";bytes.fill(0);if(E)setTimeout(destroy,Math.max(0,E-Date.now()));if(L>0)setTimeout(destroy,L*60000);}catch(e){fail()}}start()})();<\/script></body></html>';
   }
   $('vaultMake').onclick=async()=>{

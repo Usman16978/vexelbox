@@ -59,7 +59,7 @@
       '</div>' +
       col('Create & Share', [
         ['Sticker Lab', './sticker-lab.html'],
-        ['AirDrop Radar', './airdrop.html?v=8'],
+        ['AirDrop Radar', './airdrop.html?v=9'],
         ['Spy Vault', './spy-vault.html'],
         ['QR Code', './qr-code-generator.html'],
         ['P2P Chat & File Drop', './secret-chat.html'],
@@ -71,9 +71,10 @@
         ['Remove Background', './remove-background.html'],
         ['Passport Photo', './passport-photo.html'],
         ['Clean Metadata', './remove-metadata.html'],
-        ['Magic Editor + Image to Word', './magic-editor.html']
+        ['Image Editor', './magic-editor.html']
       ]) +
       col('PDF Tools', [
+        ['PDF Editor', './pdf-editor.html'],
         ['All-in-One PDF Studio', './pdf-studio.html'],
         ['Merge, Split & Protected PDF', './merge-split-pdf.html'],
 

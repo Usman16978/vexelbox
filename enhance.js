@@ -29,7 +29,7 @@
 
   var tools = {
     'secret-chat.html': ['P2P Chat, File Drop & Screen', 'AirDrop, screen share + vault', '💬'],
-    'magic-editor.html': ['Magic Editor + Image to Word', 'Edit every word, keep background & signatures', '🪄'],
+    'magic-editor.html': ['Image Editor', 'Add text, draw, whiteout & export', '🪄'],
     'compress-image.html': ['Compress Image', 'Exact KB for forms', '🗜️'],
     'convert-image.html': ['Convert Image', 'JPG, PNG, WebP', '🔄'],
     'remove-background.html': ['Remove Background', 'Transparent PNG', '✂️'],
