@@ -1,7 +1,7 @@
 {
   "name": "VexelBox",
   "short_name": "VexelBox",
-  "description": "18 private browser tools for images, PDFs, P2P transfers, invoices and video. Zero uploads.",
+  "description": "Private browser tools for images, PDFs, video, P2P transfers, invoices and more. Zero uploads.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

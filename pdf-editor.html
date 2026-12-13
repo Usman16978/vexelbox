@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-pdf-editor-1" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-editor-2" />
 <title>PDF Editor — Add Text, Whiteout, Draw &amp; Save | VexelBox</title>
 <meta name="description" content="Open any PDF in your browser, add text, cover sections with whiteout, draw, delete pages and save a new PDF. No upload, no OCR, no account." />
 <link rel="canonical" href="https://vexelbox.com/pdf-editor" />
@@ -65,7 +65,7 @@
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#pdf">PDF Tools</a> / PDF Editor</div>
       <h1>Edit any PDF, right here.</h1>
-      <p class="lead">Upload a PDF, add text, cover sections with whiteout, draw, remove pages and save a new PDF. No OCR, no Word conversion, no upload — everything runs in your browser.</p>
+      <p class="lead">Upload a PDF, add text, cover sections with whiteout, draw, then delete, reorder or rotate pages and save a new PDF. No OCR, no Word conversion, no upload — everything runs in your browser.</p>
       <div class="spy-badges"><span>Any PDF</span><span>Add Text</span><span>Whiteout</span><span>Freehand Draw</span><span>Delete Pages</span><span>Save PDF</span><span>No Upload</span></div>
     </div>
 
@@ -87,6 +87,9 @@
           <span class="pe-pageinfo" id="pePageInfo">1 / 1</span>
           <button class="pe-tool" type="button" id="peNext">Next →</button>
           <button class="pe-tool" type="button" id="peDelPage">🗑 Page</button>
+          <button class="pe-tool" type="button" id="peMoveL">◀ Move</button>
+          <button class="pe-tool" type="button" id="peMoveR">Move ▶</button>
+          <button class="pe-tool" type="button" id="peRotate">↻ Rotate</button>
         </div>
 
         <div class="pe-stage" id="peStage">
@@ -121,8 +124,11 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=61"></script>
-<script src="./footer.js?v=61"></script>
+<script src="./state.js"></script>
+<script src="./persist.js?v=42"></script>
+<script src="./nav.js?v=62"></script>
+<script src="./footer.js?v=62"></script>
+<script src="./enhance.js?v=41" defer></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -150,7 +156,7 @@ async function openPdf(file){
     const pdfjs=await getPdfJs();
     const doc=await pdfjs.getDocument({data:bytes.slice()}).promise;
     S.bytes=bytes; S.doc=doc; S.pages=[]; S.sel=0; S.hist=[];
-    for(let i=0;i<doc.numPages;i++) S.pages.push({src:i,anns:[]});
+    for(let i=0;i<doc.numPages;i++) S.pages.push({src:i,anns:[],rot:0});
     $('peDrop').classList.add('hide'); $('peWorkspace').classList.remove('hide');
     $('peInfo').textContent=doc.numPages+' page'+(doc.numPages===1?'':'s')+' · '+Math.round(file.size/1024)+' KB';
     await renderPage(); status('PDF loaded. Add text, whiteout or draw.','ok');
@@ -169,37 +175,41 @@ async function renderPage(){
   if(!S.doc) return;
   const item=S.pages[S.sel]; if(!item) return;
   const page=await S.doc.getPage(item.src+1);
-  const base=page.getViewport({scale:1});
+  const rotation=(((page.rotate||0)+(item.rot||0))%360+360)%360;
+  const base=page.getViewport({scale:1,rotation});
   const maxW=Math.max(280,($('peStage').clientWidth||820)-24);
   const maxH=Math.min(1000,Math.max(360,(window.innerHeight||700)-260));
   const scale=Math.min(maxW/base.width,maxH/base.height,2);
-  const vp=page.getViewport({scale});
+  const vp=page.getViewport({scale,rotation});
   const pc=$('pePageCanvas'), ov=$('peOverlay');
   pc.width=Math.round(vp.width); pc.height=Math.round(vp.height);
   ov.width=pc.width; ov.height=pc.height;
   S.dispW=pc.width; S.dispH=pc.height; S.scale=scale;
   const ctx=pc.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,pc.width,pc.height);
-  try{ await Promise.race([page.render({canvasContext:ctx,viewport:vp}).promise,new Promise(r=>setTimeout(r,4000))]); }catch(e){}
+  try{ await page.render({canvasContext:ctx,viewport:vp,intent:'print'}).promise; }catch(e){}
   $('pePageInfo').textContent=(S.sel+1)+' / '+S.pages.length;
   $('pePrev').disabled=S.sel<=0; $('peNext').disabled=S.sel>=S.pages.length-1;
   $('peDelPage').disabled=S.pages.length<=1;
+  $('peMoveL').disabled=S.sel<=0; $('peMoveR').disabled=S.sel>=S.pages.length-1;
   drawOverlay();
+}
+function paintAnns(ctx,anns,w,h){
+  for(const a of anns){
+    if(a.type==='text'){
+      ctx.fillStyle=a.color; ctx.font='600 '+Math.max(4,a.size*w)+'px "Space Grotesk", Arial'; ctx.textBaseline='top';
+      ctx.fillText(a.text,a.x*w,a.y*h);
+    }else if(a.type==='rect'){
+      ctx.fillStyle='#ffffff'; ctx.fillRect(a.x*w,a.y*h,a.w*w,a.h*h);
+    }else if(a.type==='draw'&&a.points){
+      ctx.strokeStyle=a.color; ctx.lineWidth=Math.max(1,a.widthN*w); ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.beginPath(); a.points.forEach((p,i)=>{ const x=p[0]*w,y=p[1]*h; if(i)ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.stroke();
+    }
+  }
 }
 function drawOverlay(){
   const ov=$('peOverlay'), ctx=ov.getContext('2d');
   ctx.clearRect(0,0,ov.width,ov.height);
-  const anns=S.pages[S.sel]?S.pages[S.sel].anns:[];
-  for(const a of anns){
-    if(a.type==='text'){
-      ctx.fillStyle=a.color; ctx.font='600 '+Math.max(8,a.size)+'px "Space Grotesk", Arial'; ctx.textBaseline='top';
-      ctx.fillText(a.text,a.x*ov.width,a.y*ov.height);
-    }else if(a.type==='rect'){
-      ctx.fillStyle='#ffffff'; ctx.fillRect(a.x*ov.width,a.y*ov.height,a.w*ov.width,a.h*ov.height);
-    }else if(a.type==='draw'){
-      ctx.strokeStyle=a.color; ctx.lineWidth=Math.max(1,a.width); ctx.lineCap='round'; ctx.lineJoin='round';
-      ctx.beginPath(); a.points.forEach((p,i)=>{ const x=p[0]*ov.width,y=p[1]*ov.height; if(i)ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.stroke();
-    }
-  }
+  paintAnns(ctx,S.pages[S.sel]?S.pages[S.sel].anns:[],ov.width,ov.height);
 }
 function pushHist(){
   const p=S.pages[S.sel]; if(!p)return;
@@ -223,14 +233,14 @@ $('peOverlay').addEventListener('pointerdown',e=>{
     const text=prompt('Text to add:','Text');
     if(!text)return;
     pushHist();
-    p.anns.push({type:'text',x:pt.x,y:pt.y,text,color:S.color,size:S.size});
+    p.anns.push({type:'text',x:pt.x,y:pt.y,text,color:S.color,size:S.size/Math.max(1,S.dispW)});
     drawOverlay(); return;
   }
   if(S.tool==='whiteout'){
     pushHist(); S.drawing={type:'rect',x:pt.x,y:pt.y,w:0,h:0}; $('peOverlay').setPointerCapture(e.pointerId); return;
   }
   if(S.tool==='draw'){
-    pushHist(); S.drawing={type:'draw',color:S.color,width:S.size/3,points:[[pt.x,pt.y]]}; $('peOverlay').setPointerCapture(e.pointerId);
+    pushHist(); S.drawing={type:'draw',color:S.color,widthN:(S.size/3)/Math.max(1,S.dispW),points:[[pt.x,pt.y]]}; $('peOverlay').setPointerCapture(e.pointerId);
   }
 });
 $('peOverlay').addEventListener('pointermove',e=>{
@@ -244,7 +254,7 @@ $('peOverlay').addEventListener('pointermove',e=>{
     ctx.fillStyle='rgba(255,255,255,.85)';
     ctx.fillRect(d.x*ov.width,d.y*ov.height,d.w*ov.width,d.h*ov.height);
   }else{
-    ctx.strokeStyle=d.color; ctx.lineWidth=Math.max(1,d.width); ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.strokeStyle=d.color; ctx.lineWidth=Math.max(1,d.widthN*ov.width); ctx.lineCap='round'; ctx.lineJoin='round';
     const n=d.points.length; if(n>1){ const a=d.points[n-2],b=d.points[n-1]; ctx.beginPath(); ctx.moveTo(a[0]*ov.width,a[1]*ov.height); ctx.lineTo(b[0]*ov.width,b[1]*ov.height); ctx.stroke(); }
   }
 });
@@ -265,6 +275,9 @@ $('peOverlay').addEventListener('pointercancel',endDraw);
 $('pePrev').onclick=async()=>{ if(S.sel>0){ S.sel--; S.hist=[]; $('peUndo').disabled=true; await renderPage(); } };
 $('peNext').onclick=async()=>{ if(S.sel<S.pages.length-1){ S.sel++; S.hist=[]; $('peUndo').disabled=true; await renderPage(); } };
 $('peDelPage').onclick=async()=>{ if(S.pages.length<=1)return; S.pages.splice(S.sel,1); if(S.sel>=S.pages.length)S.sel=S.pages.length-1; S.hist=[]; await renderPage(); status('Page removed. Save to keep the change.','ok'); };
+$('peMoveL').onclick=async()=>{ if(S.sel<=0)return; const t=S.pages[S.sel-1]; S.pages[S.sel-1]=S.pages[S.sel]; S.pages[S.sel]=t; S.sel--; S.hist=[]; $('peUndo').disabled=true; await renderPage(); status('Page moved earlier. Save to keep the change.','ok'); };
+$('peMoveR').onclick=async()=>{ if(S.sel>=S.pages.length-1)return; const t=S.pages[S.sel+1]; S.pages[S.sel+1]=S.pages[S.sel]; S.pages[S.sel]=t; S.sel++; S.hist=[]; $('peUndo').disabled=true; await renderPage(); status('Page moved later. Save to keep the change.','ok'); };
+$('peRotate').onclick=async()=>{ const p=S.pages[S.sel]; if(!p)return; p.rot=((p.rot||0)+90)%360; await renderPage(); status('Page rotated. Save to keep the change.','ok'); };
 $('peReset').onclick=()=>{ S.bytes=null; S.doc=null; S.pages=[]; $('peWorkspace').classList.add('hide'); $('peDrop').classList.remove('hide'); status(''); };
 
 function hexToRgb(hex){
@@ -279,12 +292,29 @@ $('peSave').onclick=async()=>{
     const out=await PDFDocument.create();
     const font=await out.embedFont(StandardFonts.Helvetica);
     for(const item of S.pages){
+      const rot=((((item.rot||0)%360)+360)%360);
+      if(rot!==0){
+        // Rotated page: render exactly as previewed, then place the image.
+        const page=await S.doc.getPage(item.src+1);
+        const totalRot=((((page.rotate||0)+(item.rot||0))%360)+360)%360;
+        const vp=page.getViewport({scale:2,rotation:totalRot});
+        const c=document.createElement('canvas');
+        c.width=Math.max(2,Math.round(vp.width)); c.height=Math.max(2,Math.round(vp.height));
+        const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,c.height);
+        await page.render({canvasContext:cx,viewport:vp,intent:'print'}).promise;
+        paintAnns(cx,item.anns,c.width,c.height);
+        const base64=String(c.toDataURL('image/jpeg',0.9).split(',')[1]||'');
+        const jpg=await out.embedJpg(base64);
+        const pg=out.addPage([c.width/2,c.height/2]);
+        pg.drawImage(jpg,{x:0,y:0,width:c.width/2,height:c.height/2});
+        continue;
+      }
       const [pg]=await out.copyPages(src,[item.src]);
       out.addPage(pg);
       const W=pg.getWidth(), H=pg.getHeight();
       for(const a of item.anns){
         if(a.type==='text'){
-          const size=Math.max(6,a.size*(W/S.dispW));
+          const size=Math.max(4,a.size*W);
           pg.drawText(String(a.text||''),{x:a.x*W,y:H-a.y*H-size*1.15,size,font,color:rgb(hexToRgb(a.color).r,hexToRgb(a.color).g,hexToRgb(a.color).b)});
         }else if(a.type==='rect'){
           pg.drawRectangle({x:a.x*W,y:H-(a.y+a.h)*H,width:a.w*W,height:a.h*H,color:rgb(1,1,1)});
@@ -292,7 +322,7 @@ $('peSave').onclick=async()=>{
           const col=hexToRgb(a.color);
           for(let i=1;i<a.points.length;i++){
             const p1=a.points[i-1],p2=a.points[i];
-            pg.drawLine({start:{x:p1[0]*W,y:H-p1[1]*H},end:{x:p2[0]*W,y:H-p2[1]*H},thickness:Math.max(1,a.width*(W/S.dispW)),color:rgb(col.r,col.g,col.b)});
+            pg.drawLine({start:{x:p1[0]*W,y:H-p1[1]*H},end:{x:p2[0]*W,y:H-p2[1]*H},thickness:Math.max(1,a.widthN*W),color:rgb(col.r,col.g,col.b)});
           }
         }
       }

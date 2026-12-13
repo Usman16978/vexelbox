@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-simple-editor-1" />
+<meta name="vexelbox-build" content="2026-12-13-simple-editor-2" />
 <title>Image Editor — Add Text, Draw, Whiteout &amp; Export | VexelBox</title>
 <meta name="description" content="A simple browser image editor: open any JPG, PNG or WebP, add text, draw, cover sections with whiteout, add shapes and export PNG/JPG/WebP. No upload." />
 <link rel="canonical" href="https://vexelbox.com/magic-editor" />
@@ -133,8 +133,11 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=61"></script>
-<script src="./footer.js?v=61"></script>
+<script src="./state.js"></script>
+<script src="./persist.js?v=42"></script>
+<script src="./nav.js?v=62"></script>
+<script src="./footer.js?v=62"></script>
+<script src="./enhance.js?v=41" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
 <script>
 'use strict';
@@ -154,6 +157,7 @@ function initCanvas(){
   fc.on('selection:cleared',()=>$('edDelete').disabled=true);
   fc.on('object:modified',()=>{ saveHistory(); });
   fc.on('path:created',()=>{ saveHistory(); });
+  fc.on('text:editing:exited',()=>{ saveHistory(); });
   bindShapeDraw();
   return fc;
 }
@@ -286,7 +290,7 @@ $('edDownload').onclick=async()=>{
     ctx.drawImage(bgImg,0,0,W,H);
     const mult=W/fc.getWidth();
     const overlay=fc.toCanvasElement(mult);
-    ctx.drawImage(overlay,0,0);
+    ctx.drawImage(overlay,0,0,W,H);
     const blob=await new Promise((res,rej)=>out.toBlob(b=>b?res(b):rej(new Error('blob')),fmt,0.92));
     const ext=fmt==='image/jpeg'?'jpg':fmt==='image/webp'?'webp':'png';
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='vexelbox-edited.'+ext;

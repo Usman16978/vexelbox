@@ -7,7 +7,10 @@
   if (page === '' || page === '/') page = 'index.html';
 
   var flows = {
-    'magic-editor.html': ['📷 Image / scan', '🔍 Word-level OCR', '✍️ Edit words', '📝 Editable DOCX'],
+    'magic-editor.html': ['📷 Any image', '✏️ Text / draw', '▭ Whiteout & shapes', '⬇ PNG / JPG / WebP'],
+    'pdf-editor.html': ['📄 Any PDF', '✏️ Text / draw', '▭ Whiteout & pages', '⬇ Save PDF'],
+    'pdf-studio.html': ['📄 PDFs & images', '🗂 Merge / split / order', '🗜 Compress or protect', '⬇ Download'],
+    'video-background-remover.html': ['🎬 Video clip', '✂ AI person cutout', '🖼 New background', '⬇ Record & download'],
     'compress-image.html': ['📷 Photo', '🎯 Target KB', '🗜 Compress', '⬇ Download'],
     'convert-image.html': ['📷 JPG / PNG / WebP', '⚙ Choose format', '🔄 Convert', '⬇ Download'],
     'remove-background.html': ['📷 Photo', '✂ AI cutout', '🫥 Transparent PNG', '⬇ Download'],
@@ -30,6 +33,8 @@
   var tools = {
     'secret-chat.html': ['P2P Chat, File Drop & Screen', 'AirDrop, screen share + vault', '💬'],
     'magic-editor.html': ['Image Editor', 'Add text, draw, whiteout & export', '🪄'],
+    'pdf-editor.html': ['PDF Editor', 'Text, whiteout, draw & save', '📝'],
+    'video-background-remover.html': ['Video Background Remover', 'AI cutout & new background', '🎬'],
     'compress-image.html': ['Compress Image', 'Exact KB for forms', '🗜️'],
     'convert-image.html': ['Convert Image', 'JPG, PNG, WebP', '🔄'],
     'remove-background.html': ['Remove Background', 'Transparent PNG', '✂️'],
@@ -50,7 +55,9 @@
   };
 
   var related = {
-    'magic-editor.html': ['remove-background.html', 'remove-metadata.html', 'compress-image.html', 'sticker-lab.html'],
+    'magic-editor.html': ['remove-background.html', 'video-background-remover.html', 'pdf-editor.html', 'sticker-lab.html'],
+    'pdf-editor.html': ['pdf-studio.html', 'image-to-pdf.html', 'merge-split-pdf.html', 'signature-maker.html'],
+    'video-background-remover.html': ['remove-background.html', 'video-tools.html', 'screen-recorder.html', 'magic-editor.html'],
     'compress-image.html': ['convert-image.html', 'remove-background.html', 'passport-photo.html', 'magic-editor.html'],
     'convert-image.html': ['compress-image.html', 'remove-background.html', 'image-to-pdf.html', 'magic-editor.html'],
     'remove-background.html': ['passport-photo.html', 'magic-editor.html', 'compress-image.html', 'sticker-lab.html'],
