@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-video-tools-2" />
+<meta name="vexelbox-build" content="2026-12-13-video-tools-3" />
 <title>Video Compressor &amp; Voice Extractor — MP3 / WAV | VexelBox</title>
 <meta name="description" content="Compress video for WhatsApp or extract the voice / soundtrack as MP3 or WAV. Also render chaos memes. 100% in your browser, no upload." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -147,8 +147,9 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=66"></script>
-<script src="./footer.js?v=66"></script>
+<script src="./handoff.js?v=1"></script>
+<script src="./nav.js?v=67"></script>
+<script src="./footer.js?v=67"></script>
 <script>
 const $ = id => document.getElementById(id);
 const FFMPEG_ESM='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/+esm';
@@ -277,6 +278,21 @@ $('audioDrop').addEventListener('dragover',e=>{e.preventDefault();$('audioDrop')
 $('audioDrop').addEventListener('dragleave',()=>{$('audioDrop').style.background='';});
 $('audioDrop').addEventListener('drop',e=>{e.preventDefault();$('audioDrop').style.background='';if(e.dataTransfer.files[0])setAudioFile(e.dataTransfer.files[0]);});
 function setAudioFile(f){ audioFile=f; $('audioBtn').disabled=false; stB('Ready: '+f.name,'ok'); }
+function showAudioResult(blob,ext){
+  const url=URL.createObjectURL(blob);
+  const label=ext.toUpperCase();
+  $('audioResult').innerHTML='<div class="vid-result"><b>Audio extracted</b><div class="note">'+(blob.size/1048576).toFixed(1)+' MB '+label+'</div><audio controls src="'+url+'" style="width:100%;margin-top:8px"></audio><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="extracted-audio.'+ext+'">⬇ Download '+label+'</a> <button class="btn" type="button" id="sendToMusic">🎵 Open in Music Studio</button></div></div>';
+  const btn=$('sendToMusic');
+  if(btn) btn.onclick=async()=>{
+    btn.disabled=true; btn.textContent='Sending…';
+    try{
+      await VXHandoff.put(blob,'extracted-audio.'+ext,blob.type);
+      location.href='ringtone-maker.html?from=video';
+    }catch(e){
+      console.warn(e); btn.disabled=false; btn.textContent='🎵 Open in Music Studio'; stB('Could not send audio to the music studio.','err');
+    }
+  };
+}
 $('audioBtn').onclick=async()=>{
   if(!audioFile)return;
   $('audioBtn').disabled=true; $('audioBar').style.width='0%';
@@ -288,23 +304,21 @@ $('audioBtn').onclick=async()=>{
     await ff.exec(['-i','audio-input.'+ext,'-vn','-c:a','libmp3lame','-q:a','2','output.mp3']);
     const data=await ff.readFile('output.mp3');
     const blob=new Blob([data.buffer],{type:'audio/mpeg'});
-    const url=URL.createObjectURL(blob);
-    $('audioResult').innerHTML='<div class="vid-result"><b>Audio extracted</b><div class="note">'+(blob.size/1048576).toFixed(1)+' MB MP3</div><audio controls src="'+url+'" style="width:100%;margin-top:8px"></audio><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="extracted-audio.mp3">⬇ Download MP3</a></div></div>';
+    showAudioResult(blob,'mp3');
     stB('MP3 ready.','ok');
   }catch(e){
     console.warn(e);
     stB('MP3 engine unavailable — extracting WAV instead…');
     try{
       const blob=await extractWavFallback(audioFile);
-      const url=URL.createObjectURL(blob);
-      $('audioResult').innerHTML='<div class="vid-result"><b>Audio extracted (WAV fallback)</b><div class="note">'+(blob.size/1048576).toFixed(1)+' MB WAV</div><audio controls src="'+url+'" style="width:100%;margin-top:8px"></audio><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="extracted-audio.wav">⬇ Download WAV</a></div></div>';
+      showAudioResult(blob,'wav');
       stB('WAV ready.','ok');
     }catch(err){ console.warn(err); stB('Could not extract audio from this file.','err'); }
   }
   $('audioBtn').disabled=false;
 };
 </script>
-<script src="./enhance.js?v=45" defer></script>
+<script src="./enhance.js?v=46" defer></script>
 <script>
 /* VEXELBOX chaos meme studio */
 (function(){

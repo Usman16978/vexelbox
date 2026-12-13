@@ -4,6 +4,16 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/magic-editor",
+      "destination": "/image-editor",
+      "permanent": true
+    },
+    {
+      "source": "/magic-editor.html",
+      "destination": "/image-editor",
+      "permanent": true
+    },
+    {
       "source": "/video-background-remover",
       "destination": "/remove-background#video",
       "permanent": false

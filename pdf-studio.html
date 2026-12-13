@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-07-pdf-studio-3" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-studio-4" />
 <title>All-in-One PDF Studio - Images, Merge, Compress &amp; Organize</title>
-<meta name="description" content="One private PDF studio: images to PDF, merge/split/organize pages, target-size compression, Word to PDF, PDF to Word and scanned OCR. No upload, no login." />
+<meta name="description" content="One private PDF studio: drop a PDF to edit every word in document mode, convert images to PDF, merge/split/organize pages, compress to a target size and protect files. No upload, no login." />
 <link rel="canonical" href="https://vexelbox.com/pdf-studio" />
-<meta property="og:title" content="All-in-One PDF Studio — Images, Merge, Compress, Word &amp; OCR" />
-<meta property="og:description" content="Images→PDF, merge/split/organize, target-size compression, Word↔PDF and OCR in one browser-only studio." />
+<meta property="og:title" content="All-in-One PDF Studio - Document Editor, Images, Merge &amp; Compress" />
+<meta property="og:description" content="Edit PDF text like a document, make PDFs from images, merge/split/organize, compress and protect — in one browser-only studio." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://vexelbox.com/pdf-studio" />
 <meta property="og:image" content="https://vexelbox.com/og-image.png" />
@@ -148,7 +148,8 @@
         <button class="ptab-btn" type="button" data-ptab="compress" role="tab" aria-selected="false">📉 Smart Compressor</button>
         <button class="ptab-btn" type="button" data-ptab="word-pdf" role="tab" aria-selected="false">📝 Word ↔ PDF + OCR</button>
       </div>
-      <div class="note" style="margin-bottom:10px"><a href="./pdf-editor.html"><b>Open the full PDF Editor</b></a> - add text, whiteout, draw, delete pages and save a new PDF.</div>
+      <div class="note" style="margin-bottom:10px;display:flex;gap:7px;flex-wrap:wrap;align-items:center"><a class="btn pri" href="./pdf-editor.html" style="padding:9px 13px;font-size:10px"><b>Open Document Editor</b></a><span>Upload a PDF and every word becomes editable — type, remove, save and share. No OCR, no Word conversion.</span></div>
+      <div class="udrop" id="docEditDrop" style="margin-bottom:10px;cursor:pointer"><div class="ud-icon">📝</div><div class="ud-main"><b>Drop a PDF here to edit every word</b><small>Opens the Word-like document editor — click any text, rewrite or remove it, then save and share.</small></div><button class="btn" type="button" id="docEditPick">Edit a PDF</button><input type="file" id="docEditInput" accept="application/pdf,.pdf" hidden></div>
 
       <div class="udrop" id="udrop">
         <div class="ud-icon">📥</div>
@@ -378,8 +379,9 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=66"></script>
-<script src="./footer.js?v=66"></script>
+<script src="./handoff.js?v=1"></script>
+<script src="./nav.js?v=67"></script>
+<script src="./footer.js?v=67"></script>
 <script>
 (function(){
 'use strict';
@@ -1132,8 +1134,28 @@ syncImgUI(); syncMerge(); syncSplitUI(); syncCmp(); syncOcr();
 $('imgWatermark').checked=false; $('imgProtect').checked=false;
 setTab(tabFromHash(),false);
 if(location.hash==='#merge-split') setMsTab('merge',false);
+
+/* ---------- drop a PDF to open the document editor ---------- */
+(function(){
+  const drop=$('docEditDrop'), input=$('docEditInput');
+  if(!drop||!input) return;
+  const go=async f=>{
+    if(!f) return;
+    try{
+      if(!window.VXHandoff) throw new Error('handoff');
+      await VXHandoff.put(f,f.name||'document.pdf',f.type||'application/pdf','pdf');
+      location.href='pdf-editor.html?from=studio';
+    }catch(e){ setV('vaultStatus','Could not open that PDF in the editor.','err'); }
+  };
+  drop.addEventListener('click',e=>{ if(e.target.closest('button')) return; input.click(); });
+  $('docEditPick').addEventListener('click',e=>{ e.stopPropagation(); input.click(); });
+  input.addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; go(f); });
+  ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+  drop.addEventListener('drop',e=>go(e.dataTransfer.files&&e.dataTransfer.files[0]));
+})();
 })();
 </script>
-<script src="./enhance.js?v=45" defer></script>
+<script src="./enhance.js?v=46" defer></script>
 </body>
 </html>

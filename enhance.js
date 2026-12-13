@@ -7,7 +7,7 @@
   if (page === '' || page === '/') page = 'index.html';
 
   var flows = {
-    'magic-editor.html': ['📷 Any image', '🧩 Elements & text', '💨 Blur / 🎨 background', '📐 Smart crop → ⬇ Export'],
+    'image-editor.html': ['📷 Any image', '🧩 Elements & text', '💨 Blur / 🎨 background', '📐 Smart crop → ⬇ Export'],
     'pdf-editor.html': ['📄 Any PDF', '✏️ Text / draw', '▭ Whiteout & pages', '⬇ Save PDF'],
     'pdf-studio.html': ['📄 PDFs & images', '🗂 Merge / split / order', '🗜 Compress or protect', '⬇ Download'],
     'remove-background.html': ['📷 Photo / 🎬 Video', '✂ AI person cutout', '🖼 New background', '⬇ PNG / WebM'],
@@ -31,7 +31,7 @@
 
   var tools = {
     'secret-chat.html': ['P2P Chat, File Drop & Screen', 'AirDrop, screen share + vault', '💬'],
-    'magic-editor.html': ['Image Editor', 'Elements, shapes, blur & crop', '🪄'],
+    'image-editor.html': ['Image Editor', 'Elements, shapes, blur & crop', '🪄'],
     'pdf-editor.html': ['PDF Editor', 'Text, whiteout, draw & save', '📝'],
     'compress-image.html': ['Compress Image', 'Exact KB for forms', '🗜️'],
     'convert-image.html': ['Convert Image', 'JPG, PNG, WebP', '🔄'],
@@ -53,13 +53,13 @@
   };
 
   var related = {
-    'magic-editor.html': ['remove-background.html', 'pdf-editor.html', 'sticker-lab.html', 'compress-image.html'],
+    'image-editor.html': ['remove-background.html', 'pdf-editor.html', 'sticker-lab.html', 'compress-image.html'],
     'pdf-editor.html': ['pdf-studio.html', 'image-to-pdf.html', 'merge-split-pdf.html', 'signature-maker.html'],
-    'compress-image.html': ['convert-image.html', 'remove-background.html', 'passport-photo.html', 'magic-editor.html'],
-    'convert-image.html': ['compress-image.html', 'remove-background.html', 'image-to-pdf.html', 'magic-editor.html'],
-    'remove-background.html': ['video-tools.html', 'passport-photo.html', 'magic-editor.html', 'sticker-lab.html'],
+    'compress-image.html': ['convert-image.html', 'remove-background.html', 'passport-photo.html', 'image-editor.html'],
+    'convert-image.html': ['compress-image.html', 'remove-background.html', 'image-to-pdf.html', 'image-editor.html'],
+    'remove-background.html': ['video-tools.html', 'passport-photo.html', 'image-editor.html', 'sticker-lab.html'],
     'passport-photo.html': ['remove-background.html', 'compress-image.html', 'remove-metadata.html', 'image-to-pdf.html'],
-    'remove-metadata.html': ['magic-editor.html', 'compress-image.html', 'convert-image.html', 'secret-chat.html'],
+    'remove-metadata.html': ['image-editor.html', 'compress-image.html', 'convert-image.html', 'secret-chat.html'],
     'image-to-pdf.html': ['merge-split-pdf.html', 'compress-pdf.html', 'compress-image.html', 'signature-maker.html'],
     'merge-split-pdf.html': ['compress-pdf.html', 'image-to-pdf.html', 'signature-maker.html', 'qr-code-generator.html'],
     'compress-pdf.html': ['merge-split-pdf.html', 'image-to-pdf.html', 'signature-maker.html', 'secret-chat.html'],
@@ -67,11 +67,11 @@
     'invoice-generator.html': ['image-to-pdf.html', 'pdf-word-converter.html', 'signature-maker.html', 'compress-pdf.html'],
     'video-tools.html': ['ringtone-maker.html', 'screen-recorder.html', 'compress-pdf.html', 'secret-chat.html'],
     'screen-recorder.html': ['video-tools.html', 'ringtone-maker.html', 'secret-chat.html', 'qr-code-generator.html'],
-    'qr-code-generator.html': ['secret-chat.html', 'magic-editor.html', 'compress-image.html', 'sticker-lab.html'],
-    'secret-chat.html': ['qr-code-generator.html', 'remove-metadata.html', 'signature-maker.html', 'magic-editor.html'],
-    'signature-maker.html': ['image-to-pdf.html', 'merge-split-pdf.html', 'magic-editor.html', 'qr-code-generator.html'],
+    'qr-code-generator.html': ['secret-chat.html', 'image-editor.html', 'compress-image.html', 'sticker-lab.html'],
+    'secret-chat.html': ['qr-code-generator.html', 'remove-metadata.html', 'signature-maker.html', 'image-editor.html'],
+    'signature-maker.html': ['image-to-pdf.html', 'merge-split-pdf.html', 'image-editor.html', 'qr-code-generator.html'],
     'ringtone-maker.html': ['qr-code-generator.html', 'secret-chat.html', 'sticker-lab.html', 'compress-pdf.html'],
-    'sticker-lab.html': ['magic-editor.html', 'remove-background.html', 'compress-image.html', 'qr-code-generator.html']
+    'sticker-lab.html': ['image-editor.html', 'remove-background.html', 'compress-image.html', 'qr-code-generator.html']
   };
 
   function css() {

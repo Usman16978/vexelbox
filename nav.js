@@ -9,7 +9,6 @@
 
   var groups = [
     { label: 'Create & Share', items: [
-      ['🧩','Sticker Lab','Stickers, memes, animation & roast','./sticker-lab.html'],
       ['📡','AirDrop','Local radar, live text, files & voice ping','./airdrop.html?v=9'],
       ['🕵️','Spy Vault','Hide secret files inside a photo','./spy-vault.html'],
       ['🔳','QR Code','Encrypted QR, link & magic reply','./qr-code-generator.html'],
@@ -22,25 +21,24 @@
       ['✂️','Remove Background','Photos & video, transparent PNG/WebM','./remove-background.html'],
       ['🪪','Passport Photo','A4 print sheet','./passport-photo.html'],
       ['🧹','Clean Metadata','Strip EXIF, C2PA & camera finish','./remove-metadata.html'],
-      ['🪄','Image Editor','Canva-style elements, blur & smart crop','./magic-editor.html']
+      ['🪄','Image Editor','Canva-style elements, blur & smart crop','./image-editor.html']
     ]},
-    { label: 'Video', items: [
+    { label: 'Music & Video', items: [
       ['🎬','Video Background Remover','Swap any video background, export WebM','./remove-background.html#video'],
-      ['🗜️','Video Compressor & Voice Extractor','Shrink video or pull out MP3 / WAV','./video-tools.html'],
-      ['🎥','Video Editor & Recorder','Upload or record, trim, crop, blur','./screen-recorder.html']
-    ]},
-    { label: 'Music', items: [
+      ['🎙️','Compressor & Voice Extractor','Shrink video or extract MP3 / WAV','./video-tools.html'],
+      ['🎥','Video Editor & Recorder','Upload or record, trim, crop, blur','./screen-recorder.html'],
       ['🎵','Music & Ringtone Studio','Cut, speed, pitch & voice change','./ringtone-maker.html'],
       ['🎤','Vocal / Music Split','Keep vocals or strip them','./ringtone-maker.html?mix=vocal'],
       ['🕵️','Secret Voice in Music','Hide a voice inside any track','./ringtone-maker.html#secret']
     ]},
     { label: 'PDF Tools', items: [
-      ['📝','PDF Editor','Text, whiteout, draw and save any PDF','./pdf-editor.html'],
+      ['📝','PDF Editor','Every word editable, save & share','./pdf-editor.html'],
       ['📚','All-in-One PDF Studio','Images, vault, merge/split, compress & organize','./pdf-studio.html'],
       ['🔐','Merge, Split & Protected PDF','Offline hardware-locked capsule, merge/split & anti-edit','./merge-split-pdf.html'],
 
     ]},
     { label: 'Utilities', items: [
+      ['🧩','Sticker Lab','Stickers, memes, animation & roast','./sticker-lab.html'],
       ['✍️','Virtual Signature','Draw or type e-signatures','./signature-maker.html'],
       ['🧾','Invoice & Receipt Maker','Instant business PDF invoices','./invoice-generator.html']
     ]}

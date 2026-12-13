@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-ringtone-2" />
+<meta name="vexelbox-build" content="2026-12-13-ringtone-3" />
 <title>Music &amp; Ringtone Studio — Cut, Speed, Pitch &amp; Voice | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, change speed and pitch, apply voice presets, keep or remove vocals, hide a secret voice and export WAV. No upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -91,6 +91,8 @@
       <input type="file" id="file" accept="audio/*" hidden>
 
       <div class="status" id="status" role="status" aria-live="polite"></div>
+      <div class="note" id="srcName" style="margin-top:4px"></div>
+      <audio id="srcAudio" controls class="hide" style="width:100%;margin-top:7px"></audio>
 
       <div id="editor" class="hide" style="margin-top:14px">
         <canvas id="wave" style="width:100%;height:120px;display:block;border:2px solid var(--text);border-radius:10px;background:var(--bg2);cursor:crosshair"></canvas>
@@ -248,8 +250,9 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=66"></script>
-<script src="./footer.js?v=66"></script>
+<script src="./handoff.js?v=1"></script>
+<script src="./nav.js?v=67"></script>
+<script src="./footer.js?v=67"></script>
 <script>
 const $ = id => document.getElementById(id);
 let audioCtx = null;
@@ -294,12 +297,36 @@ async function load(file){
     syncSliders();
     computePeaks();
     drawWave();
+    try{
+      const a=$('srcAudio');
+      if(a){
+        if(a.src&&a.src.indexOf('blob:')===0) URL.revokeObjectURL(a.src);
+        a.src=URL.createObjectURL(file);
+        a.classList.remove('hide');
+      }
+      const sn=$('srcName'); if(sn) sn.textContent='Loaded: '+file.name+' · '+fmt(dur);
+    }catch(e){}
     setStatus('Ready — pick a section and press Make ringtone.', 'ok');
   }catch(err){
     console.warn(err);
     setStatus('Could not decode the audio. Try another file.', 'err');
   }
 }
+
+/* audio sent from the Video tools (voice extractor) */
+(async function(){
+  try{
+    if(new URLSearchParams(location.search).get('from')!=='video') return;
+    if(!window.VXHandoff) return;
+    const item=await VXHandoff.get();
+    if(!item||!item.blob) return;
+    await VXHandoff.clear();
+    const f=new File([item.blob],item.name||'extracted-audio.mp3',{type:item.type||item.blob.type||'audio/mpeg'});
+    setStatus('Loading audio from the Video tools…');
+    await load(f);
+    setStatus('Loaded from Video: '+f.name+' — preview below.','ok');
+  }catch(e){ console.warn(e); }
+})();
 
 function computePeaks(){
   const ch = buffer.getChannelData(0);
@@ -560,7 +587,7 @@ function encodeWAV(data, sampleRate){
 
 window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
 </script>
-  <script src="./enhance.js?v=45" defer></script>
+  <script src="./enhance.js?v=46" defer></script>
 <script>
 /* VEXELBOX ringtone lab additions */
 (function(){
