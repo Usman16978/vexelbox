@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-pdf-editor-7" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-editor-8" />
 <title>PDF Editor — Add Text, Whiteout, Draw &amp; Save | VexelBox</title>
 <meta name="description" content="Open any PDF in your browser, add text, cover sections with whiteout, draw, delete pages and save a new PDF. No upload, no OCR, no account." />
 <link rel="canonical" href="https://vexelbox.com/pdf-editor" />
@@ -114,8 +114,8 @@
         <div class="pe-status" id="peStatus"></div>
         <div class="note" id="peHint" style="margin-top:2px">Document mode: every word is editable — click any text and type. Clear a box to remove that text. Use “Edit all text” to switch between document and visual editing.</div>
         <div class="pe-scan hide" id="peScanNote">
-          <b>This page is a scanned image — no editable text layer.</b>
-          <span>You can whiteout/draw on it, or run OCR once to turn the printed text into editable boxes.</span>
+          <b>This page has little or no editable text — the body may be a scan.</b>
+          <span>Run OCR to turn the printed text into editable boxes. OCR replaces the current text boxes on this page.</span>
           <div><button class="pe-tool" type="button" id="peOcrBtn">🔍 Make text editable (OCR)</button> <span class="note" id="peOcrStatus"></span></div>
         </div>
 
@@ -215,8 +215,10 @@ async function renderPage(){
   const ctx=pc.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,pc.width,pc.height);
   try{ await page.render({canvasContext:ctx,viewport:vp,intent:'print'}).promise; }catch(e){}
   S.textItems=await readTextItems(page,vp);
+  const chars=S.textItems.reduce((n,it)=>n+it.text.length,0);
+  const lowText=S.textItems.length===0||chars<700;
   const hasText=S.textItems.length>0||item.anns.some(a=>a.type==='text');
-  $('peScanNote').classList.toggle('hide',hasText);
+  $('peScanNote').classList.toggle('hide',!(lowText&&!item.ocrDone));
   if(!hasText&&S.docMode){ S.docMode=false; $('peDocMode').classList.remove('on'); }
   $('pePageInfo').textContent=(S.sel+1)+' / '+S.pages.length;
   $('pePrev').disabled=S.sel<=0; $('peNext').disabled=S.sel>=S.pages.length-1;
@@ -366,6 +368,9 @@ $('peOcrBtn').onclick=async()=>{
   if(!S.doc) return;
   const item=S.pages[S.sel]; if(!item) return;
   const btn=$('peOcrBtn'); btn.disabled=true;
+  if(item.docTouched && !confirm('OCR will replace the current text boxes on this page. Continue?')){ btn.disabled=false; return; }
+  item.anns=[]; item.docDone=false; item.docTouched=false; item.ocrDone=false;
+  S.docMode=false; $('peDocMode').classList.remove('on'); hideDocLayer(); drawOverlay();
   $('peOcrStatus').textContent='Preparing…';
   status('Preparing OCR for this scanned page…');
   try{
@@ -395,6 +400,7 @@ $('peOcrBtn').onclick=async()=>{
       item.anns.push({type:'text',x,y,text:l.text.trim(),color:'#111111',size:Math.max(0.004,(b.y1-b.y0)/c.width),w,h});
     }
     S.docMode=true; $('peDocMode').classList.add('on');
+    item.ocrDone=true;
     $('peScanNote').classList.add('hide');
     drawOverlay(); renderDocBoxes();
     status('OCR complete — '+lines.length+' text boxes are editable.','ok');
