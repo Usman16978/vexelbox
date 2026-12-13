@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-pdf-editor-8" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-editor-9" />
 <title>PDF Editor — Add Text, Whiteout, Draw &amp; Save | VexelBox</title>
 <meta name="description" content="Open any PDF in your browser, add text, cover sections with whiteout, draw, delete pages and save a new PDF. No upload, no OCR, no account." />
 <link rel="canonical" href="https://vexelbox.com/pdf-editor" />
@@ -32,12 +32,14 @@
 .pe-page{position:relative;line-height:0;max-width:100%}
 .pe-page canvas{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18)}
 .pe-page #peOverlay{position:absolute;left:0;top:0;max-width:100%;height:auto;background:transparent;touch-action:none;cursor:crosshair}
-.pe-inline{position:absolute;left:0;top:0;z-index:6;display:none;min-width:30px;max-width:96%;padding:1px 4px;border:1.5px dashed var(--accent);border-radius:4px;background:rgba(255,255,255,.97);color:#111;outline:none;line-height:1.2;white-space:pre-wrap;overflow-wrap:break-word;font-family:"Space Grotesk",Arial,sans-serif;font-weight:600;box-shadow:0 3px 14px rgba(0,0,0,.16)}
+.pe-inline{position:absolute;left:0;top:0;z-index:6;display:none;min-width:30px;max-width:96%;padding:1px 4px;border:1.5px dashed var(--accent);border-radius:4px;background:rgba(255,255,255,.97);color:#111;outline:none;line-height:1.2;white-space:pre-wrap;overflow-wrap:break-word;font-family:Arial,Helvetica,sans-serif;font-weight:600;box-shadow:0 3px 14px rgba(0,0,0,.16)}
 .pe-doc-layer{position:absolute;inset:0;z-index:5;display:none;pointer-events:none}
 .pe-doc-layer.on{display:block}
-.pe-docbox{position:absolute;pointer-events:auto;background:rgba(255,255,255,.01);border:1px solid transparent;border-radius:2px;outline:none;line-height:1.12;white-space:pre;overflow:visible;font-family:"Space Grotesk",Arial,sans-serif;font-weight:500;color:#111;padding:0 2px;min-width:12px;cursor:text}
+.pe-docbox{position:absolute;pointer-events:auto;background:rgba(255,255,255,.01);border:1px solid transparent;border-radius:2px;outline:none;line-height:1.12;white-space:pre;overflow:visible;font-family:Arial,Helvetica,sans-serif;font-weight:500;color:#111;padding:0 2px;min-width:12px;cursor:text}
 .pe-docbox:hover{border-color:rgba(224,64,42,.45)}
 .pe-docbox:focus{border-color:var(--accent);background:rgba(255,255,255,.96);box-shadow:0 3px 12px rgba(0,0,0,.14);z-index:8}
+.pe-hotspot{position:absolute;pointer-events:auto;cursor:text;background:transparent;border:1px solid transparent;border-radius:2px}
+.pe-hotspot:hover{border-color:rgba(224,64,42,.4);background:rgba(224,64,42,.04)}
 .pe-scan{margin:8px 0;padding:9px 11px;border:1.5px solid var(--accent);border-radius:9px;background:rgba(224,64,42,.05);font-size:9px;line-height:1.6}
 .pe-scan b{display:block;margin-bottom:2px;font-size:10px}
 .pe-scan .pe-tool{margin-top:6px}
@@ -112,10 +114,10 @@
         </div>
 
         <div class="pe-status" id="peStatus"></div>
-        <div class="note" id="peHint" style="margin-top:2px">Document mode: every word is editable — click any text and type. Clear a box to remove that text. Use “Edit all text” to switch between document and visual editing.</div>
+        <div class="note" id="peHint" style="margin-top:2px">Document mode: click any word to edit it — the rest of the page stays exactly where it is. Clear a box to remove that word. Use “Edit all text” to switch modes.</div>
         <div class="pe-scan hide" id="peScanNote">
           <b>This page has little or no editable text — the body may be a scan.</b>
-          <span>Run OCR to turn the printed text into editable boxes. OCR replaces the current text boxes on this page.</span>
+          <span>Run OCR to make the printed words clickable and editable. The original page stays exactly in place.</span>
           <div><button class="pe-tool" type="button" id="peOcrBtn">🔍 Make text editable (OCR)</button> <span class="note" id="peOcrStatus"></span></div>
         </div>
 
@@ -215,30 +217,23 @@ async function renderPage(){
   const ctx=pc.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,pc.width,pc.height);
   try{ await page.render({canvasContext:ctx,viewport:vp,intent:'print'}).promise; }catch(e){}
   S.textItems=await readTextItems(page,vp);
+  S.textItems.forEach((it,i)=>{ it.key='t'+i; });
   const chars=S.textItems.reduce((n,it)=>n+it.text.length,0);
-  const lowText=S.textItems.length===0||chars<700;
-  const hasText=S.textItems.length>0||item.anns.some(a=>a.type==='text');
+  const ocrItems=item.ocrItems||[];
+  const lowText=(S.textItems.length===0&&!ocrItems.length)||chars<700;
+  const hasText=S.textItems.length>0||ocrItems.length>0||item.anns.some(a=>a.type==='text');
   $('peScanNote').classList.toggle('hide',!(lowText&&!item.ocrDone));
   if(!hasText&&S.docMode){ S.docMode=false; $('peDocMode').classList.remove('on'); }
   $('pePageInfo').textContent=(S.sel+1)+' / '+S.pages.length;
   $('pePrev').disabled=S.sel<=0; $('peNext').disabled=S.sel>=S.pages.length-1;
   $('peDelPage').disabled=S.pages.length<=1;
   $('peMoveL').disabled=S.sel<=0; $('peMoveR').disabled=S.sel>=S.pages.length-1;
-  if(S.docMode) convertPageToDoc(item);
   drawOverlay();
   if(S.docMode) renderDocBoxes();
 }
 
 function convertPageToDoc(item){
-  if(!item||item.docDone) return;
-  if(!S.textItems.length){ item.docDone=true; return; }
-  pushHist();
-  item.docDone=true; item.docTouched=false;
-  for(const it of S.textItems){
-    const cover={type:'rect',x:Math.max(0,it.x-0.0015),y:Math.max(0,it.y-0.0015),w:Math.min(1,it.w+0.003),h:Math.min(1,it.h+0.003)};
-    const ann={type:'text',x:it.x,y:it.y,w:it.w,h:it.h,text:it.text,color:'#111111',size:it.size};
-    item.anns.push(cover,ann);
-  }
+  return;
 }
 
 async function readTextItems(page,vp){
@@ -262,7 +257,7 @@ function paintAnns(ctx,anns,w,h,skipText){
   for(const a of anns){
     if(a.type==='text'){
       if(skipText) continue;
-      ctx.fillStyle=a.color; ctx.font='600 '+Math.max(4,a.size*w)+'px "Space Grotesk", Arial'; ctx.textBaseline='top';
+      ctx.fillStyle=a.color; ctx.font='500 '+Math.max(4,a.size*w)+'px Arial, Helvetica, sans-serif'; ctx.textBaseline='top';
       ctx.fillText(a.text,a.x*w,a.y*h);
     }else if(a.type==='rect'){
       ctx.fillStyle='#ffffff'; ctx.fillRect(a.x*w,a.y*h,a.w*w,a.h*h);
@@ -294,8 +289,10 @@ function renderDocBoxes(){
   if(!page){ layer.classList.remove('on'); return; }
   layer.classList.add('on');
   layer._page=page;
+  const editedKeys=new Set(page.anns.filter(a=>a.key).map(a=>a.key));
   for(const ann of page.anns){
     if(ann.type!=='text') continue;
+    if(S.editing&&ann===S.editing.ann) continue;
     const fs=Math.max(6,ann.size*S.dispW);
     const box=document.createElement('div');
     box.className='pe-docbox';
@@ -311,17 +308,30 @@ function renderDocBoxes(){
     box.addEventListener('input',()=>{ ann.text=box.innerText; box._dirty=true; page.docTouched=true; });
     box.addEventListener('blur',()=>{
       const txt=(box.innerText||'').replace(/\u00a0/g,' ').replace(/\r/g,'').replace(/\s*\n+\s*/g,' ');
-      const pg=S.pages[S.sel];
+      const pg=layer._page||S.pages[S.sel];
       if(!txt.trim()){
         const i=pg.anns.indexOf(ann); if(i>-1) pg.anns.splice(i,1);
         box.remove();
       }else{
         ann.text=txt;
       }
-      saveHistory(); drawOverlay();
+      saveHistory(); drawOverlay(); renderDocBoxes();
     });
     box.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape'){ box.blur(); } if(e.key==='Enter'){ e.preventDefault(); box.blur(); } });
     layer.appendChild(box);
+  }
+  const source=(page.ocrItems&&page.ocrItems.length)?page.ocrItems:S.textItems;
+  for(const it of source){
+    if(editedKeys.has(it.key)) continue;
+    const h=document.createElement('div');
+    h.className='pe-hotspot';
+    h.style.left=(it.x*S.dispW)+'px';
+    h.style.top=(it.y*S.dispH)+'px';
+    h.style.width=Math.max(6,it.w*S.dispW)+'px';
+    h.style.height=Math.max(8,it.h*S.dispH)+'px';
+    h.title=it.text;
+    h.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); editPdfText(it); });
+    layer.appendChild(h);
   }
 }
 function commitDocBoxes(){
@@ -343,7 +353,7 @@ function commitDocBoxes(){
 function setDocMode(on){
   if(on){
     const p=S.pages[S.sel];
-    const hasText=S.textItems.length>0||(p&&p.anns.some(a=>a.type==='text'));
+    const hasText=S.textItems.length>0||(p&&(p.ocrItems||[]).length>0)||(p&&p.anns.some(a=>a.type==='text'));
     if(!hasText){
       $('peScanNote').classList.remove('hide');
       status('This page is a scan — run OCR to make its text editable.','err');
@@ -354,9 +364,8 @@ function setDocMode(on){
   S.docMode=!!on;
   $('peDocMode').classList.toggle('on',S.docMode);
   if(S.docMode){
-    convertPageToDoc(S.pages[S.sel]);
     drawOverlay(); renderDocBoxes();
-    status('Document mode: every word is editable — click any text and type. Clear a box to remove it.','ok');
+    status('Document mode: click any word to edit it — everything else stays exactly where it is.','ok');
   }else{
     hideDocLayer(); drawOverlay();
     status('Visual mode: add text, whiteout, draw or move pages.','ok');
@@ -368,9 +377,6 @@ $('peOcrBtn').onclick=async()=>{
   if(!S.doc) return;
   const item=S.pages[S.sel]; if(!item) return;
   const btn=$('peOcrBtn'); btn.disabled=true;
-  if(item.docTouched && !confirm('OCR will replace the current text boxes on this page. Continue?')){ btn.disabled=false; return; }
-  item.anns=[]; item.docDone=false; item.docTouched=false; item.ocrDone=false;
-  S.docMode=false; $('peDocMode').classList.remove('on'); hideDocLayer(); drawOverlay();
   $('peOcrStatus').textContent='Preparing…';
   status('Preparing OCR for this scanned page…');
   try{
@@ -388,22 +394,20 @@ $('peOcrBtn').onclick=async()=>{
     }});
     const {data}=await worker.recognize(c);
     await worker.terminate();
-    const lines=(data.lines&&data.lines.length?data.lines:(data.words||[])).filter(l=>l&&l.text&&l.text.trim()&&(l.confidence==null||l.confidence>20));
-    if(!lines.length) throw new Error('No text recognised');
-    pushHist();
-    item.docDone=true; item.docTouched=true;
-    for(const l of lines){
-      const b=l.bbox||{}; if(b.x1==null||b.y1==null) continue;
+    const units=(data.words&&data.words.length?data.words:(data.lines||[])).filter(l=>l&&l.text&&l.text.trim()&&(l.confidence==null||l.confidence>25));
+    if(!units.length) throw new Error('No text recognised');
+    item.ocrItems=[];
+    units.forEach((l,idx)=>{
+      const b=l.bbox||{}; if(b.x1==null||b.y1==null) return;
       const x=Math.max(0,Math.min(1,b.x0/c.width)), y=Math.max(0,Math.min(1,b.y0/c.height));
       const w=Math.max(0.004,Math.min(1,(b.x1-b.x0)/c.width)), h=Math.max(0.006,Math.min(1,(b.y1-b.y0)/c.height));
-      item.anns.push({type:'rect',x:Math.max(0,x-0.002),y:Math.max(0,y-0.002),w:Math.min(1,w+0.004),h:Math.min(1,h+0.004)});
-      item.anns.push({type:'text',x,y,text:l.text.trim(),color:'#111111',size:Math.max(0.004,(b.y1-b.y0)/c.width),w,h});
-    }
-    S.docMode=true; $('peDocMode').classList.add('on');
+      item.ocrItems.push({key:'o'+idx,text:l.text.trim(),x,y,w,h,size:Math.max(0.004,(b.y1-b.y0)/c.width)});
+    });
     item.ocrDone=true;
+    S.docMode=true; $('peDocMode').classList.add('on');
     $('peScanNote').classList.add('hide');
     drawOverlay(); renderDocBoxes();
-    status('OCR complete — '+lines.length+' text boxes are editable.','ok');
+    status('OCR ready — click any word to edit it. Everything else stays exactly in place.','ok');
   }catch(e){
     console.warn(e);
     $('peOcrStatus').textContent='';
@@ -449,6 +453,7 @@ function commitInline(){
     }
   }
   drawOverlay();
+  if(S.docMode) renderDocBoxes();
 }
 function cancelInline(){
   if(!S.editing) return;
@@ -463,6 +468,7 @@ function cancelInline(){
     }
   }
   drawOverlay();
+  if(S.docMode) renderDocBoxes();
 }
 function closeInline(){ commitInline(); }
 
@@ -475,7 +481,7 @@ function textAnnAt(pt){
     const a=page.anns[i];
     if(a.type!=='text'||(S.editing&&a===S.editing.ann)) continue;
     const fs=Math.max(4,a.size*ov.width);
-    ctx.font='600 '+fs+'px "Space Grotesk", Arial';
+    ctx.font='500 '+fs+'px Arial, Helvetica, sans-serif';
     const w=ctx.measureText(a.text||'').width, h=fs*1.3;
     if(x>=a.x*ov.width-5&&x<=a.x*ov.width+w+5&&y>=a.y*ov.height-5&&y<=a.y*ov.height+h+5) return a;
   }
@@ -497,11 +503,13 @@ function editPdfText(it){
   const p=S.pages[S.sel]; if(!p) return;
   pushHist();
   const pad=0.0015;
-  const cover={type:'rect',x:Math.max(0,it.x-pad),y:Math.max(0,it.y-pad),w:Math.min(1,it.w+pad*2),h:Math.min(1,it.h+pad*2)};
+  const key=it.key||null;
+  const cover={type:'rect',x:Math.max(0,it.x-pad),y:Math.max(0,it.y-pad),w:Math.min(1,it.w+pad*2),h:Math.min(1,it.h+pad*2),key};
   p.anns.push(cover);
-  const ann={type:'text',x:it.x,y:it.y,text:it.str,color:'#111111',size:Math.max(0.004,it.size)};
+  const ann={type:'text',x:it.x,y:it.y,w:it.w,h:it.h,text:it.str||it.text||'',color:'#111111',size:Math.max(0.004,it.size),key};
   p.anns.push(ann);
   openInline(ann,{isNew:true,cover:cover});
+  if(S.docMode) renderDocBoxes();
 }
 function newTextAt(pt){
   const p=S.pages[S.sel]; if(!p) return;
@@ -521,7 +529,7 @@ inlineEl.addEventListener('blur',()=>{ if(S.editing) commitInline(); });
 inlineEl.addEventListener('pointerdown',e=>e.stopPropagation());
 function pushHist(){
   const p=S.pages[S.sel]; if(!p)return;
-  if(p.docDone) p.docTouched=true;
+  p.docTouched=true;
   S.hist.push(JSON.stringify(p.anns)); if(S.hist.length>30)S.hist.shift();
   $('peUndo').disabled=S.hist.length===0;
 }
@@ -530,7 +538,7 @@ $('peUndo').onclick=()=>{
   commitDocBoxes();
   const p=S.pages[S.sel]; if(!p||!S.hist.length)return;
   p.anns=JSON.parse(S.hist.pop());
-  p.docDone=p.anns.some(a=>a.type==='rect');
+  p.docTouched=p.anns.length>0;
   $('peUndo').disabled=S.hist.length===0;
   drawOverlay();
   if(S.docMode) renderDocBoxes();
@@ -634,7 +642,7 @@ $('peSave').onclick=async()=>{
       const [pg]=await out.copyPages(src,[item.src]);
       out.addPage(pg);
       const W=pg.getWidth(), H=pg.getHeight();
-      const drawAnns=item.docDone?[]:item.anns;
+      const drawAnns=item.anns;
       for(const a of drawAnns){
         if(a.type==='text'){
           const size=Math.max(4,a.size*W);
