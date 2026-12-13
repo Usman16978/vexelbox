@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-canva-editor-5" />
+<meta name="vexelbox-build" content="2026-12-13-canva-editor-6" />
 <title>Image Editor — Canva-style Elements, Blur &amp; Smart Crop | VexelBox</title>
 <meta name="description" content="A Canva-style image editor in your browser: upload a photo, add shapes, stickers, text and uploaded elements, remove an element's background, blur areas, smart-crop and export. No upload." />
 <link rel="canonical" href="https://vexelbox.com/image-editor" />
@@ -137,6 +137,7 @@
         <button class="ed-tool" type="button" id="edUndo" disabled>↶ Undo</button>
         <button class="ed-tool" type="button" id="edRedo" disabled>↷ Redo</button>
         <button class="ed-tool" type="button" id="edDelete" disabled>🗑 Delete</button>
+        <button class="ed-tool" type="button" id="edSaveTop">⬇ Save</button>
       </div>
 
       <div class="ed-work">
@@ -342,7 +343,7 @@ function initCanvas(){
 
 function applyTool(){
   if(!fc) return;
-  if(cutSel&&tool!=='rect'&&tool!=='ellipse') cancelCutout();
+  if(cutSel&&tool!=='rect'&&tool!=='ellipse'&&tool!=='select') cancelCutout();
   document.querySelectorAll('.ed-tool[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
   $('edDelete').disabled=!fc.getActiveObject();
   if(tool==='paint'){
@@ -612,11 +613,33 @@ function colorCutout(srcCanvas){
   return c;
 }
 
+function hasTransparentCorners(el){
+  try{
+    const w=el.naturalWidth||el.width, h=el.naturalHeight||el.height;
+    if(!w||!h) return false;
+    const c=document.createElement('canvas'); c.width=Math.min(80,w); c.height=Math.min(80,h);
+    const x=c.getContext('2d'); x.drawImage(el,0,0,c.width,c.height);
+    const d=x.getImageData(0,0,c.width,c.height).data;
+    let sum=0;
+    for(const [px,py] of [[2,2],[c.width-3,2],[2,c.height-3],[c.width-3,c.height-3]]) sum+=d[(py*c.width+px)*4+3];
+    return (sum/4)<20;
+  }catch(e){ return false; }
+}
+function cutCoverage(c){
+  try{
+    const x=c.getContext('2d',{willReadFrequently:true});
+    const d=x.getImageData(0,0,c.width,c.height).data;
+    let n=0,total=c.width*c.height;
+    for(let i=3;i<d.length;i+=4) if(d[i]>32) n++;
+    return n/total;
+  }catch(e){ return 1; }
+}
 async function removeSelectedBg(){
   const obj=fc&&fc.getActiveObject();
   if(!obj||obj.type!=='image'||obj._isBlurPatch||elemBusy){ status('Select an uploaded element image first.','err'); return; }
   const el=obj._element;
   if(!el||!(el.naturalWidth||el.width)){ status('This element cannot be edited.','err'); return; }
+  if(hasTransparentCorners(el)){ status('This element already has a transparent background.','ok'); return; }
   elemBusy=true; $('edSelCut').disabled=true; status('Removing the element background…');
   try{
     const sw=el.naturalWidth||el.width, sh=el.naturalHeight||el.height;
@@ -646,6 +669,7 @@ async function removeSelectedBg(){
       }catch(e){}
     }
     if(!cut){ status('No clear background found on this element. Use a PNG with transparency or a plain background.','err'); return; }
+    if(cutCoverage(cut)<0.01){ status('Background removal would erase the whole element — skipped.','err'); return; }
     const im=new Image();
     await new Promise((res,rej)=>{ im.onload=res; im.onerror=rej; im.src=cut.toDataURL('image/png'); });
     const ni=new F.Image(im,{left:obj.left,top:obj.top,originX:obj.originX||'left',originY:obj.originY||'top',scaleX:obj.scaleX,scaleY:obj.scaleY,angle:obj.angle,selectable:true,evented:true});
@@ -680,7 +704,8 @@ function cancelCutout(){
 function applyCutout(){
   if(!cutSel||!fc) return;
   const sel=cutSel;
-  const x=sel.left, y=sel.top, w=sel.getScaledWidth(), h=sel.getScaledHeight();
+  const br=sel.getBoundingRect(true,true);
+  const x=br.left, y=br.top, w=br.width, h=br.height;
   const isEllipse=sel.type==='ellipse';
   if(w<4||h<4){ cancelCutout(); status('Selection too small.','err'); return; }
   fc.remove(sel); cutSel=null; cutStart=null; $('edCutBar').classList.add('hide');
@@ -703,8 +728,9 @@ function applyCutout(){
   const im=new Image();
   im.onload=()=>{
     const fo=new F.Image(im,{left:x+12,top:y+12,scaleX:1/mult,scaleY:1/mult,selectable:true,evented:true});
+    tool='select'; applyTool();
     fc.add(fo); fc.setActiveObject(fo); saveHistory(); updateSel();
-    status('Cut out — the selected part is now a separate element; drag it anywhere.','ok');
+    status('Cut out — drag or resize the separated part anywhere.','ok');
   };
   im.onerror=()=>status('Could not cut that selection.','err');
   im.src=patch.toDataURL('image/png');
@@ -852,8 +878,8 @@ $('edCropSmart').onclick=smartCrop;
 $('edCutApply').onclick=applyCutout;
 $('edCutCancel').onclick=cancelCutout;
 $('edSelCut').onclick=removeSelectedBg;
-$('edSelFwd').onclick=()=>{ const o=fc.getActiveObject(); if(o){ fc.bringForward(o); saveHistory(); } };
-$('edSelBack').onclick=()=>{ const o=fc.getActiveObject(); if(o){ fc.sendBackwards(o); saveHistory(); } };
+$('edSelFwd').onclick=()=>{ const o=fc.getActiveObject(); if(o){ fc.bringForward(o); fc.requestRenderAll(); saveHistory(); updateSel(); } };
+$('edSelBack').onclick=()=>{ const o=fc.getActiveObject(); if(o){ fc.sendBackwards(o); fc.requestRenderAll(); saveHistory(); updateSel(); } };
 $('edSelDup').onclick=async()=>{
   const o=fc.getActiveObject(); if(!o) return;
   o.clone(c=>{ c.set({left:(o.left||0)+16,top:(o.top||0)+16}); fc.add(c); fc.setActiveObject(c); saveHistory(); updateSel(); status('Duplicated.','ok'); });
@@ -922,7 +948,7 @@ function bindShapeDraw(){
     }
     if(tool==='rect'||tool==='ellipse'){
       const p=fc.getPointer(opt.e); cutStart=p; dragStart=p;
-      const opts={left:p.x,top:p.y,width:1,height:1,fill:'rgba(224,64,42,.10)',stroke:'#E0402A',strokeWidth:1.5,strokeDashArray:[6,4],selectable:false,evented:false,excludeFromExport:true};
+      const opts={left:p.x,top:p.y,width:1,height:1,fill:'rgba(224,64,42,.10)',stroke:'#E0402A',strokeWidth:1.5,strokeDashArray:[6,4],selectable:true,evented:true,hasControls:true,lockRotation:true,excludeFromExport:true};
       cutSel=tool==='ellipse'?new F.Ellipse({...opts,rx:1,ry:1}):new F.Rect(opts);
       fc.add(cutSel); cutSel.setCoords(); fc.requestRenderAll(); return;
     }
@@ -963,7 +989,8 @@ function bindShapeDraw(){
       cutStart=null; dragStart=null;
       if(w<6||h<6){ fc.remove(cutSel); cutSel=null; $('edCutBar').classList.add('hide'); status('Drag a bigger box to cut out.','err'); fc.requestRenderAll(); return; }
       $('edCutBar').classList.remove('hide');
-      status('Selection ready — press ✓ Cut out to separate it.','ok');
+      tool='select'; applyTool(); fc.setActiveObject(cutSel); cutSel.setCoords();
+      status('Adjust the box (drag or resize), then press ✓ Cut out.','ok');
       fc.requestRenderAll(); return;
     }
     if(tool==='erase'&&dragStart){
@@ -1200,6 +1227,7 @@ $('edReset').onclick=()=>{
 };
 
 $('edFormat').onchange=()=>{ if($('edFormat').value==='image/jpeg'&&$('edExportBg')) $('edExportBg').value='white'; };
+$('edSaveTop').onclick=()=>$('edDownload').click();
 $('edDownload').onclick=async()=>{
   if(!baseCanvas||!fc) return;
   const fmt=$('edFormat').value||'image/png';
