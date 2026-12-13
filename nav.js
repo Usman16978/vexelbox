@@ -27,7 +27,7 @@
       ['🎬','Video Background Remover','Swap any video background, export WebM','./remove-background.html#video'],
       ['🎙️','Compressor & Voice Extractor','Shrink video or extract MP3 / WAV','./video-tools.html'],
       ['🎥','Video Editor & Recorder','Upload or record, trim, crop, blur','./screen-recorder.html'],
-      ['🎵','Music & Ringtone Studio','Cut, speed, pitch & voice change','./ringtone-maker.html'],
+      ['🎵','Music & Ringtone Studio','Cut, voice & AI Demucs stems','./ringtone-maker.html'],
       ['🎤','Vocal / Music Split','Keep vocals or strip them','./ringtone-maker.html?mix=vocal'],
       ['🕵️','Secret Voice in Music','Hide a voice inside any track','./ringtone-maker.html#secret']
     ]},

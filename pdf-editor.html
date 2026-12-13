@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-pdf-editor-4" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-editor-5" />
 <title>PDF Editor — Add Text, Whiteout, Draw &amp; Save | VexelBox</title>
 <meta name="description" content="Open any PDF in your browser, add text, cover sections with whiteout, draw, delete pages and save a new PDF. No upload, no OCR, no account." />
 <link rel="canonical" href="https://vexelbox.com/pdf-editor" />
@@ -128,6 +128,7 @@
         <details><summary>Can I change existing PDF text?</summary><p>Yes. With the Text tool, click a word or line: its area is covered and an editable box opens with the same text. Type the new text, or clear the box to remove it.</p></details>
         <details><summary>Does it support scanned PDFs?</summary><p>Yes. Scanned pages behave like images — click to type, whiteout or draw over them. OCR is intentionally not included.</p></details>
         <details><summary>How do I share the result?</summary><p>Press Save, then Share. On phones and supported browsers the PDF opens in the system share sheet; otherwise it downloads so you can send it anywhere.</p></details>
+        <details><summary>Why is the saved text not selectable?</summary><p>Edited pages are flattened so the exact layout is kept and the old text cannot be copied twice. Your source PDF stays fully editable in the editor.</p></details>
         <details><summary>Is my PDF uploaded?</summary><p>No. Parsing, rendering, editing, saving and sharing all happen in this browser.</p></details>
       </div>
     </section>
@@ -139,9 +140,9 @@
 <script src="./state.js"></script>
 <script src="./persist.js?v=42"></script>
 <script src="./handoff.js?v=1"></script>
-<script src="./nav.js?v=67"></script>
-<script src="./footer.js?v=67"></script>
-<script src="./enhance.js?v=46" defer></script>
+<script src="./nav.js?v=68"></script>
+<script src="./footer.js?v=68"></script>
+<script src="./enhance.js?v=47" defer></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);

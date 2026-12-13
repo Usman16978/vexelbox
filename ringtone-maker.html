@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-ringtone-3" />
+<meta name="vexelbox-build" content="2026-12-13-ringtone-5" />
 <title>Music &amp; Ringtone Studio — Cut, Speed, Pitch &amp; Voice | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, change speed and pitch, apply voice presets, keep or remove vocals, hide a secret voice and export WAV. No upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -72,12 +72,13 @@
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Audio</a> / Ringtone Maker</div>
       <h1>Cut music. Change the voice.</h1>
-      <p class="lead">Upload a song, trim it, change speed and pitch, hide a secret voice, reverse speech or generate a name ringtone. Everything exports as WAV on-device.</p>
+      <p class="lead">Upload a song, trim it, change speed and pitch, split vocals with AI (HTDemucs), hide a secret voice, reverse speech or generate a name ringtone. Everything exports as WAV on-device.</p>
     </div>
 
     <section class="panel" aria-label="Audio cutter">
     <div class="rt-tabs" role="tablist" aria-label="Audio tools">
       <button class="on" type="button" data-rtab="cutter">✂️ Ringtone Cutter</button>
+      <button type="button" data-rtab="ai">🧠 AI Stem Split</button>
       <button type="button" data-rtab="secret">🕵️ Secret Voice</button>
       <button type="button" data-rtab="reverse">⏪ Reverse Spy</button>
       <button type="button" data-rtab="dj">🎧 Name Ringtone DJ</button>
@@ -161,7 +162,35 @@
 
         <audio id="player" controls class="hide" style="width:100%;margin-top:12px"></audio>
         <div class="status ok" id="outInfo"></div>
-        <div class="note" style="margin-top:8px">Music/Vocals uses center-channel isolation on stereo tracks: Vocals keeps the center and cuts wide instruments, Music cancels the center vocal. It works best on stereo songs with a centered voice — it is not AI stem separation.</div>
+        <div class="note" style="margin-top:8px">Fast Music/Vocals uses center-channel isolation on stereo tracks. For real studio stems (vocals vs drums/bass/other) open the <b>AI Stem Split</b> tab — it runs HTDemucs locally, with a one-time model download.</div>
+      </div>
+    </div>
+
+    <div class="rt-pane" id="rtPaneAi">
+      <h3>AI Stem Split — Demucs (HTDemucs)</h3>
+      <p class="sub">Studio-grade source separation: keeps the vocals and rebuilds the music (drums + bass + other). The model runs locally; the first run downloads about 172 MB and your browser caches it. Desktop / WebGPU recommended — phones can be slow.</p>
+      <div class="row" style="margin-top:9px">
+        <button class="btn pri" type="button" id="aiRun">🧠 Separate vocals &amp; music</button>
+        <button class="btn ghost" type="button" id="aiFast">⚡ Use fast center split</button>
+        <button class="btn ghost" type="button" id="aiClear">Clear results</button>
+      </div>
+      <div style="height:8px;border-radius:99px;background:var(--bg2);border:1px solid var(--card-border);overflow:hidden;margin:10px 0"><i id="aiBar" style="display:block;height:100%;width:0;background:var(--accent);transition:width .2s"></i></div>
+      <div class="status" id="aiStatus"></div>
+      <div class="note" id="aiHint">Load a song in the Cutter tab first. The model is fetched once and cached by your browser; nothing is uploaded.</div>
+      <div id="aiResults" class="hide" style="margin-top:12px">
+        <div class="rt-grid">
+          <div class="rt-card">
+            <h3>Vocals</h3>
+            <audio id="aiVocals" controls style="width:100%;margin-top:7px"></audio>
+            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiVocalsDl" download="demucs-vocals.wav">⬇ Vocals WAV</a><button class="btn" type="button" id="aiUseVocals">Use in cutter</button></div>
+          </div>
+          <div class="rt-card">
+            <h3>Music (drums + bass + other)</h3>
+            <audio id="aiMusic" controls style="width:100%;margin-top:7px"></audio>
+            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiMusicDl" download="demucs-music.wav">⬇ Music WAV</a><button class="btn" type="button" id="aiUseMusic">Use in cutter</button></div>
+          </div>
+        </div>
+        <div class="note" style="margin-top:8px">These are real Demucs stems (vocals vs music), not center-channel cancellation.</div>
       </div>
     </div>
 
@@ -251,12 +280,13 @@
 <footer><div class="wrap"></div></footer>
 
 <script src="./handoff.js?v=1"></script>
-<script src="./nav.js?v=67"></script>
-<script src="./footer.js?v=67"></script>
+<script src="./nav.js?v=68"></script>
+<script src="./footer.js?v=68"></script>
 <script>
 const $ = id => document.getElementById(id);
 let audioCtx = null;
 let buffer = null;
+let lastFile = null;
 let peaks = null;
 let selStart = 0, selEnd = 1;
 let dur = 0;
@@ -284,6 +314,7 @@ $('file').onchange = e=>{ const f = e.target.files[0]; if(f) load(f); };
 
 async function load(file){
   if(!file.type.startsWith('audio/')){ setStatus('Choose an audio file (MP3/WAV/M4A).', 'err'); return; }
+  lastFile = file;
   setStatus('Decoding audio…');
   try{
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
@@ -585,9 +616,116 @@ function encodeWAV(data, sampleRate){
   return new Blob([view], {type:'audio/wav'});
 }
 
+/* ---------- real Demucs stem separation (HTDemucs, ONNX Runtime Web) ---------- */
+const AI_ORT='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.webgpu.min.mjs';
+const AI_LIB='https://cdn.jsdelivr.net/npm/demucs-web@1.0.2/src/index.js';
+const AI_MODEL='https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx';
+let aiBusy=false, aiStems=null, aiUrls=[];
+function aiStatus(msg,cls){ const e=$('aiStatus'); e.textContent=msg||''; e.className='status'+(cls?' '+cls:''); }
+function aiBar(v){ const b=$('aiBar'); if(b) b.style.width=Math.max(0,Math.min(100,v))+'%'; }
+function encodeStereoWav(left,right,sr){
+  const n=left.length, ab=new ArrayBuffer(44+n*4), view=new DataView(ab);
+  const ws=(o,s)=>{ for(let i=0;i<s.length;i++) view.setUint8(o+i,s.charCodeAt(i)); };
+  ws(0,'RIFF'); view.setUint32(4,36+n*4,true); ws(8,'WAVE');
+  ws(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,2,true);
+  view.setUint32(24,sr,true); view.setUint32(28,sr*4,true); view.setUint16(32,4,true); view.setUint16(34,16,true);
+  ws(36,'data'); view.setUint32(40,n*4,true);
+  let o=44;
+  for(let i=0;i<n;i++){
+    for(const ch of [left,right]){
+      let s=Math.max(-1,Math.min(1,ch[i]||0));
+      view.setInt16(o,s<0?s*0x8000:s*0x7FFF,true); o+=2;
+    }
+  }
+  return new Blob([ab],{type:'audio/wav'});
+}
+async function resampleTo44k(src){
+  if(src.sampleRate===44100) return src;
+  const len=Math.max(1,Math.ceil(src.duration*44100));
+  const off=new OfflineAudioContext(2,len,44100);
+  const s=off.createBufferSource(); s.buffer=src; s.connect(off.destination); s.start();
+  return await off.startRendering();
+}
+async function aiSeparate(){
+  if(aiBusy) return;
+  if(!buffer||!lastFile){ aiStatus('Load a song in the Cutter tab first.','err'); return; }
+  aiBusy=true; $('aiRun').disabled=true; $('aiResults').classList.add('hide'); aiBar(1);
+  try{
+    aiStatus('Preparing 44.1 kHz audio…');
+    const src=await resampleTo44k(buffer);
+    const left=src.getChannelData(0);
+    const right=src.numberOfChannels>1?src.getChannelData(1):left;
+    aiStatus('Loading ONNX Runtime…'); aiBar(3);
+    const ort=await import(AI_ORT);
+    ort.env.wasm.numThreads=1;
+    ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+    const lib=await import(AI_LIB);
+    let gpu=false;
+    try{ gpu=!!(navigator.gpu&&await navigator.gpu.requestAdapter()); }catch(e){}
+    const proc=new lib.DemucsProcessor({
+      ort,
+      sessionOptions:{executionProviders:gpu?['webgpu','wasm']:['wasm'],enableCpuMemArena:false,enableMemPattern:false},
+      onDownloadProgress:(loaded,total)=>{ const pct=total?loaded/total*100:0; aiStatus('Downloading Demucs model '+pct.toFixed(0)+'% · '+(loaded/1048576).toFixed(0)+' / '+(total/1048576).toFixed(0)+' MB'); aiBar(pct); },
+      onProgress:({progress,currentSegment,totalSegments})=>{ aiStatus('Separating… '+Math.round(progress*100)+'% ('+currentSegment+'/'+totalSegments+')'); aiBar(progress*100); },
+      onLog:(phase,msg)=>{ if(phase==='model') aiStatus(msg); }
+    });
+    aiStatus('Downloading / loading the model (first run ~172 MB)…');
+    try{ await proc.loadModel(AI_MODEL); }
+    catch(err){
+      if(!gpu) throw err;
+      proc.sessionOptions.executionProviders=['wasm'];
+      aiStatus('WebGPU unavailable — retrying with CPU (slower)…');
+      await proc.loadModel(AI_MODEL);
+    }
+    aiStatus('Separating vocals with Demucs… this can take a while.');
+    const out=await proc.separate(left,right);
+    const sr=44100, n=left.length;
+    const musicL=new Float32Array(n), musicR=new Float32Array(n);
+    for(let i=0;i<n;i++){
+      musicL[i]=(out.drums.left[i]||0)+(out.bass.left[i]||0)+(out.other.left[i]||0);
+      musicR[i]=(out.drums.right[i]||0)+(out.bass.right[i]||0)+(out.other.right[i]||0);
+    }
+    aiStems={vocals:{left:out.vocals.left,right:out.vocals.right},music:{left:musicL,right:musicR},sr};
+    aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[];
+    const vBlob=encodeStereoWav(out.vocals.left,out.vocals.right,sr);
+    const mBlob=encodeStereoWav(musicL,musicR,sr);
+    const vUrl=URL.createObjectURL(vBlob), mUrl=URL.createObjectURL(mBlob); aiUrls=[vUrl,mUrl];
+    $('aiVocals').src=vUrl; $('aiMusic').src=mUrl;
+    $('aiVocalsDl').href=vUrl; $('aiMusicDl').href=mUrl;
+    $('aiResults').classList.remove('hide');
+    aiBar(100); aiStatus('Demucs stems ready — vocals and music separated.','ok');
+  }catch(e){
+    console.warn(e);
+    aiStatus('AI separation failed. '+(e&&e.message?e.message:'Try a shorter song or a desktop browser.'),'err');
+  }finally{
+    aiBusy=false; $('aiRun').disabled=false;
+  }
+}
+$('aiRun').onclick=aiSeparate;
+$('aiFast').onclick=()=>{ document.querySelector('[data-rtab="cutter"]').click(); $('mix').value='vocal'; setStatus('Fast center split selected — press Make ringtone for vocals.','ok'); };
+$('aiClear').onclick=()=>{ aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[]; aiStems=null; $('aiResults').classList.add('hide'); aiBar(0); aiStatus(''); };
+function useStem(which){
+  if(!aiStems) return;
+  const st=aiStems[which], sr=aiStems.sr;
+  const ac=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const b=ac.createBuffer(2,st.left.length,sr);
+  b.copyToChannel(st.left,0); b.copyToChannel(st.right,1);
+  buffer=b; dur=b.duration; selStart=0; selEnd=Math.min(dur,40);
+  $('editor').classList.remove('hide');
+  $('durInfo').textContent='Total '+fmt(dur);
+  syncSliders(); computePeaks(); drawWave();
+  const name=which==='vocals'?'Demucs vocals':'Demucs music';
+  $('srcName').textContent='Loaded: '+name+' · '+fmt(dur);
+  const a=$('srcAudio'); if(a){ const url=encodeStereoWav(st.left,st.right,sr); a.src=URL.createObjectURL(url); a.classList.remove('hide'); }
+  document.querySelector('[data-rtab="cutter"]').click();
+  setStatus('Loaded '+name+' into the cutter — preview and export.','ok');
+}
+$('aiUseVocals').onclick=()=>useStem('vocals');
+$('aiUseMusic').onclick=()=>useStem('music');
+
 window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
 </script>
-  <script src="./enhance.js?v=46" defer></script>
+  <script src="./enhance.js?v=47" defer></script>
 <script>
 /* VEXELBOX ringtone lab additions */
 (function(){
@@ -602,7 +740,7 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
   /* tabs */
   document.querySelectorAll('[data-rtab]').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('[data-rtab]').forEach(x=>x.classList.toggle('on',x===b));
-    ['cutter','secret','reverse','dj'].forEach(n=>{const p=$('rtPane'+n[0].toUpperCase()+n.slice(1));if(p)p.classList.toggle('on',n===b.dataset.rtab);});
+    ['cutter','ai','secret','reverse','dj'].forEach(n=>{const p=$('rtPane'+n[0].toUpperCase()+n.slice(1));if(p)p.classList.toggle('on',n===b.dataset.rtab);});
   });
   /* deep links from the Music menu */
   (function(){

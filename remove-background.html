@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
 <meta name="theme-color" content="#FFFFFF" />
-<meta name="vexelbox-build" content="2026-12-13-bg-photo-video-3" />
+<meta name="vexelbox-build" content="2026-12-13-bg-photo-video-5" />
 <meta name="robots" content="index,follow,max-image-preview:large" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -38,6 +38,8 @@
 .media-toggle button:disabled{opacity:.5;cursor:not-allowed}
 .vb-stage{margin-top:12px;border:1.5px solid var(--card-border);border-radius:12px;background:#0d0f10;overflow:hidden;display:flex;justify-content:center}
 #vCanvas{display:block;max-width:100%;max-height:65vh;width:auto;height:auto;background:#101412}
+.vb-prog{height:8px;border-radius:99px;background:var(--bg2);border:1px solid var(--card-border);overflow:hidden;margin-top:8px}
+.vb-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .vb-preview{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:9px;color:var(--sub)}
 .vb-preview img{width:46px;height:46px;object-fit:cover;border-radius:7px;border:1px solid var(--card-border)}
 @media(max-width:600px){
@@ -141,19 +143,21 @@
 
         <div id="vEditor" class="hide">
           <div class="vb-stage"><canvas id="vCanvas" width="640" height="360"></canvas></div>
+          <div class="vb-prog hide" id="vbProgWrap"><i id="vbProg"></i></div>
           <div class="row" style="margin-top:10px;align-items:center">
             <span class="lbl" style="margin:0">Background</span>
             <input type="color" id="vBgColor" value="#F2EADB" class="field" style="width:44px;height:38px;padding:3px" title="Background colour">
             <button class="btn ghost" type="button" id="vBgPick" style="padding:7px 10px;font-size:9px;box-shadow:none">🖼️ Background image</button>
             <input type="file" id="vBgInput" accept="image/*" hidden>
             <button class="btn pri" type="button" id="vStart">▶ Start &amp; record</button>
+            <button class="btn ghost" type="button" id="vProcess">⚡ Process full video</button>
             <button class="btn ghost" type="button" id="vStop" disabled>⏹ Stop</button>
             <button class="btn" type="button" id="vDownload" disabled>⬇ Download WebM</button>
             <button class="btn ghost" type="button" id="vChange">🎬 Another video</button>
           </div>
           <div class="vb-preview hide" id="vBgPreview"><img alt=""><span></span><button class="btn ghost" type="button" id="vBgClear" style="padding:5px 8px;font-size:8px;box-shadow:none">✕ Remove</button></div>
           <div class="note" id="vInfo" style="margin-top:8px"></div>
-          <div class="note" style="margin-top:6px">Recording plays the clip in real time with the new background, then saves a WebM with the original audio. Keep clips short and 720p or lower for smooth results. Everything stays in your browser.</div>
+          <div class="note" style="margin-top:6px"><b>⚡ Process full video</b> runs every frame through the 6-class person model (hair, face, skin, clothes) and encodes a new WebM with the original audio — no dropped frames. <b>Start &amp; record</b> is the faster live preview. Keep clips short and 720p or lower.</div>
         </div>
       </div>
     </section>
@@ -180,13 +184,14 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=67"></script>
-<script src="./footer.js?v=67"></script>
+<script src="./nav.js?v=68"></script>
+<script src="./footer.js?v=68"></script>
 <script>
 const $ = id => document.getElementById(id);
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MP_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+const MODEL_MULTI = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 
 let img = null, fullW = 0, fullH = 0, imgName = 'photo';
 let segmenter = null, cutout = null, rawMask = null;
@@ -487,7 +492,7 @@ let vMaskCanvas = null, vMaskCtx = null, vMaskData = null, vMaskW = 0, vMaskH = 
 const vState = {
   video: null, seg: null, segPromise: null, running: false, busy: false,
   recorder: null, chunks: [], url: '', timer: 0, lastTs: 0,
-  bgImage: null, audioCtx: null, audioSrc: null, audioDest: null, elementStream: null, name: 'video'
+  bgImage: null, audioCtx: null, audioSrc: null, audioDest: null, elementStream: null, name: 'video', file: null
 };
 
 function vst(msg, cls){ const e = $('vStatus'); e.textContent = msg || ''; e.className = 'status' + (cls ? ' ' + cls : ''); }
@@ -520,12 +525,30 @@ async function ensureVideoSegmenter(){
       const mp = await import(MP);
       if (!mp.ImageSegmenter) throw new Error('model');
       const fileset = await quietTensorLogs(() => mp.FilesetResolver.forVisionTasks(MP_WASM));
-      vState.seg = await quietTensorLogs(() => mp.ImageSegmenter.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' },
-        runningMode: 'VIDEO',
-        outputCategoryMask: false,
-        outputConfidenceMasks: true
-      }));
+      try {
+        vState.seg = await quietTensorLogs(() => mp.ImageSegmenter.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: './models/selfie_multiclass_256x256.tflite', delegate: 'GPU' },
+          runningMode: 'VIDEO',
+          outputCategoryMask: true,
+          outputConfidenceMasks: false
+        }));
+      } catch (errGpu) {
+        try {
+          vState.seg = await quietTensorLogs(() => mp.ImageSegmenter.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: './models/selfie_multiclass_256x256.tflite', delegate: 'CPU' },
+            runningMode: 'VIDEO',
+            outputCategoryMask: true,
+            outputConfidenceMasks: false
+          }));
+        } catch (err) {
+          vState.seg = await quietTensorLogs(() => mp.ImageSegmenter.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' },
+            runningMode: 'VIDEO',
+            outputCategoryMask: false,
+            outputConfidenceMasks: true
+          }));
+        }
+      }
       return vState.seg;
     } catch (e) {
       vState.segPromise = null;
@@ -538,11 +561,16 @@ async function ensureVideoSegmenter(){
 }
 
 function vMaskFrom(result){
-  if (!result || !result.confidenceMasks || !result.confidenceMasks.length) return null;
-  const m = result.confidenceMasks[result.confidenceMasks.length - 1];
-  const mw = m.width, mh = m.height;
-  if (!mw || !mh) return null;
-  const data = m.getAsFloat32Array();
+  if (!result) return null;
+  let mw = 0, mh = 0, data = null, useCat = false;
+  if (result.categoryMask) {
+    const m = result.categoryMask;
+    mw = m.width; mh = m.height; data = m.getAsUint8Array(); useCat = true;
+  } else if (result.confidenceMasks && result.confidenceMasks.length) {
+    const m = result.confidenceMasks[result.confidenceMasks.length - 1];
+    mw = m.width; mh = m.height; data = m.getAsFloat32Array();
+  }
+  if (!mw || !mh || !data) return null;
   if (!vMaskCanvas || vMaskW !== mw || vMaskH !== mh) {
     vMaskCanvas = document.createElement('canvas');
     vMaskCanvas.width = mw; vMaskCanvas.height = mh;
@@ -553,12 +581,14 @@ function vMaskFrom(result){
   const d = vMaskData.data;
   let kept = 0;
   for (let i = 0; i < mw * mh; i++) {
-    const a = Math.max(0, Math.min(1, data[i])) * 255;
+    let a;
+    if (useCat) a = data[i] > 0 ? 255 : 0; /* 0 = background; 1..5 = hair/skin/face/clothes/other */
+    else a = Math.max(0, Math.min(1, data[i])) * 255;
     if (a > 32) kept++;
     const j = i * 4;
     d[j] = 255; d[j + 1] = 255; d[j + 2] = 255; d[j + 3] = a;
   }
-  if (kept > mw * mh * 0.92) for (let i = 0; i < mw * mh; i++) d[i * 4 + 3] = 255 - d[i * 4 + 3];
+  if (!useCat && kept > mw * mh * 0.92) for (let i = 0; i < mw * mh; i++) d[i * 4 + 3] = 255 - d[i * 4 + 3];
   vMaskCtx.putImageData(vMaskData, 0, 0);
   return vMaskCanvas;
 }
@@ -585,7 +615,11 @@ function vDrawFrame(source, mask){
     vPersonCtx.globalCompositeOperation = 'source-over';
     vPersonCtx.drawImage(source, 0, 0, w, h);
     vPersonCtx.globalCompositeOperation = 'destination-in';
+    vPersonCtx.imageSmoothingEnabled = true;
+    vPersonCtx.imageSmoothingQuality = 'high';
+    vPersonCtx.filter = 'blur(0.8px)';
     vPersonCtx.drawImage(mask, 0, 0, w, h);
+    vPersonCtx.filter = 'none';
     vPersonCtx.globalCompositeOperation = 'source-over';
   }
   vCtx.clearRect(0, 0, w, h);
@@ -660,9 +694,10 @@ function vLoad(file){
   document.body.appendChild(v);
   vState.video = v;
   vState.name = (file.name || 'video').replace(/\.[^.]+$/, '') || 'video';
+  vState.file = file;
   v.onloadedmetadata = () => {
     const vw = v.videoWidth || 640, vh = v.videoHeight || 360;
-    const scale = Math.min(1, 640 / vw);
+    const scale = Math.min(1, 960 / vw);
     vCanvas.width = Math.max(2, Math.round(vw * scale));
     vCanvas.height = Math.max(2, Math.round(vh * scale));
     $('vDrop').classList.add('hide');
@@ -754,6 +789,104 @@ $('vStart').onclick = async () => {
   }
 };
 
+function vProgress(p){ const b=$('vbProg'); if(b) b.style.width=Math.max(0,Math.min(100,p))+'%'; }
+async function seekVideo(v,t){
+  return new Promise(res=>{
+    let done=false;
+    const finish=()=>{ if(done)return; done=true; v.removeEventListener('seeked',finish); res(); };
+    v.addEventListener('seeked',finish,{once:true});
+    try{ v.currentTime=t; }catch(e){ finish(); }
+    setTimeout(finish,1500);
+  });
+}
+async function getVideoDuration(v){
+  if(isFinite(v.duration)&&v.duration>0) return v.duration;
+  return await new Promise(res=>{
+    let done=false;
+    const finish=()=>{ if(done)return; done=true; v.removeEventListener('durationchange',on); res(isFinite(v.duration)&&v.duration>0?v.duration:0); };
+    const on=()=>{ if(isFinite(v.duration)&&v.duration>0) finish(); };
+    v.addEventListener('durationchange',on);
+    try{ v.currentTime=1e101; }catch(e){ finish(); }
+    setTimeout(finish,2200);
+  });
+}
+async function vProcessFull(){
+  if(!vState.video||!vState.file) return;
+  if(!window.VideoEncoder||!window.VideoFrame){ vst('This browser cannot encode video. Use Start & record instead.','err'); return; }
+  if(vState.running) vStopRec();
+  $('vProcess').disabled=true; $('vStart').disabled=true; $('vStop').disabled=true; $('vDownload').disabled=true;
+  $('vbProgWrap').classList.remove('hide'); vProgress(2);
+  vst('Preparing full-frame processing…');
+  const vid=vState.video;
+  try{
+    vid.pause(); vid.muted=true;
+    await ensureVideoSegmenter();
+    let audio=null;
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      const ac=new AC({sampleRate:48000});
+      audio=await ac.decodeAudioData(await vState.file.arrayBuffer());
+      ac.close();
+    }catch(e){ audio=null; }
+    let dur=await getVideoDuration(vid);
+    if(!dur||!isFinite(dur)) throw new Error('Could not read the video duration. Use Start & record, or an MP4 file.');
+    const w=vCanvas.width, h=vCanvas.height, fps=30;
+    const frames=Math.max(1,Math.min(1800,Math.round(dur*fps)));
+    const {Muxer,ArrayBufferTarget}=await import('https://cdn.jsdelivr.net/npm/webm-muxer@5.1.4/+esm');
+    const target=new ArrayBufferTarget();
+    const muxer=new Muxer({target,video:{codec:'V_VP9',width:w,height:h,frameRate:fps},...(audio?{audio:{codec:'A_OPUS',sampleRate:48000,numberOfChannels:2}}:{})});
+    let encErr=null;
+    const venc=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{encErr=e;}});
+    let cfg={codec:'vp09.00.10.08',width:w,height:h,bitrate:4500000,framerate:fps};
+    let sup=await VideoEncoder.isConfigSupported(cfg);
+    if(!sup.supported){ cfg={codec:'vp8',width:w,height:h,bitrate:3500000,framerate:fps}; sup=await VideoEncoder.isConfigSupported(cfg); }
+    if(!sup.supported) throw new Error('This browser cannot encode VP9/VP8.');
+    venc.configure(cfg);
+    if(audio){
+      const aenc=new AudioEncoder({output:(chunk,meta)=>muxer.addAudioChunk(chunk,meta),error:e=>{encErr=e;}});
+      aenc.configure({codec:'opus',sampleRate:48000,numberOfChannels:2,bitrate:128000});
+      const L=audio.getChannelData(0), R=audio.numberOfChannels>1?audio.getChannelData(1):L;
+      const total=Math.min(L.length,Math.ceil(dur*48000)), chunk=960;
+      for(let off=0;off<total;off+=chunk){
+        const n=Math.min(chunk,total-off), data=new Float32Array(n*2);
+        for(let i=0;i<n;i++){ data[i]=L[off+i]||0; data[n+i]=R[off+i]||0; }
+        const ad=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(off/48000*1e6),data});
+        aenc.encode(ad); ad.close();
+        if(aenc.encodeQueueSize>8) await new Promise(r=>setTimeout(r,0));
+      }
+      await aenc.flush();
+    }
+    vst('Processing every frame with the 6-class person model…');
+    for(let i=0;i<frames;i++){
+      if(encErr) throw encErr;
+      await seekVideo(vid,Math.min(dur-0.001,i/fps));
+      const res=vState.seg.segmentForVideo(vid,Math.round(i*1000/fps));
+      const mask=vMaskFrom(res); if(res&&res.close)res.close();
+      vDrawFrame(vid,mask);
+      const frame=new VideoFrame(vCanvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+      venc.encode(frame,{keyFrame:i%60===0}); frame.close();
+      if(i%4===0){ vProgress(5+Math.round(i/frames*90)); if(i%12===0) await new Promise(r=>setTimeout(r,0)); }
+      if(venc.encodeQueueSize>10) await new Promise(r=>setTimeout(r,10));
+    }
+    await venc.flush();
+    if(encErr) throw encErr;
+    muxer.finalize();
+    const blob=new Blob([target.buffer],{type:'video/webm'});
+    if(vState.url) URL.revokeObjectURL(vState.url);
+    vState.url=URL.createObjectURL(blob);
+    $('vDownload').disabled=false;
+    vProgress(100);
+    vst('Full video processed · '+Math.round(blob.size/1024)+' KB · '+w+'×'+h+' · '+frames+' frames. Download it.','ok');
+  }catch(e){
+    console.warn(e);
+    vst('Full processing failed: '+(e&&e.message?e.message:'try Start & record instead.'),'err');
+  }finally{
+    $('vProcess').disabled=false; $('vStart').disabled=false; $('vStop').disabled=true;
+    setTimeout(()=>$('vbProgWrap').classList.add('hide'),1200);
+  }
+}
+$('vProcess').onclick=vProcessFull;
+
 $('vDownload').onclick = () => {
   if (!vState.url) return;
   const a = document.createElement('a');
@@ -763,6 +896,6 @@ $('vDownload').onclick = () => {
   vst('WebM downloaded.', 'ok');
 };
 </script>
-<script src="./enhance.js?v=46" defer></script>
+<script src="./enhance.js?v=47" defer></script>
 </body>
 </html>
