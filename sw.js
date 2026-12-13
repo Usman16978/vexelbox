@@ -1,4 +1,4 @@
-const CACHE = 'vexelbox-v122';
+const CACHE = 'vexelbox-v123';
 const ASSETS = ['./index.html', './sticker-lab.html', './airdrop.html', './spy-vault.html', './secret-chat.html', './device-access.html', './image-editor.html', './magic-image-editor.html', './qr-code-generator.html', './remove-metadata.html', './pdf-studio.html', './image-to-pdf.html', './merge-split-pdf.html', './pdf-editor.html', './compress-pdf.html', './pdf-word-converter.html', './invoice-generator.html', './video-tools.html', './ringtone-maker.html', './screen-recorder.html', './manifest.webmanifest', './favicon.svg', './logo.svg', './style.css', './nav.js', './footer.js', './enhance.js', './persist.js', './handoff.js', './state.js', './og-image.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
