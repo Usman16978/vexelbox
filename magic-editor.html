@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="vexelbox-build" content="2026-12-13-simple-editor-2" />
-<title>Image Editor — Add Text, Draw, Whiteout &amp; Export | VexelBox</title>
-<meta name="description" content="A simple browser image editor: open any JPG, PNG or WebP, add text, draw, cover sections with whiteout, add shapes and export PNG/JPG/WebP. No upload." />
+<title>Image Editor — Paint, Magic Erase &amp; Remove Background | VexelBox</title>
+<meta name="description" content="Open any photo and edit it in the browser: paint with any colour, magic-erase any object, add text and shapes, remove the background and pick your own fill colour. Export PNG, JPG or WebP. No upload." />
 <link rel="canonical" href="https://vexelbox.com/magic-editor" />
-<meta property="og:title" content="Image Editor — Add Text, Draw, Whiteout &amp; Export | VexelBox" />
-<meta property="og:description" content="Open any image, write on it, cover or add sections, draw shapes and export. 100% in your browser." />
+<meta property="og:title" content="Image Editor — Paint, Erase &amp; Remove Background | VexelBox" />
+<meta property="og:description" content="Paint with any colour, magic-erase objects, remove the background and choose your fill colour. Export in your browser." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://vexelbox.com/magic-editor" />
 <meta property="og:image" content="https://vexelbox.com/og-image.png" />
@@ -29,7 +29,7 @@
 .ed-color{width:34px;height:34px;padding:2px;border:1.5px solid var(--card-border);border-radius:8px;background:var(--panel);cursor:pointer}
 .ed-size{width:72px;border:1.5px solid var(--card-border);border-radius:8px;background:var(--bg2);color:var(--text);font-size:10px;padding:7px}
 .ed-stage{position:relative;max-width:100%;margin:0 auto;border:1.5px solid var(--card-border);border-radius:12px;background:#0d0f10;overflow:auto;min-height:240px;display:flex;align-items:flex-start;justify-content:center}
-.ed-holder{position:relative;line-height:0;max-width:100%}
+.ed-holder{position:relative;line-height:0;max-width:100%;background-color:#fff;background-image:linear-gradient(45deg,#d9d2c4 25%,transparent 25%,transparent 75%,#d9d2c4 75%),linear-gradient(45deg,#d9d2c4 25%,#fff 25%,#fff 75%,#d9d2c4 75%);background-size:16px 16px;background-position:0 0,8px 8px}
 .ed-holder img{display:block;max-width:100%;height:auto;user-select:none;pointer-events:none}
 .ed-holder canvas{position:absolute!important;left:0;top:0;max-width:100%;height:auto!important;touch-action:none}
 .ed-holder .canvas-container{position:absolute!important;left:0;top:0;width:100%!important;height:100%!important}
@@ -43,12 +43,15 @@
 .ed-status.ok{color:var(--teal)}
 .ed-export{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:11px;border-top:1.5px solid var(--card-border)}
 .ed-export select{width:86px;padding:8px 9px;font-size:10px}
+.ed-bgbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1.5px solid var(--card-border)}
+.ed-bgbar .lbl{margin:0}
+.ed-bgbar .ed-tool{font-size:9px}
 @media(max-width:600px){
  .ed-bar{gap:5px}
  .ed-tool{font-size:8px;padding:7px 8px}
  .ed-size{width:60px}
- .ed-stage{min-height:200px;max-height:58vh}
- .ed-holder canvas{max-height:58vh}
+ .ed-stage{min-height:180px}
+ .ed-bgbar .ed-tool{font-size:8px}
 }
 </style>
 </head>
@@ -74,22 +77,23 @@
   <div class="wrap">
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#image">Image</a> / Image Editor</div>
-      <h1>Write on a photo. Cover what you don't want.</h1>
-      <p class="lead">Open any JPG, PNG or WebP, then add text, draw, cover sections with whiteout, add shapes and export. Simple canvas editing, 100% in your browser — no Word, no OCR, no upload.</p>
-      <div class="spy-badges"><span>Any Image</span><span>Add Text</span><span>Draw &amp; Whiteout</span><span>Shapes</span><span>Export PNG/JPG/WebP</span><span>No Upload</span></div>
+      <h1>Paint it. Erase it. Change the background.</h1>
+      <p class="lead">Open any photo, paint with your own colour, magic-erase an object with the brush size you choose, add text and shapes — then remove the background and fill it with any colour you like. Export PNG, JPG or WebP. 100% in your browser.</p>
+      <div class="spy-badges"><span>Any Image</span><span>Paint Any Colour</span><span>Magic Erase</span><span>Add Text</span><span>Remove Background</span><span>PNG / JPG / WebP</span></div>
     </div>
 
     <section class="panel">
       <div class="ed-bar" role="toolbar" aria-label="Image editor tools">
         <button class="ed-tool on" type="button" data-tool="select" id="toolSelect">↖ Select</button>
         <button class="ed-tool" type="button" data-tool="text" id="toolText">T Text</button>
-        <button class="ed-tool" type="button" data-tool="brush" id="toolBrush">✏️ Draw</button>
-        <button class="ed-tool" type="button" data-tool="whiteout" id="toolWhite">▭ Whiteout</button>
+        <button class="ed-tool" type="button" data-tool="paint" id="toolPaint">🖌 Paint</button>
+        <button class="ed-tool" type="button" data-tool="erase" id="toolErase">✨ Magic erase</button>
+        <button class="ed-tool" type="button" data-tool="fillrect" id="toolFill">▬ Cover</button>
         <button class="ed-tool" type="button" data-tool="rect" id="toolRect">□ Box</button>
         <button class="ed-tool" type="button" data-tool="ellipse" id="toolEllipse">○ Circle</button>
         <span class="ed-sep"></span>
-        <input class="ed-color" type="color" id="edColor" value="#E0402A" aria-label="Color">
-        <input class="ed-size" type="number" id="edSize" min="1" max="80" value="8" aria-label="Brush size">
+        <input class="ed-color" type="color" id="edColor" value="#E0402A" aria-label="Colour">
+        <input class="ed-size" type="number" id="edSize" min="1" max="120" value="10" aria-label="Brush size">
         <span class="ed-sep"></span>
         <button class="ed-tool" type="button" id="edUndo" disabled>↶ Undo</button>
         <button class="ed-tool" type="button" id="edRedo" disabled>↷ Redo</button>
@@ -108,6 +112,14 @@
 
       <div class="ed-status" id="edStatus"></div>
 
+      <div class="ed-bgbar hide" id="edBgBar">
+        <span class="lbl">Remove background → fill with</span>
+        <input class="ed-color" type="color" id="edBgColor" value="#FFFFFF" aria-label="Background colour">
+        <button class="ed-tool" type="button" id="edBgTransparent">Transparent</button>
+        <button class="ed-tool" type="button" id="edRemoveBg">✨ Remove background</button>
+        <span class="note" id="edBgNote"></span>
+      </div>
+
       <div class="ed-export hide" id="edExportBar">
         <label class="lbl" for="edFormat" style="margin:0">Export</label>
         <select class="field" id="edFormat"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select>
@@ -119,13 +131,16 @@
 
     <section class="prose">
       <h2>What you can do</h2>
-      <p>Add text anywhere, draw freehand, cover a name/price/section with whiteout, add boxes and circles, move or resize anything, then export at the original image size. Text stays editable while the image is open; export flattens it into the image.</p>
+      <p>Paint over anything in any colour, magic-erase an object by brushing over it (the brush samples the surrounding colour), add editable text, draw boxes and circles, then export at the original image size. Use the size box for brush thickness and the colour swatch for paint or text colour.</p>
+      <h2>Background remover built in</h2>
+      <p>The bottom bar removes the person's background with AI, then fills it with the colour you choose — or keeps it transparent for PNG. Reset brings the original photo back.</p>
       <h2>Simple by design</h2>
-      <p>This is a focused image editor, not an OCR or Word converter. Nothing is uploaded and no account is needed. For photo cleanup, background removal and passport sheets use the other Image tools.</p>
+      <p>This is a focused image editor, not an OCR or Word converter. Nothing is uploaded and no account is needed. For a dedicated full-resolution cutout sheet use Remove Background in the Image menu.</p>
       <div class="faq">
-        <details><summary>Does whiteout keep the image transparent?</summary><p>The whiteout tool paints solid white, which covers the section in the exported JPG/PNG. For transparent PNG areas use a transparent-background source and export PNG.</p></details>
+        <details><summary>How does magic erase work?</summary><p>It samples the colour under your first touch and paints with it, so brushing over a small object blends it into the surrounding background. For busy backgrounds, use Remove background instead.</p></details>
+        <details><summary>Can I choose any colour?</summary><p>Yes. The colour swatch controls paint, text and the background fill. The brush size box controls thickness; the Cover tool fills a dragged rectangle.</p></details>
         <details><summary>Can I move text after adding it?</summary><p>Yes. Switch to Select, tap the text and drag/resize it. Double-tap text to edit the words.</p></details>
-        <details><summary>What resolution is exported?</summary><p>The original image size. The canvas is only scaled visually to fit your screen.</p></details>
+        <details><summary>What resolution is exported?</summary><p>The original image size. The canvas is only scaled down visually to fit your screen.</p></details>
       </div>
     </section>
   </div>
@@ -135,16 +150,21 @@
 
 <script src="./state.js"></script>
 <script src="./persist.js?v=42"></script>
-<script src="./nav.js?v=63"></script>
-<script src="./footer.js?v=63"></script>
-<script src="./enhance.js?v=42" defer></script>
+<script src="./nav.js?v=64"></script>
+<script src="./footer.js?v=64"></script>
+<script src="./enhance.js?v=43" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const F=fabric;
-let fc=null, bgImg=null, W=0, H=0, tool='select', color='#E0402A', size=8;
+let fc=null, baseCanvas=null, origCanvas=null, subjectCanvas=null;
+let W=0, H=0, tool='select', color='#E0402A', size=10;
 let history=[], redo=[], loading=false, dragShape=null, dragStart=null;
+let bgTransparent=false, removeBusy=false, segmenter=null, segmenterPromise=null;
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MP_WASM='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+const MODEL='https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
 
 function status(msg,cls){ const e=$('edStatus'); e.textContent=msg||''; e.className='ed-status'+(cls?' '+cls:''); }
 function setToolsDisabled(v){ ['edUndo','edRedo','edDelete','edDownload','edReset'].forEach(id=>{ if(id==='edDownload'||id==='edReset') $(id).disabled=!v; }); }
@@ -158,6 +178,13 @@ function initCanvas(){
   fc.on('object:modified',()=>{ saveHistory(); });
   fc.on('path:created',()=>{ saveHistory(); });
   fc.on('text:editing:exited',()=>{ saveHistory(); });
+  fc.on('mouse:down:before',opt=>{
+    if(tool!=='erase'||!baseCanvas) return;
+    const p=fc.getPointer(opt.e);
+    const sampled=sampleAt(p.x,p.y);
+    fc.freeDrawingBrush.color=sampled||color;
+    if(sampled) status('Magic erase: covering with '+sampled,'ok');
+  });
   bindShapeDraw();
   return fc;
 }
@@ -166,10 +193,10 @@ function applyTool(){
   if(!fc) return;
   document.querySelectorAll('.ed-tool[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
   $('edDelete').disabled=!fc.getActiveObject();
-  if(tool==='brush'||tool==='whiteout'){
+  if(tool==='paint'||tool==='erase'){
     fc.isDrawingMode=true;
-    fc.freeDrawingBrush.color=tool==='whiteout'?'#ffffff':color;
-    fc.freeDrawingBrush.width=tool==='whiteout'?Math.max(14,size*2):size;
+    fc.freeDrawingBrush.width=tool==='erase'?Math.max(12,size*1.6):size;
+    fc.freeDrawingBrush.color=tool==='erase'?'#FFFFFF':color;
     fc.defaultCursor='crosshair';
   }else{
     fc.isDrawingMode=false;
@@ -179,22 +206,34 @@ function applyTool(){
   fc.requestRenderAll();
 }
 document.querySelectorAll('.ed-tool[data-tool]').forEach(b=>b.onclick=()=>{ tool=b.dataset.tool; applyTool(); });
-$('edColor').oninput=e=>{ color=e.target.value; if(fc&&fc.isDrawingMode&&tool==='brush'){ fc.freeDrawingBrush.color=color; } };
-$('edSize').oninput=e=>{ size=Math.max(1,Math.min(80,Number(e.target.value)||8)); if(fc&&fc.isDrawingMode){ fc.freeDrawingBrush.width=tool==='whiteout'?Math.max(14,size*2):size; } };
+$('edColor').oninput=e=>{ color=e.target.value; if(fc&&fc.isDrawingMode&&tool==='paint'){ fc.freeDrawingBrush.color=color; } };
+$('edSize').oninput=e=>{ size=Math.max(1,Math.min(120,Number(e.target.value)||10)); if(fc&&fc.isDrawingMode&&tool!=='erase'){ fc.freeDrawingBrush.width=size; } if(fc&&fc.isDrawingMode&&tool==='erase'){ fc.freeDrawingBrush.width=Math.max(12,size*1.6); } };
+
+function sampleAt(x,y){
+  if(!baseCanvas) return null;
+  try{
+    const sx=Math.max(0,Math.min(W-1,Math.round(x/fc.getWidth()*W)));
+    const sy=Math.max(0,Math.min(H-1,Math.round(y/fc.getHeight()*H)));
+    const d=baseCanvas.getContext('2d',{willReadFrequently:true}).getImageData(sx,sy,1,1).data;
+    if(d[3]<24) return null;
+    return '#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');
+  }catch(e){ return null; }
+}
 
 function bindShapeDraw(){
   fc.on('mouse:down',opt=>{
     if(!W) return;
     if(tool==='text'){
       const p=fc.getPointer(opt.e);
-      const t=new F.IText('Your text',{left:p.x,top:p.y,fill:color,fontFamily:'Space Grotesk',fontSize:Math.max(18,size*3),editable:true});
+      const t=new F.IText('Your text',{left:p.x,top:p.y,fill:color,fontFamily:'Space Grotesk',fontSize:Math.max(18,size*2.4),editable:true});
       fc.add(t); fc.setActiveObject(t); t.enterEditing(); t.selectAll(); saveHistory(); return;
     }
-    if(tool==='rect'||tool==='ellipse'){
+    if(tool==='rect'||tool==='ellipse'||tool==='fillrect'){
       const p=fc.getPointer(opt.e); dragStart=p;
       const opts={left:p.x,top:p.y,fill:'transparent',stroke:color,strokeWidth:Math.max(2,Math.round(size/3)),selectable:true,evented:true};
-      dragShape=tool==='rect'?new F.Rect(opts):new F.Ellipse(opts);
+      dragShape=tool==='ellipse'?new F.Ellipse(opts):new F.Rect(opts);
       if(tool==='ellipse'){ dragShape.set({rx:1,ry:1}); }
+      if(tool==='fillrect'){ dragShape.set({fill:color,stroke:null,strokeWidth:0}); }
       fc.add(dragShape); dragShape.setCoords();
     }
   });
@@ -253,41 +292,174 @@ $('edDrop').addEventListener('drop',e=>{ const f=e.dataTransfer.files&&e.dataTra
 $('edStage').addEventListener('dragover',e=>{e.preventDefault();});
 $('edStage').addEventListener('drop',e=>{ e.preventDefault(); const f=e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) loadFile(f); });
 
+function fitDisplay(){
+  const stageW=($('edStage').clientWidth||820);
+  const maxW=Math.max(220,stageW-4);
+  const maxH=Math.max(200,(window.innerHeight||700)*0.6);
+  const fit=Math.min(1,maxW/Math.max(1,W),maxH/Math.max(1,H));
+  return {w:Math.max(80,Math.round(W*fit)),h:Math.max(60,Math.round(H*fit)),fit};
+}
+
 function loadFile(file){
   if(!/^image\//.test(file.type||'')){ status('Choose an image file (JPG, PNG or WebP).','err'); return; }
   const url=URL.createObjectURL(file);
   const img=new Image();
   img.onload=()=>{
-    bgImg=img; W=img.naturalWidth; H=img.naturalHeight;
+    W=img.naturalWidth; H=img.naturalHeight;
+    origCanvas=document.createElement('canvas'); origCanvas.width=W; origCanvas.height=H;
+    origCanvas.getContext('2d').drawImage(img,0,0,W,H);
+    baseCanvas=document.createElement('canvas'); baseCanvas.width=W; baseCanvas.height=H;
+    baseCanvas.getContext('2d').drawImage(img,0,0,W,H);
+    subjectCanvas=null; bgTransparent=false; $('edBgColor').value='#FFFFFF';
+    $('edBgTransparent').classList.remove('on');
+    $('edBgNote').textContent='';
     $('edDrop').classList.add('hide'); $('edStage').classList.remove('hide');
-    const maxW=Math.max(260, ($('edStage').clientWidth||820)-4);
-    const dispW=Math.min(W,maxW,1400);
-    const dispH=Math.max(1,Math.round(H*(dispW/W)));
-    $('edHolder').style.width=dispW+'px';
-    $('edHolder').style.height=dispH+'px';
+    const dims=fitDisplay();
+    $('edHolder').style.width=dims.w+'px';
+    $('edHolder').style.height=dims.h+'px';
     $('edBg').src=url; $('edBg').style.width='100%'; $('edBg').style.height='100%';
     initCanvas();
-    fc.clear(); fc.setDimensions({width:dispW,height:dispH});
+    fc.clear(); fc.setDimensions({width:dims.w,height:dims.h});
     history=[]; redo=[]; pushHistory();
-    $('edExportBar').classList.remove('hide');
+    $('edExportBar').classList.remove('hide'); $('edBgBar').classList.remove('hide');
     $('edUndo').disabled=true; $('edRedo').disabled=true; $('edDelete').disabled=true;
-    $('edInfo').textContent=W+'×'+H+' px';
-    applyTool(); status('Image loaded. Add text, draw or whiteout.','ok');
+    $('edInfo').textContent=W+'×'+H+' px · shown at '+dims.w+'×'+dims.h;
+    applyTool(); status('Image loaded. Paint with any colour, magic-erase, or remove the background below.','ok');
     URL.revokeObjectURL(url);
   };
   img.onerror=()=>{ status('Could not read that image.','err'); URL.revokeObjectURL(url); };
   img.src=url;
 }
 
-$('edReset').onclick=()=>{ if(!fc)return; fc.clear(); history=[]; redo=[]; pushHistory(); status('Edits cleared. Original image is back.','ok'); };
+function refreshBaseView(){
+  if(!baseCanvas) return;
+  $('edBg').style.width='100%'; $('edBg').style.height='100%';
+  baseCanvas.toBlob(b=>{
+    if(!b) return;
+    const u=URL.createObjectURL(b);
+    $('edBg').src=u;
+    setTimeout(()=>URL.revokeObjectURL(u),15000);
+  },'image/png');
+}
+
+function ensureSegmenter(){
+  if(segmenter) return Promise.resolve(segmenter);
+  if(segmenterPromise) return segmenterPromise;
+  segmenterPromise=(async()=>{
+    const mp=await import(MP);
+    const fileset=await mp.FilesetResolver.forVisionTasks(MP_WASM);
+    segmenter=await quietLogs(()=>mp.ImageSegmenter.createFromOptions(fileset,{
+      baseOptions:{modelAssetPath:MODEL,delegate:'CPU'},
+      runningMode:'IMAGE',
+      outputCategoryMask:false,
+      outputConfidenceMasks:true
+    }));
+    return segmenter;
+  })();
+  segmenterPromise.catch(()=>{ segmenterPromise=null; });
+  return segmenterPromise;
+}
+
+async function quietLogs(fn){
+  const oe=console.error, ow=console.warn;
+  const filter=orig=>(...args)=>{
+    const s=args.map(String).join(' ');
+    if(/^(INFO:|WARNING:)/i.test(s)||/XNNPACK|TensorFlow Lite/i.test(s)) return;
+    orig.apply(console,args);
+  };
+  console.error=filter(oe); console.warn=filter(ow);
+  try{ return await fn(); } finally { console.error=oe; console.warn=ow; }
+}
+
+function maskFromResult(result){
+  const masks=result&&result.confidenceMasks;
+  if(!masks||!masks.length) return null;
+  const m=masks[masks.length-1];
+  const mw=m.width, mh=m.height, data=m.getAsFloat32Array();
+  const c=document.createElement('canvas'); c.width=mw; c.height=mh;
+  const cc=c.getContext('2d'), id=cc.createImageData(mw,mh);
+  let kept=0;
+  for(let i=0;i<mw*mh;i++){
+    const a=Math.max(0,Math.min(1,data[i]))*255;
+    if(a>32) kept++;
+    id.data[i*4]=255; id.data[i*4+1]=255; id.data[i*4+2]=255; id.data[i*4+3]=a;
+  }
+  let cover=kept/(mw*mh);
+  if(kept>mw*mh*0.92){ for(let i=0;i<mw*mh;i++) id.data[i*4+3]=255-id.data[i*4+3]; cover=1-cover; }
+  cc.putImageData(id,0,0);
+  c._cover=cover;
+  return c;
+}
+
+function applyBg(){
+  if(!subjectCanvas) return;
+  const out=document.createElement('canvas'); out.width=W; out.height=H;
+  const c=out.getContext('2d');
+  if(!bgTransparent){ c.fillStyle=$('edBgColor').value||'#FFFFFF'; c.fillRect(0,0,W,H); }
+  c.drawImage(subjectCanvas,0,0);
+  baseCanvas=out;
+  refreshBaseView();
+}
+
+$('edBgColor').oninput=()=>{ bgTransparent=false; $('edBgTransparent').classList.remove('on'); if(subjectCanvas){ applyBg(); status('Background colour applied.','ok'); } };
+$('edBgTransparent').onclick=()=>{ bgTransparent=true; $('edBgTransparent').classList.add('on'); if(subjectCanvas){ applyBg(); status('Transparent background applied. Export as PNG.','ok'); } else { status('Press Remove background, then export PNG for transparency.','ok'); } };
+
+$('edRemoveBg').onclick=async()=>{
+  if(!baseCanvas||removeBusy) return;
+  removeBusy=true; $('edRemoveBg').disabled=true; status('Finding the person… this can take a few seconds.');
+  const t0=performance.now();
+  try{
+    const seg=await ensureSegmenter();
+    const max=1400, s=Math.min(1,max/Math.max(W,H));
+    const work=document.createElement('canvas');
+    work.width=Math.max(1,Math.round(W*s)); work.height=Math.max(1,Math.round(H*s));
+    work.getContext('2d').drawImage(baseCanvas,0,0,work.width,work.height);
+    const res=await quietLogs(()=>seg.segment(work));
+    const mask=maskFromResult(res);
+    if(res&&res.close) res.close();
+    if(!mask) throw new Error('no mask');
+    if((mask._cover||0) < 0.005) throw new Error('no person');
+    const cut=document.createElement('canvas'); cut.width=W; cut.height=H;
+    const cx=cut.getContext('2d');
+    cx.drawImage(baseCanvas,0,0,W,H);
+    cx.globalCompositeOperation='destination-in';
+    cx.imageSmoothingEnabled=true; cx.imageSmoothingQuality='high';
+    cx.drawImage(mask,0,0,W,H);
+    cx.globalCompositeOperation='source-over';
+    subjectCanvas=cut;
+    applyBg();
+    $('edBgNote').textContent='Person kept · background replaced in '+Math.round((performance.now()-t0)/100)/10+'s';
+    status('Background removed. Pick another colour, or press Transparent for a PNG.','ok');
+  }catch(e){
+    if(!(e&&e.message==='no person')) console.warn(e);
+    status(e&&e.message==='no person'
+      ? 'No person detected. This button keeps people — paint or magic-erase objects instead.'
+      : 'Could not remove the background. Try a clearer photo with one person.','err');
+  }finally{
+    removeBusy=false; $('edRemoveBg').disabled=false;
+  }
+};
+
+$('edReset').onclick=()=>{
+  if(!fc||!origCanvas) return;
+  fc.clear(); subjectCanvas=null; bgTransparent=false;
+  $('edBgTransparent').classList.remove('on');
+  $('edBgColor').value='#FFFFFF'; $('edBgNote').textContent='';
+  baseCanvas=document.createElement('canvas'); baseCanvas.width=W; baseCanvas.height=H;
+  baseCanvas.getContext('2d').drawImage(origCanvas,0,0);
+  refreshBaseView();
+  history=[]; redo=[]; pushHistory();
+  status('Edits cleared. Original image is back.','ok');
+};
+
 $('edDownload').onclick=async()=>{
-  if(!bgImg||!fc) return;
+  if(!baseCanvas||!fc) return;
   const fmt=$('edFormat').value||'image/png';
   try{
     const out=document.createElement('canvas'); out.width=W; out.height=H;
     const ctx=out.getContext('2d');
     if(fmt==='image/jpeg'){ ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H); }
-    ctx.drawImage(bgImg,0,0,W,H);
+    ctx.drawImage(baseCanvas,0,0);
     const mult=W/fc.getWidth();
     const overlay=fc.toCanvasElement(mult);
     ctx.drawImage(overlay,0,0,W,H);

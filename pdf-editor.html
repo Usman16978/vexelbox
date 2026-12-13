@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-pdf-editor-2" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-editor-3" />
 <title>PDF Editor — Add Text, Whiteout, Draw &amp; Save | VexelBox</title>
 <meta name="description" content="Open any PDF in your browser, add text, cover sections with whiteout, draw, delete pages and save a new PDF. No upload, no OCR, no account." />
 <link rel="canonical" href="https://vexelbox.com/pdf-editor" />
@@ -32,6 +32,7 @@
 .pe-page{position:relative;line-height:0;max-width:100%}
 .pe-page canvas{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18)}
 .pe-page #peOverlay{position:absolute;left:0;top:0;max-width:100%;height:auto;background:transparent;touch-action:none;cursor:crosshair}
+.pe-inline{position:absolute;left:0;top:0;z-index:6;display:none;min-width:30px;max-width:96%;padding:1px 4px;border:1.5px dashed var(--accent);border-radius:4px;background:rgba(255,255,255,.97);color:#111;outline:none;line-height:1.2;white-space:pre-wrap;overflow-wrap:break-word;font-family:"Space Grotesk",Arial,sans-serif;font-weight:600;box-shadow:0 3px 14px rgba(0,0,0,.16)}
 .pe-drop{padding:34px 18px;text-align:center;border:2px dashed var(--card-border);border-radius:12px;background:var(--bg2);cursor:pointer}
 .pe-drop b{display:block;font-size:13px}.pe-drop small{display:block;font-size:9px;color:var(--sub);margin-top:4px}
 .pe-drop.over{border-color:var(--accent);background:rgba(224,64,42,.05)}
@@ -64,9 +65,9 @@
   <div class="wrap">
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#pdf">PDF Tools</a> / PDF Editor</div>
-      <h1>Edit any PDF, right here.</h1>
-      <p class="lead">Upload a PDF, add text, cover sections with whiteout, draw, then delete, reorder or rotate pages and save a new PDF. No OCR, no Word conversion, no upload — everything runs in your browser.</p>
-      <div class="spy-badges"><span>Any PDF</span><span>Add Text</span><span>Whiteout</span><span>Freehand Draw</span><span>Delete Pages</span><span>Save PDF</span><span>No Upload</span></div>
+      <h1>Your PDF, open for edits.</h1>
+      <p class="lead">Drop a PDF and click any text to rewrite or remove it. Type straight onto the page, cover sections, draw, reorder or rotate pages, then save and share — no Word, no OCR, no upload.</p>
+      <div class="spy-badges"><span>Any PDF</span><span>Click Text to Edit</span><span>Remove Content</span><span>Whiteout</span><span>Draw</span><span>Reorder &amp; Rotate</span><span>Save &amp; Share</span></div>
     </div>
 
     <section class="panel">
@@ -96,13 +97,16 @@
           <div class="pe-page" id="pePageBox">
             <canvas id="pePageCanvas"></canvas>
             <canvas id="peOverlay"></canvas>
+            <div class="pe-inline" id="peInline" contenteditable="true" spellcheck="false" role="textbox" aria-label="Edit PDF text"></div>
           </div>
         </div>
 
         <div class="pe-status" id="peStatus"></div>
+        <div class="note" id="peHint" style="margin-top:2px">Text tool: click any word to rewrite it, or click empty space to type. Clear a box to remove that text. Tap outside to save the line.</div>
 
         <div class="pe-foot">
           <button class="btn pri" type="button" id="peSave">⬇ Save edited PDF</button>
+          <button class="btn ghost" type="button" id="peShare" disabled>📤 Share PDF</button>
           <button class="btn ghost" type="button" id="peReset">Change PDF</button>
           <span class="note" id="peInfo"></span>
         </div>
@@ -111,12 +115,13 @@
 
     <section class="prose">
       <h2>What this editor does</h2>
-      <p>Open any normal PDF, add text anywhere, cover a name/price/section with whiteout, draw freehand, remove pages you don't want, then save a fresh PDF. The original file is never uploaded or changed.</p>
-      <p>Text is flattened into the saved PDF. This is an annotation/redaction editor, not an OCR converter and not a Word-to-PDF tool.</p>
+      <p>Open any normal PDF and edit it like a document: click existing text to cover the original and type a replacement, or clear the box to remove it. You can also type anywhere, whiteout a section, draw, then reorder or rotate pages and save a fresh PDF. The original file is never uploaded or changed.</p>
+      <p>Text you type is flattened into the saved PDF. This is a fast visual editor, not an OCR converter and not a Word-to-PDF tool.</p>
       <div class="faq">
-        <details><summary>Can I edit existing PDF text?</summary><p>You can add new text, cover existing text with whiteout and write again on top. Directly changing the original embedded text is not supported.</p></details>
-        <details><summary>Does it support scanned PDFs?</summary><p>Yes, as images/pages. You can add text, whiteout and draw on them. OCR is intentionally not included.</p></details>
-        <details><summary>Is my PDF uploaded?</summary><p>No. Parsing, rendering, editing and saving all happen in this browser.</p></details>
+        <details><summary>Can I change existing PDF text?</summary><p>Yes. With the Text tool, click a word or line: its area is covered and an editable box opens with the same text. Type the new text, or clear the box to remove it.</p></details>
+        <details><summary>Does it support scanned PDFs?</summary><p>Yes. Scanned pages behave like images — click to type, whiteout or draw over them. OCR is intentionally not included.</p></details>
+        <details><summary>How do I share the result?</summary><p>Press Save, then Share. On phones and supported browsers the PDF opens in the system share sheet; otherwise it downloads so you can send it anywhere.</p></details>
+        <details><summary>Is my PDF uploaded?</summary><p>No. Parsing, rendering, editing, saving and sharing all happen in this browser.</p></details>
       </div>
     </section>
   </div>
@@ -126,16 +131,16 @@
 
 <script src="./state.js"></script>
 <script src="./persist.js?v=42"></script>
-<script src="./nav.js?v=63"></script>
-<script src="./footer.js?v=63"></script>
-<script src="./enhance.js?v=42" defer></script>
+<script src="./nav.js?v=64"></script>
+<script src="./footer.js?v=64"></script>
+<script src="./enhance.js?v=43" defer></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs';
 const PDFJS_WORKER='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs';
 const PDFLIB='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
-const S={bytes:null,doc:null,pages:[],sel:0,tool:'text',color:'#E0402A',size:18,scale:1,dispW:0,dispH:0,drawing:null,hist:[]};
+const S={bytes:null,doc:null,pages:[],sel:0,tool:'text',color:'#E0402A',size:18,scale:1,dispW:0,dispH:0,drawing:null,hist:[],textItems:[],editing:null,lastBlob:null};
 let pdfjsLib=null, pdfLibMod=null;
 
 function status(msg,cls){ const e=$('peStatus'); e.textContent=msg||''; e.className='pe-status'+(cls?' '+cls:''); }
@@ -155,11 +160,12 @@ async function openPdf(file){
     const bytes=new Uint8Array(await file.arrayBuffer());
     const pdfjs=await getPdfJs();
     const doc=await pdfjs.getDocument({data:bytes.slice()}).promise;
-    S.bytes=bytes; S.doc=doc; S.pages=[]; S.sel=0; S.hist=[];
+    S.bytes=bytes; S.doc=doc; S.pages=[]; S.sel=0; S.hist=[]; S.textItems=[]; S.lastBlob=null; S.editing=null;
     for(let i=0;i<doc.numPages;i++) S.pages.push({src:i,anns:[],rot:0});
     $('peDrop').classList.add('hide'); $('peWorkspace').classList.remove('hide');
+    $('peShare').disabled=true;
     $('peInfo').textContent=doc.numPages+' page'+(doc.numPages===1?'':'s')+' · '+Math.round(file.size/1024)+' KB';
-    await renderPage(); status('PDF loaded. Add text, whiteout or draw.','ok');
+    await renderPage(); status('PDF open. Click any text to rewrite or remove it.','ok');
   }catch(e){ console.warn(e); status('Could not open that PDF. It may be encrypted or damaged.','err'); }
 }
 
@@ -174,6 +180,7 @@ $('peSize').oninput=e=>S.size=Math.max(6,Math.min(90,Number(e.target.value)||18)
 async function renderPage(){
   if(!S.doc) return;
   const item=S.pages[S.sel]; if(!item) return;
+  closeInline(true);
   const page=await S.doc.getPage(item.src+1);
   const rotation=(((page.rotate||0)+(item.rot||0))%360+360)%360;
   const base=page.getViewport({scale:1,rotation});
@@ -187,11 +194,30 @@ async function renderPage(){
   S.dispW=pc.width; S.dispH=pc.height; S.scale=scale;
   const ctx=pc.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,pc.width,pc.height);
   try{ await page.render({canvasContext:ctx,viewport:vp,intent:'print'}).promise; }catch(e){}
+  S.textItems=await readTextItems(page,vp);
   $('pePageInfo').textContent=(S.sel+1)+' / '+S.pages.length;
   $('pePrev').disabled=S.sel<=0; $('peNext').disabled=S.sel>=S.pages.length-1;
   $('peDelPage').disabled=S.pages.length<=1;
   $('peMoveL').disabled=S.sel<=0; $('peMoveR').disabled=S.sel>=S.pages.length-1;
   drawOverlay();
+}
+
+async function readTextItems(page,vp){
+  try{
+    const tc=await page.getTextContent();
+    const out=[];
+    for(const it of tc.items){
+      if(!it || !it.str || !it.str.trim() || !it.transform) continue;
+      const tx=pdfjsLib.Util.transform(vp.transform,it.transform);
+      const fh=Math.hypot(tx[2],tx[3])||(it.height||10)*S.scale;
+      const w=(it.width||0)*S.scale || it.str.length*fh*0.52;
+      const x=tx[4]/S.dispW, y=(tx[5]-fh)/S.dispH;
+      const nw=w/S.dispW, nh=Math.max(0.008,fh/S.dispH);
+      if(x<-.05||y<-.05||x>1.05||y>1.05) continue;
+      out.push({str:it.str,text:it.str,x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y)),w:Math.max(0.004,Math.min(1,nw)),h:Math.max(0.006,Math.min(1,nh)),size:Math.max(0.004,fh/S.dispW)});
+    }
+    return out;
+  }catch(e){ return []; }
 }
 function paintAnns(ctx,anns,w,h){
   for(const a of anns){
@@ -209,14 +235,124 @@ function paintAnns(ctx,anns,w,h){
 function drawOverlay(){
   const ov=$('peOverlay'), ctx=ov.getContext('2d');
   ctx.clearRect(0,0,ov.width,ov.height);
-  paintAnns(ctx,S.pages[S.sel]?S.pages[S.sel].anns:[],ov.width,ov.height);
+  const page=S.pages[S.sel];
+  const anns=(page?page.anns:[]).filter(a=>!S.editing||a!==S.editing.ann);
+  paintAnns(ctx,anns,ov.width,ov.height);
 }
+
+function hideInline(){
+  const el=$('peInline');
+  el.style.display='none'; el.textContent='';
+}
+function openInline(ann,opts){
+  const el=$('peInline');
+  S.editing={ann:ann,isNew:!!(opts&&opts.isNew),cover:(opts&&opts.cover)||null,originalText:ann.text||''};
+  el.textContent=ann.text||'';
+  el.style.left=(ann.x*S.dispW)+'px';
+  el.style.top=(ann.y*S.dispH)+'px';
+  el.style.fontSize=Math.max(8,ann.size*S.dispW)+'px';
+  el.style.color=ann.color||'#111111';
+  el.style.display='block';
+  drawOverlay();
+  setTimeout(()=>{
+    el.focus();
+    try{
+      const r=document.createRange(); r.selectNodeContents(el);
+      const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }catch(e){}
+  },0);
+}
+function commitInline(){
+  if(!S.editing){ hideInline(); return; }
+  const el=$('peInline');
+  const txt=(el.innerText||'').replace(/\u00a0/g,' ').replace(/\r/g,'').replace(/\n+$/,'');
+  const ed=S.editing, p=S.pages[S.sel];
+  S.editing=null; hideInline();
+  if(p){
+    if(!txt.trim()){
+      const i=p.anns.indexOf(ed.ann); if(i>-1) p.anns.splice(i,1);
+    }else{
+      ed.ann.text=txt;
+    }
+  }
+  drawOverlay();
+}
+function cancelInline(){
+  if(!S.editing) return;
+  const ed=S.editing, p=S.pages[S.sel];
+  S.editing=null; hideInline();
+  if(p){
+    if(ed.isNew){
+      const i=p.anns.indexOf(ed.ann); if(i>-1) p.anns.splice(i,1);
+      if(ed.cover){ const j=p.anns.indexOf(ed.cover); if(j>-1) p.anns.splice(j,1); }
+    }else{
+      ed.ann.text=ed.originalText;
+    }
+  }
+  drawOverlay();
+}
+function closeInline(){ commitInline(); }
+
+function textAnnAt(pt){
+  const page=S.pages[S.sel], ov=$('peOverlay');
+  if(!page) return null;
+  const ctx=ov.getContext('2d');
+  const x=pt.x*ov.width, y=pt.y*ov.height;
+  for(let i=page.anns.length-1;i>=0;i--){
+    const a=page.anns[i];
+    if(a.type!=='text'||(S.editing&&a===S.editing.ann)) continue;
+    const fs=Math.max(4,a.size*ov.width);
+    ctx.font='600 '+fs+'px "Space Grotesk", Arial';
+    const w=ctx.measureText(a.text||'').width, h=fs*1.3;
+    if(x>=a.x*ov.width-5&&x<=a.x*ov.width+w+5&&y>=a.y*ov.height-5&&y<=a.y*ov.height+h+5) return a;
+  }
+  return null;
+}
+function pdfTextAt(pt){
+  const items=S.textItems||[];
+  for(let i=items.length-1;i>=0;i--){
+    const it=items[i];
+    if(pt.x>=it.x-0.004&&pt.x<=it.x+it.w+0.005&&pt.y>=it.y-0.006&&pt.y<=it.y+it.h+0.012) return it;
+  }
+  return null;
+}
+function editAnnotation(ann){
+  pushHist();
+  openInline(ann,{isNew:false});
+}
+function editPdfText(it){
+  const p=S.pages[S.sel]; if(!p) return;
+  pushHist();
+  const pad=0.0015;
+  const cover={type:'rect',x:Math.max(0,it.x-pad),y:Math.max(0,it.y-pad),w:Math.min(1,it.w+pad*2),h:Math.min(1,it.h+pad*2)};
+  p.anns.push(cover);
+  const ann={type:'text',x:it.x,y:it.y,text:it.str,color:'#111111',size:Math.max(0.004,it.size)};
+  p.anns.push(ann);
+  openInline(ann,{isNew:true,cover:cover});
+}
+function newTextAt(pt){
+  const p=S.pages[S.sel]; if(!p) return;
+  pushHist();
+  const ann={type:'text',x:pt.x,y:pt.y,text:'',color:S.color,size:S.size/Math.max(1,S.dispW)};
+  p.anns.push(ann);
+  openInline(ann,{isNew:true});
+}
+
+const inlineEl=$('peInline');
+inlineEl.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ e.preventDefault(); cancelInline(); }
+  else if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); commitInline(); $('peOverlay').focus(); }
+  e.stopPropagation();
+});
+inlineEl.addEventListener('blur',()=>{ if(S.editing) commitInline(); });
+inlineEl.addEventListener('pointerdown',e=>e.stopPropagation());
 function pushHist(){
   const p=S.pages[S.sel]; if(!p)return;
   S.hist.push(JSON.stringify(p.anns)); if(S.hist.length>30)S.hist.shift();
   $('peUndo').disabled=S.hist.length===0;
 }
 $('peUndo').onclick=()=>{
+  if(S.editing) commitInline();
   const p=S.pages[S.sel]; if(!p||!S.hist.length)return;
   p.anns=JSON.parse(S.hist.pop()); $('peUndo').disabled=S.hist.length===0; drawOverlay();
 };
@@ -230,11 +366,11 @@ $('peOverlay').addEventListener('pointerdown',e=>{
   const p=S.pages[S.sel]; if(!p)return;
   const pt=norm(e);
   if(S.tool==='text'){
-    const text=prompt('Text to add:','Text');
-    if(!text)return;
-    pushHist();
-    p.anns.push({type:'text',x:pt.x,y:pt.y,text,color:S.color,size:S.size/Math.max(1,S.dispW)});
-    drawOverlay(); return;
+    const ann=textAnnAt(pt);
+    if(ann){ editAnnotation(ann); return; }
+    const it=pdfTextAt(pt);
+    if(it){ editPdfText(it); return; }
+    newTextAt(pt); return;
   }
   if(S.tool==='whiteout'){
     pushHist(); S.drawing={type:'rect',x:pt.x,y:pt.y,w:0,h:0}; $('peOverlay').setPointerCapture(e.pointerId); return;
@@ -278,13 +414,19 @@ $('peDelPage').onclick=async()=>{ if(S.pages.length<=1)return; S.pages.splice(S.
 $('peMoveL').onclick=async()=>{ if(S.sel<=0)return; const t=S.pages[S.sel-1]; S.pages[S.sel-1]=S.pages[S.sel]; S.pages[S.sel]=t; S.sel--; S.hist=[]; $('peUndo').disabled=true; await renderPage(); status('Page moved earlier. Save to keep the change.','ok'); };
 $('peMoveR').onclick=async()=>{ if(S.sel>=S.pages.length-1)return; const t=S.pages[S.sel+1]; S.pages[S.sel+1]=S.pages[S.sel]; S.pages[S.sel]=t; S.sel++; S.hist=[]; $('peUndo').disabled=true; await renderPage(); status('Page moved later. Save to keep the change.','ok'); };
 $('peRotate').onclick=async()=>{ const p=S.pages[S.sel]; if(!p)return; p.rot=((p.rot||0)+90)%360; await renderPage(); status('Page rotated. Save to keep the change.','ok'); };
-$('peReset').onclick=()=>{ S.bytes=null; S.doc=null; S.pages=[]; $('peWorkspace').classList.add('hide'); $('peDrop').classList.remove('hide'); status(''); };
+$('peReset').onclick=()=>{ closeInline(); S.bytes=null; S.doc=null; S.pages=[]; S.textItems=[]; S.lastBlob=null; $('peShare').disabled=true; $('peWorkspace').classList.add('hide'); $('peDrop').classList.remove('hide'); status(''); };
+
+function downloadPdfBlob(blob,name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name||'vexelbox-edited.pdf';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),6000);
+}
 
 function hexToRgb(hex){
   const h=String(hex||'#E0402A').replace('#',''); return {r:parseInt(h.slice(0,2),16)/255,g:parseInt(h.slice(2,4),16)/255,b:parseInt(h.slice(4,6),16)/255};
 }
 $('peSave').onclick=async()=>{
   if(!S.bytes||!S.pages.length)return;
+  if(S.editing) commitInline();
   $('peSave').disabled=true; status('Building the edited PDF…');
   try{
     const {PDFDocument,StandardFonts,rgb}=await getPdfLib();
@@ -329,11 +471,29 @@ $('peSave').onclick=async()=>{
     }
     const bytes=await out.save();
     const blob=new Blob([bytes],{type:'application/pdf'});
-    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='vexelbox-edited.pdf';
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),6000);
-    status('Edited PDF saved. Check your downloads.','ok');
+    S.lastBlob=blob;
+    $('peShare').disabled=false;
+    downloadPdfBlob(blob,'vexelbox-edited.pdf');
+    status('Saved. Press Share to send it, or grab it from downloads.','ok');
   }catch(e){ console.warn(e); status('Could not save this PDF. Try a smaller/simpler PDF.','err'); }
   finally{ $('peSave').disabled=false; }
+};
+
+$('peShare').onclick=async()=>{
+  if(!S.lastBlob){ status('Press Save first, then share the PDF.','err'); return; }
+  const file=new File([S.lastBlob],'vexelbox-edited.pdf',{type:'application/pdf'});
+  try{
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'Edited PDF',text:'Edited with VexelBox'});
+      status('PDF shared.','ok');
+    }else{
+      downloadPdfBlob(S.lastBlob,'vexelbox-edited.pdf');
+      status('Sharing is not available here — PDF downloaded so you can send it.','ok');
+    }
+  }catch(e){
+    if(e && e.name==='AbortError'){ status('Share cancelled.'); }
+    else { downloadPdfBlob(S.lastBlob,'vexelbox-edited.pdf'); status('Could not open the share sheet — PDF downloaded instead.','ok'); }
+  }
 };
 </script>
 </body>

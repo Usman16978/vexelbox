@@ -24,6 +24,16 @@
       ['🧹','Clean Metadata','Strip EXIF, C2PA & camera finish','./remove-metadata.html'],
       ['🪄','Image Editor','Add text, draw, whiteout & export','./magic-editor.html']
     ]},
+    { label: 'Video', items: [
+      ['🎬','Video Background Remover','Swap any video background, export WebM','./remove-background.html#video'],
+      ['🗜️','Video Compressor & Voice Extractor','Shrink video or pull out MP3 / WAV','./video-tools.html'],
+      ['🎥','Screen & Video Recorder','Record screen, mic and webcam','./screen-recorder.html']
+    ]},
+    { label: 'Music', items: [
+      ['🎵','Music & Ringtone Studio','Cut, speed, pitch & voice change','./ringtone-maker.html'],
+      ['🎤','Vocal / Music Split','Keep vocals or strip them','./ringtone-maker.html?mix=vocal'],
+      ['🕵️','Secret Voice in Music','Hide a voice inside any track','./ringtone-maker.html#secret']
+    ]},
     { label: 'PDF Tools', items: [
       ['📝','PDF Editor','Text, whiteout, draw and save any PDF','./pdf-editor.html'],
       ['📚','All-in-One PDF Studio','Images, vault, merge/split, compress & organize','./pdf-studio.html'],
@@ -31,9 +41,6 @@
 
     ]},
     { label: 'Utilities', items: [
-      ['🎵','Ringtone Maker','Cut audio, change voice','./ringtone-maker.html'],
-      ['🎬','Video Compressor & MP3','Shrink video & extract audio','./video-tools.html'],
-      ['🎥','Screen & Cam Recorder','Record screen + facecam free','./screen-recorder.html'],
       ['✍️','Virtual Signature','Draw or type e-signatures','./signature-maker.html'],
       ['🧾','Invoice & Receipt Maker','Instant business PDF invoices','./invoice-generator.html']
     ]}

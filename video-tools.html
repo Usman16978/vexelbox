@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-07-video-chaos-1" />
-<title>Video Compressor &amp; MP3 Extractor — Free Online</title>
-<meta name="description" content="Compress video, extract MP3/WAV, or render viral chaos memes: credits drop, To Be Continued sepia freeze and bass-boosted shock zoom. 100% local." />
+<meta name="vexelbox-build" content="2026-12-13-video-tools-2" />
+<title>Video Compressor &amp; Voice Extractor — MP3 / WAV | VexelBox</title>
+<meta name="description" content="Compress video for WhatsApp or extract the voice / soundtrack as MP3 or WAV. Also render chaos memes. 100% in your browser, no upload." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
-<meta property="og:title" content="Video Compressor &amp; MP3 Extractor" />
-<meta property="og:description" content="Shrink video or extract audio locally in your browser." />
+<meta property="og:title" content="Video Compressor &amp; Voice Extractor" />
+<meta property="og:description" content="Shrink video or extract the soundtrack as MP3/WAV locally in your browser." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://vexelbox.com/video-tools" />
 <meta property="og:image" content="https://vexelbox.com/og-image.png" />
@@ -59,7 +59,7 @@
   <div class="wrap">
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Utilities</a> / Video Tools</div>
-      <h1>Shrink video. Extract audio.</h1>
+      <h1>Shrink video. Extract the voice.</h1>
       <p class="lead">Compress a video, pull the audio track, or generate a viral chaos meme clip. The file stays in your browser.</p>
       <div class="jb-flow" aria-hidden="true">
         <span class="jb-flow-step">🎬 Video</span><span class="jb-flow-arrow">→</span>
@@ -147,8 +147,8 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=63"></script>
-<script src="./footer.js?v=63"></script>
+<script src="./nav.js?v=64"></script>
+<script src="./footer.js?v=64"></script>
 <script>
 const $ = id => document.getElementById(id);
 const FFMPEG_ESM='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/+esm';
@@ -220,6 +220,13 @@ document.querySelectorAll('[data-vtab]').forEach(b=>b.onclick=()=>{
   $('audioPanel').classList.toggle('hide',b.dataset.vtab!=='audio');
   $('chaosPanel').classList.toggle('hide',b.dataset.vtab!=='chaos');
 });
+/* deep links from the Video menu */
+(function(){
+  try{
+    const want=((location.hash||'').replace('#','')||new URLSearchParams(location.search).get('tab')||'').toLowerCase();
+    if(['compress','audio','chaos'].includes(want)){ const b=document.querySelector('[data-vtab="'+want+'"]'); if(b) b.click(); }
+  }catch(e){}
+})();
 
 $('compressDrop').onclick=()=>$('videoFile').click();
 $('videoFile').onchange=e=>{ if(e.target.files[0]) setCompressFile(e.target.files[0]); };
@@ -297,7 +304,7 @@ $('audioBtn').onclick=async()=>{
   $('audioBtn').disabled=false;
 };
 </script>
-<script src="./enhance.js?v=42" defer></script>
+<script src="./enhance.js?v=43" defer></script>
 <script>
 /* VEXELBOX chaos meme studio */
 (function(){

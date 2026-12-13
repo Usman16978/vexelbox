@@ -43,12 +43,12 @@
     'compress-pdf.html': ['Compress PDF', 'Shrink for portals', '📉'],
     'pdf-word-converter.html': ['Word ↔ PDF', 'DOCX and PDF converter', '📝'],
     'invoice-generator.html': ['Invoice Maker', 'A4 invoice PDF', '🧾'],
-    'video-tools.html': ['Video Compressor & MP3', 'Shrink video, extract audio', '🎬'],
+    'video-tools.html': ['Video Compressor & Voice Extractor', 'Shrink video or extract MP3/WAV', '🎬'],
     'screen-recorder.html': ['Screen & Cam Recorder', 'Record + timeline cutter, crop and blur', '🎥'],
     'qr-code-generator.html': ['QR & Secure Code', 'Encrypted magic links', '🔳'],
     'secret-chat.html': ['Secret Chat & Vault', 'P2P chat + local vault', '💬'],
     'signature-maker.html': ['Signature Maker', 'Transparent PNG', '🖊️'],
-    'ringtone-maker.html': ['Ringtone Maker', 'Cut audio, change voice', '🎵'],
+    'ringtone-maker.html': ['Music & Ringtone Studio', 'Cut, speed, pitch, vocals & voice', '🎵'],
     'sticker-lab.html': ['Sticker Lab', 'Stickers, memes, roasts', '🧩']
   };
 

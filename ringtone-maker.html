@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-07-ringtone-1" />
-<title>MP3 Cutter &amp; Ringtone Maker — Speed, Pitch &amp; Voice</title>
-<meta name="description" content="Cut any song into a ringtone, hide a secret voice, reverse speech or generate a name ringtone. Speed, pitch, voice presets and WAV export - free and on-device." />
+<meta name="vexelbox-build" content="2026-12-13-ringtone-2" />
+<title>Music &amp; Ringtone Studio — Cut, Speed, Pitch &amp; Voice | VexelBox</title>
+<meta name="description" content="A private music studio in your browser: cut songs, change speed and pitch, apply voice presets, keep or remove vocals, hide a secret voice and export WAV. No upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
-<meta property="og:title" content="MP3 Cutter &amp; Ringtone Maker — Speed, Pitch &amp; Voice" />
-<meta property="og:description" content="Cut any song into a ringtone, hide a secret voice, reverse speech or generate a name ringtone. Speed, pitch, voice presets and WAV export - free and on-device." />
+<meta property="og:title" content="Music &amp; Ringtone Studio — Cut, Speed, Pitch &amp; Voice" />
+<meta property="og:description" content="Cut songs, change speed and pitch, isolate vocals or music, hide a secret voice and export WAV — all on-device." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://vexelbox.com/ringtone-maker" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -71,7 +71,7 @@
   <div class="wrap">
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Audio</a> / Ringtone Maker</div>
-      <h1>Cut audio. Make a ringtone.</h1>
+      <h1>Cut music. Change the voice.</h1>
       <p class="lead">Upload a song, trim it, change speed and pitch, hide a secret voice, reverse speech or generate a name ringtone. Everything exports as WAV on-device.</p>
     </div>
 
@@ -248,8 +248,8 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=63"></script>
-<script src="./footer.js?v=63"></script>
+<script src="./nav.js?v=64"></script>
+<script src="./footer.js?v=64"></script>
 <script>
 const $ = id => document.getElementById(id);
 let audioCtx = null;
@@ -560,7 +560,7 @@ function encodeWAV(data, sampleRate){
 
 window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
 </script>
-  <script src="./enhance.js?v=42" defer></script>
+  <script src="./enhance.js?v=43" defer></script>
 <script>
 /* VEXELBOX ringtone lab additions */
 (function(){
@@ -577,6 +577,15 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     document.querySelectorAll('[data-rtab]').forEach(x=>x.classList.toggle('on',x===b));
     ['cutter','secret','reverse','dj'].forEach(n=>{const p=$('rtPane'+n[0].toUpperCase()+n.slice(1));if(p)p.classList.toggle('on',n===b.dataset.rtab);});
   });
+  /* deep links from the Music menu */
+  (function(){
+    try{
+      const hash=(location.hash||'').replace('#','').toLowerCase();
+      if(['cutter','secret','reverse','dj'].includes(hash)){ const b=document.querySelector('[data-rtab="'+hash+'"]'); if(b) b.click(); }
+      const mix=new URLSearchParams(location.search).get('mix');
+      if(mix){ const s=$('mix'); if(s){ s.value=(mix==='instrumental'||mix==='music')?'instrumental':'vocal'; s.dispatchEvent(new Event('change',{bubbles:true})); } }
+    }catch(e){}
+  })();
 
   /* secret voice steganography */
   let svMusicFile=null,svVoiceFile=null,svDecodeFile=null,svOutUrl='',svDecodeUrl='';

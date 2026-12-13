@@ -12,7 +12,8 @@
       'html[data-theme="dark"]{--jb-footer-bg:#0E0B09;--jb-footer-text:#CFC6B8;--jb-footer-line:#2A241F}' +
       'footer{border-top:3px solid var(--text,#141110);background:var(--jb-footer-bg,#F7F7F5);padding:40px 0 26px;margin-top:36px;font-family:"Space Grotesk",system-ui,sans-serif;transition:background .25s}' +
       'footer .wrap{max-width:1180px;margin:0 auto;padding:0 22px}' +
-      '.fgrid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr .95fr;gap:22px}' +
+      '.fgrid{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:22px}' +
+      '@media(min-width:1101px){.fgrid{grid-template-columns:1.45fr repeat(6,1fr);gap:15px}}' +
       '@media(max-width:980px){.fgrid{grid-template-columns:1fr 1fr}.fbrand{grid-column:1/-1}}' +
       '@media(max-width:600px){footer{padding:22px 0 14px;margin-top:24px}.fgrid{gap:14px 12px}.fbrand{margin-bottom:2px}.fbrand p{display:none}.fcol>summary{margin-bottom:6px}footer a{font-size:11px;margin-bottom:4px;line-height:1.35}.fbottom{margin-top:14px;padding-top:10px;gap:4px 12px;font-size:8.5px}}' +
       '.fcol>summary{list-style:none;cursor:pointer;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--jb-footer-text,#6E6458);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}' +
@@ -55,7 +56,7 @@
           mark +
           '<span class="brand-text"><b class="brand-name">VEXELBOX</b><span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span></span>' +
         '</a>' +
-        '<p>Private tools for images, PDFs, P2P files, device access, invoices and video. Work fast · create free · stay private.</p>' +
+        '<p>Private tools for images, video, music, PDFs, P2P files, device access and invoices. Work fast · create free · stay private.</p>' +
       '</div>' +
       col('Create & Share', [
         ['Sticker Lab', './sticker-lab.html'],
@@ -73,6 +74,16 @@
         ['Clean Metadata', './remove-metadata.html'],
         ['Image Editor', './magic-editor.html']
       ]) +
+      col('Video', [
+        ['Video Background Remover', './remove-background.html#video'],
+        ['Compressor & Voice Extractor', './video-tools.html'],
+        ['Screen & Video Recorder', './screen-recorder.html']
+      ]) +
+      col('Music', [
+        ['Music & Ringtone Studio', './ringtone-maker.html'],
+        ['Vocal / Music Split', './ringtone-maker.html?mix=vocal'],
+        ['Secret Voice in Music', './ringtone-maker.html#secret']
+      ]) +
       col('PDF Tools', [
         ['PDF Editor', './pdf-editor.html'],
         ['All-in-One PDF Studio', './pdf-studio.html'],
@@ -80,9 +91,6 @@
 
       ]) +
       col('Utilities', [
-        ['Ringtone Maker', './ringtone-maker.html'],
-        ['Video Compressor & MP3', './video-tools.html'],
-        ['Screen & Cam Recorder', './screen-recorder.html'],
         ['Virtual Signature', './signature-maker.html'],
         ['Invoice Maker', './invoice-generator.html']
       ]) +
