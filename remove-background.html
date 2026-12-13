@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
 <meta name="theme-color" content="#FFFFFF" />
-<meta name="vexelbox-build" content="2026-12-13-bg-photo-video-2" />
+<meta name="vexelbox-build" content="2026-12-13-bg-photo-video-3" />
 <meta name="robots" content="index,follow,max-image-preview:large" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -487,7 +487,7 @@ let vMaskCanvas = null, vMaskCtx = null, vMaskData = null, vMaskW = 0, vMaskH = 
 const vState = {
   video: null, seg: null, segPromise: null, running: false, busy: false,
   recorder: null, chunks: [], url: '', timer: 0, lastTs: 0,
-  bgImage: null, audioCtx: null, audioSrc: null, audioDest: null, name: 'video'
+  bgImage: null, audioCtx: null, audioSrc: null, audioDest: null, elementStream: null, name: 'video'
 };
 
 function vst(msg, cls){ const e = $('vStatus'); e.textContent = msg || ''; e.className = 'status' + (cls ? ' ' + cls : ''); }
@@ -620,6 +620,18 @@ function vHasAudio(v){
   return true;
 }
 
+/* Prefer the element's own audio capture (real audio, no silent WebAudio track). */
+function vElementAudio(v){
+  try {
+    const cs = v.captureStream || v.mozCaptureStream;
+    if (!cs) return null;
+    const st = cs.call(v);
+    st.getVideoTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+    vState.elementStream = st;
+    return st.getAudioTracks();
+  } catch (e) { return null; }
+}
+
 function vSetupAudio(){
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -638,6 +650,7 @@ function vSetupAudio(){
 function vLoad(file){
   if (!/^video\//.test(file.type || '')) { vst('Choose a video file (MP4, WebM or MOV).', 'err'); return; }
   if (vState.running) vStopRec();
+  if (vState.elementStream) { try { vState.elementStream.getTracks().forEach(t => t.stop()); } catch (e) {} vState.elementStream = null; }
   if (vState.audioSrc) { try { vState.audioSrc.disconnect(); } catch (e) {} vState.audioSrc = null; vState.audioDest = null; }
   if (vState.video) { try { vState.video.pause(); } catch (e) {} URL.revokeObjectURL(vState.video.src); vState.video.remove(); }
   const v = document.createElement('video');
@@ -700,10 +713,16 @@ $('vStart').onclick = async () => {
   vst('Loading the AI model…');
   try {
     await ensureVideoSegmenter();
-    const withAudio = vHasAudio(vState.video);
-    if (withAudio) vSetupAudio();
+    let audioTracks = vElementAudio(vState.video);
+    if (!audioTracks || !audioTracks.length) {
+      audioTracks = [];
+      if (vHasAudio(vState.video)) {
+        vSetupAudio();
+        if (vState.audioDest) audioTracks = vState.audioDest.stream.getAudioTracks();
+      }
+    }
     const stream = vCanvas.captureStream(30);
-    if (withAudio && vState.audioDest) vState.audioDest.stream.getAudioTracks().forEach(t => { try { stream.addTrack(t); } catch (e) {} });
+    audioTracks.forEach(t => { try { stream.addTrack(t); } catch (e) {} });
     let mime = 'video/webm;codecs=vp9,opus';
     if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm;codecs=vp8,opus';
     if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm';
