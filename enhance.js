@@ -44,7 +44,7 @@
     'pdf-word-converter.html': ['Word ↔ PDF', 'DOCX and PDF converter', '📝'],
     'invoice-generator.html': ['Invoice Maker', 'A4 invoice PDF', '🧾'],
     'video-tools.html': ['Video Compressor & Voice Extractor', 'Shrink video or extract MP3/WAV', '🎬'],
-    'screen-recorder.html': ['Screen & Cam Recorder', 'Record + timeline cutter, crop and blur', '🎥'],
+    'screen-recorder.html': ['Video Editor & Recorder', 'Upload or record, then trim/crop/blur', '🎥'],
     'qr-code-generator.html': ['QR & Secure Code', 'Encrypted magic links', '🔳'],
     'secret-chat.html': ['Secret Chat & Vault', 'P2P chat + local vault', '💬'],
     'signature-maker.html': ['Signature Maker', 'Transparent PNG', '🖊️'],

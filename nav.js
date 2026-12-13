@@ -27,7 +27,7 @@
     { label: 'Video', items: [
       ['🎬','Video Background Remover','Swap any video background, export WebM','./remove-background.html#video'],
       ['🗜️','Video Compressor & Voice Extractor','Shrink video or pull out MP3 / WAV','./video-tools.html'],
-      ['🎥','Screen & Video Recorder','Record screen, mic and webcam','./screen-recorder.html']
+      ['🎥','Video Editor & Recorder','Upload or record, trim, crop, blur','./screen-recorder.html']
     ]},
     { label: 'Music', items: [
       ['🎵','Music & Ringtone Studio','Cut, speed, pitch & voice change','./ringtone-maker.html'],

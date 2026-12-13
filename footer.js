@@ -77,7 +77,7 @@
       col('Video', [
         ['Video Background Remover', './remove-background.html#video'],
         ['Compressor & Voice Extractor', './video-tools.html'],
-        ['Screen & Video Recorder', './screen-recorder.html']
+        ['Video Editor & Recorder', './screen-recorder.html']
       ]) +
       col('Music', [
         ['Music & Ringtone Studio', './ringtone-maker.html'],
