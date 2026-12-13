@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
 <meta name="theme-color" content="#FFFFFF" />
-<meta name="vexelbox-build" content="2026-12-13-bg-photo-video-6" />
+<meta name="vexelbox-build" content="2026-12-13-bg-photo-video-7" />
 <meta name="robots" content="index,follow,max-image-preview:large" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -528,7 +528,7 @@ async function ensureVideoSegmenter(){
       const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('model timeout')), ms))]);
       try {
         vState.seg = await quietTensorLogs(() => withTimeout(mp.ImageSegmenter.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: './models/selfie_multiclass_256x256.tflite', delegate: 'GPU' },
+          baseOptions: { modelAssetPath: 'https://raw.githubusercontent.com/Usman16978/vexelbox/master/models/selfie_multiclass_256x256.tflite', delegate: 'GPU' },
           runningMode: 'VIDEO',
           outputCategoryMask: true,
           outputConfidenceMasks: false
