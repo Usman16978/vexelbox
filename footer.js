@@ -71,6 +71,7 @@
         ['Remove Background', './remove-background.html'],
         ['Passport Photo', './passport-photo.html'],
         ['Clean Metadata', './remove-metadata.html'],
+        ['Video Background Remover', './video-background-remover.html'],
         ['Image Editor', './magic-editor.html']
       ]) +
       col('PDF Tools', [

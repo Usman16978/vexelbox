@@ -17,6 +17,7 @@
       ['🖥️','Device Access','Two-way desktop app, one-time consent & ESC kill-switch','./device-access.html']
     ]},
     { label: 'Image', items: [
+      ['🎬','Video Background Remover','AI cutout & replace a video background','./video-background-remover.html'],
       ['🗜️','Compress Image','Exact KB for forms','./compress-image.html'],
       ['🔄','Convert Image','JPG, PNG, WebP','./convert-image.html'],
       ['✂️','Remove Background','AI person cutout & plain BG','./remove-background.html'],

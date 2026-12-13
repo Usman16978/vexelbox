@@ -153,6 +153,7 @@
       <div class="udrop" id="udrop">
         <div class="ud-icon">📥</div>
         <div class="ud-main"><b>Drop files here - smart detection</b><small>Images open Images-to-PDF, PDFs go to the active PDF tool. Click to choose.</small></div>
+        <button class="btn pri" type="button" id="uPick">Choose files</button>
         <input type="file" id="uInput" accept="image/*,.pdf,application/pdf" multiple hidden>
       </div>
 
@@ -377,8 +378,8 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=60"></script>
-<script src="./footer.js?v=60"></script>
+<script src="./nav.js?v=61"></script>
+<script src="./footer.js?v=61"></script>
 <script>
 (function(){
 'use strict';
@@ -1097,8 +1098,7 @@ $('ocrText').onclick=()=>{ if(!ocrPages.length) return; const text=ocrPages.map(
     '.msg[hidden]{display:none}.msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#f7f3ec;color:#30343a}'+
     '.msg div{max-width:420px;border:1px solid #d8d1c5;border-radius:14px;background:#fff;padding:26px 24px;box-shadow:0 10px 30px rgba(0,0,0,.12)}'+
     '.msg b{display:block;font-size:18px;margin-bottom:6px}.msg span{font-size:12px;color:#6b7077;line-height:1.5}'+
-    '#tabWordPdf,.ptab-btn[data-ptab="word-pdf"]{display:none!important}
-</style></head><body><iframe id="pdfFrame" title="Document"></iframe><div id="msg" class="msg" hidden><div><b>Document unavailable</b><span>This document is no longer available. Please contact the sender for a new copy.</span></div></div>'+
+    '</style></head><body><iframe id="pdfFrame" title="Document"></iframe><div id="msg" class="msg" hidden><div><b>Document unavailable</b><span>This document is no longer available. Please contact the sender for a new copy.</span></div></div>'+
     '<script>(function(){const K="'+c.key+'",I="'+c.iv+'",C="'+c.cipher+'",E='+(c.expires||0)+',L='+(c.limit||0)+',D='+J(c.id)+';const $=id=>document.getElementById(id);let U="";function b64(s){const bin=atob(s),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}function dead(){try{localStorage.setItem("vx_"+D,"1")}catch(e){}}function fail(){const f=$("pdfFrame");if(f){f.style.display="none";f.removeAttribute("src")}const m=$("msg");if(m)m.hidden=false}function destroy(){dead();if(U){try{URL.revokeObjectURL(U)}catch(e){}U=""}const f=$("pdfFrame");if(f){f.removeAttribute("src");f.src="about:blank";f.style.display="none"}const m=$("msg");if(m){m.hidden=false;m.querySelector("b").textContent="Document closed";m.querySelector("span").textContent="This document is no longer available. Please contact the sender for a new copy."}}async function start(){if(E&&Date.now()>E){fail();return}try{if(L>0&&localStorage.getItem("vx_"+D)==="1"){fail();return}}catch(e){}try{const key=await crypto.subtle.importKey("raw",b64(K),{name:"AES-GCM"},false,["decrypt"]);const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(I)},key,b64(C));const bytes=new Uint8Array(pt);U=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));const f=$("pdfFrame");f.src=U+"#toolbar=0&navpanes=0&scrollbar=0";f.style.display="block";bytes.fill(0);if(E)setTimeout(destroy,Math.max(0,E-Date.now()));if(L>0)setTimeout(destroy,L*60000);}catch(e){fail()}}start()})();<\/script></body></html>';
   }
   $('vaultMake').onclick=async()=>{
