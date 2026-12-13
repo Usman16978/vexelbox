@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-pdf-studio-4" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-studio-5" />
 <title>All-in-One PDF Studio - Images, Merge, Compress &amp; Organize</title>
 <meta name="description" content="One private PDF studio: drop a PDF to edit every word in document mode, convert images to PDF, merge/split/organize pages, compress to a target size and protect files. No upload, no login." />
 <link rel="canonical" href="https://vexelbox.com/pdf-studio" />
@@ -496,6 +496,16 @@ function routeFiles(files){
     if(activeTab==='word-pdf'){ setWTab('pdf'); loadPdfText(pdfs[0]); return; }
     if(activeTab==='merge-split'){ if(msTab==='split') loadSplit(pdfs[0]); else addMerge(pdfs); return; }
     if(pdfs.length>1){ setTab('merge-split'); addMerge(pdfs); return; }
+    if(activeTab==='images'&&pdfs.length===1){
+      (async()=>{
+        try{
+          if(!window.VXHandoff) throw new Error('handoff');
+          await VXHandoff.put(pdfs[0],pdfs[0].name||'document.pdf','application/pdf','pdf');
+          location.href='pdf-editor.html?from=studio';
+        }catch(e){ setTab('compress'); loadCompress(pdfs[0]); }
+      })();
+      return;
+    }
     setTab('compress'); loadCompress(pdfs[0]); return;
   }
   if(imgs.length){ setTab('images'); addImages(imgs); }

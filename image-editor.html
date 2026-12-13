@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-canva-editor-4" />
+<meta name="vexelbox-build" content="2026-12-13-canva-editor-5" />
 <title>Image Editor — Canva-style Elements, Blur &amp; Smart Crop | VexelBox</title>
 <meta name="description" content="A Canva-style image editor in your browser: upload a photo, add shapes, stickers, text and uploaded elements, remove an element's background, blur areas, smart-crop and export. No upload." />
 <link rel="canonical" href="https://vexelbox.com/image-editor" />
@@ -72,6 +72,8 @@
 .ed-crop-box{position:absolute;border:2px dashed #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.48);pointer-events:none}
 .ed-crop-bar{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .ed-crop-bar .ed-tool{font-size:8px;padding:6px 8px}
+.ed-cutbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding:8px 10px;border:1.5px solid var(--accent);border-radius:9px;background:rgba(224,64,42,.06)}
+.ed-cutbar .note{font-size:8px;color:var(--sub);line-height:1.4}
 @media(max-width:900px){
  .ed-work{display:flex;flex-direction:column;gap:10px}
  .ed-main{order:1;width:100%}
@@ -126,8 +128,8 @@
         <button class="ed-tool" type="button" data-tool="erase" id="toolErase">🧽 Eraser</button>
         <button class="ed-tool" type="button" data-tool="blur" id="toolBlur">💨 Blur</button>
         <button class="ed-tool" type="button" data-tool="fillrect" id="toolFill">▬ Cover</button>
-        <button class="ed-tool" type="button" data-tool="rect" id="toolRect">□ Box</button>
-        <button class="ed-tool" type="button" data-tool="ellipse" id="toolEllipse">○ Circle</button>
+        <button class="ed-tool" type="button" data-tool="rect" id="toolRect">▭ Box cut</button>
+        <button class="ed-tool" type="button" data-tool="ellipse" id="toolEllipse">○ Circle cut</button>
         <span class="ed-sep"></span>
         <input class="ed-color" type="color" id="edColor" value="#E0402A" aria-label="Colour">
         <input class="ed-size" type="number" id="edSize" min="1" max="120" value="10" aria-label="Brush size">
@@ -241,6 +243,13 @@
             <button class="btn ghost" type="button" id="edCropCancel" style="padding:7px 11px;font-size:9px">Cancel</button>
           </div>
 
+          <div class="ed-cutbar hide" id="edCutBar">
+            <span class="lbl" style="margin:0">Selection</span>
+            <button class="btn pri" type="button" id="edCutApply" style="padding:8px 11px;font-size:9px">✓ Cut out</button>
+            <button class="btn ghost" type="button" id="edCutCancel" style="padding:8px 11px;font-size:9px">✕ Cancel</button>
+            <span class="note">The selected part becomes a separate element; the original area is cut out.</span>
+          </div>
+
           <div class="ed-status" id="edStatus"></div>
 
           <div class="ed-bgbar hide" id="edBgBar">
@@ -254,9 +263,12 @@
           <div class="ed-export hide" id="edExportBar">
             <label class="lbl" for="edFormat" style="margin:0">Export</label>
             <select class="field" id="edFormat"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select>
+            <label class="lbl" for="edExportBg" style="margin:0">Background</label>
+            <select class="field" id="edExportBg" style="width:110px"><option value="transparent">Transparent</option><option value="white">White</option></select>
             <button class="btn pri" type="button" id="edDownload">⬇ Download edited image</button>
             <button class="btn ghost" type="button" id="edReset">Reset edits</button>
             <span class="note" id="edInfo"></span>
+            <span class="note" style="flex-basis:100%">Transparent PNG keeps erased / cut-out areas open. JPG always uses a white background.</span>
           </div>
         </div>
       </div>
@@ -295,7 +307,7 @@ let fc=null, baseCanvas=null, origCanvas=null, subjectCanvas=null;
 let W=0, H=0, tool='select', color='#E0402A', size=10;
 let history=[], redo=[], loading=false, dragShape=null, dragStart=null;
 let bgTransparent=false, removeBusy=false, segmenter=null, segmenterPromise=null;
-let blurPreview=null, elemBusy=false, connectFrom=null;
+let blurPreview=null, elemBusy=false, connectFrom=null, cutSel=null, cutStart=null;
 const connectors=[];
 const CROP={active:false,rect:null,ratio:'free',drag:null};
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -330,6 +342,7 @@ function initCanvas(){
 
 function applyTool(){
   if(!fc) return;
+  if(cutSel&&tool!=='rect'&&tool!=='ellipse') cancelCutout();
   document.querySelectorAll('.ed-tool[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
   $('edDelete').disabled=!fc.getActiveObject();
   if(tool==='paint'){
@@ -658,6 +671,45 @@ function composeFull(){
   return out;
 }
 
+function cancelCutout(){
+  if(cutSel){ try{fc.remove(cutSel);}catch(e){} cutSel=null; }
+  cutStart=null;
+  const bar=$('edCutBar'); if(bar) bar.classList.add('hide');
+  if(fc) fc.requestRenderAll();
+}
+function applyCutout(){
+  if(!cutSel||!fc) return;
+  const sel=cutSel;
+  const x=sel.left, y=sel.top, w=sel.getScaledWidth(), h=sel.getScaledHeight();
+  const isEllipse=sel.type==='ellipse';
+  if(w<4||h<4){ cancelCutout(); status('Selection too small.','err'); return; }
+  fc.remove(sel); cutSel=null; cutStart=null; $('edCutBar').classList.add('hide');
+  const full=composeFull();
+  const mult=W/fc.getWidth();
+  const sx=Math.max(0,Math.round(x*mult)), sy=Math.max(0,Math.round(y*mult));
+  const sw=Math.max(2,Math.min(W-sx,Math.round(w*mult))), sh=Math.max(2,Math.min(H-sy,Math.round(h*mult)));
+  const patch=document.createElement('canvas'); patch.width=sw; patch.height=sh;
+  const pc=patch.getContext('2d');
+  pc.drawImage(full,sx,sy,sw,sh,0,0,sw,sh);
+  if(isEllipse){ pc.globalCompositeOperation='destination-in'; pc.beginPath(); pc.ellipse(sw/2,sh/2,sw/2,sh/2,0,0,Math.PI*2); pc.fill(); pc.globalCompositeOperation='source-over'; }
+  const erase=(ctx,scale)=>{
+    ctx.save(); ctx.globalCompositeOperation='destination-out';
+    if(isEllipse){ ctx.beginPath(); ctx.ellipse((x+w/2)*scale,(y+h/2)*scale,(w/2)*scale,(h/2)*scale,0,0,Math.PI*2); ctx.fill(); }
+    else ctx.fillRect(x*scale,y*scale,w*scale,h*scale);
+    ctx.restore();
+  };
+  erase(baseCanvas.getContext('2d'),mult);
+  erase($('edBg').getContext('2d'),1);
+  const im=new Image();
+  im.onload=()=>{
+    const fo=new F.Image(im,{left:x+12,top:y+12,scaleX:1/mult,scaleY:1/mult,selectable:true,evented:true});
+    fc.add(fo); fc.setActiveObject(fo); saveHistory(); updateSel();
+    status('Cut out — the selected part is now a separate element; drag it anywhere.','ok');
+  };
+  im.onerror=()=>status('Could not cut that selection.','err');
+  im.src=patch.toDataURL('image/png');
+}
+
 function applyBlurRect(x,y,w,h){
   const mult=W/fc.getWidth();
   const full=composeFull();
@@ -771,6 +823,7 @@ function installBase(canvas,keepOriginal){
   }
   subjectCanvas=null; bgTransparent=false; $('edBgTransparent').classList.remove('on');
   $('edBgNote').textContent='';
+  cancelCutout();
   const dims=fitDisplay();
   $('edHolder').style.width=dims.w+'px';
   $('edHolder').style.height=dims.h+'px';
@@ -796,6 +849,8 @@ document.querySelectorAll('[data-ratio]').forEach(b=>b.onclick=()=>setCropRatio(
 $('edCropApply').onclick=applyCrop;
 $('edCropCancel').onclick=exitCrop;
 $('edCropSmart').onclick=smartCrop;
+$('edCutApply').onclick=applyCutout;
+$('edCutCancel').onclick=cancelCutout;
 $('edSelCut').onclick=removeSelectedBg;
 $('edSelFwd').onclick=()=>{ const o=fc.getActiveObject(); if(o){ fc.bringForward(o); saveHistory(); } };
 $('edSelBack').onclick=()=>{ const o=fc.getActiveObject(); if(o){ fc.sendBackwards(o); saveHistory(); } };
@@ -865,13 +920,16 @@ function bindShapeDraw(){
       const t=new F.IText('Your text',{left:p.x,top:p.y,fill:color,fontFamily:'Space Grotesk',fontSize:Math.max(18,size*2.4),editable:true});
       fc.add(t); fc.setActiveObject(t); t.enterEditing(); t.selectAll(); saveHistory(); return;
     }
-    if(tool==='rect'||tool==='ellipse'||tool==='fillrect'){
+    if(tool==='rect'||tool==='ellipse'){
+      const p=fc.getPointer(opt.e); cutStart=p; dragStart=p;
+      const opts={left:p.x,top:p.y,width:1,height:1,fill:'rgba(224,64,42,.10)',stroke:'#E0402A',strokeWidth:1.5,strokeDashArray:[6,4],selectable:false,evented:false,excludeFromExport:true};
+      cutSel=tool==='ellipse'?new F.Ellipse({...opts,rx:1,ry:1}):new F.Rect(opts);
+      fc.add(cutSel); cutSel.setCoords(); fc.requestRenderAll(); return;
+    }
+    if(tool==='fillrect'){
       const p=fc.getPointer(opt.e); dragStart=p;
-      const opts={left:p.x,top:p.y,fill:'transparent',stroke:color,strokeWidth:Math.max(2,Math.round(size/3)),selectable:true,evented:true};
-      dragShape=tool==='ellipse'?new F.Ellipse(opts):new F.Rect(opts);
-      if(tool==='ellipse'){ dragShape.set({rx:1,ry:1}); }
-      if(tool==='fillrect'){ dragShape.set({fill:color,stroke:null,strokeWidth:0}); }
-      fc.add(dragShape); dragShape.setCoords();
+      const opts={left:p.x,top:p.y,fill:color,stroke:null,strokeWidth:0,selectable:true,evented:true};
+      dragShape=new F.Rect(opts); fc.add(dragShape); dragShape.setCoords();
     }
   });
   fc.on('mouse:move',opt=>{
@@ -883,6 +941,14 @@ function bindShapeDraw(){
       blurPreview.set({left:Math.min(dragStart.x,p.x),top:Math.min(dragStart.y,p.y),width:Math.abs(p.x-dragStart.x),height:Math.abs(p.y-dragStart.y)});
       blurPreview.setCoords(); fc.requestRenderAll(); return;
     }
+    if((tool==='rect'||tool==='ellipse')&&cutSel&&cutStart){
+      const p=fc.getPointer(opt.e);
+      const left=Math.min(cutStart.x,p.x), top=Math.min(cutStart.y,p.y);
+      const w=Math.abs(p.x-cutStart.x), h=Math.abs(p.y-cutStart.y);
+      if(tool==='ellipse') cutSel.set({left,top,rx:w/2,ry:h/2});
+      else cutSel.set({left,top,width:w,height:h});
+      cutSel.setCoords(); fc.requestRenderAll(); return;
+    }
     if(!dragShape||!dragStart) return;
     const p=fc.getPointer(opt.e);
     const left=Math.min(dragStart.x,p.x), top=Math.min(dragStart.y,p.y);
@@ -892,6 +958,14 @@ function bindShapeDraw(){
     dragShape.setCoords(); fc.requestRenderAll();
   });
   fc.on('mouse:up',opt=>{
+    if(cutSel&&cutStart){
+      const w=cutSel.getScaledWidth(), h=cutSel.getScaledHeight();
+      cutStart=null; dragStart=null;
+      if(w<6||h<6){ fc.remove(cutSel); cutSel=null; $('edCutBar').classList.add('hide'); status('Drag a bigger box to cut out.','err'); fc.requestRenderAll(); return; }
+      $('edCutBar').classList.remove('hide');
+      status('Selection ready — press ✓ Cut out to separate it.','ok');
+      fc.requestRenderAll(); return;
+    }
     if(tool==='erase'&&dragStart){
       dragStart=null; status('Erased from the photo. Export PNG to keep transparency.','ok'); return;
     }
@@ -973,7 +1047,7 @@ function loadFile(file){
     $('edBgNote').textContent='';
     $('edDrop').classList.add('hide'); $('edStage').classList.remove('hide');
     $('edSide').classList.remove('hide');
-    exitCrop(); CROP.rect=null;
+    exitCrop(); CROP.rect=null; cancelCutout();
     const dims=fitDisplay();
     $('edHolder').style.width=dims.w+'px';
     $('edHolder').style.height=dims.h+'px';
@@ -1113,6 +1187,7 @@ $('edReset').onclick=()=>{
   if(!fc||!origCanvas) return;
   exitCrop(); CROP.rect=null;
   connectors.length=0; connectFrom=null;
+  cancelCutout();
   fc.clear(); subjectCanvas=null; bgTransparent=false;
   $('edBgTransparent').classList.remove('on');
   $('edBgColor').value='#FFFFFF'; $('edBgNote').textContent='';
@@ -1124,13 +1199,15 @@ $('edReset').onclick=()=>{
   status('Edits cleared. Original image is back.','ok');
 };
 
+$('edFormat').onchange=()=>{ if($('edFormat').value==='image/jpeg'&&$('edExportBg')) $('edExportBg').value='white'; };
 $('edDownload').onclick=async()=>{
   if(!baseCanvas||!fc) return;
   const fmt=$('edFormat').value||'image/png';
   try{
     const out=document.createElement('canvas'); out.width=W; out.height=H;
     const ctx=out.getContext('2d');
-    if(fmt==='image/jpeg'){ ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H); }
+    const bg=$('edExportBg')?$('edExportBg').value:'transparent';
+    if(fmt==='image/jpeg'||bg==='white'){ ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H); }
     ctx.drawImage(baseCanvas,0,0);
     const mult=W/fc.getWidth();
     const overlay=fc.toCanvasElement(mult);

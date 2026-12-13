@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-pdf-editor-9" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-editor-10" />
 <title>PDF Editor — Add Text, Whiteout, Draw &amp; Save | VexelBox</title>
 <meta name="description" content="Open any PDF in your browser, add text, cover sections with whiteout, draw, delete pages and save a new PDF. No upload, no OCR, no account." />
 <link rel="canonical" href="https://vexelbox.com/pdf-editor" />
@@ -50,6 +50,10 @@
 .pe-status.err{color:var(--accent)}.pe-status.ok{color:var(--teal)}
 .pe-foot{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:11px;border-top:1.5px solid var(--card-border)}
 .pe-pageinfo{font-size:9px;font-weight:700;color:var(--sub);min-width:70px;text-align:center}
+.pe-zoom{font-size:9px;font-weight:700;color:var(--sub);min-width:42px;text-align:center}
+.pe-page.zoomed{max-width:none}
+.pe-page.zoomed canvas{max-width:none!important}
+.pe-stage.zoomed{justify-content:flex-start}
 @media(max-width:600px){.pe-tool{font-size:8px;padding:7px 8px}.pe-stage{min-height:200px;max-height:60vh}.pe-page #peOverlay,.pe-page canvas{max-height:60vh}}
 </style>
 </head>
@@ -102,6 +106,11 @@
           <button class="pe-tool" type="button" id="peMoveL">◀ Move</button>
           <button class="pe-tool" type="button" id="peMoveR">Move ▶</button>
           <button class="pe-tool" type="button" id="peRotate">↻ Rotate</button>
+          <span class="pe-sep"></span>
+          <button class="pe-tool" type="button" id="peZoomOut">−</button>
+          <span class="pe-zoom" id="peZoomLabel">100%</span>
+          <button class="pe-tool" type="button" id="peZoomIn">+</button>
+          <button class="pe-tool" type="button" id="peZoomFit">Fit</button>
         </div>
 
         <div class="pe-stage" id="peStage">
@@ -114,7 +123,7 @@
         </div>
 
         <div class="pe-status" id="peStatus"></div>
-        <div class="note" id="peHint" style="margin-top:2px">Document mode: click any word to edit it — the rest of the page stays exactly where it is. Clear a box to remove that word. Use “Edit all text” to switch modes.</div>
+        <div class="note" id="peHint" style="margin-top:2px">Document mode: click any word to edit it — the rest of the page stays exactly where it is. Use + / − to zoom for small text. Clear a box to remove that word.</div>
         <div class="pe-scan hide" id="peScanNote">
           <b>This page has little or no editable text — the body may be a scan.</b>
           <span>Run OCR to make the printed words clickable and editable. The original page stays exactly in place.</span>
@@ -159,7 +168,7 @@ const $=id=>document.getElementById(id);
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs';
 const PDFJS_WORKER='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs';
 const PDFLIB='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
-const S={bytes:null,doc:null,pages:[],sel:0,tool:'text',color:'#E0402A',size:18,scale:1,dispW:0,dispH:0,drawing:null,hist:[],textItems:[],editing:null,lastBlob:null,docMode:true};
+const S={bytes:null,doc:null,pages:[],sel:0,tool:'text',color:'#E0402A',size:18,scale:1,dispW:0,dispH:0,drawing:null,hist:[],textItems:[],editing:null,lastBlob:null,docMode:true,zoom:1};
 let pdfjsLib=null, pdfLibMod=null;
 
 function status(msg,cls){ const e=$('peStatus'); e.textContent=msg||''; e.className='pe-status'+(cls?' '+cls:''); }
@@ -179,7 +188,8 @@ async function openPdf(file){
     const bytes=new Uint8Array(await file.arrayBuffer());
     const pdfjs=await getPdfJs();
     const doc=await pdfjs.getDocument({data:bytes.slice()}).promise;
-    S.bytes=bytes; S.doc=doc; S.pages=[]; S.sel=0; S.hist=[]; S.textItems=[]; S.lastBlob=null; S.editing=null; S.docMode=true;
+    S.bytes=bytes; S.doc=doc; S.pages=[]; S.sel=0; S.hist=[]; S.textItems=[]; S.lastBlob=null; S.editing=null; S.docMode=true; S.zoom=1;
+    $('peZoomLabel').textContent='100%';
     for(let i=0;i<doc.numPages;i++) S.pages.push({src:i,anns:[],rot:0,docDone:false});
     $('peDrop').classList.add('hide'); $('peWorkspace').classList.remove('hide');
     $('peShare').disabled=true;
@@ -208,11 +218,15 @@ async function renderPage(){
   const base=page.getViewport({scale:1,rotation});
   const maxW=Math.max(280,($('peStage').clientWidth||820)-24);
   const maxH=Math.min(1000,Math.max(360,(window.innerHeight||700)-260));
-  const scale=Math.min(maxW/base.width,maxH/base.height,2);
+  const scale=Math.min(Math.min(maxW/base.width,maxH/base.height,2)*(S.zoom||1),5);
   const vp=page.getViewport({scale,rotation});
   const pc=$('pePageCanvas'), ov=$('peOverlay');
   pc.width=Math.round(vp.width); pc.height=Math.round(vp.height);
   ov.width=pc.width; ov.height=pc.height;
+  pc.style.width=pc.width+'px'; pc.style.height=pc.height+'px';
+  ov.style.width=ov.width+'px'; ov.style.height=ov.height+'px';
+  $('pePageBox').classList.toggle('zoomed',(S.zoom||1)>1.01);
+  $('peStage').classList.toggle('zoomed',(S.zoom||1)>1.01);
   S.dispW=pc.width; S.dispH=pc.height; S.scale=scale;
   const ctx=pc.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,pc.width,pc.height);
   try{ await page.render({canvasContext:ctx,viewport:vp,intent:'print'}).promise; }catch(e){}
@@ -597,6 +611,19 @@ $('peOverlay').addEventListener('pointercancel',endDraw);
 
 $('pePrev').onclick=async()=>{ if(S.sel>0){ S.sel--; S.hist=[]; $('peUndo').disabled=true; await renderPage(); } };
 $('peNext').onclick=async()=>{ if(S.sel<S.pages.length-1){ S.sel++; S.hist=[]; $('peUndo').disabled=true; await renderPage(); } };
+function setZoom(z){
+  S.zoom=Math.max(1,Math.min(4,z||1));
+  const lab=$('peZoomLabel'); if(lab) lab.textContent=Math.round(S.zoom*100)+'%';
+  renderPage();
+}
+$('peZoomIn').onclick=()=>setZoom((S.zoom||1)*1.25);
+$('peZoomOut').onclick=()=>setZoom((S.zoom||1)/1.25);
+$('peZoomFit').onclick=()=>setZoom(1);
+$('peStage').addEventListener('wheel',e=>{
+  if(!e.ctrlKey) return;
+  e.preventDefault();
+  setZoom((S.zoom||1)*(e.deltaY<0?1.12:0.89));
+},{passive:false});
 $('peDelPage').onclick=async()=>{ if(S.pages.length<=1)return; S.pages.splice(S.sel,1); if(S.sel>=S.pages.length)S.sel=S.pages.length-1; S.hist=[]; await renderPage(); status('Page removed. Save to keep the change.','ok'); };
 $('peMoveL').onclick=async()=>{ if(S.sel<=0)return; const t=S.pages[S.sel-1]; S.pages[S.sel-1]=S.pages[S.sel]; S.pages[S.sel]=t; S.sel--; S.hist=[]; $('peUndo').disabled=true; await renderPage(); status('Page moved earlier. Save to keep the change.','ok'); };
 $('peMoveR').onclick=async()=>{ if(S.sel>=S.pages.length-1)return; const t=S.pages[S.sel+1]; S.pages[S.sel+1]=S.pages[S.sel]; S.pages[S.sel]=t; S.sel++; S.hist=[]; $('peUndo').disabled=true; await renderPage(); status('Page moved later. Save to keep the change.','ok'); };
