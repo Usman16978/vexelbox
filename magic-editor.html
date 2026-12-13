@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-canva-editor-1" />
+<meta name="vexelbox-build" content="2026-12-13-canva-editor-2" />
 <title>Image Editor — Canva-style Elements, Blur &amp; Smart Crop | VexelBox</title>
 <meta name="description" content="A Canva-style image editor in your browser: upload a photo, add shapes, stickers, text and uploaded elements, remove an element's background, blur areas, smart-crop and export. No upload." />
 <link rel="canonical" href="https://vexelbox.com/magic-editor" />
@@ -319,7 +319,13 @@ function applyTool(){
   fc.requestRenderAll();
 }
 document.querySelectorAll('.ed-tool[data-tool]').forEach(b=>b.onclick=()=>{ tool=b.dataset.tool; applyTool(); });
-$('edColor').oninput=e=>{ color=e.target.value; if(fc&&fc.isDrawingMode&&tool==='paint'){ fc.freeDrawingBrush.color=color; } };
+$('edColor').oninput=e=>{
+  color=e.target.value;
+  const o=fc&&fc.getActiveObject();
+  if(o) recolorObject(o,color);
+  if(fc&&fc.isDrawingMode&&tool==='paint'){ fc.freeDrawingBrush.color=color; }
+};
+$('edColor').onchange=()=>{ if(fc&&fc.getActiveObject()) saveHistory(); };
 $('edSize').oninput=e=>{ size=Math.max(1,Math.min(120,Number(e.target.value)||10)); if(fc&&fc.isDrawingMode&&tool!=='erase'){ fc.freeDrawingBrush.width=size; } if(fc&&fc.isDrawingMode&&tool==='erase'){ fc.freeDrawingBrush.width=Math.max(12,size*1.6); } };
 
 function sampleAt(x,y){
@@ -337,9 +343,49 @@ function sampleAt(x,y){
 function updateSel(){
   const o=fc&&fc.getActiveObject();
   const has=!!o;
+  const isImg=!!(o&&o.type==='image'&&!o._isBlurPatch);
   ['edSelFwd','edSelBack','edSelDup','edSelDel'].forEach(id=>{ const el=$(id); if(el) el.disabled=!has; });
-  const cut=$('edSelCut'); if(cut) cut.disabled=!(o&&o.type==='image'&&!o._isBlurPatch);
-  const hint=$('edSelHint'); if(hint) hint.textContent=has?(o.type==='image'?'Image element selected — remove its background or arrange it.':'Element selected — drag, resize or arrange it.'):'Select an element on the image.';
+  const cut=$('edSelCut'); if(cut) cut.disabled=!isImg;
+  const rb=$('edRemoveBg');
+  if(rb) rb.textContent=isImg?'✨ Remove background of selected element':(has?'✨ Remove image-element background':'✨ Remove photo background');
+  const hint=$('edSelHint');
+  if(hint) hint.textContent=has?(isImg?'Element selected — remove its background or arrange it.':(o.type==='i-text'?'Text selected — change colour or edit it.':'Element selected — change colour, drag, resize or arrange it.')):'Select an element on the image.';
+  /* show the selected element's colour in the swatch */
+  if(has&&o.type!=='image'){
+    let fill=o.fill;
+    if(o.type==='group'&&o.getObjects&&o.getObjects()[0]) fill=o.getObjects()[0].fill;
+    if(o.type==='line'||fill==='transparent'||!fill) fill=o.stroke;
+    if(typeof fill==='string'&&/^#[0-9a-f]{6}$/i.test(fill)){
+      $('edColor').value=fill; color=fill;
+    }
+  }
+}
+
+function recolorObject(o,hex){
+  if(!o) return;
+  if(o.type==='image'){
+    status('Images keep their own colours — use Remove background or upload a coloured PNG.','ok');
+    return;
+  }
+  if(o.type==='group'&&o.getObjects){
+    o.getObjects().forEach(ch=>{
+      if(ch.type==='line') ch.set('stroke',hex);
+      else if(ch.fill&&ch.fill!=='transparent') ch.set('fill',hex);
+      else if(ch.stroke) ch.set('stroke',hex);
+      ch.dirty=true;
+    });
+  }else if(o.type==='line'){
+    o.set('stroke',hex);
+  }else if(o.fill&&o.fill!=='transparent'){
+    o.set('fill',hex);
+    if(o.stroke&&o.stroke!=='transparent') o.set('stroke',hex);
+  }else if(o.stroke){
+    o.set('stroke',hex);
+  }else{
+    o.set('fill',hex);
+  }
+  o.dirty=true;
+  if(fc) fc.requestRenderAll();
 }
 
 function starPoints(R,r,spikes){
@@ -370,14 +416,16 @@ function addShape(kind){
   else obj=new F.Rect({left:cw/2-s/2,top:ch/2-s*0.34,width:s,height:s*0.68,fill});
   if(!obj) return;
   obj.set({selectable:true,evented:true});
+  tool='select'; applyTool();
   fc.add(obj); fc.setActiveObject(obj); saveHistory(); updateSel();
-  status('Shape added — drag it where you want.','ok');
+  status('Shape added — change its colour or drag it.','ok');
 }
 
 function addEmoji(char){
   if(!fc) return;
   const cw=fc.getWidth(), ch=fc.getHeight();
   const t=new F.IText(char,{left:cw/2,top:ch/2,originX:'center',originY:'center',fontSize:Math.max(28,Math.min(cw,ch)*0.16),fill:'#111'});
+  tool='select'; applyTool();
   fc.add(t); fc.setActiveObject(t); saveHistory(); updateSel();
   status('Sticker added — drag or resize it.','ok');
 }
@@ -390,6 +438,7 @@ function addPresetText(kind){
     left:cw/2,top:ch/2,originX:'center',originY:'center',fill:color,
     fontFamily:'Space Grotesk',fontWeight:kind==='heading'?700:500,fontSize:fs,textAlign:'center'
   });
+  tool='select'; applyTool();
   fc.add(t); fc.setActiveObject(t); t.enterEditing(); t.selectAll(); saveHistory(); updateSel();
   status('Type your text, then tap outside.','ok');
 }
@@ -405,6 +454,7 @@ function uploadElements(files){
       const sc=Math.min(1,(cw*0.42)/img.naturalWidth,(ch*0.42)/img.naturalHeight);
       const off=(i%5)*14;
       const fo=new F.Image(img,{left:cw/2+off,top:ch/2+off,originX:'center',originY:'center',scaleX:sc,scaleY:sc,selectable:true,evented:true});
+      tool='select'; applyTool();
       fc.add(fo); fc.setActiveObject(fo); saveHistory(); updateSel();
       status('Element added — drag/resize it, or remove its background.','ok');
     };
@@ -642,7 +692,7 @@ function installBase(canvas,keepOriginal){
 
 /* sidebar wiring */
 $('edReplaceBtn').onclick=()=>$('edInput').click();
-$('edRemoveBgSide').onclick=()=>$('edRemoveBg').click();
+$('edRemoveBgSide').onclick=()=>removePhotoBg();
 $('edElemBtn').onclick=()=>$('edElemInput').click();
 $('edElemInput').onchange=e=>{ uploadElements(e.target.files); e.target.value=''; };
 document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>addShape(b.dataset.shape));
@@ -888,7 +938,7 @@ function applyBg(){
 $('edBgColor').oninput=()=>{ bgTransparent=false; $('edBgTransparent').classList.remove('on'); if(subjectCanvas){ applyBg(); status('Background colour applied.','ok'); } };
 $('edBgTransparent').onclick=()=>{ bgTransparent=true; $('edBgTransparent').classList.add('on'); if(subjectCanvas){ applyBg(); status('Transparent background applied. Export as PNG.','ok'); } else { status('Press Remove background, then export PNG for transparency.','ok'); } };
 
-$('edRemoveBg').onclick=async()=>{
+async function removePhotoBg(){
   if(!baseCanvas||removeBusy) return;
   removeBusy=true; $('edRemoveBg').disabled=true; status('Finding the person… this can take a few seconds.');
   const t0=performance.now();
@@ -922,6 +972,13 @@ $('edRemoveBg').onclick=async()=>{
   }finally{
     removeBusy=false; $('edRemoveBg').disabled=false;
   }
+}
+
+$('edRemoveBg').onclick=()=>{
+  const o=fc&&fc.getActiveObject();
+  if(o&&o.type==='image'&&!o._isBlurPatch){ removeSelectedBg(); return; }
+  if(o){ status('Select an image element, or tap empty space to remove the photo background.','err'); return; }
+  removePhotoBg();
 };
 
 $('edReset').onclick=()=>{
