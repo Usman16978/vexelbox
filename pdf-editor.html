@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-pdf-editor-5" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-editor-6" />
 <title>PDF Editor — Add Text, Whiteout, Draw &amp; Save | VexelBox</title>
 <meta name="description" content="Open any PDF in your browser, add text, cover sections with whiteout, draw, delete pages and save a new PDF. No upload, no OCR, no account." />
 <link rel="canonical" href="https://vexelbox.com/pdf-editor" />
@@ -38,6 +38,9 @@
 .pe-docbox{position:absolute;pointer-events:auto;background:rgba(255,255,255,.01);border:1px solid transparent;border-radius:2px;outline:none;line-height:1.12;white-space:pre-wrap;overflow-wrap:break-word;font-family:"Space Grotesk",Arial,sans-serif;font-weight:500;color:#111;padding:0 2px;min-width:12px;cursor:text}
 .pe-docbox:hover{border-color:rgba(224,64,42,.45)}
 .pe-docbox:focus{border-color:var(--accent);background:rgba(255,255,255,.96);box-shadow:0 3px 12px rgba(0,0,0,.14);z-index:8}
+.pe-scan{margin:8px 0;padding:9px 11px;border:1.5px solid var(--accent);border-radius:9px;background:rgba(224,64,42,.05);font-size:9px;line-height:1.6}
+.pe-scan b{display:block;margin-bottom:2px;font-size:10px}
+.pe-scan .pe-tool{margin-top:6px}
 .pe-drop{padding:34px 18px;text-align:center;border:2px dashed var(--card-border);border-radius:12px;background:var(--bg2);cursor:pointer}
 .pe-drop b{display:block;font-size:13px}.pe-drop small{display:block;font-size:9px;color:var(--sub);margin-top:4px}
 .pe-drop.over{border-color:var(--accent);background:rgba(224,64,42,.05)}
@@ -110,6 +113,11 @@
 
         <div class="pe-status" id="peStatus"></div>
         <div class="note" id="peHint" style="margin-top:2px">Document mode: every word is editable — click any text and type. Clear a box to remove that text. Use “Edit all text” to switch between document and visual editing.</div>
+        <div class="pe-scan hide" id="peScanNote">
+          <b>This page is a scanned image — no editable text layer.</b>
+          <span>You can whiteout/draw on it, or run OCR once to turn the printed text into editable boxes.</span>
+          <div><button class="pe-tool" type="button" id="peOcrBtn">🔍 Make text editable (OCR)</button> <span class="note" id="peOcrStatus"></span></div>
+        </div>
 
         <div class="pe-foot">
           <button class="btn pri" type="button" id="peSave">⬇ Save edited PDF</button>
@@ -207,6 +215,9 @@ async function renderPage(){
   const ctx=pc.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,pc.width,pc.height);
   try{ await page.render({canvasContext:ctx,viewport:vp,intent:'print'}).promise; }catch(e){}
   S.textItems=await readTextItems(page,vp);
+  const hasText=S.textItems.length>0||item.anns.some(a=>a.type==='text');
+  $('peScanNote').classList.toggle('hide',hasText);
+  if(!hasText&&S.docMode){ S.docMode=false; $('peDocMode').classList.remove('on'); }
   $('pePageInfo').textContent=(S.sel+1)+' / '+S.pages.length;
   $('pePrev').disabled=S.sel<=0; $('peNext').disabled=S.sel>=S.pages.length-1;
   $('peDelPage').disabled=S.pages.length<=1;
@@ -328,6 +339,15 @@ function commitDocBoxes(){
   });
 }
 function setDocMode(on){
+  if(on){
+    const p=S.pages[S.sel];
+    const hasText=S.textItems.length>0||(p&&p.anns.some(a=>a.type==='text'));
+    if(!hasText){
+      $('peScanNote').classList.remove('hide');
+      status('This page is a scan — run OCR to make its text editable.','err');
+      return;
+    }
+  }
   commitDocBoxes();
   S.docMode=!!on;
   $('peDocMode').classList.toggle('on',S.docMode);
@@ -341,6 +361,51 @@ function setDocMode(on){
   }
 }
 $('peDocMode').onclick=()=>setDocMode(!S.docMode);
+
+$('peOcrBtn').onclick=async()=>{
+  if(!S.doc) return;
+  const item=S.pages[S.sel]; if(!item) return;
+  const btn=$('peOcrBtn'); btn.disabled=true;
+  $('peOcrStatus').textContent='Preparing…';
+  status('Preparing OCR for this scanned page…');
+  try{
+    const T=await import('https://cdn.jsdelivr.net/npm/tesseract.js@5/+esm');
+    const page=await S.doc.getPage(item.src+1);
+    const rotation=(((page.rotate||0)+(item.rot||0))%360+360)%360;
+    const vp=page.getViewport({scale:2,rotation});
+    const c=document.createElement('canvas');
+    c.width=Math.max(2,Math.round(vp.width)); c.height=Math.max(2,Math.round(vp.height));
+    const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:cx,viewport:vp,intent:'print'}).promise;
+    status('Reading the page with OCR…');
+    const worker=await T.createWorker('eng',1,{logger:m=>{
+      if(m&&m.status) $('peOcrStatus').textContent=m.status+(m.progress?(' '+Math.round(m.progress*100)+'%'):'');
+    }});
+    const {data}=await worker.recognize(c);
+    await worker.terminate();
+    const lines=(data.lines&&data.lines.length?data.lines:(data.words||[])).filter(l=>l&&l.text&&l.text.trim()&&(l.confidence==null||l.confidence>20));
+    if(!lines.length) throw new Error('No text recognised');
+    pushHist();
+    item.docDone=true; item.docTouched=true;
+    for(const l of lines){
+      const b=l.bbox||{}; if(b.x1==null||b.y1==null) continue;
+      const x=Math.max(0,Math.min(1,b.x0/c.width)), y=Math.max(0,Math.min(1,b.y0/c.height));
+      const w=Math.max(0.004,Math.min(1,(b.x1-b.x0)/c.width)), h=Math.max(0.006,Math.min(1,(b.y1-b.y0)/c.height));
+      item.anns.push({type:'rect',x:Math.max(0,x-0.002),y:Math.max(0,y-0.002),w:Math.min(1,w+0.004),h:Math.min(1,h+0.004)});
+      item.anns.push({type:'text',x,y,text:l.text.trim(),color:'#111111',size:Math.max(0.004,(b.y1-b.y0)/c.width),w,h});
+    }
+    S.docMode=true; $('peDocMode').classList.add('on');
+    $('peScanNote').classList.add('hide');
+    drawOverlay(); renderDocBoxes();
+    status('OCR complete — '+lines.length+' text boxes are editable.','ok');
+  }catch(e){
+    console.warn(e);
+    $('peOcrStatus').textContent='';
+    status('OCR failed. Check the connection and try again.','err');
+  }finally{
+    btn.disabled=false;
+  }
+};
 
 function hideInline(){
   const el=$('peInline');
