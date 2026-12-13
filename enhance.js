@@ -7,7 +7,7 @@
   if (page === '' || page === '/') page = 'index.html';
 
   var flows = {
-    'magic-editor.html': ['📷 Any image', '✏️ Text / draw', '▭ Whiteout & shapes', '⬇ PNG / JPG / WebP'],
+    'magic-editor.html': ['📷 Any image', '🧩 Elements & text', '💨 Blur / 🎨 background', '📐 Smart crop → ⬇ Export'],
     'pdf-editor.html': ['📄 Any PDF', '✏️ Text / draw', '▭ Whiteout & pages', '⬇ Save PDF'],
     'pdf-studio.html': ['📄 PDFs & images', '🗂 Merge / split / order', '🗜 Compress or protect', '⬇ Download'],
     'remove-background.html': ['📷 Photo / 🎬 Video', '✂ AI person cutout', '🖼 New background', '⬇ PNG / WebM'],
@@ -31,7 +31,7 @@
 
   var tools = {
     'secret-chat.html': ['P2P Chat, File Drop & Screen', 'AirDrop, screen share + vault', '💬'],
-    'magic-editor.html': ['Image Editor', 'Add text, draw, whiteout & export', '🪄'],
+    'magic-editor.html': ['Image Editor', 'Elements, shapes, blur & crop', '🪄'],
     'pdf-editor.html': ['PDF Editor', 'Text, whiteout, draw & save', '📝'],
     'compress-image.html': ['Compress Image', 'Exact KB for forms', '🗜️'],
     'convert-image.html': ['Convert Image', 'JPG, PNG, WebP', '🔄'],

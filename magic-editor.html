@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-simple-editor-3" />
-<title>Image Editor — Paint, Magic Erase &amp; Remove Background | VexelBox</title>
-<meta name="description" content="Open any photo and edit it in the browser: paint with any colour, magic-erase any object, add text and shapes, remove the background and pick your own fill colour. Export PNG, JPG or WebP. No upload." />
+<meta name="vexelbox-build" content="2026-12-13-canva-editor-1" />
+<title>Image Editor — Canva-style Elements, Blur &amp; Smart Crop | VexelBox</title>
+<meta name="description" content="A Canva-style image editor in your browser: upload a photo, add shapes, stickers, text and uploaded elements, remove an element's background, blur areas, smart-crop and export. No upload." />
 <link rel="canonical" href="https://vexelbox.com/magic-editor" />
-<meta property="og:title" content="Image Editor — Paint, Erase &amp; Remove Background | VexelBox" />
-<meta property="og:description" content="Paint with any colour, magic-erase objects, remove the background and choose your fill colour. Export in your browser." />
+<meta property="og:title" content="Image Editor — Canva-style Elements, Blur &amp; Crop | VexelBox" />
+<meta property="og:description" content="Upload photos and elements, remove element backgrounds, add shapes and text, blur, smart-crop and export. All in your browser." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://vexelbox.com/magic-editor" />
 <meta property="og:image" content="https://vexelbox.com/og-image.png" />
@@ -46,12 +46,40 @@
 .ed-bgbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1.5px solid var(--card-border)}
 .ed-bgbar .lbl{margin:0}
 .ed-bgbar .ed-tool{font-size:9px}
+.ed-work{display:grid;grid-template-columns:236px minmax(0,1fr);gap:12px;align-items:start}
+.ed-main{min-width:0}
+.ed-side{display:flex;flex-direction:column;gap:9px}
+.ed-sec{border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2);padding:9px}
+.ed-sec h4{font-size:8px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--sub);margin:0 0 7px}
+.ed-side .ed-tool{width:100%;justify-content:center;margin:0 0 4px;font-size:8.5px;padding:7px 6px}
+.ed-shapes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.ed-shapes button{border:1.5px solid var(--card-border);background:var(--panel);color:var(--text);border-radius:8px;height:33px;font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.ed-shapes button:hover{border-color:var(--accent);color:var(--accent)}
+.ed-emojis{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:3px}
+.ed-emojis button{border:1.5px solid var(--card-border);background:var(--panel);border-radius:7px;height:29px;font-size:15px;line-height:1;cursor:pointer;padding:0}
+.ed-emojis button:hover{border-color:var(--accent)}
+.ed-side .note{font-size:8px;line-height:1.5}
+.ed-crop{position:absolute;inset:0;z-index:9;display:none;cursor:crosshair;touch-action:none;background:rgba(0,0,0,.02)}
+.ed-crop.on{display:block}
+.ed-crop-box{position:absolute;border:2px dashed #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.48);pointer-events:none}
+.ed-crop-bar{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.ed-crop-bar .ed-tool{font-size:8px;padding:6px 8px}
+@media(max-width:900px){
+ .ed-work{display:flex;flex-direction:column;gap:10px}
+ .ed-main{order:1;width:100%}
+ .ed-side{order:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+ .ed-sec{padding:8px}
+ .ed-side .ed-tool{margin-bottom:3px}
+ .ed-shapes button{height:31px}
+ .ed-emojis{grid-template-columns:repeat(6,1fr)}
+}
 @media(max-width:600px){
  .ed-bar{gap:5px}
  .ed-tool{font-size:8px;padding:7px 8px}
  .ed-size{width:60px}
  .ed-stage{min-height:180px}
  .ed-bgbar .ed-tool{font-size:8px}
+ .ed-side{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
 </head>
@@ -77,9 +105,9 @@
   <div class="wrap">
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#image">Image</a> / Image Editor</div>
-      <h1>Paint it. Erase it. Change the background.</h1>
-      <p class="lead">Open any photo, paint with your own colour, magic-erase an object with the brush size you choose, add text and shapes — then remove the background and fill it with any colour you like. Export PNG, JPG or WebP. 100% in your browser.</p>
-      <div class="spy-badges"><span>Any Image</span><span>Paint Any Colour</span><span>Magic Erase</span><span>Add Text</span><span>Remove Background</span><span>PNG / JPG / WebP</span></div>
+      <h1>Design on any photo, Canva-style.</h1>
+      <p class="lead">Upload a photo, then build on it: add shapes, stickers and text from the side panel, drop in your own element images and remove their backgrounds right here, blur anything, smart-crop, and export. All in your browser.</p>
+      <div class="spy-badges"><span>Side Panel</span><span>Shapes &amp; Stickers</span><span>Upload Elements</span><span>Element BG Remove</span><span>Blur Area</span><span>Smart Crop</span><span>PNG / JPG / WebP</span></div>
     </div>
 
     <section class="panel">
@@ -88,6 +116,7 @@
         <button class="ed-tool" type="button" data-tool="text" id="toolText">T Text</button>
         <button class="ed-tool" type="button" data-tool="paint" id="toolPaint">🖌 Paint</button>
         <button class="ed-tool" type="button" data-tool="erase" id="toolErase">✨ Magic erase</button>
+        <button class="ed-tool" type="button" data-tool="blur" id="toolBlur">💨 Blur</button>
         <button class="ed-tool" type="button" data-tool="fillrect" id="toolFill">▬ Cover</button>
         <button class="ed-tool" type="button" data-tool="rect" id="toolRect">□ Box</button>
         <button class="ed-tool" type="button" data-tool="ellipse" id="toolEllipse">○ Circle</button>
@@ -100,47 +129,129 @@
         <button class="ed-tool" type="button" id="edDelete" disabled>🗑 Delete</button>
       </div>
 
-      <div class="ed-drop" id="edDrop"><b>Drop an image here</b><small>JPG, PNG, WebP · click to choose</small></div>
-      <input type="file" id="edInput" accept="image/*" hidden>
+      <div class="ed-work">
+        <aside class="ed-side hide" id="edSide" aria-label="Add elements and tools">
+          <section class="ed-sec">
+            <h4>Photo</h4>
+            <button class="ed-tool" type="button" id="edReplaceBtn">🖼 Upload / replace photo</button>
+            <button class="ed-tool" type="button" id="edRemoveBgSide">✨ Remove photo background</button>
+            <div class="note">Fill colour is set under the image.</div>
+          </section>
 
-      <div class="ed-stage hide" id="edStage">
-        <div class="ed-holder" id="edHolder">
-          <img id="edBg" alt="Image being edited">
-          <canvas id="edCanvas"></canvas>
+          <section class="ed-sec">
+            <h4>Add element</h4>
+            <button class="ed-tool" type="button" id="edElemBtn">⬆ Upload element (PNG / JPG)</button>
+            <input type="file" id="edElemInput" accept="image/*" multiple hidden>
+            <div class="ed-shapes" role="group" aria-label="Shapes">
+              <button type="button" data-shape="rect" title="Rectangle">▭</button>
+              <button type="button" data-shape="round" title="Rounded box">◻</button>
+              <button type="button" data-shape="circle" title="Circle">○</button>
+              <button type="button" data-shape="triangle" title="Triangle">△</button>
+              <button type="button" data-shape="star" title="Star">★</button>
+              <button type="button" data-shape="line" title="Line">╱</button>
+              <button type="button" data-shape="arrow" title="Arrow">➜</button>
+              <button type="button" data-shape="ring" title="Ring">◎</button>
+            </div>
+            <div class="ed-emojis" aria-label="Stickers">
+              <button type="button" data-emoji="😀">😀</button>
+              <button type="button" data-emoji="🔥">🔥</button>
+              <button type="button" data-emoji="❤️">❤️</button>
+              <button type="button" data-emoji="⭐">⭐</button>
+              <button type="button" data-emoji="✨">✨</button>
+              <button type="button" data-emoji="🎉">🎉</button>
+              <button type="button" data-emoji="👍">👍</button>
+              <button type="button" data-emoji="💡">💡</button>
+              <button type="button" data-emoji="🛒">🛒</button>
+              <button type="button" data-emoji="✅">✅</button>
+              <button type="button" data-emoji="💬">💬</button>
+              <button type="button" data-emoji="🚀">🚀</button>
+            </div>
+          </section>
+
+          <section class="ed-sec">
+            <h4>Text</h4>
+            <button class="ed-tool" type="button" data-text="heading">Add heading</button>
+            <button class="ed-tool" type="button" data-text="sub">Add subheading</button>
+            <button class="ed-tool" type="button" data-text="body">Add body text</button>
+          </section>
+
+          <section class="ed-sec">
+            <h4>Tools</h4>
+            <button class="ed-tool" type="button" data-tool="erase">✨ Magic erase</button>
+            <button class="ed-tool" type="button" data-tool="blur">💨 Blur an area</button>
+            <label class="lbl" for="edBlurRange" style="margin:6px 0 2px">Blur strength</label>
+            <input id="edBlurRange" type="range" min="4" max="30" value="12" style="width:100%">
+            <button class="ed-tool" type="button" id="edCropStart" style="margin-top:5px">📐 Crop / smart crop</button>
+          </section>
+
+          <section class="ed-sec">
+            <h4>Selected</h4>
+            <button class="ed-tool" type="button" id="edSelCut" disabled>✂ Remove element background</button>
+            <button class="ed-tool" type="button" id="edSelFwd" disabled>⬆ Bring forward</button>
+            <button class="ed-tool" type="button" id="edSelBack" disabled>⬇ Send backward</button>
+            <button class="ed-tool" type="button" id="edSelDup" disabled>⧉ Duplicate</button>
+            <button class="ed-tool" type="button" id="edSelDel" disabled>🗑 Delete selected</button>
+            <div class="note" id="edSelHint">Select an element on the image.</div>
+          </section>
+        </aside>
+
+        <div class="ed-main">
+          <div class="ed-drop" id="edDrop"><b>Drop an image here</b><small>JPG, PNG, WebP · click to choose</small></div>
+          <input type="file" id="edInput" accept="image/*" hidden>
+
+          <div class="ed-stage hide" id="edStage">
+            <div class="ed-holder" id="edHolder">
+              <img id="edBg" alt="Image being edited">
+              <canvas id="edCanvas"></canvas>
+              <div class="ed-crop" id="edCrop" aria-hidden="true"><div class="ed-crop-box" id="edCropBox"></div></div>
+            </div>
+          </div>
+
+          <div class="ed-crop-bar hide" id="edCropBar">
+            <span class="lbl" style="margin:0">Crop</span>
+            <button class="ed-tool" type="button" data-ratio="free">Free</button>
+            <button class="ed-tool" type="button" data-ratio="1:1">1:1</button>
+            <button class="ed-tool" type="button" data-ratio="4:5">4:5</button>
+            <button class="ed-tool" type="button" data-ratio="16:9">16:9</button>
+            <button class="ed-tool" type="button" data-ratio="9:16">9:16</button>
+            <button class="ed-tool" type="button" id="edCropSmart">✨ Smart</button>
+            <button class="btn pri" type="button" id="edCropApply" style="padding:7px 11px;font-size:9px">Apply crop</button>
+            <button class="btn ghost" type="button" id="edCropCancel" style="padding:7px 11px;font-size:9px">Cancel</button>
+          </div>
+
+          <div class="ed-status" id="edStatus"></div>
+
+          <div class="ed-bgbar hide" id="edBgBar">
+            <span class="lbl">Remove background → fill with</span>
+            <input class="ed-color" type="color" id="edBgColor" value="#FFFFFF" aria-label="Background colour">
+            <button class="ed-tool" type="button" id="edBgTransparent">Transparent</button>
+            <button class="ed-tool" type="button" id="edRemoveBg">✨ Remove background</button>
+            <span class="note" id="edBgNote"></span>
+          </div>
+
+          <div class="ed-export hide" id="edExportBar">
+            <label class="lbl" for="edFormat" style="margin:0">Export</label>
+            <select class="field" id="edFormat"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select>
+            <button class="btn pri" type="button" id="edDownload">⬇ Download edited image</button>
+            <button class="btn ghost" type="button" id="edReset">Reset edits</button>
+            <span class="note" id="edInfo"></span>
+          </div>
         </div>
-      </div>
-
-      <div class="ed-status" id="edStatus"></div>
-
-      <div class="ed-bgbar hide" id="edBgBar">
-        <span class="lbl">Remove background → fill with</span>
-        <input class="ed-color" type="color" id="edBgColor" value="#FFFFFF" aria-label="Background colour">
-        <button class="ed-tool" type="button" id="edBgTransparent">Transparent</button>
-        <button class="ed-tool" type="button" id="edRemoveBg">✨ Remove background</button>
-        <span class="note" id="edBgNote"></span>
-      </div>
-
-      <div class="ed-export hide" id="edExportBar">
-        <label class="lbl" for="edFormat" style="margin:0">Export</label>
-        <select class="field" id="edFormat"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select>
-        <button class="btn pri" type="button" id="edDownload">⬇ Download edited image</button>
-        <button class="btn ghost" type="button" id="edReset">Reset edits</button>
-        <span class="note" id="edInfo"></span>
       </div>
     </section>
 
     <section class="prose">
-      <h2>What you can do</h2>
-      <p>Paint over anything in any colour, magic-erase an object by brushing over it (the brush samples the surrounding colour), add editable text, draw boxes and circles, then export at the original image size. Use the size box for brush thickness and the colour swatch for paint or text colour.</p>
-      <h2>Background remover built in</h2>
-      <p>The bottom bar removes the person's background with AI, then fills it with the colour you choose — or keeps it transparent for PNG. Reset brings the original photo back.</p>
-      <h2>Simple by design</h2>
-      <p>This is a focused image editor, not an OCR or Word converter. Nothing is uploaded and no account is needed. For a dedicated full-resolution cutout sheet use Remove Background in the Image menu.</p>
+      <h2>Build on the photo</h2>
+      <p>The side panel works like Canva: add rectangles, circles, triangles, stars, lines, arrows and rings, pick a sticker or add heading/subheading/body text. Upload one or many element images (PNG/JPG) and place them together on the same canvas. Select any element to bring it forward, send it back, duplicate or delete it.</p>
+      <h2>Element backgrounds, blur &amp; crop</h2>
+      <p>Select an uploaded element and press “Remove element background”: plain backgrounds are cut by colour, while people fall back to AI segmentation. The Blur tool blurs exactly the area you drag. Crop gives you free, 1:1, 4:5, 16:9 and 9:16 boxes, plus Smart crop that finds the person and frames it automatically.</p>
+      <h2>Photo tools</h2>
+      <p>Paint with any colour, magic-erase small objects, remove the photo background with AI and fill it with your colour (or keep it transparent), add text, and export at the original resolution. Nothing is uploaded.</p>
       <div class="faq">
-        <details><summary>How does magic erase work?</summary><p>It samples the colour under your first touch and paints with it, so brushing over a small object blends it into the surrounding background. For busy backgrounds, use Remove background instead.</p></details>
-        <details><summary>Can I choose any colour?</summary><p>Yes. The colour swatch controls paint, text and the background fill. The brush size box controls thickness; the Cover tool fills a dragged rectangle.</p></details>
-        <details><summary>Can I move text after adding it?</summary><p>Yes. Switch to Select, tap the text and drag/resize it. Double-tap text to edit the words.</p></details>
-        <details><summary>What resolution is exported?</summary><p>The original image size. The canvas is only scaled down visually to fit your screen.</p></details>
+        <details><summary>Can I combine several images?</summary><p>Yes. Upload multiple elements at once, then move, resize, rotate, duplicate and arrange them with the Selected controls. The export flattens everything together.</p></details>
+        <details><summary>How does element background removal work?</summary><p>For logos and products on a plain background it removes the border colour. If the element is a person or the background is busy, it falls back to the AI person model.</p></details>
+        <details><summary>Does crop keep my elements?</summary><p>Yes. Crop bakes all current elements and annotations into the new image before trimming, so nothing is lost — but the cropped result becomes the new base for further edits.</p></details>
+        <details><summary>What resolution is exported?</summary><p>The current image size. The canvas is only scaled down visually to fit your screen; elements and blur patches are stored at full resolution.</p></details>
       </div>
     </section>
   </div>
@@ -150,9 +261,9 @@
 
 <script src="./state.js"></script>
 <script src="./persist.js?v=42"></script>
-<script src="./nav.js?v=65"></script>
-<script src="./footer.js?v=65"></script>
-<script src="./enhance.js?v=44" defer></script>
+<script src="./nav.js?v=66"></script>
+<script src="./footer.js?v=66"></script>
+<script src="./enhance.js?v=45" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
 <script>
 'use strict';
@@ -162,6 +273,8 @@ let fc=null, baseCanvas=null, origCanvas=null, subjectCanvas=null;
 let W=0, H=0, tool='select', color='#E0402A', size=10;
 let history=[], redo=[], loading=false, dragShape=null, dragStart=null;
 let bgTransparent=false, removeBusy=false, segmenter=null, segmenterPromise=null;
+let blurPreview=null, elemBusy=false;
+const CROP={active:false,rect:null,ratio:'free',drag:null};
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MP_WASM='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 const MODEL='https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
@@ -172,9 +285,9 @@ function setToolsDisabled(v){ ['edUndo','edRedo','edDelete','edDownload','edRese
 function initCanvas(){
   if(fc) return fc;
   fc=new F.Canvas('edCanvas',{preserveObjectStacking:true,selection:true,backgroundColor:null});
-  fc.on('selection:created',()=>$('edDelete').disabled=false);
-  fc.on('selection:updated',()=>$('edDelete').disabled=false);
-  fc.on('selection:cleared',()=>$('edDelete').disabled=true);
+  fc.on('selection:created',()=>{ $('edDelete').disabled=false; updateSel(); });
+  fc.on('selection:updated',()=>{ $('edDelete').disabled=false; updateSel(); });
+  fc.on('selection:cleared',()=>{ $('edDelete').disabled=true; updateSel(); });
   fc.on('object:modified',()=>{ saveHistory(); });
   fc.on('path:created',()=>{ saveHistory(); });
   fc.on('text:editing:exited',()=>{ saveHistory(); });
@@ -220,9 +333,363 @@ function sampleAt(x,y){
   }catch(e){ return null; }
 }
 
+/* ---------------- Canva-style sidebar: elements, shapes, text ---------------- */
+function updateSel(){
+  const o=fc&&fc.getActiveObject();
+  const has=!!o;
+  ['edSelFwd','edSelBack','edSelDup','edSelDel'].forEach(id=>{ const el=$(id); if(el) el.disabled=!has; });
+  const cut=$('edSelCut'); if(cut) cut.disabled=!(o&&o.type==='image'&&!o._isBlurPatch);
+  const hint=$('edSelHint'); if(hint) hint.textContent=has?(o.type==='image'?'Image element selected — remove its background or arrange it.':'Element selected — drag, resize or arrange it.'):'Select an element on the image.';
+}
+
+function starPoints(R,r,spikes){
+  const pts=[];
+  for(let i=0;i<spikes*2;i++){
+    const rad=i%2?r:R, a=-Math.PI/2+i*Math.PI/spikes;
+    pts.push({x:Math.cos(a)*rad,y:Math.sin(a)*rad});
+  }
+  return pts;
+}
+
+function addShape(kind){
+  if(!fc) return;
+  const cw=fc.getWidth(), ch=fc.getHeight(), s=Math.min(cw,ch)*0.26;
+  const fill=color;
+  let obj=null;
+  if(kind==='circle') obj=new F.Ellipse({left:cw/2-s/2,top:ch/2-s/2,rx:s/2,ry:s/2,fill});
+  else if(kind==='ring') obj=new F.Ellipse({left:cw/2-s/2,top:ch/2-s/2,rx:s/2,ry:s/2,fill:'transparent',stroke:color,strokeWidth:Math.max(3,size/2)});
+  else if(kind==='triangle') obj=new F.Triangle({left:cw/2-s/2,top:ch/2-s/2,width:s,height:s,fill});
+  else if(kind==='star') obj=new F.Polygon(starPoints(s/2,s/4,5),{left:cw/2,top:ch/2,originX:'center',originY:'center',fill});
+  else if(kind==='line') obj=new F.Line([cw/2-s/2,ch/2,cw/2+s/2,ch/2],{stroke:color,strokeWidth:Math.max(3,size),strokeLineCap:'round'});
+  else if(kind==='arrow'){
+    const shaft=new F.Rect({left:-s/2,top:-Math.max(4,size)/2,width:s,height:Math.max(4,size),fill});
+    const head=new F.Triangle({left:s/2-Math.max(5,size)*1.6,top:-Math.max(5,size)*1.5,width:Math.max(10,size)*3,height:Math.max(10,size)*3,fill,angle:90});
+    obj=new F.Group([shaft,head],{left:cw/2,top:ch/2,originX:'center',originY:'center'});
+  }
+  else if(kind==='round') obj=new F.Rect({left:cw/2-s/2,top:ch/2-s*0.34,width:s,height:s*0.68,rx:s*0.14,ry:s*0.14,fill});
+  else obj=new F.Rect({left:cw/2-s/2,top:ch/2-s*0.34,width:s,height:s*0.68,fill});
+  if(!obj) return;
+  obj.set({selectable:true,evented:true});
+  fc.add(obj); fc.setActiveObject(obj); saveHistory(); updateSel();
+  status('Shape added — drag it where you want.','ok');
+}
+
+function addEmoji(char){
+  if(!fc) return;
+  const cw=fc.getWidth(), ch=fc.getHeight();
+  const t=new F.IText(char,{left:cw/2,top:ch/2,originX:'center',originY:'center',fontSize:Math.max(28,Math.min(cw,ch)*0.16),fill:'#111'});
+  fc.add(t); fc.setActiveObject(t); saveHistory(); updateSel();
+  status('Sticker added — drag or resize it.','ok');
+}
+
+function addPresetText(kind){
+  if(!fc) return;
+  const cw=fc.getWidth(), ch=fc.getHeight();
+  const fs=Math.max(20,Math.min(cw,ch)*(kind==='heading'?0.085:kind==='sub'?0.052:0.034));
+  const t=new F.IText(kind==='heading'?'Your headline':'Your text',{
+    left:cw/2,top:ch/2,originX:'center',originY:'center',fill:color,
+    fontFamily:'Space Grotesk',fontWeight:kind==='heading'?700:500,fontSize:fs,textAlign:'center'
+  });
+  fc.add(t); fc.setActiveObject(t); t.enterEditing(); t.selectAll(); saveHistory(); updateSel();
+  status('Type your text, then tap outside.','ok');
+}
+
+function uploadElements(files){
+  if(!fc) return;
+  const list=Array.from(files||[]).filter(f=>/^image\//.test(f.type||''));
+  if(!list.length){ status('Choose image files for elements.','err'); return; }
+  list.forEach((f,i)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const cw=fc.getWidth(), ch=fc.getHeight();
+      const sc=Math.min(1,(cw*0.42)/img.naturalWidth,(ch*0.42)/img.naturalHeight);
+      const off=(i%5)*14;
+      const fo=new F.Image(img,{left:cw/2+off,top:ch/2+off,originX:'center',originY:'center',scaleX:sc,scaleY:sc,selectable:true,evented:true});
+      fc.add(fo); fc.setActiveObject(fo); saveHistory(); updateSel();
+      status('Element added — drag/resize it, or remove its background.','ok');
+    };
+    img.onerror=()=>status('Could not read one element image.','err');
+    img.src=URL.createObjectURL(f);
+  });
+}
+
+function colorCutout(srcCanvas){
+  const w=srcCanvas.width, h=srcCanvas.height;
+  if(!w||!h) return null;
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const ctx=c.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(srcCanvas,0,0);
+  let img;
+  try{ img=ctx.getImageData(0,0,w,h); }catch(e){ return null; }
+  const d=img.data;
+  let br=0,bg=0,bb=0,n=0;
+  const step=Math.max(1,Math.floor((w+h)/220));
+  const add=(x,y)=>{
+    const i=(y*w+x)*4; br+=d[i]; bg+=d[i+1]; bb+=d[i+2]; n++;
+  };
+  for(let x=0;x<w;x+=step){ add(x,0); add(x,h-1); }
+  for(let y=1;y<h-1;y+=step){ add(0,y); add(w-1,y); }
+  if(!n) return null;
+  br/=n; bg/=n; bb/=n;
+  /* border spread: a busy photo is not a clean element background */
+  let variance=0, vn=0;
+  const vadd=(x,y)=>{ const i=(y*w+x)*4; variance+=(d[i]-br)*(d[i]-br)+(d[i+1]-bg)*(d[i+1]-bg)+(d[i+2]-bb)*(d[i+2]-bb); vn++; };
+  for(let x=0;x<w;x+=step){ vadd(x,0); vadd(x,h-1); }
+  for(let y=1;y<h-1;y+=step){ vadd(0,y); vadd(w-1,y); }
+  if(Math.sqrt(variance/Math.max(1,vn))>58) return null;
+  const tol=46;
+  const visited=new Uint8Array(w*h), stack=[];
+  const tryPush=(x,y)=>{
+    if(x<0||y<0||x>=w||y>=h) return;
+    const p=y*w+x; if(visited[p]) return; visited[p]=1;
+    const j=p*4, dr=d[j]-br, dg=d[j+1]-bg, db=d[j+2]-bb;
+    if(Math.sqrt(dr*dr+dg*dg+db*db)>tol) return;
+    stack.push(p);
+  };
+  for(let x=0;x<w;x++){ tryPush(x,0); tryPush(x,h-1); }
+  for(let y=1;y<h-1;y++){ tryPush(0,y); tryPush(w-1,y); }
+  while(stack.length){
+    const p=stack.pop(), x=p%w, y=(p/w)|0;
+    d[p*4+3]=0;
+    tryPush(x-1,y); tryPush(x+1,y); tryPush(x,y-1); tryPush(x,y+1);
+  }
+  ctx.putImageData(img,0,0);
+  return c;
+}
+
+async function removeSelectedBg(){
+  const obj=fc&&fc.getActiveObject();
+  if(!obj||obj.type!=='image'||obj._isBlurPatch||elemBusy){ status('Select an uploaded element image first.','err'); return; }
+  const el=obj._element;
+  if(!el||!(el.naturalWidth||el.width)){ status('This element cannot be edited.','err'); return; }
+  elemBusy=true; $('edSelCut').disabled=true; status('Removing the element background…');
+  try{
+    const sw=el.naturalWidth||el.width, sh=el.naturalHeight||el.height;
+    const src=document.createElement('canvas'); src.width=sw; src.height=sh;
+    src.getContext('2d').drawImage(el,0,0,sw,sh);
+    /* plain backgrounds cut cleanly by colour; busy/photo backgrounds use the person AI */
+    let cut=colorCutout(src);
+    if(!cut){
+      try{
+        const seg=await ensureSegmenter();
+        const max=1200, sc=Math.min(1,max/Math.max(sw,sh));
+        const work=document.createElement('canvas');
+        work.width=Math.max(1,Math.round(sw*sc)); work.height=Math.max(1,Math.round(sh*sc));
+        work.getContext('2d').drawImage(src,0,0,work.width,work.height);
+        const res=await quietLogs(()=>seg.segment(work));
+        const mask=maskFromResult(res);
+        if(res&&res.close) res.close();
+        if(mask&&mask._cover>0.006&&mask._cover<0.97){
+          const cc=document.createElement('canvas'); cc.width=sw; cc.height=sh;
+          const cx=cc.getContext('2d');
+          cx.drawImage(src,0,0);
+          cx.globalCompositeOperation='destination-in';
+          cx.imageSmoothingEnabled=true; cx.imageSmoothingQuality='high';
+          cx.drawImage(mask,0,0,sw,sh);
+          cut=cc;
+        }
+      }catch(e){}
+    }
+    if(!cut){ status('No clear background found on this element. Use a PNG with transparency or a plain background.','err'); return; }
+    const im=new Image();
+    await new Promise((res,rej)=>{ im.onload=res; im.onerror=rej; im.src=cut.toDataURL('image/png'); });
+    const ni=new F.Image(im,{left:obj.left,top:obj.top,originX:obj.originX||'left',originY:obj.originY||'top',scaleX:obj.scaleX,scaleY:obj.scaleY,angle:obj.angle,selectable:true,evented:true});
+    if(obj.flipX) ni.set('flipX',true);
+    if(obj.flipY) ni.set('flipY',true);
+    fc.remove(obj); fc.add(ni); fc.setActiveObject(ni); saveHistory(); updateSel();
+    status('Element background removed — place it anywhere.','ok');
+  }catch(e){
+    console.warn(e);
+    status('Could not remove this element background.','err');
+  }finally{
+    elemBusy=false; updateSel();
+  }
+}
+
+function composeFull(){
+  const out=document.createElement('canvas'); out.width=W; out.height=H;
+  const c=out.getContext('2d');
+  c.drawImage(baseCanvas,0,0,W,H);
+  const mult=W/fc.getWidth();
+  const overlay=fc.toCanvasElement(mult);
+  c.drawImage(overlay,0,0,W,H);
+  return out;
+}
+
+function applyBlurRect(x,y,w,h){
+  const mult=W/fc.getWidth();
+  const full=composeFull();
+  const r=Math.max(4,Math.min(40,Number($('edBlurRange').value)||12))*Math.max(1,mult);
+  const fx=Math.max(0,Math.round(x*mult)), fy=Math.max(0,Math.round(y*mult));
+  const fw=Math.max(2,Math.round(w*mult)), fh=Math.max(2,Math.round(h*mult));
+  const pad=Math.ceil(r*2);
+  const p=document.createElement('canvas'); p.width=fw+pad*2; p.height=fh+pad*2;
+  const pc=p.getContext('2d');
+  pc.filter='blur('+r+'px)';
+  pc.drawImage(full,fx-pad,fy-pad,p.width,p.height,0,0,p.width,p.height);
+  const im=new Image();
+  im.onload=()=>{
+    const fo=new F.Image(im,{left:x-(pad/mult),top:y-(pad/mult),scaleX:1/mult,scaleY:1/mult,selectable:true,evented:true,objectCaching:false});
+    fo._isBlurPatch=true;
+    fc.add(fo); fc.setActiveObject(fo); saveHistory(); updateSel();
+    status('Area blurred. Drag it, or blur another spot.','ok');
+  };
+  im.onerror=()=>status('Could not blur that area.','err');
+  im.src=p.toDataURL('image/png');
+}
+
+/* ---------------- crop (with smart/ratio presets) ---------------- */
+const cropEl=$('edCrop'), cropBoxEl=$('edCropBox');
+
+function renderCropBox(){
+  if(!CROP.rect){ cropBoxEl.style.display='none'; return; }
+  cropBoxEl.style.display='block';
+  cropBoxEl.style.left=CROP.rect.x+'px';
+  cropBoxEl.style.top=CROP.rect.y+'px';
+  cropBoxEl.style.width=CROP.rect.w+'px';
+  cropBoxEl.style.height=CROP.rect.h+'px';
+}
+function enterCrop(){
+  if(!W||!fc) return;
+  CROP.active=true; cropEl.classList.add('on'); $('edCropBar').classList.remove('hide');
+  fc.discardActiveObject();
+  if(!CROP.rect) setCropRatio('free'); else renderCropBox();
+  status('Drag the box, pick a ratio, or press Smart. Then Apply crop.','ok');
+}
+function exitCrop(){
+  CROP.active=false; CROP.drag=null; cropEl.classList.remove('on'); $('edCropBar').classList.add('hide'); cropBoxEl.style.display='none';
+}
+function setCropRatio(ratio){
+  if(!fc) return;
+  CROP.ratio=ratio;
+  const w=fc.getWidth(), h=fc.getHeight();
+  const margin=Math.max(10,Math.min(w,h)*0.06);
+  const maxW=w-margin*2, maxH=h-margin*2;
+  let cw=maxW, ch=maxH;
+  if(ratio!=='free'){
+    const parts=ratio.split(':').map(Number), ar=parts[0]/parts[1];
+    if(maxW/maxH>ar){ ch=maxH; cw=ch*ar; } else { cw=maxW; ch=cw/ar; }
+  }
+  CROP.rect={x:(w-cw)/2,y:(h-ch)/2,w:cw,h:ch};
+  renderCropBox();
+}
+function applyCrop(){
+  if(!CROP.rect||CROP.rect.w<8||CROP.rect.h<8){ status('Draw a bigger crop box first.','err'); return; }
+  const full=composeFull();
+  const mult=W/fc.getWidth();
+  const x=Math.max(0,Math.round(CROP.rect.x*mult)), y=Math.max(0,Math.round(CROP.rect.y*mult));
+  const cw=Math.max(2,Math.min(W-x,Math.round(CROP.rect.w*mult)));
+  const ch=Math.max(2,Math.min(H-y,Math.round(CROP.rect.h*mult)));
+  const out=document.createElement('canvas'); out.width=cw; out.height=ch;
+  out.getContext('2d').drawImage(full,x,y,cw,ch,0,0,cw,ch);
+  exitCrop(); CROP.rect=null;
+  installBase(out,true);
+  status('Cropped to '+cw+'×'+ch+' px. Elements were baked into the new image.','ok');
+}
+async function smartCrop(){
+  if(!W||!fc) return;
+  status('Finding the subject…');
+  try{
+    const full=composeFull();
+    const max=900, sc=Math.min(1,max/Math.max(W,H));
+    const work=document.createElement('canvas');
+    work.width=Math.max(1,Math.round(W*sc)); work.height=Math.max(1,Math.round(H*sc));
+    work.getContext('2d').drawImage(full,0,0,work.width,work.height);
+    const seg=await ensureSegmenter();
+    const res=await quietLogs(()=>seg.segment(work));
+    const mask=maskFromResult(res);
+    if(res&&res.close) res.close();
+    if(!mask||(mask._cover||0)<0.005) throw new Error('no person');
+    const md=mask.getContext('2d').getImageData(0,0,mask.width,mask.height).data;
+    let minX=mask.width,minY=mask.height,maxX=0,maxY=0;
+    for(let y=0;y<mask.height;y++)for(let x=0;x<mask.width;x++){
+      if(md[(y*mask.width+x)*4+3]>40){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }
+    }
+    if(maxX<=minX||maxY<=minY) throw new Error('no person');
+    const dw=fc.getWidth(), dh=fc.getHeight();
+    const sx=dw/mask.width, sy=dh/mask.height;
+    const pad=Math.max(10,Math.min(dw,dh)*0.05);
+    let rx=Math.max(0,minX*sx-pad), ry=Math.max(0,minY*sy-pad);
+    let rw=Math.min(dw-rx,(maxX-minX)*sx+pad*2), rh=Math.min(dh-ry,(maxY-minY)*sy+pad*2);
+    CROP.ratio='free';
+    CROP.rect={x:rx,y:ry,w:rw,h:rh};
+    renderCropBox();
+    status('Smart crop placed around the subject — adjust it, then Apply.','ok');
+  }catch(e){
+    status(e&&e.message==='no person'?'No person found. Draw the crop box yourself.':'Smart crop could not find a subject.','err');
+  }
+}
+
+function installBase(canvas,keepOriginal){
+  W=canvas.width; H=canvas.height;
+  baseCanvas=canvas;
+  if(keepOriginal){
+    origCanvas=document.createElement('canvas'); origCanvas.width=W; origCanvas.height=H;
+    origCanvas.getContext('2d').drawImage(canvas,0,0);
+  }
+  subjectCanvas=null; bgTransparent=false; $('edBgTransparent').classList.remove('on');
+  $('edBgNote').textContent='';
+  const dims=fitDisplay();
+  $('edHolder').style.width=dims.w+'px';
+  $('edHolder').style.height=dims.h+'px';
+  refreshBaseView();
+  initCanvas();
+  fc.clear(); fc.setDimensions({width:dims.w,height:dims.h});
+  history=[]; redo=[]; pushHistory();
+  $('edInfo').textContent=W+'×'+H+' px · shown at '+dims.w+'×'+dims.h;
+  updateSel();
+}
+
+/* sidebar wiring */
+$('edReplaceBtn').onclick=()=>$('edInput').click();
+$('edRemoveBgSide').onclick=()=>$('edRemoveBg').click();
+$('edElemBtn').onclick=()=>$('edElemInput').click();
+$('edElemInput').onchange=e=>{ uploadElements(e.target.files); e.target.value=''; };
+document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>addShape(b.dataset.shape));
+document.querySelectorAll('[data-emoji]').forEach(b=>b.onclick=()=>addEmoji(b.dataset.emoji));
+document.querySelectorAll('[data-text]').forEach(b=>b.onclick=()=>addPresetText(b.dataset.text));
+$('edCropStart').onclick=()=>enterCrop();
+document.querySelectorAll('[data-ratio]').forEach(b=>b.onclick=()=>setCropRatio(b.dataset.ratio));
+$('edCropApply').onclick=applyCrop;
+$('edCropCancel').onclick=exitCrop;
+$('edCropSmart').onclick=smartCrop;
+$('edSelCut').onclick=removeSelectedBg;
+$('edSelFwd').onclick=()=>{ const o=fc.getActiveObject(); if(o){ fc.bringForward(o); saveHistory(); } };
+$('edSelBack').onclick=()=>{ const o=fc.getActiveObject(); if(o){ fc.sendBackwards(o); saveHistory(); } };
+$('edSelDup').onclick=async()=>{
+  const o=fc.getActiveObject(); if(!o) return;
+  o.clone(c=>{ c.set({left:(o.left||0)+16,top:(o.top||0)+16}); fc.add(c); fc.setActiveObject(c); saveHistory(); updateSel(); status('Duplicated.','ok'); });
+};
+$('edSelDel').onclick=()=>{ const o=fc.getActiveObject(); if(o){ fc.remove(o); fc.discardActiveObject(); saveHistory(); updateSel(); } };
+
+cropEl.addEventListener('pointerdown',e=>{
+  if(!CROP.active) return;
+  const r=$('edHolder').getBoundingClientRect();
+  const x=Math.max(0,Math.min(r.width,e.clientX-r.left)), y=Math.max(0,Math.min(r.height,e.clientY-r.top));
+  CROP.drag={x,y}; CROP.rect={x,y,w:0,h:0}; renderCropBox();
+  try{ cropEl.setPointerCapture(e.pointerId); }catch(err){}
+});
+cropEl.addEventListener('pointermove',e=>{
+  if(!CROP.drag) return;
+  const r=$('edHolder').getBoundingClientRect();
+  const x=Math.max(0,Math.min(r.width,e.clientX-r.left)), y=Math.max(0,Math.min(r.height,e.clientY-r.top));
+  CROP.rect={x:Math.min(CROP.drag.x,x),y:Math.min(CROP.drag.y,y),w:Math.abs(x-CROP.drag.x),h:Math.abs(y-CROP.drag.y)};
+  renderCropBox();
+});
+cropEl.addEventListener('pointerup',()=>{
+  if(!CROP.drag) return;
+  CROP.drag=null;
+  if(!CROP.rect||CROP.rect.w<8||CROP.rect.h<8) status('Drag a bigger crop area.','err');
+});
+
 function bindShapeDraw(){
   fc.on('mouse:down',opt=>{
     if(!W) return;
+    if(tool==='blur'){
+      const p=fc.getPointer(opt.e); dragStart=p;
+      blurPreview=new F.Rect({left:p.x,top:p.y,width:1,height:1,fill:'rgba(255,255,255,.2)',stroke:'#ffffff',strokeDashArray:[6,4],strokeWidth:1.2,selectable:false,evented:false,excludeFromExport:true});
+      fc.add(blurPreview); return;
+    }
     if(tool==='text'){
       const p=fc.getPointer(opt.e);
       const t=new F.IText('Your text',{left:p.x,top:p.y,fill:color,fontFamily:'Space Grotesk',fontSize:Math.max(18,size*2.4),editable:true});
@@ -238,6 +705,11 @@ function bindShapeDraw(){
     }
   });
   fc.on('mouse:move',opt=>{
+    if(tool==='blur'&&blurPreview&&dragStart){
+      const p=fc.getPointer(opt.e);
+      blurPreview.set({left:Math.min(dragStart.x,p.x),top:Math.min(dragStart.y,p.y),width:Math.abs(p.x-dragStart.x),height:Math.abs(p.y-dragStart.y)});
+      blurPreview.setCoords(); fc.requestRenderAll(); return;
+    }
     if(!dragShape||!dragStart) return;
     const p=fc.getPointer(opt.e);
     const left=Math.min(dragStart.x,p.x), top=Math.min(dragStart.y,p.y);
@@ -246,7 +718,16 @@ function bindShapeDraw(){
     else dragShape.set({left,top,width:w,height:h});
     dragShape.setCoords(); fc.requestRenderAll();
   });
-  fc.on('mouse:up',()=>{
+  fc.on('mouse:up',opt=>{
+    if(tool==='blur'&&blurPreview&&dragStart){
+      const p=fc.getPointer(opt.e);
+      const x1=Math.min(dragStart.x,p.x), y1=Math.min(dragStart.y,p.y);
+      const w=Math.abs(p.x-dragStart.x), h=Math.abs(p.y-dragStart.y);
+      fc.remove(blurPreview); blurPreview=null; dragStart=null; fc.requestRenderAll();
+      if(w>6&&h>6) applyBlurRect(x1,y1,w,h);
+      else status('Drag a larger area to blur.','err');
+      return;
+    }
     if(dragShape){
       if((dragShape.width||0)<3&&(dragShape.height||0)<3){ fc.remove(dragShape); }
       dragShape=null; dragStart=null; saveHistory(); fc.requestRenderAll();
@@ -314,6 +795,8 @@ function loadFile(file){
     $('edBgTransparent').classList.remove('on');
     $('edBgNote').textContent='';
     $('edDrop').classList.add('hide'); $('edStage').classList.remove('hide');
+    $('edSide').classList.remove('hide');
+    exitCrop(); CROP.rect=null;
     const dims=fitDisplay();
     $('edHolder').style.width=dims.w+'px';
     $('edHolder').style.height=dims.h+'px';
@@ -324,7 +807,8 @@ function loadFile(file){
     $('edExportBar').classList.remove('hide'); $('edBgBar').classList.remove('hide');
     $('edUndo').disabled=true; $('edRedo').disabled=true; $('edDelete').disabled=true;
     $('edInfo').textContent=W+'×'+H+' px · shown at '+dims.w+'×'+dims.h;
-    applyTool(); status('Image loaded. Paint with any colour, magic-erase, or remove the background below.','ok');
+    applyTool(); status('Image loaded. Add elements from the side panel, or remove the background below.','ok');
+    updateSel();
     URL.revokeObjectURL(url);
   };
   img.onerror=()=>{ status('Could not read that image.','err'); URL.revokeObjectURL(url); };
@@ -442,6 +926,7 @@ $('edRemoveBg').onclick=async()=>{
 
 $('edReset').onclick=()=>{
   if(!fc||!origCanvas) return;
+  exitCrop(); CROP.rect=null;
   fc.clear(); subjectCanvas=null; bgTransparent=false;
   $('edBgTransparent').classList.remove('on');
   $('edBgColor').value='#FFFFFF'; $('edBgNote').textContent='';

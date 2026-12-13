@@ -22,7 +22,7 @@
       ['✂️','Remove Background','Photos & video, transparent PNG/WebM','./remove-background.html'],
       ['🪪','Passport Photo','A4 print sheet','./passport-photo.html'],
       ['🧹','Clean Metadata','Strip EXIF, C2PA & camera finish','./remove-metadata.html'],
-      ['🪄','Image Editor','Add text, draw, whiteout & export','./magic-editor.html']
+      ['🪄','Image Editor','Canva-style elements, blur & smart crop','./magic-editor.html']
     ]},
     { label: 'Video', items: [
       ['🎬','Video Background Remover','Swap any video background, export WebM','./remove-background.html#video'],
