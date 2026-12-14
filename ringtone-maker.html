@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-ringtone-6" />
+<meta name="vexelbox-build" content="2026-12-13-ringtone-7" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, change speed and pitch, split vocals with AI, mix or hide a voice, reverse &amp; reveal speech, and generate personalized name ringtones with piano, harmonium, flute, guitar, trap and more. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -169,6 +169,7 @@
     <div class="rt-pane" id="rtPaneAi">
       <h3>AI Stem Split — Demucs (HTDemucs)</h3>
       <p class="sub">Studio-grade source separation: keeps the vocals and rebuilds the music (drums + bass + other). The model runs locally; the first run downloads about 172 MB and your browser caches it. Desktop / WebGPU recommended — phones can be slow.</p>
+      <div class="rt-file" style="margin-top:10px"><label class="btn pri" for="aiFile">🎵 Choose song for splitting</label><input id="aiFile" type="file" accept="audio/*" hidden><span id="aiName">No song selected.</span></div>
       <div class="row" style="margin-top:9px">
         <button class="btn pri" type="button" id="aiRun">🧠 Separate vocals &amp; music</button>
         <button class="btn ghost" type="button" id="aiFast">⚡ Use fast center split</button>
@@ -176,7 +177,7 @@
       </div>
       <div style="height:8px;border-radius:99px;background:var(--bg2);border:1px solid var(--card-border);overflow:hidden;margin:10px 0"><i id="aiBar" style="display:block;height:100%;width:0;background:var(--accent);transition:width .2s"></i></div>
       <div class="status" id="aiStatus"></div>
-      <div class="note" id="aiHint">Load a song in the Cutter tab first. The model is fetched once and cached by your browser; nothing is uploaded.</div>
+      <div class="note" id="aiHint">Choose a song here, or use the Cutter tab. The model is fetched once and cached by your browser; nothing is uploaded.</div>
       <div id="aiResults" class="hide" style="margin-top:12px">
         <div class="rt-grid">
           <div class="rt-card">
@@ -223,11 +224,13 @@
       <div class="rt-grid">
         <div class="rt-card">
           <h3>⏪ Reverse-speech spy challenge</h3>
-          <p class="sub">Upload or record a voice, reverse it instantly, then un-reverse it to reveal the original.</p>
+          <p class="sub">The waveform is flipped sample-by-sample, so speech plays backwards and becomes hard to understand. “Un-reverse &amp; reveal” plays your exact original again.</p>
           <div class="rt-file"><label class="btn" for="rvFile">Choose audio</label><input id="rvFile" type="file" accept="audio/*" hidden><span id="rvName">No audio selected.</span></div>
           <div class="row" style="margin-top:7px"><button class="btn" type="button" id="rvRecord">🎙️ Record 8s</button><button class="btn pri" type="button" id="rvMake" disabled>Reverse audio</button></div>
+          <div class="note" style="margin-top:8px">Reversed audio</div>
           <audio id="rvReversed" controls></audio>
-          <button class="btn" type="button" id="rvReveal" disabled style="margin-top:7px">Un-reverse &amp; reveal</button>
+          <button class="btn" type="button" id="rvReveal" disabled style="margin-top:7px">Un-reverse &amp; reveal original</button>
+          <div class="note" style="margin-top:8px">Original audio</div>
           <audio id="rvOriginal" controls></audio>
           <button class="btn hide" type="button" id="rvDownload" style="margin-top:7px">Download reversed WAV ⬇</button>
           <button class="btn hide" type="button" id="rvDownloadOrig" style="margin-top:7px">Download original WAV ⬇</button>
@@ -297,8 +300,8 @@
 <footer><div class="wrap"></div></footer>
 
 <script src="./handoff.js?v=1"></script>
-<script src="./nav.js?v=71"></script>
-<script src="./footer.js?v=71"></script>
+<script src="./nav.js?v=72"></script>
+<script src="./footer.js?v=72"></script>
 <script>
 const $ = id => document.getElementById(id);
 let audioCtx = null;
@@ -330,7 +333,8 @@ $('drop').addEventListener('drop', e=>{
 $('file').onchange = e=>{ const f = e.target.files[0]; if(f) load(f); };
 
 async function load(file){
-  if(!file.type.startsWith('audio/')){ setStatus('Choose an audio file (MP3/WAV/M4A).', 'err'); return; }
+  const audioLike=file.type.startsWith('audio/')||/\.(mp3|wav|m4a|aac|ogg|opus|flac|webm|mp4)$/i.test(file.name||'');
+  if(!audioLike){ setStatus('Choose an audio file (MP3/WAV/M4A).', 'err'); return false; }
   lastFile = file;
   setStatus('Decoding audio…');
   try{
@@ -355,9 +359,11 @@ async function load(file){
       const sn=$('srcName'); if(sn) sn.textContent='Loaded: '+file.name+' · '+fmt(dur);
     }catch(e){}
     setStatus('Ready — pick a section and press Make ringtone.', 'ok');
+    return true;
   }catch(err){
     console.warn(err);
     setStatus('Could not decode the audio. Try another file.', 'err');
+    return false;
   }
 }
 
@@ -640,6 +646,16 @@ const AI_MODEL='https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdem
 let aiBusy=false, aiStems=null, aiUrls=[];
 function aiStatus(msg,cls){ const e=$('aiStatus'); e.textContent=msg||''; e.className='status'+(cls?' '+cls:''); }
 function aiBar(v){ const b=$('aiBar'); if(b) b.style.width=Math.max(0,Math.min(100,v))+'%'; }
+$('aiFile').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];
+  if(!f)return;
+  $('aiName').textContent=f.name;
+  aiStatus('Loading '+f.name+'…');
+  const ok=await load(f);
+  if(ok) aiStatus('Song loaded — press Separate vocals & music.','ok');
+  else aiStatus('Could not decode that audio. Try MP3, WAV or M4A.','err');
+  e.target.value='';
+};
 function encodeStereoWav(left,right,sr){
   const n=left.length, ab=new ArrayBuffer(44+n*4), view=new DataView(ab);
   const ws=(o,s)=>{ for(let i=0;i<s.length;i++) view.setUint8(o+i,s.charCodeAt(i)); };
@@ -665,7 +681,7 @@ async function resampleTo44k(src){
 }
 async function aiSeparate(){
   if(aiBusy) return;
-  if(!buffer||!lastFile){ aiStatus('Load a song in the Cutter tab first.','err'); return; }
+  if(!buffer){ aiStatus('Choose a song in this tab (or load one in the Cutter tab) first.','err'); $('aiFile').click(); return; }
   aiBusy=true; $('aiRun').disabled=true; $('aiResults').classList.add('hide'); aiBar(1);
   try{
     aiStatus('Preparing 44.1 kHz audio…');
@@ -719,7 +735,11 @@ async function aiSeparate(){
   }
 }
 $('aiRun').onclick=aiSeparate;
-$('aiFast').onclick=()=>{ document.querySelector('[data-rtab="cutter"]').click(); $('mix').value='vocal'; setStatus('Fast center split selected — press Make ringtone for vocals.','ok'); };
+$('aiFast').onclick=()=>{
+  if(!buffer){ aiStatus('Choose a song first.','err'); $('aiFile').click(); return; }
+  document.querySelector('[data-rtab="cutter"]').click(); $('mix').value='vocal';
+  setStatus('Fast center split selected — press Make ringtone for vocals.','ok');
+};
 $('aiClear').onclick=()=>{ aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[]; aiStems=null; $('aiResults').classList.add('hide'); aiBar(0); aiStatus(''); };
 function useStem(which){
   if(!aiStems) return;
@@ -753,21 +773,24 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
   function resample(data,from,to){ if(from===to)return data; const n=Math.max(1,Math.floor(data.length*to/from)),out=new Float32Array(n); for(let i=0;i<n;i++){const p=i*from/to,idx=Math.floor(p),frac=p-idx,a=data[idx]||0,b=data[Math.min(data.length-1,idx+1)]||a;out[i]=a+(b-a)*frac;} return out; }
   function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6000);}
   function setStatus(id,msg,cls){const e=$(id);e.textContent=msg||'';e.className='status'+(cls?' '+cls:'');}
-  function play(id,url){const a=$(id);a.src=url;a.classList.remove('hide');}
+  function play(id,url){const a=$(id);a.src=url;a.classList.remove('hide');try{a.load();const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
   /* tabs */
   document.querySelectorAll('[data-rtab]').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('[data-rtab]').forEach(x=>x.classList.toggle('on',x===b));
     ['cutter','ai','secret','reverse','dj'].forEach(n=>{const p=$('rtPane'+n[0].toUpperCase()+n.slice(1));if(p)p.classList.toggle('on',n===b.dataset.rtab);});
   });
-  /* deep links from the Music menu */
-  (function(){
+  /* deep links from the Music menu — also react when only the hash changes */
+  function applyMusicDeepLink(){
     try{
       const hash=(location.hash||'').replace('#','').toLowerCase();
       if(['cutter','ai','secret','reverse','dj'].includes(hash)){ const b=document.querySelector('[data-rtab="'+hash+'"]'); if(b) b.click(); }
+      else if(!hash){ const b=document.querySelector('[data-rtab="cutter"]'); if(b) b.click(); }
       const mix=new URLSearchParams(location.search).get('mix');
       if(mix){ const s=$('mix'); if(s){ s.value=(mix==='instrumental'||mix==='music')?'instrumental':'vocal'; s.dispatchEvent(new Event('change',{bubbles:true})); } }
     }catch(e){}
-  })();
+  }
+  applyMusicDeepLink();
+  window.addEventListener('hashchange',applyMusicDeepLink);
 
   /* secret voice steganography */
   let svMusicFile=null,svVoiceFile=null,svDecodeFile=null,svOutUrl='',svOutName='vexelbox-secret-voice.wav',svDecodeUrl='';
@@ -821,8 +844,20 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
   $('svDecodeDownload').onclick=()=>{if(svDecodeUrl)fetch(svDecodeUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-decoded-voice.wav'));};
 
   /* reverse spy */
-  let rvBuffer=null,rvRevUrl='',rvOrigUrl='',rvRec=null;
-  async function loadRv(file){if(!file)return;try{rvBuffer=await decodeFile(file);$('rvName').textContent=file.name;$('rvMake').disabled=false;$('rvReveal').disabled=true;$('rvDownloadOrig').classList.add('hide');setStatus('rvStatus','Ready — press Reverse audio.','ok');}catch(e){setStatus('rvStatus','Could not decode that audio.','err');}}
+  let rvBuffer=null,rvRevUrl='',rvOrigUrl='',rvFileUrl='',rvRec=null;
+  async function loadRv(file){
+    if(!file)return;
+    try{
+      rvBuffer=await decodeFile(file);
+      if(rvFileUrl)URL.revokeObjectURL(rvFileUrl);
+      rvFileUrl=URL.createObjectURL(file);
+      $('rvName').textContent=file.name+' · '+fmt(rvBuffer.duration);
+      $('rvMake').disabled=false;$('rvReveal').disabled=true;$('rvDownloadOrig').classList.add('hide');$('rvDownload').classList.add('hide');
+      try{$('rvReversed').pause();}catch(e){}
+      $('rvReversed').removeAttribute('src');$('rvOriginal').removeAttribute('src');
+      setStatus('rvStatus','Ready — press Reverse audio.','ok');
+    }catch(e){setStatus('rvStatus','Could not decode that audio. Try MP3, WAV or M4A.','err');}
+  }
   $('rvFile').onchange=e=>loadRv(e.target.files[0]);
   function rvWav(buf,reverse){
     const sr=buf.sampleRate,ch=buf.numberOfChannels;
@@ -837,19 +872,19 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
   }
   $('rvMake').onclick=()=>{
     if(!rvBuffer)return;
-    if(rvRevUrl)URL.revokeObjectURL(rvRevUrl);rvRevUrl=URL.createObjectURL(rvWav(rvBuffer,true));play('rvReversed',rvRevUrl);$('rvReveal').disabled=false;$('rvDownload').classList.remove('hide');$('rvDownloadOrig').classList.add('hide');setStatus('rvStatus','Reversed — play it, then reveal.','ok');
+    if(rvRevUrl)URL.revokeObjectURL(rvRevUrl);rvRevUrl=URL.createObjectURL(rvWav(rvBuffer,true));play('rvReversed',rvRevUrl);$('rvReveal').disabled=false;$('rvDownload').classList.remove('hide');$('rvDownloadOrig').classList.add('hide');setStatus('rvStatus','Reversed exactly — '+fmt(rvBuffer.duration)+' of audio flipped backwards. Play it, then reveal the original.','ok');
   };
   $('rvReveal').onclick=()=>{
     if(!rvBuffer)return;
     if(rvOrigUrl)URL.revokeObjectURL(rvOrigUrl);
     rvOrigUrl=URL.createObjectURL(rvWav(rvBuffer,false));
-    play('rvOriginal',rvOrigUrl);$('rvDownloadOrig').classList.remove('hide');setStatus('rvStatus','Original restored exactly — same channels, same samples.','ok');
+    play('rvOriginal',rvFileUrl||rvOrigUrl);$('rvDownloadOrig').classList.remove('hide');setStatus('rvStatus','Original restored exactly — the same audio you uploaded, not a reversed copy.','ok');
   };
   $('rvDownload').onclick=()=>{if(rvRevUrl)fetch(rvRevUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-reversed.wav'));};
   $('rvDownloadOrig').onclick=()=>{if(rvOrigUrl)fetch(rvOrigUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-original.wav'));};
   $('rvRecord').onclick=async()=>{
     if(rvRec){try{rvRec.stop()}catch(e){}return;}
-    try{const stream=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true,autoGainControl:true}});const chunks=[];const rec=new MediaRecorder(stream);rvRec=rec;rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=async()=>{rvRec=null;stream.getTracks().forEach(t=>t.stop());try{const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});rvBuffer=await ac().decodeAudioData(await blob.arrayBuffer());$('rvName').textContent='Recorded voice';$('rvMake').disabled=false;setStatus('rvStatus','8-second recording ready — reverse it.','ok');}catch(e){setStatus('rvStatus','Could not decode the recording.','err');}};rec.start();setStatus('rvStatus','Recording 8 seconds… press the button again to stop early.');setTimeout(()=>{if(rvRec)try{rvRec.stop()}catch(e){}},8000);}catch(e){setStatus('rvStatus','Microphone permission was denied.','err');}
+    try{const stream=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true,autoGainControl:true}});const chunks=[];const rec=new MediaRecorder(stream);rvRec=rec;rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=async()=>{rvRec=null;stream.getTracks().forEach(t=>t.stop());try{const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});rvBuffer=await ac().decodeAudioData(await blob.arrayBuffer());if(rvFileUrl){URL.revokeObjectURL(rvFileUrl);rvFileUrl='';}$('rvName').textContent='Recorded voice · '+fmt(rvBuffer.duration);$('rvMake').disabled=false;$('rvReveal').disabled=true;$('rvDownloadOrig').classList.add('hide');$('rvDownload').classList.add('hide');try{$('rvReversed').pause();}catch(e){}$('rvReversed').removeAttribute('src');$('rvOriginal').removeAttribute('src');setStatus('rvStatus','Recording ready — reverse it.','ok');}catch(e){setStatus('rvStatus','Could not decode the recording.','err');}};rec.start();setStatus('rvStatus','Recording 8 seconds… press the button again to stop early.');setTimeout(()=>{if(rvRec)try{rvRec.stop()}catch(e){}},8000);}catch(e){setStatus('rvStatus','Microphone permission was denied.','err');}
   };
 
   /* personalized ringtone studio */
