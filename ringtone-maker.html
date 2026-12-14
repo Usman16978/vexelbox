@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-ringtone-5" />
-<title>Music &amp; Ringtone Studio — Cut, Speed, Pitch &amp; Voice | VexelBox</title>
-<meta name="description" content="A private music studio in your browser: cut songs, change speed and pitch, apply voice presets, keep or remove vocals, hide a secret voice and export WAV. No upload." />
+<meta name="vexelbox-build" content="2026-12-13-ringtone-6" />
+<title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
+<meta name="description" content="A private music studio in your browser: cut songs, change speed and pitch, split vocals with AI, mix or hide a voice, reverse &amp; reveal speech, and generate personalized name ringtones with piano, harmonium, flute, guitar, trap and more. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
-<meta property="og:title" content="Music &amp; Ringtone Studio — Cut, Speed, Pitch &amp; Voice" />
-<meta property="og:description" content="Cut songs, change speed and pitch, isolate vocals or music, hide a secret voice and export WAV — all on-device." />
+<meta property="og:title" content="Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones" />
+<meta property="og:description" content="Cut songs, split vocals with AI, mix or hide a voice, reverse &amp; reveal speech, and create personalized name ringtones with piano, harmonium, flute, guitar and trap — all on-device." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://vexelbox.com/ringtone-maker" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css?v=37">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MP3 Cutter and Ringtone Maker","url":"https://vexelbox.com/ringtone-maker","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Audio trimming","Separate speed and pitch","Voice presets","WAV export","Hidden voice steganography","Reverse speech","Name ringtone DJ"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MP3 Cutter and Ringtone Maker","url":"https://vexelbox.com/ringtone-maker","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Audio trimming","Separate speed and pitch","AI vocal/music split","Voice over music mix","Hidden voice steganography","Reverse and reveal speech","Personalized name ringtones with piano, harmonium, flute, guitar and trap","WAV export"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Utilities","item":"https://vexelbox.com/#extra"},{"@type":"ListItem","position":3,"name":"MP3 Cutter and Ringtone Maker","item":"https://vexelbox.com/ringtone-maker"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How long can the ringtone be?","acceptedAnswer":{"@type":"Answer","text":"As long as the audio. A 20–40 second section works best."}},{"@type":"Question","name":"Can I download MP3?","acceptedAnswer":{"@type":"Answer","text":"Not yet. Export is 16-bit WAV, which every phone supports."}},{"@type":"Question","name":"Is audio uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Everything runs on-device with the Web Audio API."}}]}</script>
 <meta name="robots" content="index,follow,max-image-preview:large" />
@@ -72,16 +72,16 @@
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Audio</a> / Ringtone Maker</div>
       <h1>Cut music. Change the voice.</h1>
-      <p class="lead">Upload a song, trim it, change speed and pitch, split vocals with AI (HTDemucs), hide a secret voice, reverse speech or generate a name ringtone. Everything exports as WAV on-device.</p>
+      <p class="lead">Upload a song, trim it, change speed and pitch, split vocals with AI (HTDemucs), mix or hide a voice, reverse &amp; reveal speech, or build a personalized ringtone from any name — piano, harmonium, flute, guitar, trap and more. Everything exports as WAV on-device.</p>
     </div>
 
     <section class="panel" aria-label="Audio cutter">
     <div class="rt-tabs" role="tablist" aria-label="Audio tools">
       <button class="on" type="button" data-rtab="cutter">✂️ Ringtone Cutter</button>
-      <button type="button" data-rtab="ai">🧠 AI Stem Split</button>
-      <button type="button" data-rtab="secret">🕵️ Secret Voice</button>
-      <button type="button" data-rtab="reverse">⏪ Reverse Spy</button>
-      <button type="button" data-rtab="dj">🎧 Name Ringtone DJ</button>
+      <button type="button" data-rtab="ai">🧠 Vocal / Music Split</button>
+      <button type="button" data-rtab="secret">🕵️ Voice + Music</button>
+      <button type="button" data-rtab="reverse">⏪ Reverse &amp; Reveal</button>
+      <button type="button" data-rtab="dj">✨ Personalized Ringtone</button>
     </div>
     <div class="rt-pane on" id="rtPaneCutter">
       <div class="drop" id="drop">
@@ -197,13 +197,13 @@
     <div class="rt-pane" id="rtPaneSecret">
       <div class="rt-grid">
         <div class="rt-card">
-          <h3>🕵️ Hide a voice in music</h3>
-          <p class="sub">Pick a music track and a short voice message. The voice is modulated onto a 17.5 kHz carrier and embedded in the exported WAV.</p>
+          <h3>🕵️ Voice + music</h3>
+          <p class="sub"><b>Mix</b> puts your voice audibly over the music. <b>Hide</b> embeds it inaudibly on a 17.5 kHz carrier (decode separately). Both export WAV.</p>
           <div class="rt-file"><label class="btn" for="svMusic">Choose music</label><input id="svMusic" type="file" accept="audio/*" hidden><span id="svMusicName">No music selected.</span></div>
           <div class="rt-file"><label class="btn" for="svVoice">Choose voice</label><input id="svVoice" type="file" accept="audio/*" hidden><span id="svVoiceName">No voice selected.</span></div>
-          <div class="row" style="margin-top:9px"><button class="btn pri" type="button" id="svEncode" disabled>Embed secret voice</button><button class="btn ghost" type="button" id="svClear">Clear</button></div>
+          <div class="row" style="margin-top:9px"><button class="btn pri" type="button" id="svMix" disabled>🎚 Mix voice over music</button><button class="btn" type="button" id="svEncode" disabled>Hide secret voice</button><button class="btn ghost" type="button" id="svClear">Clear</button></div>
           <audio id="svPlayer" controls class="hide"></audio>
-          <button class="btn hide" type="button" id="svDownload" style="margin-top:7px">Download encoded WAV ⬇</button>
+          <button class="btn hide" type="button" id="svDownload" style="margin-top:7px">Download WAV ⬇</button>
           <div class="status" id="svStatus"></div>
         </div>
         <div class="rt-card">
@@ -230,6 +230,7 @@
           <button class="btn" type="button" id="rvReveal" disabled style="margin-top:7px">Un-reverse &amp; reveal</button>
           <audio id="rvOriginal" controls></audio>
           <button class="btn hide" type="button" id="rvDownload" style="margin-top:7px">Download reversed WAV ⬇</button>
+          <button class="btn hide" type="button" id="rvDownloadOrig" style="margin-top:7px">Download original WAV ⬇</button>
           <div class="status" id="rvStatus"></div>
         </div>
         <div class="rt-card">
@@ -243,19 +244,35 @@
     <div class="rt-pane" id="rtPaneDj">
       <div class="rt-grid">
         <div class="rt-card">
-          <h3>🎧 Custom Name-Ringtone DJ</h3>
-          <p class="sub">Type a name or phrase. Its letters drive the melody, then the preset adds beat, bass drop or a robotic voice lead.</p>
+          <h3>✨ Personalized Ringtone Studio</h3>
+          <p class="sub">Your name becomes the melody. Pick an instrument and exact length — every name and style creates a different tune, with unlimited fresh variations.</p>
           <label class="lbl" for="djName">Name / phrase</label><input class="field" id="djName" placeholder="e.g. VEXELBOX" maxlength="32" style="width:100%">
-          <label class="lbl" for="djPreset" style="margin-top:7px">Preset</label><select class="field" id="djPreset" style="width:100%"><option value="voice">Voice lead</option><option value="beat">Trap beat</option><option value="bass">Bass drop</option><option value="robot">Robot voice</option></select>
-          <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="djMake">Generate ringtone ⬇</button></div>
+          <label class="lbl" for="djPreset" style="margin-top:7px">Instrument / vibe</label>
+          <select class="field" id="djPreset" style="width:100%">
+            <option value="piano">🎹 Piano — warm &amp; cinematic</option>
+            <option value="harmonium">🪗 Harmonium — Indian devotional</option>
+            <option value="musicbox">🎼 Music box — soft &amp; dreamy</option>
+            <option value="flute">🪈 Flute — airy &amp; romantic</option>
+            <option value="guitar">🎸 Guitar — natural pluck</option>
+            <option value="violin">🎻 Violin — emotional strings</option>
+            <option value="sitar">🪕 Sitar — Indian pluck</option>
+            <option value="voice">🎤 Voice lead — pop synth</option>
+            <option value="trap">🥁 Trap beat — dark &amp; modern</option>
+            <option value="bass">🔊 Bass drop — festival</option>
+            <option value="robot">🤖 Robot voice — futuristic</option>
+          </select>
+          <label class="lbl" for="djSecs" style="margin-top:8px">Length: <b id="djSecsOut">8s</b></label>
+          <input id="djSecs" type="range" min="4" max="30" step="1" value="8" style="width:100%">
+          <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="djMake">✨ Generate ringtone</button><button class="btn" type="button" id="djVary">🎲 New variation</button></div>
           <audio id="djPlayer" controls></audio>
           <button class="btn hide" type="button" id="djDownload" style="margin-top:7px">Download WAV ⬇</button>
           <div class="status" id="djStatus"></div>
         </div>
         <div class="rt-card">
           <h3>Name → melody</h3>
-          <p class="sub">A = low note, Z = high note. The name loops as a catchy lead while the preset adds drums and bass. Export is a phone-ready WAV.</p>
-          <div class="note">Try short names for the catchiest ringtone: “Ali”, “Sana”, “Vexel”, “Boss”.</div>
+          <p class="sub">Letters become notes: A is low, Z is high. The name loops as a catchy lead, while the instrument adds its own harmony, rhythm and character.</p>
+          <div class="note" id="djNotes">Type a name to see its melody.</div>
+          <div class="note" style="margin-top:8px">Each <b>🎲 New variation</b> changes octaves, rhythm and accompaniment, so the same name can give unlimited tones. Length is fully yours — 4 to 30 seconds.</div>
         </div>
       </div>
     </div>
@@ -280,8 +297,8 @@
 <footer><div class="wrap"></div></footer>
 
 <script src="./handoff.js?v=1"></script>
-<script src="./nav.js?v=69"></script>
-<script src="./footer.js?v=69"></script>
+<script src="./nav.js?v=70"></script>
+<script src="./footer.js?v=70"></script>
 <script>
 const $ = id => document.getElementById(id);
 let audioCtx = null;
@@ -746,20 +763,35 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
   (function(){
     try{
       const hash=(location.hash||'').replace('#','').toLowerCase();
-      if(['cutter','secret','reverse','dj'].includes(hash)){ const b=document.querySelector('[data-rtab="'+hash+'"]'); if(b) b.click(); }
+      if(['cutter','ai','secret','reverse','dj'].includes(hash)){ const b=document.querySelector('[data-rtab="'+hash+'"]'); if(b) b.click(); }
       const mix=new URLSearchParams(location.search).get('mix');
       if(mix){ const s=$('mix'); if(s){ s.value=(mix==='instrumental'||mix==='music')?'instrumental':'vocal'; s.dispatchEvent(new Event('change',{bubbles:true})); } }
     }catch(e){}
   })();
 
   /* secret voice steganography */
-  let svMusicFile=null,svVoiceFile=null,svDecodeFile=null,svOutUrl='',svDecodeUrl='';
+  let svMusicFile=null,svVoiceFile=null,svDecodeFile=null,svOutUrl='',svOutName='vexelbox-secret-voice.wav',svDecodeUrl='';
   $('svMusic').onchange=e=>{svMusicFile=e.target.files[0]||null;$('svMusicName').textContent=svMusicFile?svMusicFile.name:'No music selected.';syncSV();};
   $('svVoice').onchange=e=>{svVoiceFile=e.target.files[0]||null;$('svVoiceName').textContent=svVoiceFile?svVoiceFile.name:'No voice selected.';syncSV();};
-  function syncSV(){ $('svEncode').disabled=!(svMusicFile&&svVoiceFile); }
+  function syncSV(){ const ok=!!(svMusicFile&&svVoiceFile); $('svEncode').disabled=!ok; $('svMix').disabled=!ok; }
   $('svClear').onclick=()=>{svMusicFile=null;svVoiceFile=null;$('svMusic').value='';$('svVoice').value='';$('svMusicName').textContent='No music selected.';$('svVoiceName').textContent='No voice selected.';$('svDownload').classList.add('hide');$('svPlayer').classList.add('hide');setStatus('svStatus','');syncSV();};
+  $('svMix').onclick=async()=>{
+    if(!svMusicFile||!svVoiceFile)return; $('svMix').disabled=true; setStatus('svStatus','Mixing voice over music…');
+    try{
+      const music=await decodeFile(svMusicFile), voice=await decodeFile(svVoiceFile);
+      const sr=music.sampleRate, m=mono(music), v=resample(mono(voice),voice.sampleRate,sr);
+      const out=new Float32Array(m.length); let peak=0;
+      for(let i=0;i<m.length;i++){ const sample=m[i]*0.72+(v[i%v.length]||0)*0.95; out[i]=sample; peak=Math.max(peak,Math.abs(sample)); }
+      if(peak>1)for(let i=0;i<out.length;i++)out[i]/=peak;
+      const blob=encodeWAV(out,sr); svOutName='vexelbox-voice-over-music.wav';
+      if(svOutUrl)URL.revokeObjectURL(svOutUrl); svOutUrl=URL.createObjectURL(blob);
+      play('svPlayer',svOutUrl); $('svDownload').classList.remove('hide');
+      setStatus('svStatus','Mixed — the voice is now audible over the music.','ok');
+    }catch(e){ console.warn(e); setStatus('svStatus','Could not mix these files. Use WAV/MP3 at 44.1 kHz.','err'); }
+    finally{ syncSV(); }
+  };
   $('svEncode').onclick=async()=>{
-    if(!svMusicFile||!svVoiceFile)return;$('svEncode').disabled=true;setStatus('svStatus','Embedding voice…');
+    if(!svMusicFile||!svVoiceFile)return;$('svEncode').disabled=true;setStatus('svStatus','Hiding the voice inside the music…');
     try{
       const music=await decodeFile(svMusicFile),voice=await decodeFile(svVoiceFile);const sr=music.sampleRate;
       if(sr<40000)throw new Error('sample rate');
@@ -767,11 +799,12 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
       const out=new Float32Array(m.length);let peak=0;
       for(let i=0;i<m.length;i++){const carrier=Math.sin(2*Math.PI*17500*i/sr);const sample=m[i]*0.9+carrier*v[i%v.length]*0.14;out[i]=sample;peak=Math.max(peak,Math.abs(sample));}
       if(peak>1)for(let i=0;i<out.length;i++)out[i]/=peak;
-      const blob=encodeWAV(out,sr);if(svOutUrl)URL.revokeObjectURL(svOutUrl);svOutUrl=URL.createObjectURL(blob);play('svPlayer',svOutUrl);$('svDownload').classList.remove('hide');setStatus('svStatus','Voice embedded — download or send the encoded WAV.','ok');
+      const blob=encodeWAV(out,sr); svOutName='vexelbox-secret-voice.wav';
+      if(svOutUrl)URL.revokeObjectURL(svOutUrl);svOutUrl=URL.createObjectURL(blob);play('svPlayer',svOutUrl);$('svDownload').classList.remove('hide');setStatus('svStatus','Voice embedded — decode it in the panel on the right.','ok');
     }catch(e){console.warn(e);setStatus('svStatus','Could not embed. Use a music file with 44.1/48 kHz sample rate.','err');}
     finally{syncSV();}
   };
-  $('svDownload').onclick=()=>{if(svOutUrl)fetch(svOutUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-secret-voice.wav'));};
+  $('svDownload').onclick=()=>{if(svOutUrl)fetch(svOutUrl).then(r=>r.blob()).then(b=>dlBlob(b,svOutName));};
   $('svDecodeFile').onchange=e=>{svDecodeFile=e.target.files[0]||null;$('svDecodeName').textContent=svDecodeFile?svDecodeFile.name:'No track selected.';$('svDecode').disabled=!svDecodeFile;};
   $('svDecode').onclick=async()=>{
     if(!svDecodeFile)return;$('svDecode').disabled=true;setStatus('svDecodeStatus','Decoding…');
@@ -788,42 +821,256 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
   $('svDecodeDownload').onclick=()=>{if(svDecodeUrl)fetch(svDecodeUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-decoded-voice.wav'));};
 
   /* reverse spy */
-  let rvBuffer=null,rvRevUrl='',rvRec=null;
-  async function loadRv(file){if(!file)return;try{rvBuffer=await decodeFile(file);$('rvName').textContent=file.name;$('rvMake').disabled=false;$('rvReveal').disabled=true;setStatus('rvStatus','Ready — press Reverse audio.','ok');}catch(e){setStatus('rvStatus','Could not decode that audio.','err');}}
+  let rvBuffer=null,rvRevUrl='',rvOrigUrl='',rvRec=null;
+  async function loadRv(file){if(!file)return;try{rvBuffer=await decodeFile(file);$('rvName').textContent=file.name;$('rvMake').disabled=false;$('rvReveal').disabled=true;$('rvDownloadOrig').classList.add('hide');setStatus('rvStatus','Ready — press Reverse audio.','ok');}catch(e){setStatus('rvStatus','Could not decode that audio.','err');}}
   $('rvFile').onchange=e=>loadRv(e.target.files[0]);
+  function rvWav(buf,reverse){
+    const sr=buf.sampleRate,ch=buf.numberOfChannels;
+    const chan=idx=>{
+      const src=buf.getChannelData(idx),out=new Float32Array(src.length);
+      if(reverse){for(let i=0;i<src.length;i++)out[i]=src[src.length-1-i];}
+      else out.set(src);
+      return out;
+    };
+    const L=chan(0),R=ch>1?chan(1):L;
+    return encodeStereoWav(L,R,sr);
+  }
   $('rvMake').onclick=()=>{
-    if(!rvBuffer)return;const src=mono(rvBuffer),rev=new Float32Array(src.length);for(let i=0;i<src.length;i++)rev[i]=src[src.length-1-i];
-    if(rvRevUrl)URL.revokeObjectURL(rvRevUrl);rvRevUrl=URL.createObjectURL(encodeWAV(rev,rvBuffer.sampleRate));play('rvReversed',rvRevUrl);$('rvReveal').disabled=false;$('rvDownload').classList.remove('hide');setStatus('rvStatus','Reversed — play it, then reveal.','ok');
+    if(!rvBuffer)return;
+    if(rvRevUrl)URL.revokeObjectURL(rvRevUrl);rvRevUrl=URL.createObjectURL(rvWav(rvBuffer,true));play('rvReversed',rvRevUrl);$('rvReveal').disabled=false;$('rvDownload').classList.remove('hide');$('rvDownloadOrig').classList.add('hide');setStatus('rvStatus','Reversed — play it, then reveal.','ok');
   };
   $('rvReveal').onclick=()=>{
-    if(!rvBuffer)return;const src=mono(rvBuffer),rev=new Float32Array(src.length);for(let i=0;i<src.length;i++)rev[i]=src[src.length-1-i];
-    const url=URL.createObjectURL(encodeWAV(rev,rvBuffer.sampleRate));play('rvOriginal',url);setStatus('rvStatus','Un-reversed — the original message is revealed.','ok');
+    if(!rvBuffer)return;
+    if(rvOrigUrl)URL.revokeObjectURL(rvOrigUrl);
+    rvOrigUrl=URL.createObjectURL(rvWav(rvBuffer,false));
+    play('rvOriginal',rvOrigUrl);$('rvDownloadOrig').classList.remove('hide');setStatus('rvStatus','Original restored exactly — same channels, same samples.','ok');
   };
   $('rvDownload').onclick=()=>{if(rvRevUrl)fetch(rvRevUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-reversed.wav'));};
+  $('rvDownloadOrig').onclick=()=>{if(rvOrigUrl)fetch(rvOrigUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-original.wav'));};
   $('rvRecord').onclick=async()=>{
     if(rvRec){try{rvRec.stop()}catch(e){}return;}
     try{const stream=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true,autoGainControl:true}});const chunks=[];const rec=new MediaRecorder(stream);rvRec=rec;rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=async()=>{rvRec=null;stream.getTracks().forEach(t=>t.stop());try{const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});rvBuffer=await ac().decodeAudioData(await blob.arrayBuffer());$('rvName').textContent='Recorded voice';$('rvMake').disabled=false;setStatus('rvStatus','8-second recording ready — reverse it.','ok');}catch(e){setStatus('rvStatus','Could not decode the recording.','err');}};rec.start();setStatus('rvStatus','Recording 8 seconds… press the button again to stop early.');setTimeout(()=>{if(rvRec)try{rvRec.stop()}catch(e){}},8000);}catch(e){setStatus('rvStatus','Microphone permission was denied.','err');}
   };
 
-  /* name ringtone DJ */
-  function noteFor(ch){const n=ch.toUpperCase().charCodeAt(0);const scale=[0,2,3,5,7,8,10];if(n>=65&&n<=90)return 220*Math.pow(2,(scale[(n-65)%7]+12*Math.floor((n-65)/7))/12);return 220;}
-  $('djMake').onclick=()=>{
-    const name=($('djName').value.trim()||'VEXEL').toUpperCase(),preset=$('djPreset').value,sr=44100,dur=6,len=Math.floor(sr*dur),out=new Float32Array(len);
-    const notes=[...name].map(noteFor);const step=Math.floor(sr*0.16);
-    for(let i=0;i<len;i++){
-      const ni=Math.floor(i/step)%notes.length,t=i%step,env=Math.min(1,t/(sr*.015))*Math.exp(-t/(sr*.13));
-      const f=notes[ni],ph=2*Math.PI*f*t/sr;let lead=Math.sin(ph)+0.25*Math.sin(ph*2);
-      if(preset==='robot')lead=Math.sin(ph)*Math.sin(2*Math.PI*40*i/sr)+0.2*Math.sin(ph*3);
-      out[i]+=lead*env*0.35;
-      if(preset==='beat'||preset==='bass'){
-        const bt=i%(sr*.5);if(bt<sr*.09){const e=Math.exp(-bt/(sr*.025));out[i]+=Math.sin(2*Math.PI*(110-bt/sr*500)*bt/sr)*e*0.45;}
-        const ht=i%(sr*.25);if(ht<sr*.025)out[i]+=(Math.random()*2-1)*Math.exp(-ht/(sr*.006))*0.09;
+  /* personalized ringtone studio */
+  let djVariant=0, djBlob=null;
+  function djHash(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
+  function djRng(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
+  const DJ_SCALES={major:[0,2,4,5,7,9,11],penta:[0,2,4,7,9],minor:[0,2,3,5,7,8,10],dark:[0,3,5,6,7,10]};
+  function djScale(style){if(style==='harmonium'||style==='violin'||style==='sitar')return DJ_SCALES.minor;if(style==='trap'||style==='robot'||style==='bass')return DJ_SCALES.dark;if(style==='piano'||style==='guitar')return DJ_SCALES.major;return DJ_SCALES.penta;}
+  function djLetterNote(ch,root,scale,transpose){
+    if(!/[A-Za-z]/.test(ch))return null;
+    const idx=ch.toUpperCase().charCodeAt(0)-65;
+    const degree=idx%scale.length,oct=Math.floor(idx/scale.length)-2;
+    let f=root*Math.pow(2,(scale[degree]+12*oct+(transpose||0))/12);
+    while(f<130)f*=2;while(f>1800)f/=2;
+    return f;
+  }
+  function djFade(out,sr){
+    const n=Math.min(out.length,Math.floor(sr*0.025));
+    for(let i=0;i<n;i++){const g=i/n;out[i]*=g;out[out.length-1-i]*=g;}
+  }
+  function djEcho(out,sr,delay,fb){
+    const d=Math.max(1,Math.floor(delay*sr));
+    for(let i=d;i<out.length;i++)out[i]+=out[i-d]*fb;
+  }
+  function djTone(out,sr,start,dur,freq,amp,style,rnd){
+    const s0=Math.floor(start*sr);
+    if(s0>=out.length||!isFinite(freq))return;
+    const n=Math.min(out.length-s0,Math.floor(dur*sr));
+    if(n<=0)return;
+    if(style==='guitar'||style==='sitar'){
+      const N=Math.max(2,Math.round(sr/freq));
+      const buf=new Float32Array(N);for(let i=0;i<N;i++)buf[i]=(rnd()*2-1)*(style==='sitar'?1:0.8);
+      let idx=0;
+      for(let i=0;i<n;i++){
+        const v=buf[idx],nx=buf[(idx+1)%N];
+        buf[idx]=0.5*(v+nx)*(style==='sitar'?0.997:0.995);
+        let sample=v;
+        if(style==='sitar')sample=Math.tanh(v*1.7);
+        out[s0+i]+=sample*amp*Math.min(1,i/(sr*0.004))*Math.exp(-i/(sr*(style==='sitar'?2.1:1.4)));
+        idx=(idx+1)%N;
       }
-      if(preset==='bass'&&i>sr*.8&&i<sr*2.4){const tt=(i-sr*.8)/sr,bf=130*Math.exp(-tt*.55);out[i]+=Math.sin(2*Math.PI*bf*tt)*Math.max(0,1-tt/1.6)*0.5;}
+      return;
     }
-    let peak=0;for(let i=0;i<len;i++)peak=Math.max(peak,Math.abs(out[i]));if(peak>1)for(let i=0;i<len;i++)out[i]/=peak;
-    const blob=encodeWAV(out,sr),url=URL.createObjectURL(blob);play('djPlayer',url);$('djDownload').classList.remove('hide');$('djDownload').onclick=()=>dlBlob(blob,'vexelbox-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-ringtone.wav');setStatus('djStatus','Ringtone generated from “'+name+'”.','ok');
-  };
+    const vib=(style==='voice'||style==='flute'||style==='violin')?5.4:0;
+    for(let i=0;i<n;i++){
+      const t=i/sr;
+      const f=freq*(1+(vib?Math.sin(2*Math.PI*vib*t)*0.006:0));
+      const ph=2*Math.PI*f*t;
+      let v=0,env=1;
+      if(style==='piano'){
+        env=Math.min(1,t/0.006)*Math.exp(-t*2.5);
+        for(let k=1;k<=6;k++)v+=Math.sin(ph*k)*Math.pow(k,-1.65);
+      }else if(style==='musicbox'){
+        env=Math.min(1,t/0.003)*Math.exp(-t*5.5);
+        v=Math.sin(ph)+0.4*Math.sin(ph*2.76)+0.22*Math.sin(ph*5.4);
+      }else if(style==='harmonium'){
+        env=Math.min(1,t/0.12)*(0.7+0.3*Math.exp(-t*0.5))*(0.88+0.12*Math.sin(2*Math.PI*5*t));
+        for(let k=1;k<=8;k++)v+=Math.sin(ph*k+(k%2?0:0.4))*Math.pow(k,-1.1);
+      }else if(style==='violin'){
+        env=Math.min(1,t/0.16)*Math.exp(-t*0.9)*(0.9+0.1*Math.sin(2*Math.PI*5*t));
+        for(let k=1;k<=10;k++)v+=Math.sin(ph*k)*Math.pow(k,-1.3);
+        v+=0.02*(rnd()*2-1);
+      }else if(style==='flute'){
+        env=Math.min(1,t/0.07)*Math.exp(-t*1.4);
+        v=Math.sin(ph)+0.13*Math.sin(ph*2)+0.05*Math.sin(ph*3)+(rnd()*2-1)*0.018;
+      }else if(style==='voice'){
+        env=Math.min(1,t/0.03)*Math.exp(-t*2.1);
+        v=Math.sin(ph)+0.45*Math.sin(ph*2)+0.22*Math.sin(ph*3)+0.1*Math.sin(ph*4)+0.12*Math.sin(ph*0.5);
+      }else if(style==='trap'||style==='bass'){
+        env=Math.min(1,t/0.01)*Math.exp(-t*3.2);
+        v=Math.sin(ph)+0.3*Math.sin(ph*2)+0.12*Math.sin(ph*3);
+      }else if(style==='robot'){
+        env=Math.min(1,t/0.01)*Math.exp(-t*2.6);
+        v=(Math.sin(ph)+0.4*Math.sin(ph*2))*Math.sin(2*Math.PI*38*t)+0.25*Math.sin(ph*3);
+      }else{
+        env=Math.min(1,t/0.01)*Math.exp(-t*2.8);v=Math.sin(ph);
+      }
+      out[s0+i]+=v*env*amp;
+    }
+  }
+  function djKick(out,sr,start,amp){
+    const s0=Math.floor(start*sr);if(s0>=out.length)return;
+    const n=Math.min(out.length-s0,Math.floor(sr*0.55));
+    for(let i=0;i<n;i++){const t=i/sr,f=44+110*Math.exp(-t*30),v=Math.sin(2*Math.PI*f*t)*Math.exp(-t*7);out[s0+i]+=v*amp;}
+  }
+  function djHat(out,sr,start,amp,rnd){
+    const s0=Math.floor(start*sr);if(s0>=out.length)return;
+    const n=Math.min(out.length-s0,Math.floor(sr*0.055));let prev=0;
+    for(let i=0;i<n;i++){const w=rnd()*2-1,v=(w-prev)*Math.exp(-i/(sr*0.008));prev=w;out[s0+i]+=v*amp;}
+  }
+  function djSnare(out,sr,start,amp,rnd){
+    const s0=Math.floor(start*sr);if(s0>=out.length)return;
+    const n=Math.min(out.length-s0,Math.floor(sr*0.18));
+    for(let i=0;i<n;i++){const t=i/sr,noise=(rnd()*2-1)*Math.exp(-t*24),tone=Math.sin(2*Math.PI*190*t)*Math.exp(-t*30);out[s0+i]+=(noise*0.8+tone*0.5)*amp;}
+  }
+  function djBass808(out,sr,start,dur,freq,amp){
+    const s0=Math.floor(start*sr);if(s0>=out.length)return;
+    const n=Math.min(out.length-s0,Math.floor(dur*sr));
+    for(let i=0;i<n;i++){const t=i/sr,f=freq*Math.exp(-t*0.7),v=Math.sin(2*Math.PI*f*t)*Math.min(1,t/0.01)*Math.exp(-t*1.1);out[s0+i]+=v*amp;}
+  }
+  function djPad(out,sr,freqs,dur,amp,style){
+    const n=Math.min(out.length,Math.floor(dur*sr));
+    for(let i=0;i<n;i++){
+      const t=i/sr,att=Math.min(1,t/0.8),rel=Math.min(1,(dur-t)/0.6);
+      let v=0;for(const f of freqs){v+=Math.sin(2*Math.PI*f*t)+0.25*Math.sin(2*Math.PI*f*2*t);}
+      v/=freqs.length;
+      if(style==='harmonium')v*=0.88+0.12*Math.sin(2*Math.PI*4.5*t);
+      out[i]+=v*att*rel*amp;
+    }
+  }
+  function djUpdateNotes(){
+    const raw=($('djName').value||'').trim()||'VEXEL';
+    const preset=$('djPreset').value,scale=djScale(preset),root=preset==='musicbox'?523.25:261.63;
+    const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+    const parts=[...raw].slice(0,16).map(ch=>{
+      const f=djLetterNote(ch,root,scale,0);
+      if(!f)return '<span style="opacity:.5">·</span>';
+      const midi=Math.round(69+12*Math.log2(f/440));
+      return '<b>'+names[((midi%12)+12)%12]+'</b>';
+    });
+    $('djNotes').innerHTML='Melody: '+parts.join(' ');
+  }
+  function djGenerate(){
+    const raw=($('djName').value||'').trim()||'VEXEL';
+    const name=raw.toUpperCase(),preset=$('djPreset').value,sr=44100;
+    const dur=Math.max(4,Math.min(30,parseInt($('djSecs').value||'8',10)));
+    $('djSecsOut').textContent=dur+'s';
+    const len=Math.floor(sr*dur),out=new Float32Array(len);
+    const scale=djScale(preset);
+    const seed=djHash(name+'|'+preset+'|'+djVariant);
+    const rnd=djRng(seed);
+    const root=preset==='musicbox'?523.25:preset==='bass'?130.81:261.63;
+    const letters=[...name].filter(c=>/[A-Za-z]/.test(c));
+    if(!letters.length)letters.push('V','E','X','E','L');
+    const stepMap={piano:0.27,harmonium:0.34,musicbox:0.17,flute:0.3,guitar:0.23,violin:0.32,sitar:0.2,voice:0.18,trap:0.145,bass:0.19,robot:0.16};
+    const step=stepMap[preset]||0.2;
+    const steps=Math.ceil(dur/step);
+    const transpose=[0,2,-2,5,7,-5][djVariant%6];
+    const octJump=[0,12,0,-12][Math.floor(rnd()*4)];
+    const melody=[];
+    for(let i=0;i<steps;i++){
+      const ch=letters[i%letters.length];
+      let f=djLetterNote(ch,root,scale,transpose+((i%8===0)?octJump:0));
+      if(!f)f=root;
+      const rest=(preset==='flute'||preset==='voice')&&i%9===8;
+      melody.push(rest?null:f);
+    }
+    for(let i=0;i<melody.length;i++){
+      const f=melody[i];if(!f)continue;
+      const t=i*step;if(t>=dur)break;
+      const amp=preset==='musicbox'?0.22:preset==='harmonium'?0.26:0.32;
+      djTone(out,sr,t,Math.min(step*1.6,dur-t),f,amp,preset,rnd);
+    }
+    if(preset==='piano'){
+      for(let b=0;b<dur;b+=1.6){const base=djLetterNote(letters[0],root/2,scale,0)||130.81;for(const r of [1,1.25,1.5])djTone(out,sr,b,1.5,base*r,0.10,'piano',rnd);}
+      djEcho(out,sr,0.28,0.22);
+    }else if(preset==='harmonium'){
+      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
+      djPad(out,sr,[base,base*1.5,base*2],dur,0.11,'harmonium');
+      for(let b=0;b<dur;b+=0.9)djTone(out,sr,b,0.5,base*2,0.07,'harmonium',rnd);
+      djEcho(out,sr,0.3,0.18);
+    }else if(preset==='musicbox'){
+      for(let i=1;i<melody.length;i+=2){const t=i*step;if(t>=dur)break;const f=melody[i];if(f)djTone(out,sr,t+0.09,0.5,f*2,0.075,'musicbox',rnd);}
+      djEcho(out,sr,0.22,0.28);
+    }else if(preset==='flute'){
+      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
+      djPad(out,sr,[base,base*2],dur,0.06,'flute');
+      djEcho(out,sr,0.25,0.2);
+    }else if(preset==='guitar'){
+      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
+      for(let b=0;b<dur;b+=0.46){const f=djLetterNote(letters[(Math.round(b/0.46))%letters.length],root/2,scale,0)||base;djTone(out,sr,b,0.45,f,0.13,'guitar',rnd);}
+      djEcho(out,sr,0.18,0.16);
+    }else if(preset==='violin'){
+      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
+      djPad(out,sr,[base,base*1.5],dur,0.08,'violin');
+      for(let b=0;b<dur;b+=1.2)djTone(out,sr,b,0.9,base*2,0.06,'violin',rnd);
+      djEcho(out,sr,0.26,0.2);
+    }else if(preset==='sitar'){
+      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
+      for(let b=0;b<dur;b+=0.42){const f=djLetterNote(letters[(Math.round(b/0.42))%letters.length],root/2,scale,0)||base;djTone(out,sr,b,0.6,f,0.14,'sitar',rnd);}
+      for(let b=0;b<dur;b+=0.84)djKick(out,sr,b,0.09);
+      djEcho(out,sr,0.2,0.2);
+    }else if(preset==='voice'){
+      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
+      djPad(out,sr,[base,base*1.5],dur,0.07,'voice');
+      for(let b=0;b<dur;b+=0.8)djKick(out,sr,b,0.10);
+      djEcho(out,sr,0.2,0.16);
+    }else if(preset==='trap'){
+      for(let b=0;b<dur;b+=0.5){djKick(out,sr,b,0.22);if(Math.round(b/0.5)%2===1)djSnare(out,sr,b,0.14,rnd);}
+      for(let b=0;b<dur;b+=0.125)djHat(out,sr,b,0.055,rnd);
+      for(let b=0;b<dur;b+=1.0){const base=djLetterNote(letters[(Math.round(b))%letters.length],root/2,scale,0)||65.4;djBass808(out,sr,b,0.7,base,0.32);}
+      djEcho(out,sr,0.12,0.14);
+    }else if(preset==='bass'){
+      for(let b=0;b<dur;b+=0.75)djKick(out,sr,b,0.25);
+      for(let b=0;b<dur;b+=1.5){const base=djLetterNote(letters[(Math.round(b/1.5))%letters.length],root/2,scale,0)||65.4;djBass808(out,sr,b,1.2,base,0.34);}
+      if(dur>1.2)djBass808(out,sr,0.6,Math.min(2.6,dur-0.6),110,0.22);
+      djEcho(out,sr,0.15,0.15);
+    }else if(preset==='robot'){
+      for(let b=0;b<dur;b+=0.25)djHat(out,sr,b,0.04,rnd);
+      for(let b=0;b<dur;b+=0.5)djKick(out,sr,b,0.16);
+      djEcho(out,sr,0.11,0.2);
+    }
+    let peak=0;for(let i=0;i<len;i++)peak=Math.max(peak,Math.abs(out[i]));
+    if(peak>0.0001){const g=Math.min(6,0.9/peak);for(let i=0;i<len;i++)out[i]*=g;}
+    djFade(out,sr);
+    djBlob=encodeWAV(out,sr);
+    const url=URL.createObjectURL(djBlob);
+    play('djPlayer',url);
+    $('djDownload').classList.remove('hide');
+    const safe=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'vexel';
+    $('djDownload').onclick=()=>dlBlob(djBlob,'personalized-'+safe+'-'+preset+'-v'+(djVariant+1)+'.wav');
+    const label={piano:'Piano',harmonium:'Harmonium',musicbox:'Music box',flute:'Flute',guitar:'Guitar',violin:'Violin',sitar:'Sitar',voice:'Voice lead',trap:'Trap beat',bass:'Bass drop',robot:'Robot voice'}[preset]||preset;
+    setStatus('djStatus','“'+raw+'” · '+label+' · '+dur+'s · variation '+(djVariant+1)+' ready. Press 🎲 for another tune.','ok');
+    djUpdateNotes();
+  }
+  $('djMake').onclick=djGenerate;
+  $('djVary').onclick=()=>{djVariant++;djGenerate();};
+  $('djSecs').addEventListener('input',()=>{ $('djSecsOut').textContent=$('djSecs').value+'s'; });
+  $('djName').addEventListener('input',djUpdateNotes);
+  $('djPreset').addEventListener('change',djUpdateNotes);
+  djUpdateNotes();
 })();
 </script>
 </body>

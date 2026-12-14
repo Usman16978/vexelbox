@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-video-tools-3" />
+<meta name="vexelbox-build" content="2026-12-13-video-tools-4" />
 <title>Video Compressor &amp; Voice Extractor — MP3 / WAV | VexelBox</title>
 <meta name="description" content="Compress video for WhatsApp or extract the voice / soundtrack as MP3 or WAV. Also render chaos memes. 100% in your browser, no upload." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -132,13 +132,13 @@
 
     <section class="prose">
       <h2>How it works</h2>
-      <p>Compression uses FFmpeg compiled to WebAssembly. It runs locally, so nothing is uploaded. Audio extraction copies the soundtrack and encodes MP3 or falls back to WAV.</p>
+      <p>Compression uses your browser's built-in WebCodecs encoder first, so it starts instantly and never downloads a huge engine. If WebCodecs is unavailable, an FFmpeg WebAssembly fallback runs locally. Audio extraction copies the soundtrack and encodes MP3 or falls back to WAV.</p>
       <h2>Presets</h2>
       <p><b>Light</b> keeps quality high. <b>Balanced</b> is best for sharing. <b>WhatsApp compact</b> reduces resolution and bitrate to target a small file.</p>
       <div class="faq"><h2>FAQ</h2>
-        <details><summary>Is my video uploaded?</summary><p>No. FFmpeg runs in your browser.</p></details>
-        <details><summary>Which formats?</summary><p>MP4, MOV and WebM; output MP4, MP3 or WAV.</p></details>
-        <details><summary>Why is the first run slow?</summary><p>The engine downloads once, then stays local.</p></details>
+        <details><summary>Is my video uploaded?</summary><p>No. The built-in encoder and the FFmpeg fallback both run in your browser.</p></details>
+        <details><summary>Which formats?</summary><p>Input MP4, MOV and WebM. Compressed output is WebM with the original audio when it can be decoded; audio extraction outputs MP3 or WAV.</p></details>
+        <details><summary>Why is the first run sometimes slow?</summary><p>The built-in encoder starts immediately. Only if your browser lacks WebCodecs does it download the FFmpeg fallback once, then keep it local.</p></details>
         <details><summary>Can I extract audio without compressing?</summary><p>Yes, use the Extract Audio tab.</p></details>
       </div>
     </section>
@@ -148,8 +148,8 @@
 <footer><div class="wrap"></div></footer>
 
 <script src="./handoff.js?v=1"></script>
-<script src="./nav.js?v=69"></script>
-<script src="./footer.js?v=69"></script>
+<script src="./nav.js?v=70"></script>
+<script src="./footer.js?v=70"></script>
 <script>
 const $ = id => document.getElementById(id);
 const FFMPEG_ESM='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/+esm';
@@ -178,9 +178,132 @@ async function ensureFFmpeg(){
   ]);
   const inst=new Api();
   inst.on('progress',p=>{ const pct=Math.round((p.progress||0)*100); $('compressBar').style.width=pct+'%'; $('audioBar').style.width=pct+'%'; });
-  await timeout(inst.load({coreURL,wasmURL,classWorkerURL}),30000);
+  await timeout(inst.load({coreURL,wasmURL,classWorkerURL}),120000);
   ffmpeg=inst;
   return ffmpeg;
+}
+async function videoSize(file){
+  return new Promise((res,rej)=>{
+    const v=document.createElement('video'); v.preload='metadata'; v.muted=true;
+    const url=URL.createObjectURL(file); v.src=url;
+    v.onloadedmetadata=()=>{ const w=v.videoWidth||0,h=v.videoHeight||0; URL.revokeObjectURL(url); res({w,h}); };
+    v.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('metadata')); };
+  });
+}
+function seekVideoEl(v,t){
+  return new Promise(res=>{
+    let done=false;
+    const fin=()=>{ if(done)return; done=true; v.removeEventListener('seeked',fin); res(); };
+    v.addEventListener('seeked',fin,{once:true});
+    try{ v.currentTime=t; }catch(e){ fin(); }
+    setTimeout(fin,1500);
+  });
+}
+async function compressNative(file,preset){
+  if(!window.VideoEncoder||!window.VideoFrame||!window.AudioEncoder) throw new Error('WebCodecs unavailable');
+  const v=document.createElement('video');
+  v.src=URL.createObjectURL(file); v.muted=true; v.playsInline=true; v.preload='auto';
+  await new Promise((res,rej)=>{ v.onloadedmetadata=res; v.onerror=()=>rej(new Error('video')); });
+  let dur=v.duration;
+  if(!isFinite(dur)||dur<=0){
+    await new Promise(res=>{
+      let done=false;
+      const fin=()=>{ if(done)return; done=true; v.removeEventListener('durationchange',fin); res(); };
+      v.addEventListener('durationchange',fin);
+      try{ v.currentTime=1e7; }catch(e){ fin(); }
+      setTimeout(fin,3000);
+    });
+    dur=v.duration;
+    try{ v.currentTime=0; }catch(e){}
+  }
+  if(!isFinite(dur)||dur<=0){ URL.revokeObjectURL(v.src); throw new Error('duration'); }
+  const cap=preset==='light'?1280:preset==='balanced'?960:640;
+  const vw=v.videoWidth||1280, vh=v.videoHeight||720;
+  const sc=Math.min(1,cap/Math.max(vw,vh));
+  const w=Math.max(2,Math.round(vw*sc/2)*2), h=Math.max(2,Math.round(vh*sc/2)*2);
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const cx=c.getContext('2d',{alpha:false});
+  let audio=null, audioFailed=false;
+  try{ const AC=window.AudioContext||window.webkitAudioContext; const ac=new AC({sampleRate:48000}); audio=await ac.decodeAudioData(await file.arrayBuffer()); ac.close(); }catch(e){ audio=null; audioFailed=true; }
+  const {Muxer,ArrayBufferTarget}=await import('https://cdn.jsdelivr.net/npm/webm-muxer@5.1.4/+esm');
+  const target=new ArrayBufferTarget();
+  const muxer=new Muxer({target,video:{codec:'V_VP9',width:w,height:h,frameRate:30},...(audio?{audio:{codec:'A_OPUS',sampleRate:48000,numberOfChannels:2}}:{})});
+  let encErr=null;
+  const venc=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{encErr=e;}});
+  const srcBps=(file.size*8)/Math.max(1,dur);
+  const presetBps=preset==='light'?3500000:preset==='balanced'?1800000:1000000;
+  let targetBps=Math.max(250000,Math.min(presetBps,Math.round(srcBps*0.65)));
+  if(preset==='whatsapp')targetBps=Math.max(180000,Math.min(targetBps,Math.round(16*1024*1024*8*0.86/Math.max(1,dur))));
+  let cfg={codec:'vp09.00.10.08',width:w,height:h,bitrate:targetBps,framerate:30};
+  let sup=await VideoEncoder.isConfigSupported(cfg);
+  if(!sup.supported){ cfg={codec:'vp8',width:w,height:h,bitrate:Math.max(200000,Math.round(targetBps*0.85)),framerate:30}; sup=await VideoEncoder.isConfigSupported(cfg); }
+  if(!sup.supported) throw new Error('encoder');
+  venc.configure(cfg);
+  try{
+    if(audio){
+      const aenc=new AudioEncoder({output:(chunk,meta)=>muxer.addAudioChunk(chunk,meta),error:e=>{encErr=e;}});
+      aenc.configure({codec:'opus',sampleRate:48000,numberOfChannels:2,bitrate:128000});
+      const L=audio.getChannelData(0), R=audio.numberOfChannels>1?audio.getChannelData(1):L;
+      const total=Math.min(L.length,Math.ceil(dur*48000)), chunk=960;
+      for(let off=0;off<total;off+=chunk){
+        const n=Math.min(chunk,total-off), data=new Float32Array(n*2);
+        for(let i=0;i<n;i++){ data[i]=L[off+i]||0; data[n+i]=R[off+i]||0; }
+        const ad=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(off/48000*1e6),data});
+        aenc.encode(ad); ad.close();
+        if(aenc.encodeQueueSize>8) await new Promise(r=>setTimeout(r,0));
+      }
+      await aenc.flush();
+    }
+    let frames=0;
+    if(typeof v.requestVideoFrameCallback==='function'){
+      v.currentTime=0;
+      try{ v.playbackRate=2; }catch(e){}
+      await new Promise((resolve,reject)=>{
+        let stopped=false,lastTs=-1;
+        const finish=()=>{ if(stopped)return; stopped=true; try{v.pause();}catch(e){} resolve(); };
+        const fail=e=>{ if(stopped)return; stopped=true; try{v.pause();}catch(_){} reject(e); };
+        const onFrame=(now,meta)=>{
+          if(stopped)return;
+          try{
+            if(encErr) throw encErr;
+            const ts=Math.max(0,meta&&isFinite(meta.mediaTime)?meta.mediaTime:0);
+            if(lastTs<0||ts-lastTs>=1/50){
+              cx.drawImage(v,0,0,w,h);
+              const frame=new VideoFrame(c,{timestamp:Math.round(ts*1e6),duration:Math.round(1e6/30)});
+              venc.encode(frame,{keyFrame:frames%60===0}); frame.close();
+              lastTs=ts; frames++;
+              if(frames%4===0)$('compressBar').style.width=Math.min(95,Math.round(ts/Math.max(0.1,dur)*95))+'%';
+            }
+            if(meta&&meta.mediaTime>=dur-0.04){ finish(); return; }
+            const next=()=>{ if(!stopped)v.requestVideoFrameCallback(onFrame); };
+            if(venc.encodeQueueSize>12)setTimeout(next,12); else next();
+          }catch(e){ fail(e); }
+        };
+        v.onended=finish;
+        v.requestVideoFrameCallback(onFrame);
+        v.play().catch(fail);
+        setTimeout(()=>{ if(!stopped)finish(); },(dur/2+25)*1000);
+      });
+    }
+    if(frames<2){
+      const seekFrames=Math.max(1,Math.min(3600,Math.round(dur*30)));
+      for(let i=0;i<seekFrames;i++){
+        if(encErr) throw encErr;
+        await seekVideoEl(v,Math.min(dur-0.001,i/30));
+        cx.drawImage(v,0,0,w,h);
+        const frame=new VideoFrame(c,{timestamp:Math.round(i*1e6/30),duration:Math.round(1e6/30)});
+        venc.encode(frame,{keyFrame:i%60===0}); frame.close();
+        if(i%4===0){ $('compressBar').style.width=Math.round(i/seekFrames*95)+'%'; if(i%12===0) await new Promise(r=>setTimeout(r,0)); }
+        if(venc.encodeQueueSize>10) await new Promise(r=>setTimeout(r,10));
+      }
+      frames=seekFrames;
+    }
+    await venc.flush();
+    if(encErr) throw encErr;
+    muxer.finalize();
+    const blob=new Blob([target.buffer],{type:'video/webm'});
+    URL.revokeObjectURL(v.src);
+    return {blob,w,h,frames,audioFailed};
+  }catch(e){ URL.revokeObjectURL(v.src); throw e; }
 }
 async function compressFallback(file,preset){
   const url=URL.createObjectURL(file);
@@ -243,21 +366,39 @@ $('compressBtn').onclick=async()=>{
   $('compressBtn').disabled=true; $('compressBar').style.width='0%';
   const original=compressFile.size;
   try{
-    const ff=await Promise.race([ensureFFmpeg(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('engine timeout')),20000))]);
+    stA('Compressing natively (WebCodecs)…');
+    const native=await compressNative(compressFile,$('preset').value);
+    const url=URL.createObjectURL(native.blob);
+    $('compressResult').innerHTML='<div class="vid-result"><b>Compressed!</b><div class="note">'+(original/1048576).toFixed(1)+' MB → '+(native.blob.size/1048576).toFixed(1)+' MB ('+Math.max(0,Math.round((1-native.blob.size/original)*100))+'% smaller) · '+native.w+'×'+native.h+' · WebM'+(native.audioFailed?' · no readable audio track, so this copy is video-only':' · audio preserved')+'</div><video controls src="'+url+'" style="max-width:100%;max-height:55vh;width:auto;display:block;margin:8px auto;border-radius:8px"></video><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="compressed.webm">⬇ Download WebM</a></div></div>';
+    $('compressBar').style.width='100%';
+    stA('Compressed with the built-in encoder.','ok');
+    $('compressBtn').disabled=false;
+    return;
+  }catch(nativeErr){
+    console.warn(nativeErr);
+    stA('Built-in encoder unavailable — loading FFmpeg…');
+  }
+  try{
+    const ff=await ensureFFmpeg();
     const ext=(compressFile.name.split('.').pop()||'mp4').toLowerCase();
     await ff.writeFile('input.'+ext,new Uint8Array(await compressFile.arrayBuffer()));
     const preset=$('preset').value;
+    const dims=await videoSize(compressFile).catch(()=>({w:0,h:0}));
+    const cap=preset==='light'?1280:preset==='balanced'?960:720;
     let args=['-i','input.'+ext];
+    if(dims.w&&dims.h&&Math.max(dims.w,dims.h)>cap){
+      args.push('-vf',dims.w>=dims.h?'scale='+cap+':-2':'scale=-2:'+cap);
+    }
     if(preset==='light') args.push('-c:v','libx264','-crf','23','-preset','veryfast','-c:a','aac','-b:a','128k');
     else if(preset==='balanced') args.push('-c:v','libx264','-crf','28','-preset','veryfast','-c:a','aac','-b:a','96k');
-    else args.push('-vf','scale=854:-2','-c:v','libx264','-crf','32','-preset','veryfast','-c:a','aac','-b:a','64k');
-    args.push('output.mp4');
+    else args.push('-c:v','libx264','-crf','32','-preset','veryfast','-c:a','aac','-b:a','64k');
+    args.push('-movflags','+faststart','output.mp4');
     stA('Compressing…');
     await ff.exec(args);
     const data=await ff.readFile('output.mp4');
     const blob=new Blob([data.buffer],{type:'video/mp4'});
     const url=URL.createObjectURL(blob);
-    $('compressResult').innerHTML='<div class="vid-result"><b>Compressed!</b><div class="note">'+(original/1048576).toFixed(1)+' MB → '+(blob.size/1048576).toFixed(1)+' MB ('+Math.max(0,Math.round((1-blob.size/original)*100))+'% smaller)</div><video controls src="'+url+'" style="width:100%;margin-top:8px;border-radius:8px"></video><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="compressed-'+preset+'.mp4">⬇ Download MP4</a></div></div>';
+    $('compressResult').innerHTML='<div class="vid-result"><b>Compressed!</b><div class="note">'+(original/1048576).toFixed(1)+' MB → '+(blob.size/1048576).toFixed(1)+' MB ('+Math.max(0,Math.round((1-blob.size/original)*100))+'% smaller)</div><video controls src="'+url+'" style="max-width:100%;max-height:55vh;width:auto;display:block;margin:8px auto;border-radius:8px"></video><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="compressed-'+preset+'.mp4">⬇ Download MP4</a></div></div>';
     stA('Compressed and ready.','ok');
   }catch(e){
     console.warn(e);
@@ -265,7 +406,7 @@ $('compressBtn').onclick=async()=>{
     try{
       const blob=await compressFallback(compressFile,$('preset').value);
       const url=URL.createObjectURL(blob);
-      $('compressResult').innerHTML='<div class="vid-result"><b>Compressed (browser fallback)</b><div class="note">'+(original/1048576).toFixed(1)+' MB → '+(blob.size/1048576).toFixed(1)+' MB · WebM</div><video controls src="'+url+'" style="width:100%;margin-top:8px;border-radius:8px"></video><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="compressed.webm">⬇ Download WebM</a></div></div>';
+      $('compressResult').innerHTML='<div class="vid-result"><b>Compressed (browser fallback)</b><div class="note">'+(original/1048576).toFixed(1)+' MB → '+(blob.size/1048576).toFixed(1)+' MB · WebM</div><video controls src="'+url+'" style="max-width:100%;max-height:55vh;width:auto;display:block;margin:8px auto;border-radius:8px"></video><div class="row" style="margin-top:8px"><a class="btn pri" href="'+url+'" download="compressed.webm">⬇ Download WebM</a></div></div>';
       stA('Compressed with browser fallback.','ok');
     }catch(err){ console.warn(err); stA('This browser could not compress the video. Try Chrome/Edge.','err'); }
   }
