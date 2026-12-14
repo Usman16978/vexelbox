@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-pdf-editor-10" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-editor-11" />
 <title>PDF Editor — Add Text, Whiteout, Draw &amp; Save | VexelBox</title>
 <meta name="description" content="Open any PDF in your browser, add text, cover sections with whiteout, draw, delete pages and save a new PDF. No upload, no OCR, no account." />
 <link rel="canonical" href="https://vexelbox.com/pdf-editor" />
@@ -262,19 +262,62 @@ async function readTextItems(page,vp){
       const x=tx[4]/S.dispW, y=(tx[5]-fh)/S.dispH;
       const nw=w/S.dispW, nh=Math.max(0.008,fh/S.dispH);
       if(x<-.05||y<-.05||x>1.05||y>1.05) continue;
-      out.push({str:it.str,text:it.str,x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y)),w:Math.max(0.004,Math.min(1,nw)),h:Math.max(0.006,Math.min(1,nh)),size:Math.max(0.004,fh/S.dispW)});
+      const st=tc.styles&&tc.styles[it.fontName];
+      const family=st&&/serif|times|roman|georgia|garamond|book/i.test(st.fontFamily||'')?'serif':'sans';
+      out.push({str:it.str,text:it.str,x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y)),w:Math.max(0.004,Math.min(1,nw)),h:Math.max(0.006,Math.min(1,nh)),size:Math.max(0.004,fh/S.dispW),family});
     }
     return out;
   }catch(e){ return []; }
 }
+function toHex(r,g,b){ const h=v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0'); return '#'+h(r)+h(g)+h(b); }
+function median(arr){ if(!arr.length) return 255; arr.sort((a,b)=>a-b); return arr[Math.floor(arr.length/2)]; }
+function sampleTextStyle(it){
+  const cv=$('pePageCanvas');
+  if(!cv) return {bg:'#ffffff',fg:'#111111'};
+  const ctx=cv.getContext('2d',{willReadFrequently:true});
+  const dw=S.dispW,dh=S.dispH;
+  let x0=Math.floor(it.x*dw), y0=Math.floor(it.y*dh);
+  let x1=Math.ceil((it.x+it.w)*dw), y1=Math.ceil((it.y+it.h)*dh);
+  x0=Math.max(0,Math.min(dw-1,x0)); y0=Math.max(0,Math.min(dh-1,y0));
+  x1=Math.max(x0+1,Math.min(dw,x1)); y1=Math.max(y0+1,Math.min(dh,y1));
+  const pad=4;
+  const ex0=Math.max(0,x0-pad), ey0=Math.max(0,y0-pad), ex1=Math.min(dw,x1+pad), ey1=Math.min(dh,y1+pad);
+  let data;
+  try{ data=ctx.getImageData(ex0,ey0,ex1-ex0,ey1-ey0).data; }catch(e){ return {bg:'#ffffff',fg:'#111111'}; }
+  const ew=ex1-ex0, eh=ey1-ey0;
+  const br=[],bg=[],bb=[];
+  for(let y=0;y<eh;y++) for(let x=0;x<ew;x++){
+    const gx=ex0+x, gy=ey0+y;
+    if(gx>=x0&&gx<x1&&gy>=y0&&gy<y1) continue;
+    const i=(y*ew+x)*4; if(data[i+3]<10) continue;
+    br.push(data[i]); bg.push(data[i+1]); bb.push(data[i+2]);
+  }
+  const back=br.length?toHex(median(br),median(bg),median(bb)):'#ffffff';
+  const bR=br.length?median(br):255, bG=br.length?median(bg):255, bB=br.length?median(bb):255;
+  const fr=[],fg=[],fb=[]; let maxD=0;
+  for(let y=0;y<eh;y++) for(let x=0;x<ew;x++){
+    const gx=ex0+x, gy=ey0+y;
+    if(gx<x0||gx>=x1||gy<y0||gy>=y1) continue;
+    const i=(y*ew+x)*4; if(data[i+3]<10) continue;
+    const d=Math.hypot(data[i]-bR,data[i+1]-bG,data[i+2]-bB);
+    if(d>maxD) maxD=d;
+    if(d>45){ fr.push(data[i]); fg.push(data[i+1]); fb.push(data[i+2]); }
+  }
+  let fore;
+  if(fr.length) fore=toHex(median(fr),median(fg),median(fb));
+  else fore=(bR*0.299+bG*0.587+bB*0.114)>128?'#111111':'#ffffff';
+  return {bg:back,fg:fore};
+}
+
 function paintAnns(ctx,anns,w,h,skipText){
   for(const a of anns){
     if(a.type==='text'){
       if(skipText) continue;
-      ctx.fillStyle=a.color; ctx.font='500 '+Math.max(4,a.size*w)+'px Arial, Helvetica, sans-serif'; ctx.textBaseline='top';
+      const fam=a.family==='serif'?'"Times New Roman", Times, serif':'Arial, Helvetica, sans-serif';
+      ctx.fillStyle=a.color; ctx.font=((a.size*w)>=18?'700 ':'500 ')+Math.max(4,a.size*w*0.84)+'px '+fam; ctx.textBaseline='top';
       ctx.fillText(a.text,a.x*w,a.y*h);
     }else if(a.type==='rect'){
-      ctx.fillStyle='#ffffff'; ctx.fillRect(a.x*w,a.y*h,a.w*w,a.h*h);
+      ctx.fillStyle=a.color||'#ffffff'; ctx.fillRect(a.x*w,a.y*h,a.w*w,a.h*h);
     }else if(a.type==='draw'&&a.points){
       ctx.strokeStyle=a.color; ctx.lineWidth=Math.max(1,a.widthN*w); ctx.lineCap='round'; ctx.lineJoin='round';
       ctx.beginPath(); a.points.forEach((p,i)=>{ const x=p[0]*w,y=p[1]*h; if(i)ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.stroke();
@@ -307,7 +350,7 @@ function renderDocBoxes(){
   for(const ann of page.anns){
     if(ann.type!=='text') continue;
     if(S.editing&&ann===S.editing.ann) continue;
-    const fs=Math.max(6,ann.size*S.dispW);
+    const fs=Math.max(6,ann.size*S.dispW*0.84);
     const box=document.createElement('div');
     box.className='pe-docbox';
     box.contentEditable='true';
@@ -316,7 +359,14 @@ function renderDocBoxes(){
     box.style.left=(ann.x*S.dispW)+'px';
     box.style.top=Math.max(0,ann.y*S.dispH-1)+'px';
     box.style.fontSize=fs+'px';
-    if(ann.w) box.style.width=Math.max(24,ann.w*S.dispW+4)+'px';
+    box.style.fontWeight=(ann.size*S.dispW)>=18?'700':'500';
+    box.style.fontFamily=ann.family==='serif'?'"Times New Roman", Times, serif':'Arial, Helvetica, sans-serif';
+    box.style.lineHeight='1';
+    box.style.background=ann.bg||'#ffffff';
+    box.style.color=ann.fg||ann.color||'#111111';
+    if(ann.w) box.style.width=Math.max(12,ann.w*S.dispW+4)+'px';
+    if(ann.h) box.style.height=Math.max(8,ann.h*S.dispH+1)+'px';
+    box.style.overflow='hidden';
     box._ann=ann;
     box._page=page;
     box.addEventListener('input',()=>{ ann.text=box.innerText; box._dirty=true; page.docTouched=true; });
@@ -441,8 +491,11 @@ function openInline(ann,opts){
   el.textContent=ann.text||'';
   el.style.left=(ann.x*S.dispW)+'px';
   el.style.top=(ann.y*S.dispH)+'px';
-  el.style.fontSize=Math.max(8,ann.size*S.dispW)+'px';
-  el.style.color=ann.color||'#111111';
+  el.style.fontSize=Math.max(12,ann.size*S.dispW*1.5)+'px';
+  el.style.fontWeight=(ann.size*S.dispW)>=18?'700':'500';
+  el.style.fontFamily=ann.family==='serif'?'"Times New Roman", Times, serif':'Arial, Helvetica, sans-serif';
+  el.style.color=ann.fg||ann.color||'#111111';
+  el.style.background=ann.bg||'#ffffff';
   el.style.display='block';
   drawOverlay();
   setTimeout(()=>{
@@ -494,7 +547,7 @@ function textAnnAt(pt){
   for(let i=page.anns.length-1;i>=0;i--){
     const a=page.anns[i];
     if(a.type!=='text'||(S.editing&&a===S.editing.ann)) continue;
-    const fs=Math.max(4,a.size*ov.width);
+    const fs=Math.max(4,a.size*ov.width*0.84);
     ctx.font='500 '+fs+'px Arial, Helvetica, sans-serif';
     const w=ctx.measureText(a.text||'').width, h=fs*1.3;
     if(x>=a.x*ov.width-5&&x<=a.x*ov.width+w+5&&y>=a.y*ov.height-5&&y<=a.y*ov.height+h+5) return a;
@@ -516,11 +569,12 @@ function editAnnotation(ann){
 function editPdfText(it){
   const p=S.pages[S.sel]; if(!p) return;
   pushHist();
-  const pad=0.0015;
+  const pad=0.002;
   const key=it.key||null;
-  const cover={type:'rect',x:Math.max(0,it.x-pad),y:Math.max(0,it.y-pad),w:Math.min(1,it.w+pad*2),h:Math.min(1,it.h+pad*2),key};
+  const st=sampleTextStyle(it);
+  const cover={type:'rect',x:Math.max(0,it.x-pad),y:Math.max(0,it.y-pad),w:Math.min(1,it.w+pad*2),h:Math.min(1,it.h+pad*2),key,color:st.bg};
   p.anns.push(cover);
-  const ann={type:'text',x:it.x,y:it.y,w:it.w,h:it.h,text:it.str||it.text||'',color:'#111111',size:Math.max(0.004,it.size),key};
+  const ann={type:'text',x:it.x,y:it.y,w:it.w,h:it.h,text:it.str||it.text||'',color:st.fg,fg:st.fg,bg:st.bg,size:Math.max(0.004,it.size),family:it.family||'sans',key};
   p.anns.push(ann);
   openInline(ann,{isNew:true,cover:cover});
   if(S.docMode) renderDocBoxes();
@@ -648,6 +702,9 @@ $('peSave').onclick=async()=>{
     const src=await PDFDocument.load(S.bytes.slice());
     const out=await PDFDocument.create();
     const font=await out.embedFont(StandardFonts.Helvetica);
+    const fontBold=await out.embedFont(StandardFonts.HelveticaBold);
+    const fontSerif=await out.embedFont(StandardFonts.TimesRoman);
+    const fontSerifBold=await out.embedFont(StandardFonts.TimesRomanBold);
     for(const item of S.pages){
       const rot=((((item.rot||0)%360)+360)%360);
       if(rot!==0||item.docTouched){
@@ -672,10 +729,12 @@ $('peSave').onclick=async()=>{
       const drawAnns=item.anns;
       for(const a of drawAnns){
         if(a.type==='text'){
-          const size=Math.max(4,a.size*W);
-          pg.drawText(String(a.text||''),{x:a.x*W,y:H-a.y*H-size*1.15,size,font,color:rgb(hexToRgb(a.color).r,hexToRgb(a.color).g,hexToRgb(a.color).b)});
+          const size=Math.max(4,a.size*W*0.84);
+          const useFont=a.family==='serif'?((a.size*W)>=18?fontSerifBold:fontSerif):((a.size*W)>=18?fontBold:font);
+          pg.drawText(String(a.text||''),{x:a.x*W,y:H-a.y*H-size*1.15,size,font:useFont,color:rgb(hexToRgb(a.color).r,hexToRgb(a.color).g,hexToRgb(a.color).b)});
         }else if(a.type==='rect'){
-          pg.drawRectangle({x:a.x*W,y:H-(a.y+a.h)*H,width:a.w*W,height:a.h*H,color:rgb(1,1,1)});
+          const rc=hexToRgb(a.color||'#ffffff');
+          pg.drawRectangle({x:a.x*W,y:H-(a.y+a.h)*H,width:a.w*W,height:a.h*H,color:rgb(rc.r,rc.g,rc.b)});
         }else if(a.type==='draw'&&a.points&&a.points.length>1){
           const col=hexToRgb(a.color);
           for(let i=1;i<a.points.length;i++){
