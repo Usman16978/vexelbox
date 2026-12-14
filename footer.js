@@ -60,10 +60,10 @@
       '</div>' +
       col('Create & Share', [
         ['AirDrop Radar', './airdrop.html?v=9'],
-        ['Spy Vault', './spy-vault.html'],
-        ['QR Code', './qr-code-generator.html'],
+        ['Spy Vault (Photo + Folder)', './spy-vault.html'],
         ['P2P Chat & File Drop', './secret-chat.html'],
-        ['Device Access', './device-access.html']
+        ['Device Access', './device-access.html'],
+        ['QR Code', './qr-code-generator.html']
       ]) +
       col('Image', [
         ['Compress Image', './compress-image.html'],

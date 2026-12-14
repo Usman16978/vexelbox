@@ -10,10 +10,10 @@
   var groups = [
     { label: 'Create & Share', items: [
       ['📡','AirDrop','Local radar, live text, files & voice ping','./airdrop.html?v=9'],
-      ['🕵️','Spy Vault','Hide secret files inside a photo','./spy-vault.html'],
-      ['🔳','QR Code','Encrypted QR, link & magic reply','./qr-code-generator.html'],
+      ['🕵️','Spy Vault','Hide files in a photo or encrypt a whole folder','./spy-vault.html'],
       ['💬','P2P Chat, File Drop & Screen','Live AirDrop, screen share & vault','./secret-chat.html'],
-      ['🖥️','Device Access','Two-way desktop app, one-time consent & ESC kill-switch','./device-access.html']
+      ['🖥️','Device Access','Two-way desktop app, one-time consent & ESC kill-switch','./device-access.html'],
+      ['🔳','QR Code','Encrypted QR, link & magic reply','./qr-code-generator.html']
     ]},
     { label: 'Image', items: [
       ['🗜️','Compress Image','Exact KB for forms','./compress-image.html'],

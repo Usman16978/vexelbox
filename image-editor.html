@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-canva-editor-6" />
+<meta name="vexelbox-build" content="2026-12-13-canva-editor-7" />
 <title>Image Editor — Canva-style Elements, Blur &amp; Smart Crop | VexelBox</title>
 <meta name="description" content="A Canva-style image editor in your browser: upload a photo, add shapes, stickers, text and uploaded elements, remove an element's background, blur areas, smart-crop and export. No upload." />
 <link rel="canonical" href="https://vexelbox.com/image-editor" />
@@ -130,6 +130,7 @@
         <button class="ed-tool" type="button" data-tool="fillrect" id="toolFill">▬ Cover</button>
         <button class="ed-tool" type="button" data-tool="rect" id="toolRect">▭ Box cut</button>
         <button class="ed-tool" type="button" data-tool="ellipse" id="toolEllipse">○ Circle cut</button>
+        <button class="ed-tool" type="button" data-tool="connect" id="toolConnect">🔗 Connect</button>
         <span class="ed-sep"></span>
         <input class="ed-color" type="color" id="edColor" value="#E0402A" aria-label="Colour">
         <input class="ed-size" type="number" id="edSize" min="1" max="120" value="10" aria-label="Brush size">
@@ -166,6 +167,7 @@
               <button type="button" data-shape="hex" title="Hexagon">⬡</button>
               <button type="button" data-shape="para" title="Parallelogram">▱</button>
             </div>
+            <button class="ed-tool" type="button" data-tool="connect" id="edConnectAdd" style="margin-top:6px">🔗 Connector — click two blocks</button>
             <div class="ed-emojis" aria-label="Stickers">
               <button type="button" data-emoji="😀">😀</button>
               <button type="button" data-emoji="🔥">🔥</button>
@@ -296,8 +298,8 @@
 
 <script src="./state.js"></script>
 <script src="./persist.js?v=42"></script>
-<script src="./nav.js?v=68"></script>
-<script src="./footer.js?v=68"></script>
+<script src="./nav.js?v=69"></script>
+<script src="./footer.js?v=69"></script>
 <script src="./enhance.js?v=47" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
 <script>
@@ -308,7 +310,7 @@ let fc=null, baseCanvas=null, origCanvas=null, subjectCanvas=null;
 let W=0, H=0, tool='select', color='#E0402A', size=10;
 let history=[], redo=[], loading=false, dragShape=null, dragStart=null;
 let bgTransparent=false, removeBusy=false, segmenter=null, segmenterPromise=null;
-let blurPreview=null, elemBusy=false, connectFrom=null, cutSel=null, cutStart=null;
+let blurPreview=null, elemBusy=false, connectFrom=null, cutSel=null, cutStart=null, eraseRemoved=false;
 const connectors=[];
 const CROP={active:false,rect:null,ratio:'free',drag:null};
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -396,6 +398,18 @@ function eraseAt(x,y){
   const bc=baseCanvas.getContext('2d');
   bc.save(); bc.globalCompositeOperation='destination-out';
   bc.beginPath(); bc.arc(x*mult,y*mult,r*mult,0,Math.PI*2); bc.fill(); bc.restore();
+  if(fc){
+    const hit=fc.getObjects().slice();
+    for(const o of hit){
+      if(o.type!=='path') continue;
+      try{
+        const br=o.getBoundingRect(true,true);
+        if(x>=br.left-r&&x<=br.left+br.width+r&&y>=br.top-r&&y<=br.top+br.height+r){
+          fc.remove(o); eraseRemoved=true;
+        }
+      }catch(e){}
+    }
+  }
 }
 function eraseLine(x1,y1,x2,y2){
   const dist=Math.hypot(x2-x1,y2-y1), step=Math.max(1,size*0.35), n=Math.max(1,Math.ceil(dist/step));
@@ -472,7 +486,8 @@ function starPoints(R,r,spikes){
 
 function addShape(kind){
   if(!fc) return;
-  const cw=fc.getWidth(), ch=fc.getHeight(), s=Math.min(cw,ch)*0.26;
+  const cw=fc.getWidth(), ch=fc.getHeight(), s=Math.min(cw,ch)*0.16;
+  const sw=Math.max(2,Math.round(size/4));
   const fill=color;
   let obj=null;
   if(kind==='circle') obj=new F.Ellipse({left:cw/2-s/2,top:ch/2-s/2,rx:s/2,ry:s/2,fill});
@@ -482,10 +497,11 @@ function addShape(kind){
   else if(kind==='diamond') obj=new F.Polygon([{x:0,y:-s/2},{x:s/2,y:0},{x:0,y:s/2},{x:-s/2,y:0}],{left:cw/2,top:ch/2,originX:'center',originY:'center',fill});
   else if(kind==='hex') obj=new F.Polygon(hexPoints(s/2),{left:cw/2,top:ch/2,originX:'center',originY:'center',fill});
   else if(kind==='para') obj=new F.Polygon([{x:-s/2,y:-s*0.3},{x:s*0.3,y:-s*0.3},{x:s/2,y:s*0.3},{x:-s*0.3,y:s*0.3}],{left:cw/2,top:ch/2,originX:'center',originY:'center',fill});
-  else if(kind==='line') obj=new F.Line([cw/2-s/2,ch/2,cw/2+s/2,ch/2],{stroke:color,strokeWidth:Math.max(3,size),strokeLineCap:'round'});
+  else if(kind==='line') obj=new F.Line([cw/2-s/2,ch/2,cw/2+s/2,ch/2],{stroke:color,strokeWidth:sw,strokeLineCap:'round'});
   else if(kind==='arrow'){
-    const shaft=new F.Rect({left:-s/2,top:-Math.max(4,size)/2,width:s,height:Math.max(4,size),fill});
-    const head=new F.Triangle({left:s/2-Math.max(5,size)*1.6,top:-Math.max(5,size)*1.5,width:Math.max(10,size)*3,height:Math.max(10,size)*3,fill,angle:90});
+    const headSize=Math.max(8,sw*4);
+    const shaft=new F.Rect({left:-s/2,top:-sw/2,width:s,height:sw,fill});
+    const head=new F.Triangle({left:s/2-headSize/2,top:-headSize/2,width:headSize,height:headSize,fill,angle:90});
     obj=new F.Group([shaft,head],{left:cw/2,top:ch/2,originX:'center',originY:'center'});
   }
   else if(kind==='round') obj=new F.Rect({left:cw/2-s/2,top:ch/2-s*0.34,width:s,height:s*0.68,rx:s*0.14,ry:s*0.14,fill});
@@ -519,8 +535,8 @@ function updateConnectors(){
   fc.requestRenderAll();
 }
 function addConnector(a,b){
-  const sizePx=Math.max(10,Math.min(26,fc.getWidth()*0.022));
-  const line=new F.Line([0,0,1,1],{stroke:color,strokeWidth:Math.max(2,Math.round(size/3)),selectable:true,evented:false,strokeLineCap:'round'});
+  const sizePx=Math.max(8,Math.min(22,fc.getWidth()*0.018));
+  const line=new F.Line([0,0,1,1],{stroke:color,strokeWidth:Math.max(2,Math.round(size/5)),selectable:true,evented:false,strokeLineCap:'round'});
   const head=new F.Triangle({left:0,top:0,width:sizePx,height:sizePx*1.2,originX:'center',originY:'center',fill:color,selectable:false,evented:false});
   line._isConnector=true; head._isConnector=true;
   fc.add(line); fc.add(head);
@@ -927,7 +943,7 @@ function bindShapeDraw(){
   fc.on('mouse:down',opt=>{
     if(!W) return;
     if(tool==='erase'){
-      const p=fc.getPointer(opt.e); dragStart=p; eraseAt(p.x,p.y); return;
+      const p=fc.getPointer(opt.e); dragStart=p; eraseRemoved=false; eraseAt(p.x,p.y); return;
     }
     if(tool==='connect'){
       const target=opt.target;
@@ -994,7 +1010,9 @@ function bindShapeDraw(){
       fc.requestRenderAll(); return;
     }
     if(tool==='erase'&&dragStart){
-      dragStart=null; status('Erased from the photo. Export PNG to keep transparency.','ok'); return;
+      dragStart=null;
+      if(eraseRemoved){ saveHistory(); updateSel(); eraseRemoved=false; }
+      status('Erased from the photo. Download PNG (transparent) or pick White background.','ok'); return;
     }
     if(tool==='blur'&&blurPreview&&dragStart){
       const p=fc.getPointer(opt.e);
@@ -1169,6 +1187,8 @@ $('edBgTransparent').onclick=()=>{ bgTransparent=true; $('edBgTransparent').clas
 
 async function removePhotoBg(){
   if(!baseCanvas||removeBusy) return;
+  if(subjectCanvas){ status('Photo background is already removed — choose a fill colour below or Reset.','ok'); return; }
+  if(hasTransparentCorners(baseCanvas)){ status('This photo already has a transparent background.','ok'); return; }
   removeBusy=true; $('edRemoveBg').disabled=true; status('Finding the person… this can take a few seconds.');
   const t0=performance.now();
   try{

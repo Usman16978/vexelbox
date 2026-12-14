@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-spy-vault-7" />
+<meta name="vexelbox-build" content="2026-12-13-spy-vault-8" />
 <title>Spy Vault — Hide Secret Files Inside Any Photo | VexelBox</title>
 <meta name="description" content="Encrypt files with AES-256-GCM and hide them invisibly inside a normal-looking PNG using RGB LSB steganography. Required passcode, passphrase generator, capacity meter, change-passcode tool, time-lock and self-expiry. Nothing is uploaded." />
 <link rel="canonical" href="https://vexelbox.com/spy-vault" />
@@ -129,6 +129,7 @@
       <div class="spy-tabs" role="tablist" aria-label="Spy Vault mode">
         <button class="on" type="button" data-spy="hide" role="tab" aria-selected="true">🔒 Hide Inside Photo</button>
         <button type="button" data-spy="reveal" role="tab" aria-selected="false">🔓 Reveal From Photo</button>
+        <button type="button" data-spy="folder" role="tab" aria-selected="false">📁 Folder Vault (Shadow Drive)</button>
       </div>
 
       <div id="hidePanel">
@@ -233,6 +234,48 @@
           </div>
         </div>
       </div>
+
+      <div id="folderPanel" class="hide">
+        <div class="spy-grid">
+          <div class="spy-card">
+            <h3>1. Choose a folder (any size)</h3>
+            <p class="sub">Pick a whole folder or many files. Everything is encrypted into one <b>.vxvault</b> file — file names and sizes are encrypted too. Use Chrome/Edge for multi-GB folders; nothing is uploaded.</p>
+            <div class="spy-drop" id="fvDrop"><b>Drop files or click to choose a folder</b><small>Folder picker · multiple files · any type</small></div>
+            <input type="file" id="fvInput" webkitdirectory directory multiple hidden>
+            <input type="file" id="fvFiles" multiple hidden>
+            <div class="row" style="margin-top:7px"><button class="btn ghost" type="button" id="fvPickFolder">📁 Pick a folder</button><button class="btn ghost" type="button" id="fvPickFiles">📄 Pick files</button><button class="btn ghost" type="button" id="fvClear">Clear</button></div>
+            <div class="secret-list" id="fvList"></div>
+            <div class="note" id="fvSummary">No files selected.</div>
+          </div>
+          <div class="spy-card">
+            <h3>2. Passphrase &amp; encrypt</h3>
+            <div class="full"><label for="fvPass">Passphrase (required)</label><input class="field" id="fvPass" type="password" placeholder="At least 8 characters"></div>
+            <div class="row" style="margin-top:7px"><button class="btn ghost" type="button" id="fvGen" style="padding:8px 11px;font-size:9px">🎲 Generate</button><button class="btn ghost" type="button" id="fvCopy" style="padding:8px 11px;font-size:9px">📋 Copy</button><button class="btn ghost" type="button" id="fvShow" style="padding:8px 11px;font-size:9px">👁 Show</button></div>
+            <div style="height:7px;border-radius:99px;background:var(--bg2);border:1px solid var(--card-border);margin-top:9px;overflow:hidden"><i id="fvBar" style="display:block;height:100%;width:0;background:var(--accent);transition:width .2s"></i></div>
+            <p class="hint" id="fvHint">Use 4+ random words or 16+ characters.</p>
+            <div class="btnrow" style="margin-top:9px"><button class="btn pri" type="button" id="fvEncrypt" disabled>🔐 Encrypt folder → .vxvault</button></div>
+            <div class="statusline" id="fvStatus"></div>
+            <div id="fvResult"></div>
+          </div>
+        </div>
+
+        <div class="spy-grid" style="margin-top:12px">
+          <div class="spy-card">
+            <h3>3. Open a .vxvault</h3>
+            <p class="sub">Drop the encrypted file and enter its passphrase. Nothing is uploaded.</p>
+            <div class="spy-drop" id="fvOpenDrop"><b>Drop a .vxvault file</b><small>click to choose</small></div>
+            <input type="file" id="fvOpenInput" accept=".vxvault,application/octet-stream" hidden>
+            <div class="note" id="fvOpenName"></div>
+          </div>
+          <div class="spy-card">
+            <h3>4. Decrypt &amp; save</h3>
+            <div class="full"><label for="fvOpenPass">Passphrase</label><input class="field" id="fvOpenPass" type="password" placeholder="Passphrase used to encrypt"></div>
+            <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="fvOpenBtn" disabled>🔓 Unlock &amp; list</button><button class="btn ghost" type="button" id="fvSaveFolder" disabled>💾 Save folder…</button></div>
+            <div class="statusline" id="fvOpenStatus"></div>
+            <div class="secret-list" id="fvOpenList"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="prose">
@@ -258,8 +301,8 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=68"></script>
-<script src="./footer.js?v=68"></script>
+<script src="./nav.js?v=69"></script>
+<script src="./footer.js?v=69"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -924,7 +967,224 @@ document.querySelectorAll('[data-spy]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[data-spy]').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-selected',x===b?'true':'false'); });
   $('hidePanel').classList.toggle('hide',b.dataset.spy!=='hide');
   $('revealPanel').classList.toggle('hide',b.dataset.spy!=='reveal');
+  $('folderPanel').classList.toggle('hide',b.dataset.spy!=='folder');
 });
+/* ---------- Folder Vault / Shadow Drive (streamed AES-256-GCM) ---------- */
+const FV_MAGIC='VXVLT2\u0000\u0000';
+const FV_ITER=310000;
+const FV_CHUNK=4*1024*1024;
+let fvFiles=[], fvOpenFile=null, fvOpenHeader=null, fvOpenKey=null, fvOpenStart=0, fvBusy=false;
+function fvStatus(id,msg,cls){ const e=$(id); if(e){ e.textContent=msg||''; e.className='statusline'+(cls?' '+cls:''); } }
+function fvBar(v){ const b=$('fvBar'); if(b) b.style.width=Math.max(0,Math.min(100,v))+'%'; }
+function fvDerive(pass,salt,iter){
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']).then(base=>
+    crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter||FV_ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']));
+}
+function fvTotal(){ return fvFiles.reduce((n,f)=>n+(f.size||0),0); }
+function fvRenderList(){
+  const list=$('fvList'); if(!list) return;
+  list.innerHTML='';
+  fvFiles.slice(0,100).forEach(f=>{
+    const row=document.createElement('div'); row.className='secret-item';
+    const info=document.createElement('div'); info.className='si';
+    const b=document.createElement('b'); b.textContent=f.webkitRelativePath||f.name;
+    const s=document.createElement('small'); s.textContent=human(f.size);
+    info.appendChild(b); info.appendChild(s); row.appendChild(info); list.appendChild(row);
+  });
+  const total=fvTotal();
+  $('fvSummary').textContent=fvFiles.length?fvFiles.length+' file'+(fvFiles.length===1?'':'s')+' · '+human(total)+(fvFiles.length>100?' · showing first 100':''):'No files selected.';
+  $('fvEncrypt').disabled=fvBusy||!fvFiles.length||($('fvPass').value||'').length<8;
+}
+function fvAddFiles(files){
+  const list=[...files||[]].filter(Boolean);
+  if(!list.length) return;
+  const seen=new Set(fvFiles.map(f=>(f.webkitRelativePath||'')+'|'+f.name+'|'+f.size));
+  list.forEach(f=>{ const k=(f.webkitRelativePath||'')+'|'+f.name+'|'+f.size; if(!seen.has(k)){ seen.add(k); fvFiles.push(f); } });
+  fvRenderList();
+  fvStatus('fvStatus',fvFiles.length+' files ready · '+human(fvTotal())+'. Set a passphrase.','ok');
+}
+function fvUpdatePass(){
+  const v=$('fvPass').value||'';
+  const strong=v.length>=16||(/[A-Z]/.test(v)&&/[a-z]/.test(v)&&/\d/.test(v)&&/[^A-Za-z0-9]/.test(v));
+  $('fvHint').textContent=v?(strong?'Strong passphrase.':'Weak — use 4+ random words or 16+ characters.'):'Use 4+ random words or 16+ characters.';
+  $('fvEncrypt').disabled=fvBusy||!fvFiles.length||v.length<8;
+}
+$('fvPickFolder').onclick=()=>$('fvInput').click();
+$('fvPickFiles').onclick=()=>$('fvFiles').click();
+$('fvDrop').onclick=()=>$('fvInput').click();
+$('fvInput').onchange=e=>{ fvAddFiles(e.target.files); e.target.value=''; };
+$('fvFiles').onchange=e=>{ fvAddFiles(e.target.files); e.target.value=''; };
+$('fvDrop').addEventListener('dragover',e=>{e.preventDefault();$('fvDrop').classList.add('over');});
+$('fvDrop').addEventListener('dragleave',()=>$('fvDrop').classList.remove('over'));
+$('fvDrop').addEventListener('drop',e=>{e.preventDefault();$('fvDrop').classList.remove('over');fvAddFiles(e.dataTransfer.files);});
+$('fvClear').onclick=()=>{ fvFiles=[]; fvRenderList(); $('fvResult').innerHTML=''; fvStatus('fvStatus',''); fvBar(0); };
+$('fvPass').addEventListener('input',fvUpdatePass);
+$('fvGen').onclick=()=>{
+  const words=['amber','cobalt','falcon','mango','river','tiger','lunar','orbit','cedar','pixel','nova','maple','comet','willow','storm','coral'];
+  const pick=()=>words[Math.floor(Math.random()*words.length)];
+  $('fvPass').value=pick()+'-'+pick()+'-'+pick()+'-'+Math.floor(10+Math.random()*90);
+  fvUpdatePass();
+};
+$('fvCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText($('fvPass').value); fvStatus('fvStatus','Passphrase copied.','ok'); }catch(e){ fvStatus('fvStatus','Copy failed — select it manually.','err'); } };
+$('fvShow').onclick=()=>{ const p=$('fvPass'); p.type=p.type==='password'?'text':'password'; $('fvShow').textContent=p.type==='password'?'👁 Show':'🙈 Hide'; };
+
+$('fvEncrypt').onclick=async()=>{
+  if(fvBusy||!fvFiles.length) return;
+  const pass=$('fvPass').value||'';
+  if(pass.length<8){ fvStatus('fvStatus','Use a passphrase of at least 8 characters.','err'); return; }
+  fvBusy=true; $('fvEncrypt').disabled=true; $('fvResult').innerHTML=''; fvBar(1);
+  try{
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    const key=await fvDerive(pass,salt,FV_ITER);
+    const header={v:2,iter:FV_ITER,files:[]};
+    let dataOff=0;
+    for(const f of fvFiles){
+      const rec={path:f.webkitRelativePath||f.name,type:f.type||'',size:f.size,chunks:[]};
+      for(let o=0;o<f.size;o+=FV_CHUNK){
+        const len=Math.min(FV_CHUNK,f.size-o);
+        const iv=crypto.getRandomValues(new Uint8Array(12));
+        rec.chunks.push({iv:b64(iv),len:len+16,off:dataOff});
+        dataOff+=len+16;
+      }
+      header.files.push(rec);
+    }
+    const headerBytes=new TextEncoder().encode(JSON.stringify(header));
+    const hIV=crypto.getRandomValues(new Uint8Array(12));
+    const hCipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:hIV},key,headerBytes));
+    const meta=new Uint8Array(45);
+    meta.set(new TextEncoder().encode(FV_MAGIC),0);
+    meta[8]=2;
+    const dv=new DataView(meta.buffer);
+    dv.setUint32(9,FV_ITER,true);
+    meta.set(salt,13); meta.set(hIV,29); dv.setUint32(41,hCipher.byteLength,true);
+
+    let writable=null;
+    if(window.showSaveFilePicker){
+      try{ const handle=await window.showSaveFilePicker({suggestedName:'shadow-drive.vxvault'}); writable=await handle.createWritable(); }
+      catch(e){ if(e&&e.name==='AbortError'){ fvStatus('fvStatus','Save cancelled.',''); fvBusy=false; fvRenderList(); fvBar(0); return; } }
+    }
+    const parts=[];
+    if(writable){ await writable.write(meta); await writable.write(hCipher); }
+    else { parts.push(meta, hCipher); }
+    const total=Math.max(1,fvTotal()); let done=0;
+    for(let fi=0;fi<fvFiles.length;fi++){
+      const f=fvFiles[fi], rec=header.files[fi];
+      for(let ci=0;ci<rec.chunks.length;ci++){
+        const ch=rec.chunks[ci], len=ch.len-16, off=ci*FV_CHUNK;
+        const plain=await f.slice(off,off+len).arrayBuffer();
+        const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:unb64(ch.iv)},key,plain));
+        if(writable) await writable.write(ct); else parts.push(new Blob([ct]));
+        done+=len; fvBar(done/total*100); fvStatus('fvStatus','Encrypting… '+Math.round(done/total*100)+'%');
+      }
+    }
+    if(writable){ await writable.close(); fvStatus('fvStatus','Encrypted and saved: '+fvFiles.length+' files, '+human(fvTotal())+'.','ok'); }
+    else {
+      const blob=new Blob(parts,{type:'application/octet-stream'});
+      const url=URL.createObjectURL(blob);
+      $('fvResult').innerHTML='<div class="vid-result"><b>Folder encrypted</b><div class="note">'+human(blob.size)+' · '+fvFiles.length+' files · AES-256-GCM</div><a class="btn pri" href="'+url+'" download="shadow-drive.vxvault" style="margin-top:8px">⬇ Download shadow-drive.vxvault</a></div>';
+      fvStatus('fvStatus','Encrypted. Download the .vxvault file.','ok');
+    }
+    fvBar(100);
+  }catch(e){
+    console.warn(e);
+    fvStatus('fvStatus','Encryption failed: '+(e&&e.message?e.message:'try again.'),'err');
+  }finally{
+    fvBusy=false; fvRenderList();
+  }
+};
+
+$('fvOpenDrop').onclick=()=>$('fvOpenInput').click();
+$('fvOpenInput').onchange=e=>{ const f=e.target.files[0]; if(f) fvSetOpenFile(f); e.target.value=''; };
+$('fvOpenDrop').addEventListener('dragover',e=>{e.preventDefault();$('fvOpenDrop').classList.add('over');});
+$('fvOpenDrop').addEventListener('dragleave',()=>$('fvOpenDrop').classList.remove('over'));
+$('fvOpenDrop').addEventListener('drop',e=>{e.preventDefault();$('fvOpenDrop').classList.remove('over');const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)fvSetOpenFile(f);});
+function fvSetOpenFile(f){
+  fvOpenFile=f; fvOpenHeader=null; fvOpenKey=null; $('fvOpenList').innerHTML=''; $('fvOpenName').textContent='Selected: '+f.name+' · '+human(f.size);
+  $('fvOpenBtn').disabled=!($('fvOpenPass').value||'').length;
+  fvStatus('fvOpenStatus','');
+}
+$('fvOpenPass').addEventListener('input',()=>{ $('fvOpenBtn').disabled=!fvOpenFile||!($('fvOpenPass').value||'').length; });
+$('fvOpenBtn').onclick=async()=>{
+  if(!fvOpenFile) return;
+  const pass=$('fvOpenPass').value||'';
+  if(!pass){ fvStatus('fvOpenStatus','Enter the passphrase.','err'); return; }
+  $('fvOpenBtn').disabled=true; fvStatus('fvOpenStatus','Unlocking…');
+  try{
+    const fixed=await fvOpenFile.slice(0,45).arrayBuffer();
+    const b=new Uint8Array(fixed);
+    if(new TextDecoder().decode(b.slice(0,8))!==FV_MAGIC) throw new Error('This is not a VexelBox .vxvault file.');
+    const dv=new DataView(fixed), iter=dv.getUint32(9,true), hLen=dv.getUint32(41,true);
+    const salt=b.slice(13,29), hIV=b.slice(29,41);
+    const key=await fvDerive(pass,salt,iter);
+    const hCipher=await fvOpenFile.slice(45,45+hLen).arrayBuffer();
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:hIV},key,hCipher);
+    const header=JSON.parse(new TextDecoder().decode(plain));
+    if(!header||!header.files) throw new Error('Vault header is damaged.');
+    fvOpenHeader=header; fvOpenKey=key; fvOpenStart=45+hLen;
+    fvRenderOpenList();
+    $('fvSaveFolder').disabled=false;
+    fvStatus('fvOpenStatus',header.files.length+' file(s) unlocked. Download individually or save the folder.','ok');
+  }catch(e){
+    console.warn(e);
+    fvStatus('fvOpenStatus','Could not unlock: wrong passphrase or damaged file.','err');
+  }finally{
+    $('fvOpenBtn').disabled=false;
+  }
+};
+function fvRenderOpenList(){
+  const list=$('fvOpenList'); list.innerHTML='';
+  (fvOpenHeader&&fvOpenHeader.files||[]).forEach((rec,idx)=>{
+    const row=document.createElement('div'); row.className='secret-item';
+    const info=document.createElement('div'); info.className='si';
+    const b=document.createElement('b'); b.textContent=rec.path;
+    const s=document.createElement('small'); s.textContent=human(rec.size)+(rec.type?' · '+rec.type:'');
+    info.appendChild(b); info.appendChild(s); row.appendChild(info);
+    const btn=document.createElement('button'); btn.type='button'; btn.className='btn ghost'; btn.textContent='⬇'; btn.title='Decrypt and download';
+    btn.onclick=()=>fvDownloadRec(idx,btn); row.appendChild(btn); list.appendChild(row);
+  });
+}
+async function fvDecryptChunks(rec,onChunk){
+  const parts=[];
+  for(const ch of rec.chunks){
+    const buf=await fvOpenFile.slice(fvOpenStart+ch.off,fvOpenStart+ch.off+ch.len).arrayBuffer();
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(ch.iv)},fvOpenKey,buf);
+    if(onChunk) await onChunk(plain); else parts.push(new Blob([plain],{type:rec.type||'application/octet-stream'}));
+  }
+  return new Blob(parts,{type:rec.type||'application/octet-stream'});
+}
+async function fvDownloadRec(idx,btn){
+  const rec=fvOpenHeader.files[idx]; if(!rec) return;
+  if(btn){ btn.disabled=true; btn.textContent='…'; }
+  try{
+    const blob=await fvDecryptChunks(rec);
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=(rec.path.split('/').pop()||'file');
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+    fvStatus('fvOpenStatus','Decrypted: '+rec.path,'ok');
+  }catch(e){ fvStatus('fvOpenStatus','Could not decrypt this file.','err'); }
+  if(btn){ btn.disabled=false; btn.textContent='⬇'; }
+}
+$('fvSaveFolder').onclick=async()=>{
+  if(!fvOpenHeader) return;
+  if(!window.showDirectoryPicker){ for(let i=0;i<fvOpenHeader.files.length;i++){ await fvDownloadRec(i); await new Promise(r=>setTimeout(r,400)); } return; }
+  try{
+    const root=await window.showDirectoryPicker({mode:'readwrite'});
+    for(let i=0;i<fvOpenHeader.files.length;i++){
+      const rec=fvOpenHeader.files[i];
+      const parts=rec.path.split('/').filter(p=>p&&p!=='.'&&p!=='..');
+      const name=parts.pop()||'file';
+      let dir=root;
+      for(const p of parts) dir=await dir.getDirectoryHandle(p,{create:true});
+      const fh=await dir.getFileHandle(name.replace(/[\\/:*?"<>|]/g,'_'),{create:true});
+      const w=await fh.createWritable();
+      await fvDecryptChunks(rec,async plain=>{ await w.write(plain); });
+      await w.close();
+      fvStatus('fvOpenStatus','Saving '+(i+1)+' / '+fvOpenHeader.files.length+'…');
+    }
+    fvStatus('fvOpenStatus','Folder decrypted and saved.','ok');
+  }catch(e){ console.warn(e); fvStatus('fvOpenStatus','Folder save cancelled or failed.','err'); }
+};
+
 window.addEventListener('pagehide',()=>{ if(coverUrl) URL.revokeObjectURL(coverUrl); if(vaultUrl) URL.revokeObjectURL(vaultUrl); revealUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); });
 </script>
 </body>
