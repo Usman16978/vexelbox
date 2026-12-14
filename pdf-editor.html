@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-pdf-editor-11" />
+<meta name="vexelbox-build" content="2026-12-13-pdf-editor-12" />
 <title>PDF Editor — Add Text, Whiteout, Draw &amp; Save | VexelBox</title>
 <meta name="description" content="Open any PDF in your browser, add text, cover sections with whiteout, draw, delete pages and save a new PDF. No upload, no OCR, no account." />
 <link rel="canonical" href="https://vexelbox.com/pdf-editor" />
@@ -263,8 +263,12 @@ async function readTextItems(page,vp){
       const nw=w/S.dispW, nh=Math.max(0.008,fh/S.dispH);
       if(x<-.05||y<-.05||x>1.05||y>1.05) continue;
       const st=tc.styles&&tc.styles[it.fontName];
-      const family=st&&/serif|times|roman|georgia|garamond|book/i.test(st.fontFamily||'')?'serif':'sans';
-      out.push({str:it.str,text:it.str,x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y)),w:Math.max(0.004,Math.min(1,nw)),h:Math.max(0.006,Math.min(1,nh)),size:Math.max(0.004,fh/S.dispW),family});
+      const sf=(st&&st.fontFamily)||'';
+      const family=(/serif/i.test(sf)&&!/sans-serif/i.test(sf))?'serif':'sans';
+      const fallback=family==='serif'?'"Times New Roman", Times, serif':'Arial, Helvetica, sans-serif';
+      let cssFont=fallback;
+      try{ if(it.fontName&&document.fonts&&document.fonts.check('12px "'+it.fontName+'"')) cssFont='"'+it.fontName+'", '+fallback; }catch(e){}
+      out.push({str:it.str,text:it.str,x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y)),w:Math.max(0.004,Math.min(1,nw)),h:Math.max(0.006,Math.min(1,nh)),size:Math.max(0.004,fh/S.dispW),family,cssFont});
     }
     return out;
   }catch(e){ return []; }
@@ -313,8 +317,9 @@ function paintAnns(ctx,anns,w,h,skipText){
   for(const a of anns){
     if(a.type==='text'){
       if(skipText) continue;
-      const fam=a.family==='serif'?'"Times New Roman", Times, serif':'Arial, Helvetica, sans-serif';
-      ctx.fillStyle=a.color; ctx.font=((a.size*w)>=18?'700 ':'500 ')+Math.max(4,a.size*w*0.84)+'px '+fam; ctx.textBaseline='top';
+      const fam=a.cssFont||(a.family==='serif'?'"Times New Roman", Times, serif':'Arial, Helvetica, sans-serif');
+      const wt=a.cssFont?'400 ':((a.size*w)>=18?'700 ':'500 ');
+      ctx.fillStyle=a.color; ctx.font=wt+Math.max(4,a.size*w*0.84)+'px '+fam; ctx.textBaseline='top';
       ctx.fillText(a.text,a.x*w,a.y*h);
     }else if(a.type==='rect'){
       ctx.fillStyle=a.color||'#ffffff'; ctx.fillRect(a.x*w,a.y*h,a.w*w,a.h*h);
@@ -359,8 +364,8 @@ function renderDocBoxes(){
     box.style.left=(ann.x*S.dispW)+'px';
     box.style.top=Math.max(0,ann.y*S.dispH-1)+'px';
     box.style.fontSize=fs+'px';
-    box.style.fontWeight=(ann.size*S.dispW)>=18?'700':'500';
-    box.style.fontFamily=ann.family==='serif'?'"Times New Roman", Times, serif':'Arial, Helvetica, sans-serif';
+    box.style.fontWeight=ann.cssFont?'400':((ann.size*S.dispW)>=18?'700':'500');
+    box.style.fontFamily=ann.cssFont||(ann.family==='serif'?'"Times New Roman", Times, serif':'Arial, Helvetica, sans-serif');
     box.style.lineHeight='1';
     box.style.background=ann.bg||'#ffffff';
     box.style.color=ann.fg||ann.color||'#111111';
@@ -492,8 +497,8 @@ function openInline(ann,opts){
   el.style.left=(ann.x*S.dispW)+'px';
   el.style.top=(ann.y*S.dispH)+'px';
   el.style.fontSize=Math.max(12,ann.size*S.dispW*1.5)+'px';
-  el.style.fontWeight=(ann.size*S.dispW)>=18?'700':'500';
-  el.style.fontFamily=ann.family==='serif'?'"Times New Roman", Times, serif':'Arial, Helvetica, sans-serif';
+  el.style.fontWeight=ann.cssFont?'400':((ann.size*S.dispW)>=18?'700':'500');
+  el.style.fontFamily=ann.cssFont||(ann.family==='serif'?'"Times New Roman", Times, serif':'Arial, Helvetica, sans-serif');
   el.style.color=ann.fg||ann.color||'#111111';
   el.style.background=ann.bg||'#ffffff';
   el.style.display='block';
@@ -548,7 +553,9 @@ function textAnnAt(pt){
     const a=page.anns[i];
     if(a.type!=='text'||(S.editing&&a===S.editing.ann)) continue;
     const fs=Math.max(4,a.size*ov.width*0.84);
-    ctx.font='500 '+fs+'px Arial, Helvetica, sans-serif';
+    const fam=a.cssFont||'Arial, Helvetica, sans-serif';
+    const wt=a.cssFont?'400 ':'500 ';
+    ctx.font=wt+fs+'px '+fam;
     const w=ctx.measureText(a.text||'').width, h=fs*1.3;
     if(x>=a.x*ov.width-5&&x<=a.x*ov.width+w+5&&y>=a.y*ov.height-5&&y<=a.y*ov.height+h+5) return a;
   }
@@ -574,7 +581,7 @@ function editPdfText(it){
   const st=sampleTextStyle(it);
   const cover={type:'rect',x:Math.max(0,it.x-pad),y:Math.max(0,it.y-pad),w:Math.min(1,it.w+pad*2),h:Math.min(1,it.h+pad*2),key,color:st.bg};
   p.anns.push(cover);
-  const ann={type:'text',x:it.x,y:it.y,w:it.w,h:it.h,text:it.str||it.text||'',color:st.fg,fg:st.fg,bg:st.bg,size:Math.max(0.004,it.size),family:it.family||'sans',key};
+  const ann={type:'text',x:it.x,y:it.y,w:it.w,h:it.h,text:it.str||it.text||'',color:st.fg,fg:st.fg,bg:st.bg,size:Math.max(0.004,it.size),family:it.family||'sans',cssFont:it.cssFont||'',key};
   p.anns.push(ann);
   openInline(ann,{isNew:true,cover:cover});
   if(S.docMode) renderDocBoxes();
