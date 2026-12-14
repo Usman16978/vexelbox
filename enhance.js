@@ -48,7 +48,7 @@
     'qr-code-generator.html': ['QR & Secure Code', 'Encrypted magic links', '🔳'],
     'secret-chat.html': ['Secret Chat & Vault', 'P2P chat + local vault', '💬'],
     'signature-maker.html': ['Signature Maker', 'Transparent PNG', '🖊️'],
-    'ringtone-maker.html': ['Music & Ringtone Studio', 'Cut, voice & AI Demucs stems', '🎵'],
+    'ringtone-maker.html': ['Music & Ringtone Studio', 'Cut, voice & AI vocal split', '🎵'],
     'sticker-lab.html': ['Sticker Lab', 'Stickers, memes, roasts', '🧩']
   };
 

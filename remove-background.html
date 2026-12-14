@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
 <meta name="theme-color" content="#FFFFFF" />
-<meta name="vexelbox-build" content="2026-12-13-bg-photo-video-7" />
+<meta name="vexelbox-build" content="2026-12-15-bg-photo-video-9" />
 <meta name="robots" content="index,follow,max-image-preview:large" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -158,6 +158,11 @@
           <div class="vb-preview hide" id="vBgPreview"><img alt=""><span></span><button class="btn ghost" type="button" id="vBgClear" style="padding:5px 8px;font-size:8px;box-shadow:none">✕ Remove</button></div>
           <div class="note" id="vInfo" style="margin-top:8px"></div>
           <div class="note" style="margin-top:6px"><b>⚡ Process full video</b> runs every frame through the 6-class person model (hair, face, skin, clothes) and encodes a new WebM with the original audio — no dropped frames. <b>Start &amp; record</b> is the faster live preview. Keep clips short and 720p or lower.</div>
+          <div id="vResultWrap" class="hide" style="margin-top:12px">
+            <div class="note"><b>✅ Processed preview</b> — check the cutout and background, then download.</div>
+            <video id="vResult" controls playsinline style="width:100%;max-height:60vh;display:block;margin:8px auto;border-radius:10px;background:#000"></video>
+            <div class="row" style="margin-top:8px"><a class="btn pri" id="vResultDl" download="no-bg.webm">⬇ Download processed WebM</a></div>
+          </div>
         </div>
       </div>
     </section>
@@ -184,8 +189,8 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=72"></script>
-<script src="./footer.js?v=72"></script>
+<script src="./nav.js?v=73"></script>
+<script src="./footer.js?v=73"></script>
 <script>
 const $ = id => document.getElementById(id);
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -528,18 +533,18 @@ async function ensureVideoSegmenter(){
       const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('model timeout')), ms))]);
       try {
         vState.seg = await quietTensorLogs(() => withTimeout(mp.ImageSegmenter.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: 'https://raw.githubusercontent.com/Usman16978/vexelbox/master/models/selfie_multiclass_256x256.tflite', delegate: 'GPU' },
+          baseOptions: { modelAssetPath: './models/selfie_multiclass_256x256.tflite', delegate: 'GPU' },
           runningMode: 'VIDEO',
           outputCategoryMask: true,
           outputConfidenceMasks: false
-        }), 18000));
+        }), 35000));
       } catch (errGpu) {
         vState.seg = await quietTensorLogs(() => withTimeout(mp.ImageSegmenter.createFromOptions(fileset, {
           baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' },
           runningMode: 'VIDEO',
           outputCategoryMask: false,
           outputConfidenceMasks: true
-        }), 20000));
+        }), 35000));
       }
       return vState.seg;
     } catch (e) {
@@ -619,6 +624,21 @@ function vDrawFrame(source, mask){
   vCtx.drawImage(mask ? vPersonCanvas : source, 0, 0, w, h);
 }
 function vDrawBase(){ if (vState.video && vState.video.readyState >= 2) vDrawFrame(vState.video, null); }
+function vShowResult(url, name){
+  const wrap=$('vResultWrap'), rv=$('vResult'), dl=$('vResultDl');
+  if(!wrap||!rv) return;
+  rv.src=url; try{ rv.load(); }catch(e){}
+  const fname=(name||vState.name||'video')+'-no-bg.webm';
+  if(dl){ dl.href=url; dl.download=fname; }
+  wrap.classList.remove('hide');
+  try{ wrap.scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){}
+}
+function vHideResult(){
+  const wrap=$('vResultWrap'), rv=$('vResult');
+  if(!wrap||!rv) return;
+  try{ rv.pause(); }catch(e){}
+  rv.removeAttribute('src'); wrap.classList.add('hide');
+}
 
 function vLoop(){
   if (!vState.running) return;
@@ -674,7 +694,7 @@ function vSetupAudio(){
 }
 
 function vLoad(file){
-  if (!/^video\//.test(file.type || '')) { vst('Choose a video file (MP4, WebM or MOV).', 'err'); return; }
+  if (!(/^video\//.test(file.type || '') || /\.(mp4|mov|webm|m4v|mkv)$/i.test(file.name || ''))) { vst('Choose a video file (MP4, WebM or MOV).', 'err'); return; }
   if (vState.running) vStopRec();
   if (vState.elementStream) { try { vState.elementStream.getTracks().forEach(t => t.stop()); } catch (e) {} vState.elementStream = null; }
   if (vState.audioSrc) { try { vState.audioSrc.disconnect(); } catch (e) {} vState.audioSrc = null; vState.audioDest = null; }
@@ -687,6 +707,8 @@ function vLoad(file){
   vState.video = v;
   vState.name = (file.name || 'video').replace(/\.[^.]+$/, '') || 'video';
   vState.file = file;
+  vHideResult();
+  if (vState.url) { try { URL.revokeObjectURL(vState.url); } catch (e) {} vState.url = ''; }
   v.onloadedmetadata = () => {
     const vw = v.videoWidth || 640, vh = v.videoHeight || 360;
     const scale = Math.min(1, 960 / vw);
@@ -697,6 +719,7 @@ function vLoad(file){
     $('vStart').disabled = false; $('vStop').disabled = true; $('vDownload').disabled = true;
     $('vInfo').textContent = vw + '×' + vh + ' source · output ' + vCanvas.width + '×' + vCanvas.height;
     vst('Video loaded — choose a background, then Start & record.', 'ok');
+    setTimeout(() => { ensureVideoSegmenter().catch(() => {}); }, 400);
     try { v.currentTime = 0.05; } catch (e) {}
     v.onseeked = () => { vDrawBase(); v.onseeked = null; };
   };
@@ -737,7 +760,8 @@ $('vStart').onclick = async () => {
   if (!vState.video) return;
   if (!window.MediaRecorder) { vst('This browser cannot record video. Try Chrome or Edge.', 'err'); return; }
   $('vStart').disabled = true; $('vStop').disabled = false; $('vDownload').disabled = true;
-  vst('Loading the AI model…');
+  vHideResult();
+  vst('Loading the AI person model (first time can take 20–40 seconds)…');
   try {
     await ensureVideoSegmenter();
     let audioTracks = vElementAudio(vState.video);
@@ -762,7 +786,8 @@ $('vStart').onclick = async () => {
       if (vState.url) URL.revokeObjectURL(vState.url);
       vState.url = URL.createObjectURL(blob);
       $('vDownload').disabled = false; $('vStop').disabled = true; $('vStart').disabled = false;
-      vst('Recording ready · ' + Math.round(blob.size / 1024) + ' KB · ' + vCanvas.width + '×' + vCanvas.height + '. Download it.', 'ok');
+      vShowResult(vState.url, vState.name);
+      vst('Recording ready · ' + Math.round(blob.size / 1024) + ' KB · ' + vCanvas.width + '×' + vCanvas.height + '. Preview below, then download.', 'ok');
     };
     vState.running = true; vState.lastTs = 0;
     vState.video.currentTime = 0;
@@ -807,11 +832,13 @@ async function vProcessFull(){
   if(!window.VideoEncoder||!window.VideoFrame){ vst('This browser cannot encode video. Use Start & record instead.','err'); return; }
   if(vState.running) vStopRec();
   $('vProcess').disabled=true; $('vStart').disabled=true; $('vStop').disabled=true; $('vDownload').disabled=true;
+  vHideResult();
   $('vbProgWrap').classList.remove('hide'); vProgress(2);
   vst('Preparing full-frame processing…');
   const vid=vState.video;
   try{
     vid.pause(); vid.muted=true;
+    vst('Loading the AI person model (first time can take 20–40 seconds)…');
     await ensureVideoSegmenter();
     let audio=null;
     try{
@@ -867,8 +894,9 @@ async function vProcessFull(){
     if(vState.url) URL.revokeObjectURL(vState.url);
     vState.url=URL.createObjectURL(blob);
     $('vDownload').disabled=false;
+    vShowResult(vState.url,vState.name);
     vProgress(100);
-    vst('Full video processed · '+Math.round(blob.size/1024)+' KB · '+w+'×'+h+' · '+frames+' frames. Download it.','ok');
+    vst('Full video processed · '+Math.round(blob.size/1024)+' KB · '+w+'×'+h+' · '+frames+' frames. Preview below, then download.','ok');
   }catch(e){
     console.warn(e);
     vst('Full processing failed: '+(e&&e.message?e.message:'try Start & record instead.'),'err');
@@ -888,6 +916,6 @@ $('vDownload').onclick = () => {
   vst('WebM downloaded.', 'ok');
 };
 </script>
-<script src="./enhance.js?v=47" defer></script>
+<script src="./enhance.js?v=48" defer></script>
 </body>
 </html>

@@ -27,8 +27,8 @@
       ['🎬','Video Background Remover','Swap any video background, export WebM','./remove-background.html#video'],
       ['🎙️','Compressor & Voice Extractor','Shrink video or extract MP3 / WAV','./video-tools.html'],
       ['🎥','Video Editor & Recorder','Upload or record, trim, crop, blur','./screen-recorder.html'],
-      ['🎵','Music & Ringtone Studio','Cut, mix, reverse & AI Demucs stems','./ringtone-maker.html'],
-      ['🎤','Vocal / Music Split','AI Demucs: keep vocals or music','./ringtone-maker.html#ai'],
+      ['🎵','Music & Ringtone Studio','Cut, mix, reverse & AI vocal split','./ringtone-maker.html'],
+      ['🎤','Vocal / Music Split','AI: clean vocals + clean music','./ringtone-maker.html#ai'],
       ['✨','Personalized Ringtone','Your name → piano, harmonium, trap & more','./ringtone-maker.html#dj'],
       ['🕵️','Secret Voice in Music','Hide a voice inside any track','./ringtone-maker.html#secret']
     ]},

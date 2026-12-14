@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-ringtone-7" />
+<meta name="vexelbox-build" content="2026-12-15-ringtone-9" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, change speed and pitch, split vocals with AI, mix or hide a voice, reverse &amp; reveal speech, and generate personalized name ringtones with piano, harmonium, flute, guitar, trap and more. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -72,7 +72,7 @@
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Audio</a> / Ringtone Maker</div>
       <h1>Cut music. Change the voice.</h1>
-      <p class="lead">Upload a song, trim it, change speed and pitch, split vocals with AI (HTDemucs), mix or hide a voice, reverse &amp; reveal speech, or build a personalized ringtone from any name — piano, harmonium, flute, guitar, trap and more. Everything exports as WAV on-device.</p>
+      <p class="lead">Upload a song, trim it, change speed and pitch, split vocals with AI (UVR MDX-Net), mix or hide a voice, reverse &amp; reveal speech, or build a personalized ringtone from any name — piano, harmonium, flute, guitar, trap and more. Everything exports as WAV on-device.</p>
     </div>
 
     <section class="panel" aria-label="Audio cutter">
@@ -162,36 +162,36 @@
 
         <audio id="player" controls class="hide" style="width:100%;margin-top:12px"></audio>
         <div class="status ok" id="outInfo"></div>
-        <div class="note" style="margin-top:8px">Fast Music/Vocals uses center-channel isolation on stereo tracks. For real studio stems (vocals vs drums/bass/other) open the <b>AI Stem Split</b> tab — it runs HTDemucs locally, with a one-time model download.</div>
+        <div class="note" style="margin-top:8px">Fast Music/Vocals uses center-channel isolation on stereo tracks. For clean AI stems (<b>Vocals</b> + <b>Music</b>) open the <b>Vocal / Music Split</b> tab — it runs the UVR MDX-Net vocal model locally, with a one-time ~64 MB model download.</div>
       </div>
     </div>
 
     <div class="rt-pane" id="rtPaneAi">
-      <h3>AI Stem Split — Demucs (HTDemucs)</h3>
-      <p class="sub">Studio-grade source separation: keeps the vocals and rebuilds the music (drums + bass + other). The model runs locally; the first run downloads about 172 MB and your browser caches it. Desktop / WebGPU recommended — phones can be slow.</p>
+      <h3>🎤 Vocal / Music Split — Clean Vocals + Clean Instrumental</h3>
+      <p class="sub">Two-stem AI separation: outputs <b>Vocals (singer voice only)</b> and <b>Music (instrumental only)</b> as two separate WAV files. The UVR MDX-NET Voc_FT vocal model runs locally in your browser; the first run downloads about 64 MB and caches it. WebGPU is used when available, with CPU fallback.</p>
       <div class="rt-file" style="margin-top:10px"><label class="btn pri" for="aiFile">🎵 Choose song for splitting</label><input id="aiFile" type="file" accept="audio/*" hidden><span id="aiName">No song selected.</span></div>
       <div class="row" style="margin-top:9px">
-        <button class="btn pri" type="button" id="aiRun">🧠 Separate vocals &amp; music</button>
-        <button class="btn ghost" type="button" id="aiFast">⚡ Use fast center split</button>
+        <button class="btn pri" type="button" id="aiRun">🧠 AI Split — clean vocals + music</button>
+        <button class="btn" type="button" id="aiFast">⚡ Fast split here (no model, stereo)</button>
         <button class="btn ghost" type="button" id="aiClear">Clear results</button>
       </div>
       <div style="height:8px;border-radius:99px;background:var(--bg2);border:1px solid var(--card-border);overflow:hidden;margin:10px 0"><i id="aiBar" style="display:block;height:100%;width:0;background:var(--accent);transition:width .2s"></i></div>
       <div class="status" id="aiStatus"></div>
-      <div class="note" id="aiHint">Choose a song here, or use the Cutter tab. The model is fetched once and cached by your browser; nothing is uploaded.</div>
+      <div class="note" id="aiHint">Choose a song here, or use the Cutter tab. The AI model is fetched once and cached in your browser; nothing is uploaded.</div>
       <div id="aiResults" class="hide" style="margin-top:12px">
         <div class="rt-grid">
           <div class="rt-card">
-            <h3>Vocals</h3>
+            <h3>🎤 Vocals (singer voice only)</h3>
             <audio id="aiVocals" controls style="width:100%;margin-top:7px"></audio>
-            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiVocalsDl" download="demucs-vocals.wav">⬇ Vocals WAV</a><button class="btn" type="button" id="aiUseVocals">Use in cutter</button></div>
+            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiVocalsDl" download="vocals.wav">⬇ Download Vocals WAV</a><button class="btn" type="button" id="aiUseVocals">Open in cutter</button></div>
           </div>
           <div class="rt-card">
-            <h3>Music (drums + bass + other)</h3>
+            <h3>🎼 Music (instrumental only)</h3>
             <audio id="aiMusic" controls style="width:100%;margin-top:7px"></audio>
-            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiMusicDl" download="demucs-music.wav">⬇ Music WAV</a><button class="btn" type="button" id="aiUseMusic">Use in cutter</button></div>
+            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiMusicDl" download="music.wav">⬇ Download Music WAV</a><button class="btn" type="button" id="aiUseMusic">Open in cutter</button></div>
           </div>
         </div>
-        <div class="note" style="margin-top:8px">These are real Demucs stems (vocals vs music), not center-channel cancellation.</div>
+        <div class="note" id="aiResultNote" style="margin-top:8px">Two-stem AI separation: clean vocals + instrumental music.</div>
       </div>
     </div>
 
@@ -250,22 +250,25 @@
           <h3>✨ Personalized Ringtone Studio</h3>
           <p class="sub">Your name becomes the melody. Pick an instrument and exact length — every name and style creates a different tune, with unlimited fresh variations.</p>
           <label class="lbl" for="djName">Name / phrase</label><input class="field" id="djName" placeholder="e.g. VEXELBOX" maxlength="32" style="width:100%">
+          <label class="lbl" for="djNotesIn" style="margin-top:7px">Own melody (optional) — type notes</label>
+          <input class="field" id="djNotesIn" placeholder="e.g. C D E G A   or   S R G M P D N" maxlength="140" style="width:100%">
+          <div class="note" style="margin-top:4px">Leave empty to auto-create a fresh melody from the name. Or write your own tune with <b>C D E F G A B</b> / <b>S R G M P D N</b> (Sa Re Ga Ma Pa Dha Ni); use <b>-</b> for a pause.</div>
           <label class="lbl" for="djPreset" style="margin-top:7px">Instrument / vibe</label>
           <select class="field" id="djPreset" style="width:100%">
+            <option value="guitar" selected>🎸 Guitar — live plucks &amp; strums</option>
+            <option value="sitar">🪕 Sitar — Indian live pluck</option>
             <option value="piano">🎹 Piano — warm &amp; cinematic</option>
             <option value="harmonium">🪗 Harmonium — Indian devotional</option>
             <option value="musicbox">🎼 Music box — soft &amp; dreamy</option>
             <option value="flute">🪈 Flute — airy &amp; romantic</option>
-            <option value="guitar">🎸 Guitar — natural pluck</option>
             <option value="violin">🎻 Violin — emotional strings</option>
-            <option value="sitar">🪕 Sitar — Indian pluck</option>
             <option value="voice">🎤 Voice lead — pop synth</option>
             <option value="trap">🥁 Trap beat — dark &amp; modern</option>
             <option value="bass">🔊 Bass drop — festival</option>
             <option value="robot">🤖 Robot voice — futuristic</option>
           </select>
-          <label class="lbl" for="djSecs" style="margin-top:8px">Length: <b id="djSecsOut">8s</b></label>
-          <input id="djSecs" type="range" min="4" max="30" step="1" value="8" style="width:100%">
+          <label class="lbl" for="djSecs" style="margin-top:8px">Length: <b id="djSecsOut">15s</b></label>
+          <input id="djSecs" type="range" min="4" max="30" step="1" value="15" style="width:100%">
           <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="djMake">✨ Generate ringtone</button><button class="btn" type="button" id="djVary">🎲 New variation</button></div>
           <audio id="djPlayer" controls></audio>
           <button class="btn hide" type="button" id="djDownload" style="margin-top:7px">Download WAV ⬇</button>
@@ -274,8 +277,8 @@
         <div class="rt-card">
           <h3>Name → melody</h3>
           <p class="sub">Letters become notes: A is low, Z is high. The name loops as a catchy lead, while the instrument adds its own harmony, rhythm and character.</p>
-          <div class="note" id="djNotes">Type a name to see its melody.</div>
-          <div class="note" style="margin-top:8px">Each <b>🎲 New variation</b> changes octaves, rhythm and accompaniment, so the same name can give unlimited tones. Length is fully yours — 4 to 30 seconds.</div>
+          <div class="note" id="djNotes">Type a name, or enter your own notes to make your own tune.</div>
+          <div class="note" style="margin-top:8px"><b>Name mode:</b> every <b>🎲 New variation</b> click writes a completely new melody with a new rhythm and accompaniment. <b>Own melody:</b> type your piano notes (C D E…) or Sargam (S R G M P D N) and the same tune is rendered with a fresh arrangement each variation. Length is yours — 4 to 30 seconds.</div>
         </div>
       </div>
     </div>
@@ -300,8 +303,8 @@
 <footer><div class="wrap"></div></footer>
 
 <script src="./handoff.js?v=1"></script>
-<script src="./nav.js?v=72"></script>
-<script src="./footer.js?v=72"></script>
+<script src="./nav.js?v=73"></script>
+<script src="./footer.js?v=73"></script>
 <script>
 const $ = id => document.getElementById(id);
 let audioCtx = null;
@@ -639,25 +642,40 @@ function encodeWAV(data, sampleRate){
   return new Blob([view], {type:'audio/wav'});
 }
 
-/* ---------- real Demucs stem separation (HTDemucs, ONNX Runtime Web) ---------- */
-const AI_ORT='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.webgpu.min.mjs';
-const AI_LIB='https://cdn.jsdelivr.net/npm/demucs-web@1.0.2/src/index.js';
-const AI_MODEL='https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx';
+/* ---------- AI vocal / music split (UVR MDX-Net Voc_FT, runs locally) ---------- */
+const AI_UVR_LIB='https://cdn.jsdelivr.net/npm/web-audio-separation@0.3.1/+esm';
+const AI_UVR_MODEL='UVR-MDX-NET-Voc_FT';
 let aiBusy=false, aiStems=null, aiUrls=[];
 function aiStatus(msg,cls){ const e=$('aiStatus'); e.textContent=msg||''; e.className='status'+(cls?' '+cls:''); }
 function aiBar(v){ const b=$('aiBar'); if(b) b.style.width=Math.max(0,Math.min(100,v))+'%'; }
+function aiNorm(arr){
+  let peak=0; for(let i=0;i<arr.length;i++){ const a=Math.abs(arr[i]); if(a>peak)peak=a; }
+  if(peak>0.0001){ const g=Math.min(8,0.9/peak); for(let i=0;i<arr.length;i++)arr[i]*=g; }
+}
+function aiShowStems(kind){
+  const note=$('aiResultNote');
+  if(note){
+    note.innerHTML=kind==='fast'
+      ? '<b>Fast center split</b> (no AI model): vocals are taken from the center channel and music from the stereo sides. Best on stereo tracks — for studio quality use <b>AI Split</b>.'
+      : '<b>AI two-stem separation complete</b> — clean <b>Vocals (singer voice only)</b> + clean <b>Music (instrumental only)</b>, ready to play and download separately.';
+  }
+  $('aiResults').classList.remove('hide');
+  try{ $('aiResults').scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){}
+}
 $('aiFile').onchange=async e=>{
   const f=e.target.files&&e.target.files[0];
   if(!f)return;
   $('aiName').textContent=f.name;
+  $('aiResults').classList.add('hide'); aiStems=null; aiBar(0);
   aiStatus('Loading '+f.name+'…');
   const ok=await load(f);
-  if(ok) aiStatus('Song loaded — press Separate vocals & music.','ok');
+  if(ok) aiStatus('Song loaded — press AI Split or Fast split here.','ok');
   else aiStatus('Could not decode that audio. Try MP3, WAV or M4A.','err');
   e.target.value='';
 };
-function encodeStereoWav(left,right,sr){
-  const n=left.length, ab=new ArrayBuffer(44+n*4), view=new DataView(ab);
+function encodeStereoWav(left,right,sr,gain){
+  const n=Math.min(left.length,right.length), ab=new ArrayBuffer(44+n*4), view=new DataView(ab);
+  const g=(gain===undefined?1:gain);
   const ws=(o,s)=>{ for(let i=0;i<s.length;i++) view.setUint8(o+i,s.charCodeAt(i)); };
   ws(0,'RIFF'); view.setUint32(4,36+n*4,true); ws(8,'WAVE');
   ws(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,2,true);
@@ -666,7 +684,7 @@ function encodeStereoWav(left,right,sr){
   let o=44;
   for(let i=0;i<n;i++){
     for(const ch of [left,right]){
-      let s=Math.max(-1,Math.min(1,ch[i]||0));
+      let s=Math.max(-1,Math.min(1,(ch[i]||0)*g));
       view.setInt16(o,s<0?s*0x8000:s*0x7FFF,true); o+=2;
     }
   }
@@ -682,65 +700,101 @@ async function resampleTo44k(src){
 async function aiSeparate(){
   if(aiBusy) return;
   if(!buffer){ aiStatus('Choose a song in this tab (or load one in the Cutter tab) first.','err'); $('aiFile').click(); return; }
-  aiBusy=true; $('aiRun').disabled=true; $('aiResults').classList.add('hide'); aiBar(1);
+  aiBusy=true; $('aiRun').disabled=true; $('aiFast').disabled=true; $('aiResults').classList.add('hide'); aiBar(2);
+  let objectUrl='';
   try{
-    aiStatus('Preparing 44.1 kHz audio…');
+    aiStatus('Preparing 44.1 kHz audio…'); aiBar(2);
     const src=await resampleTo44k(buffer);
-    const left=src.getChannelData(0);
-    const right=src.numberOfChannels>1?src.getChannelData(1):left;
-    aiStatus('Loading ONNX Runtime…'); aiBar(3);
-    const ort=await import(AI_ORT);
-    ort.env.wasm.numThreads=1;
-    ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
-    const lib=await import(AI_LIB);
-    let gpu=false;
-    try{ gpu=!!(navigator.gpu&&await navigator.gpu.requestAdapter()); }catch(e){}
-    const proc=new lib.DemucsProcessor({
-      ort,
-      sessionOptions:{executionProviders:gpu?['webgpu','wasm']:['wasm'],enableCpuMemArena:false,enableMemPattern:false},
-      onDownloadProgress:(loaded,total)=>{ const pct=total?loaded/total*100:0; aiStatus('Downloading Demucs model '+pct.toFixed(0)+'% · '+(loaded/1048576).toFixed(0)+' / '+(total/1048576).toFixed(0)+' MB'); aiBar(pct); },
-      onProgress:({progress,currentSegment,totalSegments})=>{ aiStatus('Separating… '+Math.round(progress*100)+'% ('+currentSegment+'/'+totalSegments+')'); aiBar(progress*100); },
-      onLog:(phase,msg)=>{ if(phase==='model') aiStatus(msg); }
+    const L=src.getChannelData(0), R=src.numberOfChannels>1?src.getChannelData(1):L;
+    let peak=0; for(let i=0;i<L.length;i++){ const a=Math.abs(L[i]); if(a>peak)peak=a; const b=Math.abs(R[i]); if(b>peak)peak=b; }
+    const gain=peak>0.0001?0.98/peak:1;
+    objectUrl=URL.createObjectURL(encodeStereoWav(L,R,44100,gain));
+    aiStatus('Loading the AI vocal-separation engine…'); aiBar(3);
+    const mod=await import(AI_UVR_LIB);
+    if(!mod||typeof mod.createSeparator!=='function') throw new Error('Separator module could not load.');
+    aiStatus('Preparing the AI model (first run ~64 MB; cached after that)…'); aiBar(5);
+    const separator=mod.createSeparator(AI_UVR_MODEL,{
+      common:{
+        logLevel:'warn',
+        normalizationThreshold:0.95,
+        amplificationThreshold:0,
+        onProgress:(p)=>{
+          const f=Math.max(0,Math.min(1,p.fraction||0));
+          if(p.stage==='loading-model'){ aiStatus('Loading AI vocal model… '+Math.round(f*100)+'%'); aiBar(5+f*20); }
+          else if(p.stage==='demixing'){ aiStatus('Separating vocals and music… '+Math.round(f*100)+'%'+(p.totalChunks?' ('+p.chunk+'/'+p.totalChunks+')':'')); aiBar(25+f*68); }
+          else if(p.stage==='writing-output'){ aiStatus('Writing Vocals + Music WAV files…'); aiBar(93+f*7); }
+        }
+      },
+      mdx:{ executionProviders:['webgpu','wasm'] }
     });
-    aiStatus('Downloading / loading the model (first run ~172 MB)…');
-    try{ await proc.loadModel(AI_MODEL); }
-    catch(err){
-      if(!gpu) throw err;
-      proc.sessionOptions.executionProviders=['wasm'];
-      aiStatus('WebGPU unavailable — retrying with CPU (slower)…');
-      await proc.loadModel(AI_MODEL);
-    }
-    aiStatus('Separating vocals with Demucs… this can take a while.');
-    const out=await proc.separate(left,right);
-    const sr=44100, n=left.length;
-    const musicL=new Float32Array(n), musicR=new Float32Array(n);
-    for(let i=0;i<n;i++){
-      musicL[i]=(out.drums.left[i]||0)+(out.bass.left[i]||0)+(out.other.left[i]||0);
-      musicR[i]=(out.drums.right[i]||0)+(out.bass.right[i]||0)+(out.other.right[i]||0);
-    }
-    aiStems={vocals:{left:out.vocals.left,right:out.vocals.right},music:{left:musicL,right:musicR},sr};
-    aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[];
-    const vBlob=encodeStereoWav(out.vocals.left,out.vocals.right,sr);
-    const mBlob=encodeStereoWav(musicL,musicR,sr);
-    const vUrl=URL.createObjectURL(vBlob), mUrl=URL.createObjectURL(mBlob); aiUrls=[vUrl,mUrl];
-    $('aiVocals').src=vUrl; $('aiMusic').src=mUrl;
-    $('aiVocalsDl').href=vUrl; $('aiMusicDl').href=mUrl;
-    $('aiResults').classList.remove('hide');
-    aiBar(100); aiStatus('Demucs stems ready — vocals and music separated.','ok');
+    await separator.loadModel();
+    aiStatus('Separating vocals from music…'); aiBar(26);
+    const urls=await separator.separate(objectUrl);
+    if(!urls||urls.length<2) throw new Error('Separator did not return both stems.');
+    const musicUrl=urls[0], vocalsUrl=urls[1]; /* library returns secondary (music) first, primary (vocals) second */
+    const dec=async(u)=>{
+      const ab=await (await fetch(u)).arrayBuffer();
+      const oc=new OfflineAudioContext(2,1,44100);
+      const buf=await oc.decodeAudioData(ab);
+      const L=buf.getChannelData(0), R=buf.numberOfChannels>1?buf.getChannelData(1):L;
+      return {left:new Float32Array(L),right:new Float32Array(R)};
+    };
+    const [vStem,mStem]=await Promise.all([dec(vocalsUrl),dec(musicUrl)]);
+    aiStems={vocals:vStem,music:mStem,sr:44100,mode:'uvr'};
+    aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[vocalsUrl,musicUrl];
+    $('aiVocals').src=vocalsUrl; $('aiMusic').src=musicUrl;
+    $('aiVocalsDl').href=vocalsUrl; $('aiMusicDl').href=musicUrl;
+    $('aiVocalsDl').download='vocals.wav'; $('aiMusicDl').download='music.wav';
+    aiBar(100); aiShowStems('uvr');
+    aiStatus('SUCCESS — clean vocals + clean music generated.','ok');
   }catch(e){
     console.warn(e);
-    aiStatus('AI separation failed. '+(e&&e.message?e.message:'Try a shorter song or a desktop browser.'),'err');
+    aiStatus('AI separation failed: '+(e&&e.message?e.message:'try a shorter song or a desktop browser.')+' You can still use ⚡ Fast split here.','err');
   }finally{
-    aiBusy=false; $('aiRun').disabled=false;
+    if(objectUrl)URL.revokeObjectURL(objectUrl);
+    aiBusy=false; $('aiRun').disabled=false; $('aiFast').disabled=false;
+  }
+}
+function aiFastSplit(){
+  if(aiBusy) return;
+  if(!buffer){ aiStatus('Choose a song first.','err'); $('aiFile').click(); return; }
+  if(buffer.numberOfChannels<2){ aiStatus('This track is mono — center split needs stereo. Use 🧠 AI Split, which works on mono too.','err'); return; }
+  aiBusy=true; $('aiRun').disabled=true; $('aiFast').disabled=true; $('aiResults').classList.add('hide'); aiBar(10);
+  try{
+    const src=buffer, sr=src.sampleRate, n=src.length;
+    const L=src.getChannelData(0), R=src.getChannelData(1);
+    const v=new Float32Array(n), m=new Float32Array(n);
+    for(let i=0;i<n;i++){
+      const mid=(L[i]+R[i])*0.5, side=(L[i]-R[i])*0.5;
+      v[i]=mid-0.85*side;
+      m[i]=side;
+    }
+    aiNorm(v); aiNorm(m);
+    aiStems={vocals:{left:v,right:v},music:{left:m,right:m},sr,mode:'fast'};
+    aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[];
+    const vUrl=URL.createObjectURL(encodeStereoWav(v,v,sr));
+    const mUrl=URL.createObjectURL(encodeStereoWav(m,m,sr));
+    aiUrls=[vUrl,mUrl];
+    $('aiVocals').src=vUrl; $('aiMusic').src=mUrl;
+    $('aiVocalsDl').href=vUrl; $('aiMusicDl').href=mUrl;
+    $('aiVocalsDl').download='fast-vocals.wav'; $('aiMusicDl').download='fast-music.wav';
+    aiBar(100); aiShowStems('fast');
+    aiStatus('SUCCESS — clean vocals + clean music generated (fast split, same page).','ok');
+  }catch(e){
+    console.warn(e);
+    aiStatus('Fast split failed: '+(e&&e.message?e.message:'try another file.'),'err');
+  }finally{
+    aiBusy=false; $('aiRun').disabled=false; $('aiFast').disabled=false;
   }
 }
 $('aiRun').onclick=aiSeparate;
-$('aiFast').onclick=()=>{
-  if(!buffer){ aiStatus('Choose a song first.','err'); $('aiFile').click(); return; }
-  document.querySelector('[data-rtab="cutter"]').click(); $('mix').value='vocal';
-  setStatus('Fast center split selected — press Make ringtone for vocals.','ok');
+$('aiFast').onclick=aiFastSplit;
+$('aiClear').onclick=()=>{
+  aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[]; aiStems=null;
+  try{$('aiVocals').pause();$('aiMusic').pause();}catch(e){}
+  $('aiVocals').removeAttribute('src'); $('aiMusic').removeAttribute('src');
+  $('aiResults').classList.add('hide'); aiBar(0); aiStatus('');
 };
-$('aiClear').onclick=()=>{ aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[]; aiStems=null; $('aiResults').classList.add('hide'); aiBar(0); aiStatus(''); };
 function useStem(which){
   if(!aiStems) return;
   const st=aiStems[which], sr=aiStems.sr;
@@ -751,7 +805,7 @@ function useStem(which){
   $('editor').classList.remove('hide');
   $('durInfo').textContent='Total '+fmt(dur);
   syncSliders(); computePeaks(); drawWave();
-  const name=which==='vocals'?'Demucs vocals':'Demucs music';
+  const name=(aiStems.mode==='fast'?'Fast ':'AI ')+(which==='vocals'?'vocals':'music');
   $('srcName').textContent='Loaded: '+name+' · '+fmt(dur);
   const a=$('srcAudio'); if(a){ const url=encodeStereoWav(st.left,st.right,sr); a.src=URL.createObjectURL(url); a.classList.remove('hide'); }
   document.querySelector('[data-rtab="cutter"]').click();
@@ -762,7 +816,7 @@ $('aiUseMusic').onclick=()=>useStem('music');
 
 window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
 </script>
-  <script src="./enhance.js?v=47" defer></script>
+  <script src="./enhance.js?v=48" defer></script>
 <script>
 /* VEXELBOX ringtone lab additions */
 (function(){
@@ -915,15 +969,26 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     const n=Math.min(out.length-s0,Math.floor(dur*sr));
     if(n<=0)return;
     if(style==='guitar'||style==='sitar'){
-      const N=Math.max(2,Math.round(sr/freq));
-      const buf=new Float32Array(N);for(let i=0;i<N;i++)buf[i]=(rnd()*2-1)*(style==='sitar'?1:0.8);
+      /* live pluck: fresh pick noise, position, brightness, detune & decay for every note */
+      const detune=1+(rnd()-0.5)*0.012;
+      const f=Math.max(40,freq*detune);
+      const N=Math.max(2,Math.round(sr/f));
+      const raw=new Float32Array(N);
+      let lp=0;const cut=0.18+rnd()*0.55;
+      for(let i=0;i<N;i++){const w=rnd()*2-1;lp+=cut*(w-lp);raw[i]=lp;}
+      const pp=Math.max(1,Math.floor(N*(0.10+rnd()*0.26)));
+      const buf=new Float32Array(N);
+      for(let i=0;i<N;i++)buf[i]=raw[i]-(i>=pp?raw[i-pp]*0.72:0);
+      const fb=style==='sitar'?0.9972:(0.9935+rnd()*0.0045);
+      const body=style==='sitar'?1.8+rnd()*0.35:(1.18+rnd()*0.3);
+      const decaySec=style==='sitar'?(1.9+rnd()*0.8):(1.15+rnd()*0.95);
+      const dyn=amp*(0.82+rnd()*0.36);
       let idx=0;
       for(let i=0;i<n;i++){
         const v=buf[idx],nx=buf[(idx+1)%N];
-        buf[idx]=0.5*(v+nx)*(style==='sitar'?0.997:0.995);
-        let sample=v;
-        if(style==='sitar')sample=Math.tanh(v*1.7);
-        out[s0+i]+=sample*amp*Math.min(1,i/(sr*0.004))*Math.exp(-i/(sr*(style==='sitar'?2.1:1.4)));
+        buf[idx]=0.5*(v+nx)*fb;
+        const sample=Math.tanh(v*body);
+        out[s0+i]+=sample*dyn*Math.min(1,i/(sr*0.0025))*Math.exp(-i/(sr*decaySec));
         idx=(idx+1)%N;
       }
       return;
@@ -995,91 +1060,202 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
       out[i]+=v*att*rel*amp;
     }
   }
-  function djUpdateNotes(){
-    const raw=($('djName').value||'').trim()||'VEXEL';
-    const preset=$('djPreset').value,scale=djScale(preset),root=preset==='musicbox'?523.25:261.63;
-    const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
-    const parts=[...raw].slice(0,16).map(ch=>{
-      const f=djLetterNote(ch,root,scale,0);
-      if(!f)return '<span style="opacity:.5">·</span>';
-      const midi=Math.round(69+12*Math.log2(f/440));
-      return '<b>'+names[((midi%12)+12)%12]+'</b>';
+  function djParseCustom(text){
+    const raw=(text||'').trim();
+    if(!raw)return null;
+    const tokens=raw.split(/[\s,|]+/).filter(Boolean);
+    const sargamWords={sa:0,re:1,ga:2,ma:3,pa:4,dha:5,ni:6,s:0,r:1,g:2,m:3,p:4,d:5,n:6};
+    const isSargam=tokens.some(tok=>{
+      const w=tok.toLowerCase().replace(/[',]/g,'');
+      return /^(sa|re|ga|ma|pa|dha|ni)$/.test(w)||/[SPNspn]/.test(w.replace(/[#b0-9]/g,''));
     });
-    $('djNotes').innerHTML='Melody: '+parts.join(' ');
+    const scaleS=[0,2,4,5,7,9,11];
+    const mapW={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+    const notes=[],labels=[];
+    for(const tok of tokens){
+      if(notes.length>=64)break;
+      if(/^[-._0]+$/.test(tok)){notes.push(null);labels.push('–');continue;}
+      let semi=0,oct=0,label='';
+      if(isSargam){
+        const low=tok.toLowerCase(),wordPart=low.replace(/[',]/g,'');
+        const idx=sargamWords[wordPart];
+        if(idx===undefined)return {error:tok};
+        semi=scaleS[idx];
+        if(tok.includes("'"))oct=1;
+        if(tok.includes(','))oct=-1;
+        label=['S','R','G','M','P','D','N'][idx]+(oct>0?"'":oct<0?',':'');
+      }else{
+        const m=tok.match(/^([A-Ga-g])([#b]?)(-?\d)?$/);
+        if(!m)return {error:tok};
+        semi=mapW[m[1].toUpperCase()]+(m[2]==='#'?1:m[2]==='b'?-1:0);
+        if(m[3])oct=parseInt(m[3],10)-4;
+        label=m[1].toUpperCase()+(m[2]||'')+(m[3]||'');
+      }
+      let f=261.63*Math.pow(2,(semi+12*oct)/12);
+      while(f<80)f*=2;while(f>2400)f/=2;
+      notes.push(f);labels.push(label);
+    }
+    return {notes,labels,isSargam};
+  }
+  function djShowNotes(notes,prefix){
+    const el=$('djNotes');if(!el)return;
+    const arr=notes||[];
+    const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+    const parts=arr.slice(0,24).map(f=>{
+      if(!f)return '<span style="opacity:.5">–</span>';
+      const midi=Math.round(69+12*Math.log2(f/440));
+      return '<b>'+names[((midi%12)+12)%12]+(Math.floor(midi/12)-1)+'</b>';
+    });
+    el.innerHTML=prefix+' '+parts.join(' ')+(arr.length>24?' …':'');
+  }
+  function djUpdateNotes(){
+    const customText=($('djNotesIn')&&$('djNotesIn').value||'').trim();
+    if(customText){
+      const custom=djParseCustom(customText);
+      if(custom&&custom.error){$('djNotes').textContent='Unknown note "'+custom.error+'". Use C D E F G A B or S R G M P D N.';return;}
+      if(custom){djShowNotes(custom.notes,custom.isSargam?'Your Sargam tune:':'Your own tune:');return;}
+    }
+    const raw=($('djName').value||'').trim()||'VEXEL';
+    const preset=$('djPreset').value,scale=djScale(preset),root=261.63;
+    const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+    const parts=[...raw].filter(c=>/[A-Za-z]/.test(c)).slice(0,14).map(ch=>{
+      const f=djLetterNote(ch,root,scale,0);
+      if(!f)return null;
+      return names[((Math.round(69+12*Math.log2(f/440))%12)+12)%12];
+    }).filter(Boolean);
+    $('djNotes').textContent='Name mode: each ✨/🎲 press writes a brand-new melody from the “'+raw+'” seed'+(parts.length?' (key notes: '+parts.join(' ')+')':'')+'.';
   }
   function djGenerate(){
     const raw=($('djName').value||'').trim()||'VEXEL';
+    const customText=($('djNotesIn')&&$('djNotesIn').value||'').trim();
+    const custom=customText?djParseCustom(customText):null;
+    if(customText&&custom&&custom.error){setStatus('djStatus','Unknown note "'+custom.error+'". Use C D E G or S R G M P D N ( - for rest ).','err');return;}
+    const customMode=!!(custom&&custom.notes&&custom.notes.some(f=>f));
+    if(customText&&!customMode){setStatus('djStatus','Your melody has no notes — add notes like C D E G or S R G M P D N.','err');return;}
     const name=raw.toUpperCase(),preset=$('djPreset').value,sr=44100;
-    const dur=Math.max(4,Math.min(30,parseInt($('djSecs').value||'8',10)));
+    const dur=Math.max(4,Math.min(30,parseInt($('djSecs').value||'15',10)));
     $('djSecsOut').textContent=dur+'s';
     const len=Math.floor(sr*dur),out=new Float32Array(len);
     const scale=djScale(preset);
-    const seed=djHash(name+'|'+preset+'|'+djVariant);
+    const seed=djHash(name+'|'+preset+'|'+djVariant+'|'+customText);
     const rnd=djRng(seed);
     const root=preset==='musicbox'?523.25:preset==='bass'?130.81:261.63;
     const letters=[...name].filter(c=>/[A-Za-z]/.test(c));
     if(!letters.length)letters.push('V','E','X','E','L');
     const stepMap={piano:0.27,harmonium:0.34,musicbox:0.17,flute:0.3,guitar:0.23,violin:0.32,sitar:0.2,voice:0.18,trap:0.145,bass:0.19,robot:0.16};
-    const step=stepMap[preset]||0.2;
+    const baseStep=stepMap[preset]||0.2;
+    const tempoFactor=customMode?(0.85+rnd()*0.35):(0.75+rnd()*0.6);
+    const step=Math.max(0.09,baseStep*tempoFactor);
     const steps=Math.ceil(dur/step);
-    const transpose=[0,2,-2,5,7,-5][djVariant%6];
-    const octJump=[0,12,0,-12][Math.floor(rnd()*4)];
-    const melody=[];
+    let melody=[];
+    if(customMode){
+      melody=custom.notes.slice(0,64);
+    }else{
+      const pool=[];
+      for(let oct=-1;oct<=1;oct++){
+        for(const deg of scale){
+          const f=root*Math.pow(2,(deg+12*oct)/12);
+          if(f>=130&&f<=1800)pool.push(f);
+        }
+      }
+      pool.sort((a,b)=>a-b);
+      if(!pool.length)pool.push(root);
+      const pickPhrase=ln=>{
+        let idx=Math.floor(rnd()*pool.length);
+        const ph=[];
+        for(let i=0;i<ln;i++){
+          if(rnd()<0.08){ph.push(null);continue;}
+          const moves=[-2,-1,-1,0,1,1,2,3,-3,-2,1,1];
+          const mv=moves[Math.floor(rnd()*moves.length)];
+          let next=idx+mv;
+          if(next<0||next>=pool.length)next=idx-Math.sign(mv)*(1+Math.floor(rnd()*2));
+          idx=Math.max(0,Math.min(pool.length-1,next));
+          const last=ph.length?ph[ph.length-1]:null;
+          if(last&&pool[idx]===last&&rnd()<0.78)idx=Math.max(0,Math.min(pool.length-1,idx+(rnd()<0.5?-1:1)));
+          ph.push(pool[idx]);
+        }
+        return ph;
+      };
+      const motifLen=4+Math.floor(rnd()*4);
+      const sec={A:pickPhrase(motifLen),B:pickPhrase(motifLen),C:pickPhrase(motifLen)};
+      const forms=[['A','A','B','A'],['A','B','A','C'],['A','B','B','A'],['A','A','B','C'],['A','B','C','A'],['A','B','A','B']];
+      const form=forms[Math.floor(rnd()*forms.length)];
+      for(const part of form)melody.push(...sec[part]);
+      if(rnd()<0.7)melody.push(pool[Math.min(pool.length-1,Math.floor(pool.length/2))]);
+      if(!melody.some(f=>f))melody.push(pool[Math.floor(pool.length/2)]);
+    }
+    const events=[];
     for(let i=0;i<steps;i++){
-      const ch=letters[i%letters.length];
-      let f=djLetterNote(ch,root,scale,transpose+((i%8===0)?octJump:0));
-      if(!f)f=root;
-      const rest=(preset==='flute'||preset==='voice')&&i%9===8;
-      melody.push(rest?null:f);
+      const f=melody[i%melody.length];
+      if(f==null)continue;
+      events.push({t:i*step,f});
     }
-    for(let i=0;i<melody.length;i++){
-      const f=melody[i];if(!f)continue;
-      const t=i*step;if(t>=dur)break;
-      const amp=preset==='musicbox'?0.22:preset==='harmonium'?0.26:0.32;
-      djTone(out,sr,t,Math.min(step*1.6,dur-t),f,amp,preset,rnd);
+    const liveFeel=(preset==='guitar'||preset==='sitar')?1:0.65;
+    for(const ev of events){
+      if(ev.t>=dur)break;
+      const jitter=(rnd()-0.5)*0.02*liveFeel;
+      const t=Math.max(0,ev.t+jitter);
+      const amp=(preset==='musicbox'?0.22:preset==='harmonium'?0.26:0.32)*(0.82+rnd()*0.36);
+      djTone(out,sr,t,Math.min(step*(1.5+rnd()*0.4),dur-t),ev.f,amp,preset,rnd);
     }
+    let base;
+    if(customMode){
+      const cb=custom.notes.find(f=>f)||261.63;
+      base=cb>260?cb/2:cb;
+    }else{
+      const deg=scale[Math.floor(rnd()*scale.length)];
+      base=(root/2)*Math.pow(2,deg/12);
+    }
+    while(base>260)base/=2;while(base<65)base*=2;
+    const arp=events.length?events.map(e=>e.f):[base];
     if(preset==='piano'){
-      for(let b=0;b<dur;b+=1.6){const base=djLetterNote(letters[0],root/2,scale,0)||130.81;for(const r of [1,1.25,1.5])djTone(out,sr,b,1.5,base*r,0.10,'piano',rnd);}
+      for(let b=0;b<dur;b+=1.6){for(const r of [1,1.25,1.5])djTone(out,sr,b,1.5,base*r,0.10,'piano',rnd);}
       djEcho(out,sr,0.28,0.22);
     }else if(preset==='harmonium'){
-      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
       djPad(out,sr,[base,base*1.5,base*2],dur,0.11,'harmonium');
       for(let b=0;b<dur;b+=0.9)djTone(out,sr,b,0.5,base*2,0.07,'harmonium',rnd);
       djEcho(out,sr,0.3,0.18);
     }else if(preset==='musicbox'){
-      for(let i=1;i<melody.length;i+=2){const t=i*step;if(t>=dur)break;const f=melody[i];if(f)djTone(out,sr,t+0.09,0.5,f*2,0.075,'musicbox',rnd);}
+      for(let i=1;i<events.length;i+=2){const t=events[i].t+step*0.5;if(t>=dur)break;const f=events[i].f*2>2400?events[i].f:events[i].f*2;djTone(out,sr,t,0.5,f,0.075,'musicbox',rnd);}
       djEcho(out,sr,0.22,0.28);
     }else if(preset==='flute'){
-      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
       djPad(out,sr,[base,base*2],dur,0.06,'flute');
       djEcho(out,sr,0.25,0.2);
     }else if(preset==='guitar'){
-      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
-      for(let b=0;b<dur;b+=0.46){const f=djLetterNote(letters[(Math.round(b/0.46))%letters.length],root/2,scale,0)||base;djTone(out,sr,b,0.45,f,0.13,'guitar',rnd);}
-      djEcho(out,sr,0.18,0.16);
+      const stride=0.4+rnd()*0.14;
+      for(let b=0;b<dur;b+=stride){
+        let f=arp[Math.floor(rnd()*arp.length)]||base;if(f>330)f/=2;
+        const t=Math.max(0,b+(rnd()-0.5)*0.03);
+        djTone(out,sr,t,0.45+rnd()*0.25,f,0.09+rnd()*0.07,'guitar',rnd);
+        if(Math.round(b/stride)%4===0)djTone(out,sr,t+0.012,0.8,base,0.075+rnd()*0.04,'guitar',rnd);
+      }
+      djEcho(out,sr,0.15+rnd()*0.1,0.12+rnd()*0.1);
     }else if(preset==='violin'){
-      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
       djPad(out,sr,[base,base*1.5],dur,0.08,'violin');
       for(let b=0;b<dur;b+=1.2)djTone(out,sr,b,0.9,base*2,0.06,'violin',rnd);
       djEcho(out,sr,0.26,0.2);
     }else if(preset==='sitar'){
-      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
-      for(let b=0;b<dur;b+=0.42){const f=djLetterNote(letters[(Math.round(b/0.42))%letters.length],root/2,scale,0)||base;djTone(out,sr,b,0.6,f,0.14,'sitar',rnd);}
-      for(let b=0;b<dur;b+=0.84)djKick(out,sr,b,0.09);
-      djEcho(out,sr,0.2,0.2);
+      const stride=0.34+rnd()*0.14;
+      djPad(out,sr,[base,base*1.5],dur,0.035,'harmonium');
+      for(let b=0;b<dur;b+=stride){
+        let f=arp[Math.floor(rnd()*arp.length)]||base;if(f>330)f/=2;
+        const t=Math.max(0,b+(rnd()-0.5)*0.025);
+        djTone(out,sr,t,0.55+rnd()*0.25,f,0.12+rnd()*0.07,'sitar',rnd);
+      }
+      for(let b=0;b<dur;b+=0.84+rnd()*0.04)djKick(out,sr,b,0.085);
+      djEcho(out,sr,0.17+rnd()*0.08,0.16+rnd()*0.08);
     }else if(preset==='voice'){
-      const base=djLetterNote(letters[0],root/2,scale,0)||130.81;
       djPad(out,sr,[base,base*1.5],dur,0.07,'voice');
       for(let b=0;b<dur;b+=0.8)djKick(out,sr,b,0.10);
       djEcho(out,sr,0.2,0.16);
     }else if(preset==='trap'){
       for(let b=0;b<dur;b+=0.5){djKick(out,sr,b,0.22);if(Math.round(b/0.5)%2===1)djSnare(out,sr,b,0.14,rnd);}
       for(let b=0;b<dur;b+=0.125)djHat(out,sr,b,0.055,rnd);
-      for(let b=0;b<dur;b+=1.0){const base=djLetterNote(letters[(Math.round(b))%letters.length],root/2,scale,0)||65.4;djBass808(out,sr,b,0.7,base,0.32);}
+      for(let b=0;b<dur;b+=1.0){let f=arp[Math.round(b)%arp.length]||base;while(f>140)f/=2;while(f<55)f*=2;djBass808(out,sr,b,0.7,f,0.32);}
       djEcho(out,sr,0.12,0.14);
     }else if(preset==='bass'){
       for(let b=0;b<dur;b+=0.75)djKick(out,sr,b,0.25);
-      for(let b=0;b<dur;b+=1.5){const base=djLetterNote(letters[(Math.round(b/1.5))%letters.length],root/2,scale,0)||65.4;djBass808(out,sr,b,1.2,base,0.34);}
+      for(let b=0;b<dur;b+=1.5){let f=arp[Math.round(b/1.5)%arp.length]||base;while(f>140)f/=2;while(f<55)f*=2;djBass808(out,sr,b,1.2,f,0.34);}
       if(dur>1.2)djBass808(out,sr,0.6,Math.min(2.6,dur-0.6),110,0.22);
       djEcho(out,sr,0.15,0.15);
     }else if(preset==='robot'){
@@ -1095,15 +1271,17 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     play('djPlayer',url);
     $('djDownload').classList.remove('hide');
     const safe=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'vexel';
-    $('djDownload').onclick=()=>dlBlob(djBlob,'personalized-'+safe+'-'+preset+'-v'+(djVariant+1)+'.wav');
+    $('djDownload').onclick=()=>dlBlob(djBlob,(customMode?'my-tune-':'personalized-')+safe+'-'+preset+'-v'+(djVariant+1)+'.wav');
     const label={piano:'Piano',harmonium:'Harmonium',musicbox:'Music box',flute:'Flute',guitar:'Guitar',violin:'Violin',sitar:'Sitar',voice:'Voice lead',trap:'Trap beat',bass:'Bass drop',robot:'Robot voice'}[preset]||preset;
-    setStatus('djStatus','“'+raw+'” · '+label+' · '+dur+'s · variation '+(djVariant+1)+' ready. Press 🎲 for another tune.','ok');
-    djUpdateNotes();
+    if(customMode)setStatus('djStatus','Your own tune · '+label+' · '+dur+'s · arrangement '+(djVariant+1)+' ready. Press 🎲 for a fresh arrangement.','ok');
+    else setStatus('djStatus','New melody design '+(djVariant+1)+' from “'+raw+'” · '+label+' · '+dur+'s ready. Press 🎲 for a completely new melody.','ok');
+    djShowNotes(melody,customMode?'Your own tune:':'New melody:');
   }
   $('djMake').onclick=djGenerate;
   $('djVary').onclick=()=>{djVariant++;djGenerate();};
   $('djSecs').addEventListener('input',()=>{ $('djSecsOut').textContent=$('djSecs').value+'s'; });
   $('djName').addEventListener('input',djUpdateNotes);
+  $('djNotesIn').addEventListener('input',djUpdateNotes);
   $('djPreset').addEventListener('change',djUpdateNotes);
   djUpdateNotes();
 })();
