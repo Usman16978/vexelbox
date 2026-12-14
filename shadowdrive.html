@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-15-shadowdrive-1" />
+<title>ShadowDrive — Portable Encrypted Virtual Drive (.html) | VexelBox</title>
+<meta name="description" content="Turn any folder into one encrypted portable .html virtual drive. AES-256-GCM, built-in offline explorer, inline previews, Download All and Lock Drive. Nothing is uploaded." />
+<link rel="canonical" href="https://vexelbox.com/shadowdrive" />
+<meta property="og:title" content="ShadowDrive — Portable Encrypted Virtual Drive (.html) | VexelBox" />
+<meta property="og:description" content="Encrypt a folder or files into a single portable .html drive. Open it offline anywhere, preview files and extract with a passphrase." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/shadowdrive" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#F2EADB" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=37">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ShadowDrive — Portable Virtual Drive","url":"https://vexelbox.com/shadowdrive","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Encrypt folders and files into one portable .html drive","AES-256-GCM with PBKDF2","Offline Virtual Drive Explorer","Inline previews for images, audio, video, PDF and text","Individual file download and Download All ZIP","Lock Drive clears decrypted data","No upload"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<style>
+.sd-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.sd-badges span{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:4px 8px;background:var(--bg2);color:var(--sub)}
+.sd-panel{border:1.5px solid var(--card-border);border-radius:18px;background:var(--panel);padding:16px;box-shadow:0 14px 40px var(--shadow)}
+.sd-workspace{max-width:860px;margin:0 auto;min-width:0}
+.sd-modebar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.sd-modeswitch{display:inline-flex;gap:4px;padding:4px;border:1.5px solid var(--card-border);border-radius:999px;background:var(--bg2)}
+.sd-modeswitch button{border:0;background:transparent;color:var(--sub);font:700 11px var(--sans);padding:8px 15px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.sd-modeswitch button.on{background:var(--accent);color:#fff;box-shadow:0 2px 0 rgba(20,20,19,.15)}
+.sd-brandline{font-size:8px;letter-spacing:.12em;font-weight:700;color:var(--sub);text-transform:uppercase}
+.sd-drop{border:2px dashed var(--card-border);border-radius:14px;background:var(--bg2);padding:24px 16px;text-align:center;cursor:pointer;transition:.15s}
+.sd-drop.over{border-color:var(--accent);background:rgba(224,64,42,.06)}
+.sd-drop .big{font-size:26px;line-height:1}
+.sd-drop b{display:block;font-size:12px;margin-top:6px}
+.sd-drop small{display:block;font-size:9px;color:var(--sub);margin-top:3px;line-height:1.5}
+.sd-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.sd-row .btn{padding:9px 13px;font-size:9px;box-shadow:none}
+.sd-summary{font-size:10px;font-weight:700;color:var(--text);margin-top:10px;overflow-wrap:anywhere}
+.sd-filelist{margin-top:7px;border:1px solid var(--card-border);border-radius:11px;background:var(--bg2);max-height:190px;overflow-y:auto;overflow-x:hidden;min-width:0}
+.sd-file-row{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:7px 9px;border-bottom:1px solid var(--card-border);min-width:0}
+.sd-file-row:last-child{border-bottom:0}
+.sd-file-path{flex:1;min-width:0;font-size:9px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sd-file-size{flex:none;font-size:8px;color:var(--sub);font-weight:700;white-space:nowrap;padding-top:1px}
+.sd-formgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px;align-items:start}
+.sd-field{min-width:0}
+.sd-input{width:100%;min-width:0;box-sizing:border-box;height:42px;padding:0 12px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg);color:var(--text);font:500 12px var(--sans);outline:none}
+.sd-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,64,42,.12)}
+.sd-input::placeholder{color:var(--sub);opacity:.8;font-size:11px}
+.sd-namewrap{display:flex;align-items:center;border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg);overflow:hidden;min-width:0}
+.sd-namewrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,64,42,.12)}
+.sd-namewrap .sd-input{border:0;border-radius:0;box-shadow:none;flex:1;min-width:0;height:40px;background:transparent}
+.sd-ext{flex:none;padding:0 11px;font-size:10px;font-weight:700;color:var(--sub);border-left:1px solid var(--card-border);background:var(--bg2);height:40px;display:flex;align-items:center}
+.sd-passrow{display:flex;gap:6px;align-items:center;min-width:0}
+.sd-passrow .sd-input{flex:1;min-width:0}
+.sd-mini{height:42px;padding:0 11px;font-size:9px;flex:none;box-shadow:none}
+.sd-hint{font-size:8.5px;color:var(--sub);line-height:1.5;margin-top:5px;overflow-wrap:anywhere}
+.sd-hint.weak{color:var(--accent)}
+.sd-hint.strong{color:var(--teal)}
+.sd-note{font-size:8.5px;color:var(--sub);line-height:1.5;margin-top:5px}
+.sd-actionrow{margin-top:14px}
+.sd-build{width:100%;justify-content:center;padding:13px 16px;font-size:10px;box-shadow:none}
+.sd-progress{height:8px;border-radius:99px;background:var(--bg2);border:1px solid var(--card-border);overflow:hidden;margin-top:12px}
+.sd-progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.sd-status{font-size:10px;min-height:18px;margin-top:9px;line-height:1.45;overflow-wrap:anywhere}
+.sd-status.ok{color:var(--teal)}.sd-status.err{color:var(--accent)}
+.sd-result{border:1.5px solid var(--teal);background:rgba(31,122,107,.07);border-radius:12px;padding:11px;margin-top:10px;min-width:0;overflow-wrap:anywhere}
+.sd-result b{display:block;font-size:11px}.sd-result p{font-size:9px;color:var(--sub);margin-top:3px;line-height:1.5}
+.sd-result .sd-row{margin-top:8px}
+.sd-result .btn{padding:8px 11px;font-size:9px;box-shadow:none}
+.hide{display:none!important}
+/* Explorer (shown in Open Existing and inside every portable drive) */
+.ex-wrap{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ex-top{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.ex-summary{font-size:11px;font-weight:700;color:var(--text);overflow-wrap:anywhere;min-width:0}
+.ex-actions{display:flex;gap:6px;flex-wrap:wrap}
+.sd-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--panel);color:var(--text);font:700 9px var(--sans);padding:8px 11px;cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.2}
+.sd-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sd-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.sd-btn.pri:hover{color:#fff;filter:brightness(.95)}
+.sd-btn.ghost{background:var(--bg2)}
+.sd-btn:disabled{opacity:.55;cursor:not-allowed}
+.ex-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0}
+.ex-controls .sd-input{flex:1;min-width:180px;height:38px}
+.ex-crumb{font-size:9.5px;font-weight:700;border:1px solid var(--card-border);border-radius:999px;padding:7px 11px;background:var(--bg2);max-width:100%;overflow-wrap:anywhere;min-width:0}
+.ex-layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;align-items:start;min-width:0}
+.ex-tree{border:1px solid var(--card-border);border-radius:12px;background:var(--bg2);padding:6px;max-height:470px;overflow:auto;min-width:0}
+.ex-tree button{display:flex;width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:600 10px var(--sans);padding:6px 7px;border-radius:7px;cursor:pointer;gap:5px;align-items:center;min-width:0}
+.ex-tree button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ex-tree button.on{background:var(--accent);color:#fff}
+.ex-main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.ex-files{border:1px solid var(--card-border);border-radius:12px;overflow-y:auto;overflow-x:hidden;max-height:280px;background:var(--bg2);min-width:0}
+.ex-file{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--card-border);min-width:0;cursor:pointer}
+.ex-file:last-child{border-bottom:0}
+.ex-file.on{background:rgba(224,64,42,.08)}
+.ex-ico{width:28px;height:28px;border-radius:8px;background:var(--panel);border:1px solid var(--card-border);display:grid;place-items:center;flex:none;font-size:14px}
+.ex-info{flex:1;min-width:0}
+.ex-info b{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-info small{display:block;font-size:8px;color:var(--sub);overflow-wrap:anywhere;word-break:break-word;line-height:1.35;margin-top:1px}
+.ex-btns{display:flex;gap:4px;flex:none}
+.ex-btns button{border:1px solid var(--card-border);background:var(--panel);color:var(--text);font:700 8px var(--sans);border-radius:6px;padding:5px 7px;cursor:pointer;white-space:nowrap}
+.ex-btns button:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.ex-preview{border:1px solid var(--card-border);border-radius:12px;background:var(--panel);padding:10px;min-width:0;min-height:120px}
+.ex-pv-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:8px;min-width:0}
+.ex-pv-head .ex-pv-meta{min-width:0;flex:1}
+.ex-pv-head b{font-size:10px;overflow-wrap:anywhere;display:block;line-height:1.4}
+.ex-pv-head small{font-size:8px;color:var(--sub);overflow-wrap:anywhere;display:block;margin-top:2px}
+.ex-pv-body{min-width:0;max-height:360px;overflow:auto;border-radius:8px;background:var(--bg2);border:1px solid var(--card-border)}
+.ex-pv-body img,.ex-pv-body video{max-width:100%;max-height:340px;display:block;margin:0 auto;object-fit:contain}
+.ex-pv-body audio{width:100%;display:block;padding:10px}
+.ex-pv-body iframe{width:100%;height:340px;border:0;display:block;background:#fff}
+.ex-pv-body pre{margin:0;padding:10px;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
+.ex-pv-empty{padding:18px;text-align:center;font-size:10px;color:var(--sub);line-height:1.5}
+.ex-status{font-size:10px;min-height:16px;line-height:1.45;overflow-wrap:anywhere}
+.ex-status.ok{color:var(--teal)}.ex-status.err{color:var(--accent)}
+@media(max-width:760px){
+  .sd-formgrid{grid-template-columns:1fr}
+  .sd-panel{padding:12px}
+  .sd-drop{padding:18px 12px}
+  .sd-modebar{align-items:flex-start}
+  .ex-layout{grid-template-columns:1fr}
+  .ex-tree{max-height:150px;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}
+  .ex-tree button{width:auto;max-width:100%}
+  .ex-btns{flex-direction:column}
+  .ex-pv-body iframe{height:260px}
+}
+@media(max-width:420px){
+  .sd-modeswitch{width:100%}
+  .sd-modeswitch button{flex:1;padding:8px 8px}
+  .sd-passrow{flex-wrap:wrap}
+  .sd-passrow .sd-input{flex:1 1 100%}
+  .ex-controls .sd-input{min-width:100%}
+  .ex-top{align-items:flex-start}
+}
+</style>
+<script src="./persist.js?v=42"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text"><b class="brand-name">VEXELBOX</b><span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span></span>
+    </a>
+    <nav class="nav"></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#create">Create</a> / ShadowDrive</div>
+      <h1>One file. Your whole drive. Works offline.</h1>
+      <p class="lead">Encrypt a folder or any files into a single portable <b>.html</b> virtual drive. Open that file on any computer, USB stick or phone — even offline — enter the passphrase and browse, preview or extract everything. Nothing is uploaded.</p>
+      <div class="sd-badges"><span>AES-256-GCM</span><span>PBKDF2-SHA256</span><span>Portable .html</span><span>Offline Explorer</span><span>Inline Preview</span><span>No Upload</span></div>
+    </div>
+
+    <section class="panel sd-panel" aria-label="ShadowDrive workspace">
+      <div class="sd-workspace">
+        <div class="sd-modebar">
+          <div class="sd-modeswitch" role="tablist" aria-label="ShadowDrive mode">
+            <button type="button" class="on" id="sdModeCreate" data-sdmode="create" role="tab" aria-selected="true">Create Drive</button>
+            <button type="button" id="sdModeOpen" data-sdmode="open" role="tab" aria-selected="false">Open Existing</button>
+          </div>
+          <div class="sd-brandline">ShadowDrive · encrypted portable .html</div>
+        </div>
+
+        <div id="sdCreatePane">
+          <div class="sd-drop" id="sdDrop" tabindex="0" role="button" aria-label="Drop files or folder here, or click to pick a folder">
+            <div class="big">🗂️</div>
+            <b>Drop a folder or files here</b>
+            <small>or click to pick a folder · nested folders supported · any file type</small>
+          </div>
+          <input type="file" id="sdFolder" webkitdirectory directory multiple hidden>
+          <input type="file" id="sdFiles" multiple hidden>
+          <div class="sd-row">
+            <button class="btn" type="button" id="sdPickFolder">📁 Pick a Folder</button>
+            <button class="btn" type="button" id="sdPickFiles">📄 Pick Files</button>
+            <button class="btn ghost" type="button" id="sdClear">Clear</button>
+          </div>
+          <div class="sd-summary" id="sdSummary">No files selected.</div>
+          <div class="sd-filelist hide" id="sdFileList" aria-label="Selected files"></div>
+
+          <div class="sd-formgrid">
+            <div class="sd-field">
+              <label class="lbl" for="sdOutName">Output name</label>
+              <div class="sd-namewrap">
+                <input class="sd-input" id="sdOutName" value="My_ShadowDrive" placeholder="e.g. Project_Backup" maxlength="80" autocomplete="off" spellcheck="false">
+                <span class="sd-ext">.html</span>
+              </div>
+              <div class="sd-note">Auto-filled from your folder name — editable. Always saved as a normal <b>.html</b> file.</div>
+            </div>
+            <div class="sd-field">
+              <label class="lbl" for="sdPass">Passphrase (min 8 characters)</label>
+              <div class="sd-passrow">
+                <input class="sd-input" id="sdPass" type="password" placeholder="At least 8 characters" autocomplete="new-password" spellcheck="false">
+                <button class="btn ghost sd-mini" type="button" id="sdShow">Show</button>
+              </div>
+              <div class="sd-row">
+                <button class="btn ghost sd-mini" type="button" id="sdGen">🎲 Generate</button>
+                <button class="btn ghost sd-mini" type="button" id="sdCopy">📋 Copy</button>
+              </div>
+              <div class="sd-hint" id="sdPassHint">Use 4+ random words or 16+ characters.</div>
+            </div>
+          </div>
+
+          <div class="sd-actionrow">
+            <button class="btn pri sd-build" type="button" id="sdBuild" disabled>🔐 Build Portable Drive (.html)</button>
+          </div>
+          <div class="sd-progress hide" id="sdProgWrap"><i id="sdProgBar"></i></div>
+          <div class="sd-status" id="sdStatus" role="status" aria-live="polite"></div>
+          <div id="sdResult"></div>
+        </div>
+
+        <div id="sdOpenPane" class="hide">
+          <div class="sd-drop" id="sdOpenDrop" tabindex="0" role="button" aria-label="Drop a ShadowDrive .html file here, or click to choose">
+            <div class="big">📂</div>
+            <b>Drop a portable ShadowDrive .html file here</b>
+            <small>or click to choose · enter its passphrase below to unlock the Virtual Drive Explorer</small>
+          </div>
+          <input type="file" id="sdOpenFile" accept=".html,.htm,text/html" hidden>
+          <div class="sd-summary" id="sdOpenSummary">No drive loaded.</div>
+          <div class="sd-formgrid" style="margin-top:10px">
+            <div class="sd-field">
+              <label class="lbl" for="sdOpenPass">Passphrase</label>
+              <div class="sd-passrow">
+                <input class="sd-input" id="sdOpenPass" type="password" placeholder="Enter drive passphrase" autocomplete="current-password" spellcheck="false">
+                <button class="btn ghost sd-mini" type="button" id="sdOpenShow">Show</button>
+                <button class="btn pri sd-mini" type="button" id="sdUnlock" disabled>Unlock Drive</button>
+              </div>
+            </div>
+          </div>
+          <div class="sd-status" id="sdOpenStatus" role="status" aria-live="polite"></div>
+          <div id="sdOpenExplorer" class="hide" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>How ShadowDrive works</h2>
+      <ol>
+        <li>Pick a folder or files. Relative folder paths are kept so nested folders survive the round trip.</li>
+        <li>Choose an output name and a passphrase of at least 8 characters. Files, folder names and sizes are encrypted with AES-256-GCM using a PBKDF2-SHA256 key.</li>
+        <li>Press <b>Build Portable Drive (.html)</b>. You get one normal, user-named <b>.html</b> file — for example <code>Project_Backup.html</code>.</li>
+        <li>Open that file anywhere, even offline. Enter the passphrase to unlock the built-in Virtual Drive Explorer: filter folders, search, preview media, download one file or Download All as a ZIP, then press Lock Drive.</li>
+      </ol>
+      <h2>Portable .html drive</h2>
+      <p>Everything needed to open the drive is embedded inside the exported <b>.html</b> file — the viewer, styles and encrypted payload. There is no separate vault file, no server and no upload. You can also drop an exported drive into the <b>Open Existing</b> tab above to browse it inside this page.</p>
+      <h2>Privacy &amp; security</h2>
+      <p>Encryption happens entirely in your browser. The passphrase is never stored or sent anywhere and cannot be recovered if lost. Lock Drive clears the derived key, decrypted file list and preview data from memory.</p>
+      <div class="faq"><h2>FAQ</h2>
+        <details><summary>What format is the exported drive?</summary><p>A normal, user-named <b>.html</b> file that opens in any modern browser. It is fully self-contained and works offline.</p></details>
+        <details><summary>Can I preview files without downloading them?</summary><p>Yes. The built-in explorer previews images, audio, video, PDF and plain text files after you unlock the drive.</p></details>
+        <details><summary>What does Download All do?</summary><p>It decrypts every file in the drive and packages them into one ZIP that keeps the original nested folder structure.</p></details>
+        <details><summary>What does Lock Drive clear?</summary><p>It revokes preview URLs and clears the encryption key, decrypted header/file list and preview data from memory.</p></details>
+        <details><summary>Is anything uploaded?</summary><p>No. Packing, encryption, unlocking and previews all happen on your device.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+
+<template id="sdExplorerTpl">
+  <div class="ex-wrap">
+    <div class="ex-top">
+      <div class="ex-summary" id="sdExSummary"></div>
+      <div class="ex-actions">
+        <button class="sd-btn pri" type="button" id="sdExDownloadAll">⬇ Download All</button>
+        <button class="sd-btn ghost" type="button" id="sdExLock">🔒 Lock Drive</button>
+      </div>
+    </div>
+    <div class="ex-controls">
+      <input class="sd-input" id="sdExSearch" type="search" placeholder="Search files or folders…" aria-label="Search files">
+      <div class="ex-crumb" id="sdExCrumb">All files</div>
+    </div>
+    <div class="ex-layout">
+      <aside class="ex-tree" id="sdExTree" aria-label="Folder tree"></aside>
+      <section class="ex-main">
+        <div class="ex-files" id="sdExFiles"></div>
+        <div class="ex-preview" id="sdExPreview" aria-live="polite"><div class="ex-pv-empty">Select a file to preview it here.</div></div>
+      </section>
+    </div>
+    <div class="ex-status" id="sdExStatus" role="status" aria-live="polite"></div>
+  </div>
+</template>
+
+<script src="./nav.js?v=73"></script>
+<script src="./footer.js?v=73"></script>
+
+<!-- Raw template blocks used to generate the self-contained portable .html drive -->
+<script type="text/plain" id="sdViewerCss">
+:root{--bg:#F2EADB;--bg2:#FBF6EC;--panel:#FFFDF8;--border:rgba(20,20,19,.14);--text:#141413;--sub:#6B6862;--accent:#E0402A;--teal:#1F7A6B;--card-border:rgba(20,20,19,.14);--shadow:rgba(20,17,16,.12);--disp:'Anton',Impact,'Arial Narrow',sans-serif;--sans:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{background:var(--bg);background-image:radial-gradient(rgba(20,20,19,.055) 1px,transparent 1px);background-size:16px 16px;color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.55;overflow-x:hidden;min-height:100vh;display:flex;flex-direction:column}
+button,input{font-family:inherit}
+.hide{display:none!important}
+.pv-head{width:100%;max-width:1040px;margin:0 auto;padding:18px 16px 8px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pv-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.pv-mark{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font:400 22px var(--disp);flex:none}
+.pv-brand b{display:block;font:400 22px var(--disp);letter-spacing:.02em;line-height:1}
+.pv-brand span{display:block;font-size:7.5px;letter-spacing:.14em;font-weight:700;color:var(--sub);margin-top:3px}
+.pv-pill{font-size:8px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:5px 9px;background:var(--panel);color:var(--sub);white-space:nowrap}
+.pv-main{width:100%;max-width:1040px;margin:0 auto;padding:12px 16px 26px;flex:1}
+.pv-card{border:1.5px solid var(--card-border);border-radius:18px;background:var(--panel);padding:18px;box-shadow:0 14px 40px var(--shadow);min-width:0}
+.pv-unlock{max-width:470px;margin:24px auto 0;text-align:center}
+.pv-lockicon{width:52px;height:52px;border-radius:16px;background:var(--bg2);border:1.5px solid var(--card-border);display:grid;place-items:center;font-size:24px;margin:0 auto 10px}
+.pv-unlock h1{font:400 26px var(--disp);line-height:1.1;overflow-wrap:anywhere}
+.pv-unlock .pv-sub{font-size:10px;color:var(--sub);line-height:1.55;margin:7px auto 14px;max-width:380px}
+.pv-lbl{display:block;text-align:left;font-size:8px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--sub);margin-bottom:4px}
+.pv-passrow{display:flex;gap:6px;align-items:center;min-width:0}
+.pv-input{width:100%;min-width:0;height:42px;padding:0 12px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2);color:var(--text);font:500 12px var(--sans);outline:none}
+.pv-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,64,42,.12)}
+.pv-input::placeholder{color:var(--sub);opacity:.8;font-size:11px}
+.pv-passrow .pv-input{flex:1}
+.pv-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--panel);color:var(--text);font:700 9px var(--sans);padding:9px 12px;cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.2}
+.pv-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.pv-btn.ghost{background:var(--bg2)}
+.pv-btn:disabled{opacity:.55;cursor:not-allowed}
+.pv-unlock .pv-btn.pri{width:100%;margin-top:10px;height:42px;font-size:10px}
+.pv-status{font-size:10px;min-height:18px;margin-top:9px;line-height:1.45;overflow-wrap:anywhere}
+.pv-status.ok{color:var(--teal)}.pv-status.err{color:var(--accent)}
+.pv-foot{text-align:center;font-size:8.5px;color:var(--sub);padding:10px 16px 18px;line-height:1.5}
+.sd-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--panel);color:var(--text);font:700 9px var(--sans);padding:8px 11px;cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.2}
+.sd-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sd-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.sd-btn.pri:hover{color:#fff;filter:brightness(.95)}
+.sd-btn.ghost{background:var(--bg2)}
+.sd-btn:disabled{opacity:.55;cursor:not-allowed}
+.ex-wrap{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ex-top{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.ex-summary{font-size:11px;font-weight:700;color:var(--text);overflow-wrap:anywhere;min-width:0}
+.ex-actions{display:flex;gap:6px;flex-wrap:wrap}
+.ex-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0}
+.ex-controls .sd-input{flex:1;min-width:180px;height:38px}
+.sd-input{width:100%;min-width:0;box-sizing:border-box;height:42px;padding:0 12px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2);color:var(--text);font:500 12px var(--sans);outline:none}
+.sd-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,64,42,.12)}
+.sd-input::placeholder{color:var(--sub);opacity:.8;font-size:11px}
+.ex-crumb{font-size:9.5px;font-weight:700;border:1px solid var(--card-border);border-radius:999px;padding:7px 11px;background:var(--bg2);max-width:100%;overflow-wrap:anywhere;min-width:0}
+.ex-layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;align-items:start;min-width:0}
+.ex-tree{border:1px solid var(--card-border);border-radius:12px;background:var(--bg2);padding:6px;max-height:470px;overflow:auto;min-width:0}
+.ex-tree button{display:flex;width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:600 10px var(--sans);padding:6px 7px;border-radius:7px;cursor:pointer;gap:5px;align-items:center;min-width:0}
+.ex-tree button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ex-tree button.on{background:var(--accent);color:#fff}
+.ex-main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.ex-files{border:1px solid var(--card-border);border-radius:12px;overflow-y:auto;overflow-x:hidden;max-height:280px;background:var(--bg2);min-width:0}
+.ex-file{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--card-border);min-width:0;cursor:pointer}
+.ex-file:last-child{border-bottom:0}
+.ex-file.on{background:rgba(224,64,42,.08)}
+.ex-ico{width:28px;height:28px;border-radius:8px;background:var(--panel);border:1px solid var(--card-border);display:grid;place-items:center;flex:none;font-size:14px}
+.ex-info{flex:1;min-width:0}
+.ex-info b{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-info small{display:block;font-size:8px;color:var(--sub);overflow-wrap:anywhere;word-break:break-word;line-height:1.35;margin-top:1px}
+.ex-btns{display:flex;gap:4px;flex:none}
+.ex-btns button{border:1px solid var(--card-border);background:var(--panel);color:var(--text);font:700 8px var(--sans);border-radius:6px;padding:5px 7px;cursor:pointer;white-space:nowrap}
+.ex-btns button:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.ex-preview{border:1px solid var(--card-border);border-radius:12px;background:var(--panel);padding:10px;min-width:0;min-height:120px}
+.ex-pv-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:8px;min-width:0}
+.ex-pv-head .ex-pv-meta{min-width:0;flex:1}
+.ex-pv-head b{font-size:10px;overflow-wrap:anywhere;display:block;line-height:1.4}
+.ex-pv-head small{font-size:8px;color:var(--sub);overflow-wrap:anywhere;display:block;margin-top:2px}
+.ex-pv-body{min-width:0;max-height:360px;overflow:auto;border-radius:8px;background:var(--bg2);border:1px solid var(--card-border)}
+.ex-pv-body img,.ex-pv-body video{max-width:100%;max-height:340px;display:block;margin:0 auto;object-fit:contain}
+.ex-pv-body audio{width:100%;display:block;padding:10px}
+.ex-pv-body iframe{width:100%;height:340px;border:0;display:block;background:#fff}
+.ex-pv-body pre{margin:0;padding:10px;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
+.ex-pv-empty{padding:18px;text-align:center;font-size:10px;color:var(--sub);line-height:1.5}
+.ex-status{font-size:10px;min-height:16px;line-height:1.45;overflow-wrap:anywhere}
+.ex-status.ok{color:var(--teal)}.ex-status.err{color:var(--accent)}
+@media(max-width:760px){.pv-card{padding:13px}.pv-head{padding:14px 12px 6px}.pv-main{padding:10px 12px 22px}.ex-layout{grid-template-columns:1fr}.ex-tree{max-height:150px;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}.ex-tree button{width:auto;max-width:100%}.ex-btns{flex-direction:column}.ex-pv-body iframe{height:260px}}
+@media(max-width:420px){.pv-passrow{flex-wrap:wrap}.pv-passrow .pv-input{flex:1 1 100%}.ex-controls .sd-input{min-width:100%}.ex-top{align-items:flex-start}}
+</script>
+<script type="text/plain" id="sdViewerBody">
+<header class="pv-head">
+  <div class="pv-brand">
+    <div class="pv-mark" aria-hidden="true">V</div>
+    <div><b>VEXELBOX</b><span>WORK FAST · CREATE FREE · STAY PRIVATE</span></div>
+  </div>
+  <div class="pv-pill">ShadowDrive · offline virtual drive</div>
+</header>
+<main class="pv-main">
+  <section class="pv-card pv-unlock" id="pvUnlock">
+    <div class="pv-lockicon" aria-hidden="true">🔒</div>
+    <h1 id="pvDriveName">ShadowDrive</h1>
+    <p class="pv-sub">This portable drive is encrypted. Enter its passphrase to unlock files on this device — nothing is uploaded.</p>
+    <label class="pv-lbl" for="pvPass">Passphrase</label>
+    <div class="pv-passrow">
+      <input class="pv-input" id="pvPass" type="password" placeholder="Enter drive passphrase" autocomplete="current-password" spellcheck="false">
+      <button class="pv-btn ghost" type="button" id="pvShow">Show</button>
+    </div>
+    <button class="pv-btn pri" type="button" id="pvUnlockBtn">Unlock Drive</button>
+    <div class="pv-status" id="pvStatus" role="status" aria-live="polite"></div>
+  </section>
+  <section class="pv-card pv-explorer hide" id="pvExplorer">__SD_EXPLORER__</section>
+</main>
+<footer class="pv-foot">VexelBox · ShadowDrive portable encrypted virtual drive · AES-256-GCM · works offline</footer>
+</script>
+
+<script>
+'use strict';
+/* ================= ShadowDrive — shared crypto/explorer/runtime ================= */
+const SD_ITER=310000, SD_CHUNK=4*1024*1024;
+const SD_AAD=new TextEncoder().encode('ShadowDrive-Header-v1');
+
+function bytesToB64(u8){
+  let out='', step=0x8000;
+  for(let i=0;i<u8.length;i+=step) out+=String.fromCharCode.apply(null,u8.subarray(i,Math.min(i+step,u8.length)));
+  return btoa(out);
+}
+function unb64(str){
+  const s=String(str||'').replace(/[^A-Za-z0-9+/=]/g,'');
+  const bin=atob(s), out=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
+  return out;
+}
+function makeB64Stream(){
+  let carry=new Uint8Array(0); const out=[];
+  function enc(u8){
+    let s=''; const step=0x8000;
+    for(let i=0;i<u8.length;i+=step) s+=String.fromCharCode.apply(null,u8.subarray(i,Math.min(i+step,u8.length)));
+    return btoa(s);
+  }
+  return {
+    push(u8){
+      let data;
+      if(carry.length){ data=new Uint8Array(carry.length+u8.length); data.set(carry); data.set(u8,carry.length); }
+      else data=u8;
+      const use=data.length-(data.length%3);
+      if(use>0){ out.push(enc(data.subarray(0,use))); carry=data.slice(use); }
+      else carry=data.slice(0);
+    },
+    finish(){
+      if(carry.length){ out.push(enc(carry)); carry=new Uint8Array(0); }
+      return out;
+    }
+  };
+}
+async function deriveKey(pass,salt,iter){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter||SD_ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function humanSize(n){
+  n=Number(n)||0;
+  if(n<1024) return n+' B';
+  if(n<1048576) return (n/1024).toFixed(n<10240?1:0)+' KB';
+  if(n<1073741824) return (n/1048576).toFixed(n<10485760?1:0)+' MB';
+  return (n/1073741824).toFixed(2)+' GB';
+}
+function crc32(u8){
+  if(!crc32.table){
+    const t=new Uint32Array(256);
+    for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}
+    crc32.table=t;
+  }
+  const t=crc32.table; let c=0xFFFFFFFF;
+  for(let i=0;i<u8.length;i++) c=t[(c^u8[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function makeZip(entries){
+  const enc=new TextEncoder(), localParts=[], centralParts=[];
+  let offset=0; const now=new Date();
+  const dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((now.getSeconds()/2)&31);
+  const dosDate=(((now.getFullYear()-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  for(const e of entries){
+    const name=enc.encode(String(e.path||'').replace(/\\/g,'/').replace(/^\/+/,''));
+    const data=e.data; const crc=crc32(data);
+    const lh=new Uint8Array(30+name.length); const dv=new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0x0800,true);dv.setUint16(8,0,true);
+    dv.setUint16(10,dosTime,true);dv.setUint16(12,dosDate,true);dv.setUint32(14,crc,true);
+    dv.setUint32(18,data.length,true);dv.setUint32(22,data.length,true);dv.setUint16(26,name.length,true);dv.setUint16(28,0,true);
+    lh.set(name,30); localParts.push(lh,data);
+    const ch=new Uint8Array(46+name.length); const cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);
+    cv.setUint16(12,dosTime,true);cv.setUint16(14,dosDate,true);cv.setUint32(16,crc,true);
+    cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint16(30,0,true);
+    cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);cv.setUint32(42,offset,true);
+    ch.set(name,46); centralParts.push(ch); offset+=lh.length+data.length;
+  }
+  const cdSize=centralParts.reduce((n,p)=>n+p.length,0);
+  const eocd=new Uint8Array(22); const ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);
+  ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);
+  ev.setUint32(12,cdSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
+  return new Blob([...localParts,...centralParts,eocd],{type:'application/zip'});
+}
+function fileExt(path){
+  const n=String(path||'').split('/').pop()||''; const i=n.lastIndexOf('.');
+  return i>0?n.slice(i+1).toLowerCase():'';
+}
+function mimeFor(path){
+  const e=fileExt(path);
+  const map={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',svg:'image/svg+xml',ico:'image/x-icon',avif:'image/avif',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/opus',flac:'audio/flac',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',mkv:'video/x-matroska',ogv:'video/ogg',pdf:'application/pdf',txt:'text/plain',md:'text/markdown',csv:'text/csv',json:'application/json',xml:'application/xml',log:'text/plain',ini:'text/plain',yml:'text/plain',yaml:'text/plain',js:'text/javascript',css:'text/css',html:'text/html',htm:'text/html',srt:'text/plain',vtt:'text/plain'};
+  return map[e]||'application/octet-stream';
+}
+function kindOf(rec){
+  const t=String(rec.type||'').toLowerCase(), e=fileExt(rec.path);
+  if(t.startsWith('image/')) return 'image';
+  if(t.startsWith('audio/')) return 'audio';
+  if(t.startsWith('video/')) return 'video';
+  if(t==='application/pdf') return 'pdf';
+  if(t.startsWith('text/')||t==='application/json'||t==='application/xml'||t==='application/javascript') return 'text';
+  if(['png','jpg','jpeg','gif','webp','bmp','svg','ico','avif'].includes(e)) return 'image';
+  if(['mp3','wav','m4a','aac','ogg','oga','opus','flac'].includes(e)) return 'audio';
+  if(['mp4','webm','mov','mkv','ogv'].includes(e)) return 'video';
+  if(e==='pdf') return 'pdf';
+  if(['txt','md','csv','json','xml','log','ini','yml','yaml','js','css','html','htm','srt','vtt','tsv'].includes(e)) return 'text';
+  return 'binary';
+}
+function iconForKind(k){ return k==='image'?'🖼️':k==='audio'?'🎵':k==='video'?'🎬':k==='pdf'?'📕':k==='text'?'📄':'📦'; }
+function triggerDownload(blob,filename){
+  const url=URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>{try{URL.revokeObjectURL(url)}catch(e){}},15000);
+}
+
+class DriveExplorer {
+  constructor(root,drive,opts){
+    this.root=root; this.drive=drive; this.opts=opts||{};
+    this.folder=''; this.query=''; this.activeIdx=-1; this.previewUrl=null; this.previewToken=0; this.busy=false; this.locked=false;
+    this.summaryEl=this.q('sdExSummary'); this.treeEl=this.q('sdExTree'); this.filesEl=this.q('sdExFiles');
+    this.previewEl=this.q('sdExPreview'); this.statusEl=this.q('sdExStatus'); this.searchEl=this.q('sdExSearch');
+    this.crumbEl=this.q('sdExCrumb'); this.dlAllEl=this.q('sdExDownloadAll'); this.lockEl=this.q('sdExLock');
+    this.tree=this.buildTree();
+    this.bind();
+    this.renderTree(); this.renderSummary(); this.renderFiles();
+    this.previewEl.innerHTML='<div class="ex-pv-empty">Select a file to preview it here.</div>';
+    this.setStatus('');
+  }
+  q(id){ return this.root.querySelector('#'+id)||document.getElementById(id); }
+  setStatus(msg,cls){ if(!this.statusEl)return; this.statusEl.textContent=msg||''; this.statusEl.className='ex-status'+(cls?' '+cls:''); }
+  buildTree(){
+    const root={name:'All files',path:'',children:new Map(),count:0};
+    for(const f of (this.drive.header.files||[])){
+      root.count++; let node=root;
+      const parts=String(f.path||'').replace(/\\/g,'/').replace(/^\/+/,'').split('/').filter(Boolean);
+      for(let i=0;i<parts.length-1;i++){
+        const seg=parts[i]; if(!node.children.has(seg)) node.children.set(seg,{name:seg,path:parts.slice(0,i+1).join('/'),children:new Map(),count:0});
+        node=node.children.get(seg); node.count++;
+      }
+    }
+    return root;
+  }
+  renderTree(){
+    this.treeEl.innerHTML=''; const frag=document.createDocumentFragment();
+    const addBtn=(label,path,depth)=>{
+      const b=document.createElement('button'); b.type='button'; b.dataset.path=path;
+      if(path===this.folder) b.className='on';
+      b.style.paddingLeft=(7+depth*12)+'px';
+      const ico=document.createElement('span'); ico.setAttribute('aria-hidden','true'); ico.textContent=depth===0?'🗂️':'📁';
+      const txt=document.createElement('span'); txt.textContent=label;
+      b.appendChild(ico); b.appendChild(txt); b.title=label;
+      b.addEventListener('click',()=>{ this.folder=path; this.activeIdx=-1; this.renderTree(); this.updateCrumb(); this.renderFiles(); });
+      frag.appendChild(b);
+    };
+    addBtn('All files ('+this.tree.count+')','',0);
+    const walk=(node,depth)=>{
+      const kids=[...node.children.values()].sort((a,b)=>a.name.localeCompare(b.name));
+      for(const kid of kids){ addBtn(kid.name+' ('+kid.count+')',kid.path,depth); walk(kid,depth+1); }
+    };
+    walk(this.tree,1);
+    this.treeEl.appendChild(frag);
+  }
+  updateCrumb(){ if(this.crumbEl) this.crumbEl.textContent=this.folder?'📁 '+this.folder:'All files'; }
+  renderSummary(){
+    const files=(this.drive.header.files||[]);
+    const total=files.reduce((s,f)=>s+(Number(f.size)||0),0);
+    let folders=0; const countFolders=n=>{ for(const c of n.children.values()){folders++; countFolders(c);} }; countFolders(this.tree);
+    if(this.summaryEl) this.summaryEl.textContent=(this.drive.name?this.drive.name+' · ':'')+files.length+' file'+(files.length===1?'':'s')+' · '+folders+' folder'+(folders===1?'':'s')+' · '+humanSize(total);
+  }
+  filteredIndices(){
+    const files=this.drive.header.files||[]; const q=this.query.trim().toLowerCase(); const out=[];
+    for(let i=0;i<files.length;i++){
+      const f=files[i]; const p=String(f.path||'').replace(/\\/g,'/');
+      if(this.folder && !(p===this.folder || p.startsWith(this.folder+'/'))) continue;
+      if(q && !(p.toLowerCase().includes(q) || String(f.name||'').toLowerCase().includes(q))) continue;
+      out.push(i);
+    }
+    return out;
+  }
+  bind(){
+    if(this.searchEl) this.searchEl.oninput=()=>{ this.query=this.searchEl.value||''; this.renderFiles(); };
+    if(this.lockEl) this.lockEl.onclick=()=>this.lock();
+    if(this.dlAllEl) this.dlAllEl.onclick=()=>this.downloadAll();
+    if(this.filesEl) this.filesEl.onclick=e=>{
+      const row=e.target.closest('.ex-file'); if(!row) return;
+      const idx=Number(row.dataset.idx); const btn=e.target.closest('button');
+      if(btn&&btn.dataset.act==='download'){ e.stopPropagation(); this.download(idx,btn); }
+      else this.preview(idx);
+    };
+  }
+  renderFiles(){
+    this.filesEl.innerHTML=''; const idxs=this.filteredIndices(); const files=this.drive.header.files||[];
+    if(!idxs.length){
+      const d=document.createElement('div'); d.className='ex-pv-empty'; d.textContent='No files match your folder/search filter.'; this.filesEl.appendChild(d); return;
+    }
+    const frag=document.createDocumentFragment();
+    for(const idx of idxs){
+      const f=files[idx]; const path=String(f.path||'').replace(/\\/g,'/'); const nm=String(f.name||path.split('/').pop()||path);
+      const row=document.createElement('div'); row.className='ex-file'+(idx===this.activeIdx?' on':''); row.dataset.idx=idx;
+      const ico=document.createElement('div'); ico.className='ex-ico'; ico.textContent=iconForKind(kindOf(f));
+      const info=document.createElement('div'); info.className='ex-info';
+      const b=document.createElement('b'); b.textContent=nm; b.title=nm;
+      const s=document.createElement('small'); s.textContent=path+' · '+humanSize(f.size);
+      info.appendChild(b); info.appendChild(s);
+      const btns=document.createElement('div'); btns.className='ex-btns';
+      const pv=document.createElement('button'); pv.type='button'; pv.dataset.act='preview'; pv.textContent='Preview';
+      const dl=document.createElement('button'); dl.type='button'; dl.dataset.act='download'; dl.textContent='⬇'; dl.title='Download '+nm;
+      btns.appendChild(pv); btns.appendChild(dl);
+      row.appendChild(ico); row.appendChild(info); row.appendChild(btns); frag.appendChild(row);
+    }
+    this.filesEl.appendChild(frag);
+  }
+  markActive(idx){
+    this.activeIdx=idx;
+    this.filesEl.querySelectorAll('.ex-file').forEach(r=>r.classList.toggle('on',Number(r.dataset.idx)===idx));
+  }
+  async decryptFile(idx){
+    const f=this.drive.header.files[idx]; if(!f) throw new Error('File not found');
+    const parts=[];
+    for(const ch of (f.chunks||[])){
+      const ct=this.drive.payload.subarray(ch.off,ch.off+ch.ctLen);
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(ch.iv)},this.drive.key,ct);
+      parts.push(new Uint8Array(plain));
+    }
+    return new Blob(parts,{type:f.type||mimeFor(f.path)||'application/octet-stream'});
+  }
+  clearPreviewUrl(){
+    if(this.previewUrl){ try{URL.revokeObjectURL(this.previewUrl)}catch(e){} this.previewUrl=null; }
+  }
+  previewEmpty(msg){ this.previewEl.innerHTML=''; const d=document.createElement('div'); d.className='ex-pv-empty'; d.textContent=msg; this.previewEl.appendChild(d); }
+  async preview(idx){
+    const files=this.drive.header.files||[]; const f=files[idx]; if(!f) return;
+    this.markActive(idx); const token=++this.previewToken;
+    this.clearPreviewUrl();
+    const path=String(f.path||'').replace(/\\/g,'/'); const nm=f.name||path.split('/').pop()||path;
+    const kind=kindOf(f);
+    this.previewEmpty('Decrypting '+nm+'…');
+    try{
+      const blob=await this.decryptFile(idx);
+      if(token!==this.previewToken||this.locked) return;
+      const url=URL.createObjectURL(blob); this.previewUrl=url;
+      this.previewEl.innerHTML='';
+      const head=document.createElement('div'); head.className='ex-pv-head';
+      const meta=document.createElement('div'); meta.className='ex-pv-meta';
+      const b=document.createElement('b'); b.textContent=nm; b.title=nm;
+      const s=document.createElement('small'); s.textContent=path+' · '+humanSize(f.size);
+      meta.appendChild(b); meta.appendChild(s);
+      const dl=document.createElement('button'); dl.type='button'; dl.className='sd-btn pri'; dl.textContent='⬇ Download';
+      dl.onclick=()=>this.download(idx,dl);
+      head.appendChild(meta); head.appendChild(dl); this.previewEl.appendChild(head);
+      const body=document.createElement('div'); body.className='ex-pv-body';
+      if(kind==='image'){ const img=document.createElement('img'); img.src=url; img.alt=nm; body.appendChild(img); }
+      else if(kind==='audio'){ const au=document.createElement('audio'); au.controls=true; au.src=url; body.appendChild(au); }
+      else if(kind==='video'){ const vd=document.createElement('video'); vd.controls=true; vd.playsInline=true; vd.src=url; body.appendChild(vd); }
+      else if(kind==='pdf'){ const fr=document.createElement('iframe'); fr.src=url; fr.title=nm; body.appendChild(fr); }
+      else if(kind==='text'){
+        let txt=await blob.text(); const max=400000;
+        if(txt.length>max) txt=txt.slice(0,max)+'\n\n… preview truncated — download the file to see everything.';
+        const pre=document.createElement('pre'); pre.textContent=txt; body.appendChild(pre);
+      }else{
+        const d=document.createElement('div'); d.className='ex-pv-empty'; d.textContent='No inline preview for this file type. Use Download to save it.'; body.appendChild(d);
+      }
+      this.previewEl.appendChild(body);
+    }catch(e){
+      if(token!==this.previewToken) return;
+      this.previewEmpty('Could not decrypt or preview this file.');
+      this.setStatus('Preview failed — wrong key or damaged drive.','err');
+    }
+  }
+  async download(idx,btn){
+    if(this.locked) return;
+    const f=this.drive.header.files[idx]; if(!f) return;
+    const old=btn?btn.textContent:'';
+    if(btn){btn.disabled=true;btn.textContent='…';}
+    this.setStatus('Decrypting '+String(f.name||f.path)+'…');
+    try{
+      const blob=await this.decryptFile(idx);
+      const nm=String(f.name||String(f.path||'file').split('/').pop()||'file');
+      triggerDownload(blob,nm);
+      this.setStatus('Downloaded '+nm+' ('+humanSize(blob.size)+').','ok');
+    }catch(e){ this.setStatus('Could not decrypt this file.','err'); }
+    finally{ if(btn){btn.disabled=false;btn.textContent=old||'⬇';} }
+  }
+  async downloadAll(){
+    if(this.busy||this.locked) return;
+    const files=this.drive.header.files||[]; if(!files.length){this.setStatus('No files to download.','err');return;}
+    this.busy=true; if(this.dlAllEl) this.dlAllEl.disabled=true;
+    try{
+      if(files.length===1){
+        await this.download(0,null); return;
+      }
+      const entries=[];
+      for(let i=0;i<files.length;i++){
+        const f=files[i];
+        this.setStatus('Decrypting '+(i+1)+' / '+files.length+' — '+f.name+'…');
+        const blob=await this.decryptFile(i);
+        const data=new Uint8Array(await blob.arrayBuffer());
+        entries.push({path:String(f.path||f.name||('file-'+(i+1))),data});
+        await new Promise(r=>setTimeout(r,0));
+      }
+      this.setStatus('Packing ZIP…');
+      const zip=makeZip(entries);
+      const base=String(this.drive.name||'ShadowDrive').replace(/\.html?$/i,'')||'ShadowDrive';
+      triggerDownload(zip,base+'-files.zip');
+      this.setStatus('Downloaded all '+files.length+' files as '+base+'-files.zip ('+humanSize(zip.size)+').','ok');
+    }catch(e){ this.setStatus('Download All failed — try downloading files one by one.','err'); }
+    finally{ this.busy=false; if(this.dlAllEl) this.dlAllEl.disabled=false; }
+  }
+  lock(){
+    if(this.locked) return; this.locked=true; this.previewToken++; this.clearPreviewUrl();
+    if(this.drive){ this.drive.key=null; this.drive.header=null; this.drive.payload=null; }
+    if(this.filesEl) this.filesEl.innerHTML='';
+    if(this.treeEl) this.treeEl.innerHTML='';
+    if(this.previewEl) this.previewEl.innerHTML='<div class="ex-pv-empty">Locked. Decrypted data cleared from memory.</div>';
+    if(this.summaryEl) this.summaryEl.textContent='Drive locked.';
+    if(this.searchEl) this.searchEl.value='';
+    this.setStatus('Drive locked — encryption key, file list and previews cleared from memory.','ok');
+    if(this.opts.onLock) this.opts.onLock();
+  }
+}
+
+/* ================= Standalone viewer boot (serialized into every exported .html) ================= */
+function portableBoot(){
+  const metaEl=document.getElementById('sd-meta'), payEl=document.getElementById('sd-payload');
+  const unlockCard=document.getElementById('pvUnlock'), explorerCard=document.getElementById('pvExplorer');
+  const passEl=document.getElementById('pvPass'), showEl=document.getElementById('pvShow'), btnEl=document.getElementById('pvUnlockBtn');
+  const nameEl=document.getElementById('pvDriveName'), statusEl=document.getElementById('pvStatus');
+  function st(msg,cls){ if(!statusEl)return; statusEl.textContent=msg||''; statusEl.className='pv-status'+(cls?' '+cls:''); }
+  let meta=null;
+  try{ meta=JSON.parse(metaEl.textContent); }catch(e){ meta=null; }
+  if(!meta||meta.format!=='shadowdrive-html'){
+    if(btnEl) btnEl.disabled=true; st('This ShadowDrive file is damaged or incomplete.','err'); return;
+  }
+  const driveName=meta.name||'ShadowDrive';
+  document.title=driveName+' — ShadowDrive';
+  if(nameEl) nameEl.textContent=driveName;
+  const shellHtml=explorerCard?explorerCard.innerHTML:'';
+  let payloadCache=null, explorer=null, busy=false;
+  if(showEl) showEl.onclick=()=>{ const isPw=passEl.type==='password'; passEl.type=isPw?'text':'password'; showEl.textContent=isPw?'Hide':'Show'; };
+  if(passEl) passEl.addEventListener('keydown',e=>{ if(e.key==='Enter') unlock(); });
+  if(btnEl) btnEl.onclick=unlock;
+  async function unlock(){
+    if(busy) return; const pass=passEl?passEl.value:'';
+    if(!pass){ st('Enter the drive passphrase.','err'); if(passEl)passEl.focus(); return; }
+    busy=true; if(btnEl) btnEl.disabled=true; st('Unlocking drive…');
+    try{
+      const salt=unb64(meta.salt), key=await deriveKey(pass,salt,meta.iter||310000);
+      const headerPlain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(meta.headerIV),additionalData:SD_AAD},key,unb64(meta.header));
+      const header=JSON.parse(new TextDecoder().decode(headerPlain));
+      if(!header||!Array.isArray(header.files)) throw new Error('bad header');
+      let payload=payloadCache;
+      if(!payload){ payload=unb64(payEl.textContent); payloadCache=payload; }
+      explorerCard.innerHTML=shellHtml; explorerCard.classList.remove('hide'); unlockCard.classList.add('hide');
+      const drive={key:key,header:header,payload:payload,meta:meta,name:driveName};
+      explorer=new DriveExplorer(explorerCard,drive,{onLock:function(){
+        explorerCard.classList.add('hide'); unlockCard.classList.remove('hide'); unlockCard.classList.remove('hide');
+        if(passEl) passEl.value=''; if(showEl){showEl.textContent='Show';} if(passEl)passEl.type='password';
+        payloadCache=null; explorer=null; st('Drive locked. Decrypted data cleared from memory.','ok');
+      }});
+      st('');
+    }catch(e){
+      st('Incorrect passphrase or damaged drive.','err');
+      if(explorerCard) explorerCard.classList.add('hide'); if(unlockCard) unlockCard.classList.remove('hide');
+    }finally{ busy=false; if(btnEl) btnEl.disabled=false; }
+  }
+}
+
+/* ================= Main ShadowDrive app ================= */
+(function(){
+  const $=id=>document.getElementById(id);
+  const DEFAULT_NAME='My_ShadowDrive';
+  let entries=[]; let outputTouched=false; let busy=false; let builtBlob=null; let builtName='';
+  let openState=null; let activeExplorer=null;
+
+  function setCreateStatus(msg,cls){ const e=$('sdStatus'); e.textContent=msg||''; e.className='sd-status'+(cls?' '+cls:''); }
+  function setOpenStatus(msg,cls){ const e=$('sdOpenStatus'); e.textContent=msg||''; e.className='sd-status'+(cls?' '+cls:''); }
+  function setProg(p,show){ $('sdProgWrap').classList.toggle('hide',!show); $('sdProgBar').style.width=Math.max(0,Math.min(100,p))+'%'; }
+  function sanitizeBase(name){
+    let s=String(name||'').trim().replace(/\.html?$/i,'').replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,'_').replace(/_+/g,'_').replace(/^_+|_+$/g,'');
+    return (s||'ShadowDrive').slice(0,80);
+  }
+  function normPath(p){ return String(p||'').replace(/\\/g,'/').replace(/^\/+/,'').replace(/\/+/g,'/'); }
+
+  function updateBuildState(){
+    const pass=$('sdPass').value||'';
+    const strong=pass.length>=16||(pass.length>=8&&/[A-Z]/.test(pass)&&/[a-z]/.test(pass)&&/\d/.test(pass));
+    const hint=$('sdPassHint');
+    if(!pass){ hint.textContent='Use 4+ random words or 16+ characters.'; hint.className='sd-hint'; }
+    else if(pass.length<8){ hint.textContent='Too short — use at least 8 characters.'; hint.className='sd-hint weak'; }
+    else if(strong){ hint.textContent='Strong passphrase. Keep it safe — it cannot be recovered.'; hint.className='sd-hint strong'; }
+    else { hint.textContent='Okay — add words, numbers or symbols for a stronger passphrase.'; hint.className='sd-hint'; }
+    $('sdBuild').disabled=busy||!entries.length||pass.length<8;
+  }
+  function renderEntries(){
+    const list=$('sdFileList'), total=entries.reduce((s,e)=>s+e.size,0);
+    $('sdSummary').textContent=entries.length?(entries.length+' file'+(entries.length===1?'':'s')+' · '+humanSize(total)):'No files selected.';
+    if(!entries.length){ list.classList.add('hide'); list.innerHTML=''; updateBuildState(); return; }
+    list.classList.remove('hide'); list.innerHTML='';
+    const max=1000; const show=entries.slice(0,max);
+    for(const e of show){
+      const row=document.createElement('div'); row.className='sd-file-row';
+      const p=document.createElement('div'); p.className='sd-file-path'; p.textContent=e.path; p.title=e.path;
+      const s=document.createElement('div'); s.className='sd-file-size'; s.textContent=humanSize(e.size);
+      row.appendChild(p); row.appendChild(s); list.appendChild(row);
+    }
+    if(entries.length>max){
+      const row=document.createElement('div'); row.className='sd-file-row';
+      const p=document.createElement('div'); p.className='sd-file-path'; p.textContent='… and '+(entries.length-max)+' more files (all will be included).';
+      row.appendChild(p); list.appendChild(row);
+    }
+    updateBuildState();
+  }
+  function addEntries(list){
+    if(!list||!list.length) return;
+    const seen=new Set(entries.map(e=>e.path+'|'+e.size+'|'+(e.file.lastModified||0)));
+    let added=0, folderRoot='';
+    for(const item of list){
+      const file=item.file||item;
+      const path=normPath(item.path||file.webkitRelativePath||file.name);
+      if(!path) continue;
+      const key=path+'|'+file.size+'|'+(file.lastModified||0);
+      if(seen.has(key)) continue; seen.add(key);
+      entries.push({file:file,path:path,size:file.size||0,type:file.type||''}); added++;
+      if(!folderRoot&&path.includes('/')) folderRoot=path.split('/')[0];
+    }
+    if(added&&folderRoot&&!outputTouched){ $('sdOutName').value=sanitizeBase(folderRoot); }
+    renderEntries();
+    if(added) setCreateStatus(added+' file'+(added===1?'':'s')+' added. '+(entries.length?entries.length+' ready.':''),'ok');
+  }
+
+  /* drag & drop including folders */
+  function walkEntry(entry,prefix,out){
+    return new Promise(resolve=>{
+      if(!entry) return resolve();
+      if(entry.isFile){
+        entry.file(f=>{ out.push({file:f,path:(prefix?prefix+'/':'')+f.name}); resolve(); },()=>resolve());
+      }else if(entry.isDirectory){
+        const reader=entry.createReader(); const all=[];
+        const read=()=>reader.readEntries(async ents=>{
+          if(!ents.length){
+            const nextPrefix=(prefix?prefix+'/':'')+entry.name;
+            for(const e of all) await walkEntry(e,nextPrefix,out);
+            resolve();
+          }else{ all.push(...ents); read(); }
+        },()=>resolve());
+        read();
+      }else resolve();
+    });
+  }
+  async function handleDrop(dt){
+    try{
+      const items=dt.items?[...dt.items]:[];
+      const roots=items.map(it=>it.webkitGetAsEntry?it.webkitGetAsEntry():null).filter(Boolean);
+      if(roots.length){
+        const out=[]; for(const root of roots) await walkEntry(root,'',out);
+        addEntries(out); return;
+      }
+    }catch(e){}
+    addEntries([...(dt.files||[])].map(f=>({file:f,path:f.webkitRelativePath||f.name})));
+  }
+  function bindDrop(el,onFiles){
+    el.addEventListener('dragenter',e=>{e.preventDefault();el.classList.add('over');});
+    el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over');});
+    el.addEventListener('dragleave',e=>{e.preventDefault();el.classList.remove('over');});
+    el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('over'); if(onFiles) onFiles(e.dataTransfer);});
+  }
+  bindDrop($('sdDrop'),async dt=>{ await handleDrop(dt); });
+  bindDrop($('sdOpenDrop'),dt=>{ const f=dt.files&&dt.files[0]; if(f) loadOpenFile(f); });
+  $('sdDrop').onclick=()=>$('sdFolder').click();
+  $('sdDrop').onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault(); $('sdFolder').click();} };
+  $('sdOpenDrop').onclick=()=>$('sdOpenFile').click();
+  $('sdOpenDrop').onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault(); $('sdOpenFile').click();} };
+  $('sdPickFolder').onclick=()=>$('sdFolder').click();
+  $('sdPickFiles').onclick=()=>$('sdFiles').click();
+  $('sdFolder').onchange=e=>{ addEntries([...e.target.files].map(f=>({file:f,path:f.webkitRelativePath||f.name}))); e.target.value=''; };
+  $('sdFiles').onchange=e=>{ addEntries([...e.target.files].map(f=>({file:f,path:f.name}))); e.target.value=''; };
+  $('sdClear').onclick=()=>{
+    entries=[]; outputTouched=false; $('sdOutName').value=DEFAULT_NAME; $('sdResult').innerHTML=''; setProg(0,false); setCreateStatus(''); renderEntries();
+  };
+  $('sdOutName').addEventListener('input',()=>{ outputTouched=true; });
+  $('sdOutName').addEventListener('blur',()=>{ $('sdOutName').value=sanitizeBase($('sdOutName').value); });
+  $('sdPass').addEventListener('input',updateBuildState);
+  $('sdShow').onclick=()=>{ const p=$('sdPass'); const show=p.type==='password'; p.type=show?'text':'password'; $('sdShow').textContent=show?'Hide':'Show'; };
+  $('sdGen').onclick=()=>{
+    const words=['amber','cobalt','falcon','mango','river','tiger','lunar','orbit','cedar','pixel','nova','maple','comet','willow','storm','coral','velvet','quartz','ember','saffron'];
+    const rnd=n=>{ const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]%n; };
+    const pass=words[rnd(words.length)]+'-'+words[rnd(words.length)]+'-'+words[rnd(words.length)]+'-'+(10+rnd(90));
+    const p=$('sdPass'); p.value=pass; if(p.type==='password'){ p.type='text'; $('sdShow').textContent='Hide'; } updateBuildState(); setCreateStatus('Strong passphrase generated — copy it before building.','ok'); p.focus(); p.select();
+  };
+  $('sdCopy').onclick=async()=>{
+    const v=$('sdPass').value||''; if(!v){ setCreateStatus('Generate or type a passphrase first.','err'); return; }
+    try{ await navigator.clipboard.writeText(v); setCreateStatus('Passphrase copied.','ok'); }
+    catch(e){ try{ const p=$('sdPass'); const old=p.type; p.type='text'; p.select(); const ok=document.execCommand('copy'); p.type=old; if(ok) setCreateStatus('Passphrase copied.','ok'); else setCreateStatus('Copy blocked — select the passphrase and copy manually.','err'); }catch(_){ setCreateStatus('Copy blocked — select the passphrase and copy manually.','err'); } }
+  };
+
+  function viewerRuntime(){
+    const fns=[bytesToB64,unb64,deriveKey,esc,humanSize,crc32,makeZip,fileExt,mimeFor,kindOf,iconForKind,triggerDownload,DriveExplorer,portableBoot];
+    return 'const SD_ITER=310000;\nconst SD_AAD=new TextEncoder().encode("ShadowDrive-Header-v1");\n'+fns.map(f=>f.toString()).join('\n\n')+'\nportableBoot();\n';
+  }
+
+  async function buildDrive(){
+    if(busy) return;
+    const pass=$('sdPass').value||'';
+    if(!entries.length){ setCreateStatus('Choose a folder or files first.','err'); return; }
+    if(pass.length<8){ setCreateStatus('Passphrase must be at least 8 characters.','err'); return; }
+    busy=true; updateBuildState(); $('sdResult').innerHTML=''; setProg(2,true); setCreateStatus('Encrypting files locally with AES-256-GCM…');
+    try{
+      const base=sanitizeBase($('sdOutName').value); $('sdOutName').value=base;
+      const salt=crypto.getRandomValues(new Uint8Array(16));
+      const key=await deriveKey(pass,salt,SD_ITER);
+      const header={v:1,format:'shadowdrive-html',name:base,createdAt:new Date().toISOString(),files:[]};
+      const b64stream=makeB64Stream(); const payloadBytes=0; let done=0; const total=Math.max(1,entries.reduce((s,e)=>s+(e.size||0),0)); let payloadOff=0;
+      for(let fi=0;fi<entries.length;fi++){
+        const item=entries[fi]; const rec={path:item.path,name:item.path.split('/').pop()||item.path,type:item.type||'',size:item.size||0,chunks:[]};
+        for(let off=0;off<item.size;off+=SD_CHUNK){
+          const len=Math.min(SD_CHUNK,item.size-off);
+          const plain=new Uint8Array(await item.file.slice(off,off+len).arrayBuffer());
+          const iv=crypto.getRandomValues(new Uint8Array(12));
+          const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain));
+          rec.chunks.push({iv:bytesToB64(iv),off:payloadOff,ctLen:ct.byteLength,len});
+          b64stream.push(ct); payloadOff+=ct.byteLength; done+=len;
+          setProg(Math.min(92,6+(done/total)*86),true);
+          setCreateStatus('Encrypting '+(fi+1)+' / '+entries.length+' — '+rec.name+'…');
+          await new Promise(r=>setTimeout(r,0));
+        }
+        header.files.push(rec);
+      }
+      setProg(95,true); setCreateStatus('Encrypting file names and folder paths…');
+      const headerBytes=new TextEncoder().encode(JSON.stringify(header));
+      const headerIV=crypto.getRandomValues(new Uint8Array(12));
+      const headerCipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:headerIV,additionalData:SD_AAD},key,headerBytes));
+      const meta={format:'shadowdrive-html',v:1,iter:SD_ITER,kdf:'PBKDF2-SHA256',cipher:'AES-256-GCM',salt:bytesToB64(salt),headerIV:bytesToB64(headerIV),header:bytesToB64(headerCipher),name:base,createdAt:header.createdAt};
+      const metaJson=JSON.stringify(meta).replace(/</g,'\\u003c');
+      const viewerCss=$('sdViewerCss').textContent;
+      const viewerBody=$('sdViewerBody').textContent.replace('__SD_EXPLORER__',$('sdExplorerTpl').innerHTML);
+      const viewerJs=viewerRuntime();
+      const head='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="vexelbox-shadowdrive" content="portable-html"><title>'+esc(base)+' — ShadowDrive</title><style>'+viewerCss+'</style></head><body>'+viewerBody+'<script type="application/json" id="sd-meta">'+metaJson+'</'+'script><script type="application/octet-stream" id="sd-payload">';
+      const tail='</'+'script><script>'+viewerJs+'</'+'script></body></html>';
+      const b64parts=b64stream.finish();
+      const blob=new Blob([head,...b64parts,tail],{type:'text/html'});
+      builtBlob=blob; builtName=base+'.html';
+      if(window.__sdBuiltUrl){try{URL.revokeObjectURL(window.__sdBuiltUrl)}catch(e){}}
+      window.__sdBuiltUrl=URL.createObjectURL(blob);
+      setProg(100,true);
+      $('sdResult').innerHTML='<div class="sd-result"><b>✅ Portable drive built: '+esc(builtName)+'</b><p>'+entries.length+' file'+(entries.length===1?'':'s')+' · '+humanSize(blob.size)+' · AES-256-GCM · offline-ready single .html file</p><div class="sd-row"><a class="btn pri" id="sdDownloadBuilt" href="'+window.__sdBuiltUrl+'" download="'+esc(builtName)+'">⬇ Download '+esc(builtName)+'</a><button class="btn" type="button" id="sdOpenBuilt">Open this drive</button></div></div>';
+      $('sdOpenBuilt').onclick=async()=>{ if(!builtBlob)return; const f=new File([builtBlob],builtName,{type:'text/html'}); setMode('open'); await loadOpenFile(f); };
+      triggerDownload(blob,builtName);
+      setCreateStatus('Built and downloaded '+builtName+' ('+humanSize(blob.size)+'). Keep it anywhere — it opens offline.','ok');
+    }catch(e){
+      console.warn(e); setCreateStatus('Could not build the drive: '+(e&&e.message?e.message:'try again.'),'err');
+    }finally{ busy=false; updateBuildState(); }
+  }
+  $('sdBuild').onclick=buildDrive;
+
+  /* Open Existing */
+  function parseDriveHtml(text){
+    const mm=text.match(/<script[^>]*id=["']sd-meta["'][^>]*>([\s\S]*?)<\/script>/i);
+    const mp=text.match(/<script[^>]*id=["']sd-payload["'][^>]*>([\s\S]*?)<\/script>/i);
+    if(!mm||!mp) throw new Error('Not a ShadowDrive portable .html file.');
+    let meta; try{ meta=JSON.parse(mm[1].trim()); }catch(e){ throw new Error('Drive metadata is damaged.'); }
+    if(!meta||meta.format!=='shadowdrive-html'||!meta.salt||!meta.headerIV||!meta.header) throw new Error('Not a valid ShadowDrive portable .html file.');
+    const payload=unb64(mp[1]);
+    return {meta:meta,payload:payload};
+  }
+  async function loadOpenFile(file){
+    if(!file) return;
+    if(activeExplorer){ try{activeExplorer.lock()}catch(e){} activeExplorer=null; }
+    $('sdOpenExplorer').classList.add('hide'); $('sdOpenExplorer').innerHTML=''; openState=null; $('sdUnlock').disabled=true;
+    $('sdOpenSummary').textContent='Reading '+file.name+'…'; setOpenStatus('');
+    try{
+      const text=await file.text();
+      const parsed=parseDriveHtml(text);
+      openState={fileName:file.name,meta:parsed.meta,payload:parsed.payload,name:parsed.meta.name||file.name.replace(/\.html?$/i,'')||'ShadowDrive'};
+      $('sdOpenSummary').textContent=file.name+' · '+humanSize(file.size)+' · encrypted ShadowDrive · enter passphrase';
+      $('sdOpenPass').value=''; $('sdOpenPass').type='password'; $('sdOpenShow').textContent='Show';
+      $('sdUnlock').disabled=true; setOpenStatus('Drive loaded. Enter its passphrase to unlock.','ok');
+    }catch(e){
+      console.warn(e); openState=null; $('sdOpenSummary').textContent='No drive loaded.'; setOpenStatus(e&&e.message?e.message:'Could not read that .html file.','err');
+    }
+  }
+  $('sdOpenDrop').addEventListener('click',()=>{});
+  $('sdOpenFile').onchange=e=>{ const f=e.target.files[0]; if(f) loadOpenFile(f); e.target.value=''; };
+  $('sdOpenPass').addEventListener('input',()=>{ $('sdUnlock').disabled=!openState||!($('sdOpenPass').value||'').length; });
+  $('sdOpenShow').onclick=()=>{ const p=$('sdOpenPass'); const show=p.type==='password'; p.type=show?'text':'password'; $('sdOpenShow').textContent=show?'Hide':'Show'; };
+  $('sdUnlock').onclick=async()=>{
+    if(!openState) return; const pass=$('sdOpenPass').value||''; if(!pass){ setOpenStatus('Enter the drive passphrase.','err'); return; }
+    $('sdUnlock').disabled=true; setOpenStatus('Unlocking drive…');
+    try{
+      const salt=unb64(openState.meta.salt); const key=await deriveKey(pass,salt,openState.meta.iter||SD_ITER);
+      const headerPlain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(openState.meta.headerIV),additionalData:SD_AAD},key,unb64(openState.meta.header));
+      const header=JSON.parse(new TextDecoder().decode(headerPlain));
+      if(!header||!Array.isArray(header.files)) throw new Error('bad header');
+      const wrap=$('sdOpenExplorer'); wrap.innerHTML=''; wrap.appendChild($('sdExplorerTpl').content.cloneNode(true)); wrap.classList.remove('hide');
+      const drive={key:key,header:header,payload:openState.payload,meta:openState.meta,name:openState.name};
+      activeExplorer=new DriveExplorer(wrap,drive,{onLock:function(){
+        wrap.classList.add('hide'); wrap.innerHTML=''; activeExplorer=null;
+        $('sdOpenPass').value=''; $('sdUnlock').disabled=true;
+        setOpenStatus('Drive locked — decrypted key, file list and previews cleared from memory.','ok');
+      }});
+      setOpenStatus('Drive unlocked. Browse, preview or extract files below.','ok');
+    }catch(e){
+      console.warn(e); $('sdOpenExplorer').classList.add('hide'); $('sdOpenExplorer').innerHTML='';
+      setOpenStatus('Incorrect passphrase or damaged drive.','err');
+      $('sdUnlock').disabled=!($('sdOpenPass').value||'').length;
+    }
+  };
+
+  function setMode(mode){
+    const create=mode!=='open';
+    $('sdCreatePane').classList.toggle('hide',!create);
+    $('sdOpenPane').classList.toggle('hide',create);
+    $('sdModeCreate').classList.toggle('on',create);
+    $('sdModeOpen').classList.toggle('on',!create);
+    $('sdModeCreate').setAttribute('aria-selected',create?'true':'false');
+    $('sdModeOpen').setAttribute('aria-selected',create?'false':'true');
+    try{ history.replaceState(null,'',create?location.pathname+location.search:'#open'); }catch(e){}
+  }
+  $('sdModeCreate').onclick=()=>setMode('create');
+  $('sdModeOpen').onclick=()=>setMode('open');
+  if((location.hash||'').toLowerCase()==='#open') setMode('open'); else { $('sdModeCreate').setAttribute('aria-selected','true'); $('sdModeOpen').setAttribute('aria-selected','false'); }
+
+  renderEntries();
+  window.addEventListener('pagehide',()=>{ if(window.__sdBuiltUrl){try{URL.revokeObjectURL(window.__sdBuiltUrl)}catch(e){}} });
+})();
+</script>
+</body>
+</html>
