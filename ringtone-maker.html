@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-15-ringtone-11" />
+<meta name="vexelbox-build" content="2026-12-15-ringtone-12" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
-<meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, tape rewind &amp; backmask with ghost reverb, and turn words into syllable melodies across 12 instruments. WAV export, no upload." />
+<meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
 <meta property="og:title" content="Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones" />
 <meta property="og:description" content="Cut songs, split vocals with AI, mix or hide a voice, reverse &amp; reveal speech, and create personalized name ringtones with piano, harmonium, flute, guitar and trap — all on-device." />
@@ -53,14 +53,21 @@
 .dj-syl{display:inline-flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--card-border);border-radius:6px;background:var(--panel);padding:4px 6px;min-width:0;color:var(--text);cursor:default;transition:.12s}
 .dj-syl b{font-size:9px;line-height:1.1;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dj-syl small{font-size:7px;line-height:1.1;color:var(--sub);font-weight:700}
-.dj-syl.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.dj-syl.on small{color:#fff;opacity:.9}
+.dj-syl.on{background:#E0402A;border-color:#E0402A;color:#fff}
+.dj-syl.on small{color:#fff;opacity:.92}
+.dj-syl.dj-chord b{max-width:92px}
 .dj-chip-empty{font-size:8.5px;color:var(--sub);line-height:1.45;padding:2px}
 .dj-toggle{display:flex;align-items:flex-start;gap:6px;margin-top:8px;font-size:8.5px;line-height:1.45;color:var(--sub);cursor:pointer}
-.dj-toggle input{accent-color:var(--accent);width:14px;height:14px;flex:none;margin-top:1px}
+.dj-toggle input{accent-color:#E0402A;width:14px;height:14px;flex:none;margin-top:1px}
+.dj-mode{display:flex;gap:4px;padding:4px;border:1.5px solid var(--card-border);border-radius:11px;background:var(--bg2);margin-bottom:9px}
+.dj-mode button{flex:1;border:0;border-radius:8px;background:transparent;color:var(--sub);font-family:var(--sans);font-size:9px;font-weight:700;padding:8px 6px;line-height:1.25;cursor:pointer}
+.dj-mode button.on{background:#E0402A;color:#fff;box-shadow:0 2px 0 rgba(20,17,20,.18)}
+.dj-params{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0 8px;min-width:0}
+.dj-param{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--card-border);border-radius:999px;background:var(--bg2);padding:4px 7px;font-size:7.5px;font-weight:700;letter-spacing:.03em;color:var(--sub);max-width:100%;min-width:0}
+.dj-param b{color:var(--text);font-weight:700;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
 .rv-wave{display:block;width:100%;height:86px;margin-top:8px;border:1px solid var(--card-border);border-radius:10px;background:var(--bg2)}
 .toolhead{scroll-margin-top:86px}
-@media(max-width:600px){.dj-syl b{max-width:62px}.dj-syllables{max-height:125px}}
+@media(max-width:600px){.dj-syl b{max-width:62px}.dj-syllables{max-height:125px}.dj-param b{max-width:112px}.dj-mode button{font-size:8.5px;padding:8px 4px}}
 .rt-tag{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--card-border);border-radius:999px;padding:3px 7px;font-size:8px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub);background:var(--bg2)}
 @media(max-width:820px){.rt-grid{grid-template-columns:1fr}}
 </style>
@@ -91,7 +98,7 @@
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Audio</a> / Ringtone Maker</div>
       <h1>Cut music. Change the voice.</h1>
-      <p class="lead">Upload a song, trim it, change speed and pitch, split vocals with AI (UVR MDX-Net), auto-duck a podcast voice over music, rewind a full song with tape &amp; ghost modes, or turn any name or sentence into a word-by-word melody — 12 instruments, all exported as WAV on-device.</p>
+      <p class="lead">Upload a song, trim it, change speed and pitch, split vocals with AI (UVR MDX-Net), auto-duck a podcast voice over music, reverse word order or create a ghost swell, build a word-by-word melody with real humming, or generate mood-based background music with chords, pads and bass — all exported as WAV on-device.</p>
     </div>
 
     <section class="panel" aria-label="Audio cutter">
@@ -263,32 +270,38 @@
     <div class="rt-pane" id="rtPaneReverse">
       <div class="rt-grid">
         <div class="rt-card">
-          <h3>⏪ Tape Rewind &amp; Backmask Studio</h3>
-          <p class="sub">Exact full-length sample-by-sample reversal of every channel, plus creative tape and ghost modes. Un-reverse always restores your exact uploaded original.</p>
+          <h3>⏪ Reverse &amp; Reveal Studio</h3>
+          <p class="sub">Three real reverse engines: clear word-order reverse, full sample backmask, and a 100% wet ghost pre-echo swell. Un-reverse always restores the exact untouched input buffer.</p>
           <div class="rt-file"><label class="btn" for="rvFile">Choose full song / audio</label><input id="rvFile" type="file" accept="audio/*" hidden><span id="rvName">No audio selected.</span></div>
-          <label class="lbl" for="rvMode" style="margin-top:8px">Creative mode</label>
+          <label class="lbl" for="rvMode" style="margin-top:8px">Reverse mode</label>
           <select class="field" id="rvMode" style="width:100%">
-            <option value="backmask" selected>True Backmask Flip — exact full song reversed</option>
-            <option value="tape">Tape / Cassette Rewind Sweep — zip into reversed song</option>
-            <option value="ghost">Ghost Reverse Reverb Swell — 1.8s cinematic pre-echo</option>
+            <option value="word" selected>Word-Order Reverse — clear words, last word first</option>
+            <option value="backmask">True Sample Backmask — full mirror flip, every sample reversed</option>
+            <option value="ghost">Ghost Reverse Swell — 2.4s 100% wet pre-echo + −10 dB hit</option>
           </select>
+          <div id="rvWordControls" style="margin-top:8px">
+            <label class="lbl" for="rvSensitivity">Word-split sensitivity: <b id="rvSensitivityOut">5</b> · <span id="rvSegCount">0 segments</span></label>
+            <input id="rvSensitivity" type="range" min="1" max="10" step="1" value="5" style="width:100%">
+            <div class="note" style="margin-top:3px">Higher = more word/phrase cuts (minimum gap 380 ms at 1 → 90 ms at 10; adaptive RMS valley threshold). Slider moves re-segment the loaded buffer instantly for preview and WAV.</div>
+          </div>
           <div class="row" style="margin-top:7px"><button class="btn" type="button" id="rvRecord">🎙️ Record 8s</button><button class="btn pri" type="button" id="rvMake" disabled>Create selected mode</button></div>
           <canvas class="rv-wave" id="rvWaveCanvas" width="720" height="86" aria-label="Reverse waveform cursor"></canvas>
-          <div class="note" style="margin-top:5px" id="rvWaveHint">Reverse waveform cursor — playback moves right-to-left.</div>
+          <div class="note" style="margin-top:5px" id="rvWaveHint">Waveform playhead — Backmask and Word-Order play right-to-left.</div>
           <div class="note" style="margin-top:8px">Processed output (WAV)</div>
           <audio id="rvReversed" controls></audio>
           <button class="btn" type="button" id="rvReveal" disabled style="margin-top:7px">Un-reverse &amp; reveal original</button>
-          <div class="note" style="margin-top:8px">Original song</div>
+          <div class="note" style="margin-top:8px">Original audio (untouched input buffer)</div>
           <audio id="rvOriginal" controls></audio>
           <button class="btn hide" type="button" id="rvDownload" style="margin-top:7px">Download processed WAV ⬇</button>
           <button class="btn hide" type="button" id="rvDownloadOrig" style="margin-top:7px">Download original WAV ⬇</button>
           <div class="status" id="rvStatus"></div>
         </div>
         <div class="rt-card">
-          <h3>Three reverse modes</h3>
-          <p class="sub"><b>True Backmask Flip</b> is the exact full-song reverse: duration is identical, every music and vocal sample is mirrored. <b>Tape Rewind Sweep</b> adds a high-speed tape zip, hiss and pitch sweep before the reversed section. <b>Ghost Reverse Reverb Swell</b> reverses the clip, applies a decaying 1.8 second convolution tail and flips it back forward for a cinematic pre-echo.</p>
-          <div class="note">A 3-minute song stays sample-exact in Backmask mode and exports as lossless WAV. Long MP3 / WAV / M4A files are supported. “Un-reverse &amp; reveal” always restores the original upload.</div>
-          <div class="note" style="margin-top:8px"><b>Live cursor:</b> the waveform cursor moves right-to-left while the processed audio plays, showing the reversed playback direction.</div>
+          <h3>Three reverse engines</h3>
+          <p class="sub"><b>Word-Order Reverse</b> uses a 15 ms short-time RMS envelope and an adaptive valley threshold to find word/phrase cuts, keeps each word playing forward, and plays the segments from last to first with 12 ms raised-cosine crossfades. Move the sensitivity slider to re-split instantly.</p>
+          <div class="note"><b>True Sample Backmask</b> mirrors every channel sample-by-sample (<b>dst[i] = src[len − 1 − i]</b>) with a right-to-left waveform playhead and exact inverse restore.</div>
+          <div class="note" style="margin-top:8px"><b>Ghost Reverse Swell</b> reverses the input, runs it through a 2.4 s 100% wet convolution tail (zero dry signal in the swell), flips the wet tail back forward for a rising pre-echo, then blends the original hit at −10 dB with a 40 ms fade-in.</div>
+          <div class="note" style="margin-top:8px">All three modes export lossless WAV. “Un-reverse &amp; reveal original” always plays the untouched input <b>AudioBuffer</b>, never a processed copy.</div>
         </div>
       </div>
     </div>
@@ -296,41 +309,79 @@
     <div class="rt-pane" id="rtPaneDj">
       <div class="rt-grid">
         <div class="rt-card">
-          <h3>✨ Personalized Ringtone Studio</h3>
-          <p class="sub">Type a name or sentence — words split into vowel syllables and the exact word cadence becomes the melody. Pick an instrument and exact length; every variation gives a fresh arrangement.</p>
-          <label class="lbl" for="djName">Name / phrase / line</label><input class="field" id="djName" placeholder="e.g. Ayesha  or  acha sila dia tu na meray pyar ka" maxlength="160" style="width:100%">
+          <h3>✨ Personalized Ringtone &amp; Mood Studio</h3>
+          <p class="sub">Turn a name or sentence into a syllable melody, or generate mood-based background music with chord progressions, melody, warm pad and bass. Every <b>New variation</b> changes scale, BPM, groove, chord voicing and octave contour together.</p>
+          <div class="dj-mode" role="tablist" aria-label="Melody engine mode">
+            <button type="button" class="on" id="djModeName" data-djmode="name" role="tab" aria-selected="true">🎵 Name / Line Ringtone</button>
+            <button type="button" id="djModeMood" data-djmode="mood" role="tab" aria-selected="false">🌙 Mood Background</button>
+          </div>
+          <div id="djNameFields">
+            <label class="lbl" for="djName">Name / phrase / line</label><input class="field" id="djName" placeholder="e.g. Ayesha  or  acha sila dia tu na meray pyar ka" maxlength="160" style="width:100%">
+            <label class="dj-toggle"><input type="checkbox" id="djWhisper"> Add a soft whisper / pronunciation layer</label>
+            <label class="lbl" for="djNotesIn" style="margin-top:7px">Own melody (optional) — type notes</label>
+            <input class="field" id="djNotesIn" placeholder="e.g. C D E G A   or   S R G M P D N" maxlength="140" style="width:100%">
+            <div class="note" style="margin-top:4px">Leave empty to auto-create a fresh melody from the name. Or write your own tune with <b>C D E F G A B</b> / <b>S R G M P D N</b> (Sa Re Ga Ma Pa Dha Ni); use <b>-</b> for a pause.</div>
+            <label class="lbl" for="djPreset" style="margin-top:7px">Instrument / vibe</label>
+            <select class="field" id="djPreset" style="width:100%">
+              <option value="guitar" selected>🎸 Guitar — live plucks &amp; strums</option>
+              <option value="sitar">🪕 Sitar — Indian live pluck</option>
+              <option value="piano">🎹 Piano — warm &amp; cinematic</option>
+              <option value="harmonium">🪗 Harmonium — Indian devotional</option>
+              <option value="musicbox">🎼 Music box — soft &amp; dreamy</option>
+              <option value="flute">🪈 Flute — airy &amp; romantic (breathy noise)</option>
+              <option value="violin">🎻 Violin — emotional strings</option>
+              <option value="humming">🎵 Humming — closed-mouth nasal vocal</option>
+              <option value="voice">🎤 Voice lead — pop synth</option>
+              <option value="trap">🥁 Trap beat — dark &amp; modern</option>
+              <option value="bass">🔊 Bass drop — festival</option>
+              <option value="robot">🤖 Robot voice — futuristic</option>
+            </select>
+            <label class="lbl" for="djSecs" style="margin-top:8px">Length: <b id="djSecsOut">15s</b></label>
+            <input id="djSecs" type="range" min="4" max="30" step="1" value="15" style="width:100%">
+          </div>
+          <div id="djMoodFields" class="hide">
+            <label class="lbl" for="djMood">Mood preset</label>
+            <select class="field" id="djMood" style="width:100%">
+              <option value="calm" selected>🌧️ Calm Rain — rain ambience, warm pad &amp; soft melody</option>
+              <option value="sad">🎹 Sad Piano — minor felt piano &amp; string pad</option>
+              <option value="lofi">📻 Lo-Fi Chill — dusty boom-bap, crackle &amp; mellow keys</option>
+              <option value="romantic">💞 Romantic Acoustic — fingerpicked guitar &amp; warm strings</option>
+              <option value="dark">🌑 Dark Suspense — low drone, tense pulses &amp; minor-seconds</option>
+              <option value="hero">⚡ Uplifting Hero — driving drums, bright chords &amp; strings</option>
+              <option value="focus">🎧 Focus Ambient — slow evolving pad, sub pulse &amp; bells</option>
+            </select>
+            <label class="lbl" for="djMoodInst" style="margin-top:7px">Instrument selector</label>
+            <select class="field" id="djMoodInst" style="width:100%">
+              <option value="auto" selected>✨ Auto — best instrument for the chosen mood</option>
+              <option value="piano">🎹 Piano</option>
+              <option value="guitar">🎸 Guitar</option>
+              <option value="musicbox">🎼 Music box</option>
+              <option value="humming">🎵 Humming — closed-mouth nasal vocal</option>
+              <option value="flute">🪈 Flute — airy &amp; romantic</option>
+              <option value="violin">🎻 Violin</option>
+              <option value="harmonium">🪗 Harmonium</option>
+              <option value="sitar">🪕 Sitar</option>
+              <option value="voice">🎤 Voice lead</option>
+              <option value="trap">🥁 Trap beat</option>
+              <option value="bass">🔊 Bass</option>
+              <option value="robot">🤖 Robot voice</option>
+            </select>
+            <label class="lbl" for="djMoodSecs" style="margin-top:8px">Length: <b id="djMoodSecsOut">20s</b></label>
+            <input id="djMoodSecs" type="range" min="4" max="60" step="1" value="20" style="width:100%">
+          </div>
           <div class="dj-syllables" id="djSyllables" aria-live="polite"><span class="dj-chip-empty">Type a name or sentence to see Word → Syllable → Note chips.</span></div>
-          <label class="dj-toggle"><input type="checkbox" id="djWhisper"> Add a soft whisper / pronunciation layer</label>
-          <label class="lbl" for="djNotesIn" style="margin-top:7px">Own melody (optional) — type notes</label>
-          <input class="field" id="djNotesIn" placeholder="e.g. C D E G A   or   S R G M P D N" maxlength="140" style="width:100%">
-          <div class="note" style="margin-top:4px">Leave empty to auto-create a fresh melody from the name. Or write your own tune with <b>C D E F G A B</b> / <b>S R G M P D N</b> (Sa Re Ga Ma Pa Dha Ni); use <b>-</b> for a pause.</div>
-          <label class="lbl" for="djPreset" style="margin-top:7px">Instrument / vibe</label>
-          <select class="field" id="djPreset" style="width:100%">
-            <option value="guitar" selected>🎸 Guitar — live plucks &amp; strums</option>
-            <option value="sitar">🪕 Sitar — Indian live pluck</option>
-            <option value="piano">🎹 Piano — warm &amp; cinematic</option>
-            <option value="harmonium">🪗 Harmonium — Indian devotional</option>
-            <option value="musicbox">🎼 Music box — soft &amp; dreamy</option>
-            <option value="flute">🪈 Flute — airy &amp; romantic</option>
-            <option value="violin">🎻 Violin — emotional strings</option>
-            <option value="humming">🎵 Humming — like a singer humming softly</option>
-            <option value="voice">🎤 Voice lead — pop synth</option>
-            <option value="trap">🥁 Trap beat — dark &amp; modern</option>
-            <option value="bass">🔊 Bass drop — festival</option>
-            <option value="robot">🤖 Robot voice — futuristic</option>
-          </select>
-          <label class="lbl" for="djSecs" style="margin-top:8px">Length: <b id="djSecsOut">15s</b></label>
-          <input id="djSecs" type="range" min="4" max="30" step="1" value="15" style="width:100%">
           <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="djMake">✨ Generate ringtone</button><button class="btn" type="button" id="djVary">🎲 New variation</button></div>
           <audio id="djPlayer" controls></audio>
           <button class="btn hide" type="button" id="djDownload" style="margin-top:7px">Download WAV ⬇</button>
           <div class="status" id="djStatus"></div>
         </div>
         <div class="rt-card">
-          <h3>Word → Syllable → Note</h3>
-          <p class="sub">“Ayesha” becomes <b>A · ye · sha</b>; each vowel cluster becomes a note. <b>i/e</b> letters sit higher, <b>a</b> is mid, <b>o/u</b> sit warmer and lower. The first syllable of every word is longer and stronger, while spaces, commas and full stops insert real rhythmic rests — so you hear the cadence of your exact words.</p>
+          <h3>Word → Syllable · Mood Score</h3>
+          <div class="dj-params" id="djParams"></div>
+          <p class="sub" id="djModeHelp">“Ayesha” becomes <b>A · ye · sha</b>; each vowel cluster becomes a note. <b>i/e</b> syllables sit higher, <b>a</b> mid, <b>o/u</b> warmer and lower. First syllables are longer and stronger, while spaces, commas and full stops insert rhythmic rests.</p>
           <div class="note" id="djNotes">Type a name or line, or enter your own notes to make your own tune.</div>
-          <div class="note" style="margin-top:8px">The chips below the input show your actual word/syllable/note map and light up as the preview plays. <b>🎲 New variation</b> changes the arrangement and ornaments while keeping the word cadence. <b>Own melody:</b> typed notes override the word engine. Length is yours — 4 to 30 seconds.</div>
+          <p class="sub" id="djMoodHelp" style="margin-top:9px;display:none">Mood Background writes a full arrangement: chord progression, melody, warm pad and bass layers. Choose a preset, instrument and length (4–60 s); <b>New variation</b> writes a new key, BPM, progression, voicing and melodic contour. Export is lossless WAV.</p>
+          <div class="note" style="margin-top:8px">The chips update instantly and light up in Vermilion as the preview plays. <b>New variation</b> changes scale mode, BPM, groove, chord voicing and octave contour on every click. <b>Humming</b> is a dedicated closed-mouth formant voice — not the flute patch.</div>
         </div>
       </div>
     </div>
@@ -1044,8 +1095,113 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
   };
   $('svDecodeDownload').onclick=()=>{if(svDecodeUrl)fetch(svDecodeUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-decoded-voice.wav'));};
 
-  /* reverse spy */
-  let rvBuffer=null,rvRevUrl='',rvOrigUrl='',rvFileUrl='',rvRec=null,rvOutName='vexelbox-backmask.wav',rvLastMode='backmask',rvOutDuration=0,rvWaveTimer=0,rvPeaks=null;
+  /* reverse & reveal studio — word-order reverse, true sample backmask, 100% wet ghost swell */
+  let rvBuffer=null,rvRevUrl='',rvOrigUrl='',rvFileUrl='',rvRec=null,rvOutName='vexelbox-word-order.wav',rvLastMode='word',rvOutDuration=0,rvWaveTimer=0,rvPeaks=null,rvLastSegInfo=null;
+  const RV_WIN_SEC=0.015, RV_XFADE_SEC=0.012, RV_TAIL_SEC=2.4, RV_GHOST_DRY_DB=-10, RV_GHOST_FADE_SEC=0.04;
+  function rvSensitivity(){ const v=parseInt(($('rvSensitivity')&&$('rvSensitivity').value)||'5',10); return Math.max(1,Math.min(10,isFinite(v)?v:5)); }
+  function rvGapSec(sens){ return 0.38-((sens-1)/9)*0.29; }             // 380 ms at 1 -> 90 ms at 10
+  function rvValleyRatio(sens){ return 0.26+((sens-1)/9)*0.36; }        // stricter valleys -> more permissive
+  function rvQuietRatio(sens){ return 0.07+((sens-1)/9)*0.11; }
+  function rvComputeSegments(buf,sens){
+    const sr=buf.sampleRate,n=buf.length,ch=buf.numberOfChannels;
+    const win=Math.max(32,Math.round(sr*RV_WIN_SEC)), hop=Math.max(16,Math.round(win/2));
+    const minGapSec=rvGapSec(sens), valleyRatio=rvValleyRatio(sens), quietRatio=rvQuietRatio(sens);
+    const xf=Math.max(1,Math.round(sr*RV_XFADE_SEC));
+    const frames=Math.max(1,Math.floor((n-win)/hop)+1);
+    const rms=new Float32Array(frames);
+    const chans=[]; for(let c=0;c<ch;c++) chans.push(buf.getChannelData(c));
+    for(let f=0;f<frames;f++){
+      const st=f*hop, en=Math.min(n,st+win); let sum=0;
+      for(let c=0;c<ch;c++){ const d=chans[c]; for(let i=st;i<en;i++){ const v=d[i]||0; sum+=v*v; } }
+      rms[f]=Math.sqrt(sum/Math.max(1,(en-st)*ch));
+    }
+    const sorted=Float32Array.from(rms).sort();
+    const floor=sorted[Math.min(frames-1,Math.floor(frames*0.12))]||0;
+    const p95=sorted[Math.min(frames-1,Math.floor(frames*0.95))]||0;
+    const maxR=sorted[frames-1]||0;
+    const high=Math.max(p95,maxR*0.85);
+    const range=Math.max(1e-6,high-floor);
+    const quietThr=floor+range*quietRatio;
+    const edgeFrames=Math.max(1,Math.round(0.055*sr/hop));
+    const minGapFrames=Math.max(1,Math.round(minGapSec*sr/hop));
+    const ctx=Math.max(2,Math.round(0.11*sr/hop));
+    const cand=[];
+    /* 1) adaptive low-energy valleys: internal quiet runs become one exact center cut */
+    let f=0;
+    while(f<frames){
+      if(rms[f]<=quietThr){
+        let e=f; while(e+1<frames && rms[e+1]<=quietThr) e++;
+        if(f>edgeFrames && e<frames-1-edgeFrames){
+          let best=f; for(let q=f+1;q<=e;q++){ if(rms[q]<rms[best]-1e-12) best=q; }
+          cand.push({f:best,score:range*2+(e-f+1)*1e-7,kind:'gap'});
+        }
+        f=e+1;
+      } else f++;
+    }
+    /* 2) adaptive RMS valley minima in active regions */
+    const dips=[];
+    for(let k=edgeFrames;k<frames-edgeFrames;k++){
+      if(rms[k]<=quietThr) continue;
+      let lmax=0,rmax=0;
+      for(let q=Math.max(0,k-ctx);q<k;q++){ if(rms[q]>lmax) lmax=rms[q]; }
+      for(let q=k+1;q<=Math.min(frames-1,k+ctx);q++){ if(rms[q]>rmax) rmax=rms[q]; }
+      const surround=Math.min(lmax,rmax);
+      if(surround<=quietThr) continue;
+      const thr=Math.max(quietThr,floor+(surround-floor)*valleyRatio);
+      if(rms[k]<=thr && rms[k]<lmax && rms[k]<rmax){
+        dips.push({f:k,score:(surround-rms[k])*(1+valleyRatio),kind:'valley'});
+      }
+    }
+    dips.sort((a,b)=>b.score-a.score);
+    const chosen=[];
+    function canAdd(frame){
+      if(frame<=edgeFrames || frame>=frames-1-edgeFrames) return false;
+      for(let i=0;i<chosen.length;i++){ if(Math.abs(chosen[i].f-frame)<minGapFrames) return false; }
+      return true;
+    }
+    cand.sort((a,b)=>a.f-b.f).forEach(c=>{ if(canAdd(c.f)) chosen.push(c); });
+    dips.forEach(c=>{ if(canAdd(c.f)) chosen.push(c); });
+    chosen.sort((a,b)=>a.f-b.f);
+    /* sample-domain cuts: 0 + valley centers + n, enforce min gap and max phrase fallback */
+    const minGapSamples=Math.round(minGapSec*sr), edgeSamples=Math.round(0.05*sr), maxSegSamples=Math.round(2.0*sr);
+    const cuts=[0];
+    let lastCut=null;
+    for(const c of chosen){
+      const s=Math.round(c.f*hop+win/2);
+      if(s<edgeSamples || n-s<edgeSamples) continue;
+      if(lastCut!==null && s-lastCut<minGapSamples) continue;
+      cuts.push(s); lastCut=s;
+    }
+    for(let i=0;i<cuts.length;i++){
+      let guard=0;
+      while(((cuts[i+1]??n)-cuts[i])>maxSegSamples && guard++<12){
+        const a=cuts[i]+minGapSamples, b=(cuts[i+1]??n)-minGapSamples;
+        if(b<=a) break;
+        const f0=Math.max(0,Math.floor((a-win/2)/hop)), f1=Math.min(frames-1,Math.ceil((b-win/2)/hop));
+        let bestF=-1,bestV=Infinity;
+        for(let k=f0;k<=f1;k++){ if(rms[k]<bestV){ bestV=rms[k]; bestF=k; } }
+        let cutS=bestF>=0?Math.round(bestF*hop+win/2):Math.round((a+b)/2);
+        cutS=Math.max(a,Math.min(b,cutS));
+        if(cutS<=cuts[i]+xf || cutS>=n-xf) break;
+        cuts.splice(i+1,0,cutS);
+      }
+    }
+    if(cuts[cuts.length-1]!==n) cuts.push(n);
+    /* guarantee every segment is long enough for a full 12 ms crossfade */
+    for(let i=1;i<cuts.length-1;i++){
+      if(cuts[i]-cuts[i-1]<xf*2){ cuts.splice(i,1); i--; }
+    }
+    return {cuts,count:cuts.length-1,sensitivity:sens,minGapSec,valleyRatio,quietRatio,floor,high,winSec:RV_WIN_SEC,xfadeSec:RV_XFADE_SEC,minGapSamples};
+  }
+  function rvSegmentLabel(seg){
+    const n=seg?seg.count:0; return n+' segment'+(n===1?'':'s');
+  }
+  function rvUpdateSegCount(){
+    if(!rvBuffer){ rvLastSegInfo=null; if($('rvSegCount'))$('rvSegCount').textContent='0 segments'; return null; }
+    rvLastSegInfo=rvComputeSegments(rvBuffer,rvSensitivity());
+    if($('rvSegCount'))$('rvSegCount').textContent=rvSegmentLabel(rvLastSegInfo);
+    return rvLastSegInfo;
+  }
   async function loadRv(file){
     if(!file)return;
     try{
@@ -1055,16 +1211,20 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
       rvBuffer=await oc.decodeAudioData(ab);
       if(rvFileUrl)URL.revokeObjectURL(rvFileUrl);
       rvFileUrl=URL.createObjectURL(file);
+      if(rvOrigUrl){URL.revokeObjectURL(rvOrigUrl);rvOrigUrl='';}
       const monoBuf=mono(rvBuffer), buckets=Math.min(900,Math.max(80,Math.round(rvBuffer.duration*8)));
       rvPeaks=new Float32Array(buckets); const step=Math.max(1,Math.floor(monoBuf.length/buckets));
       for(let b=0;b<buckets;b++){let p=0;for(let i=b*step;i<Math.min(monoBuf.length,(b+1)*step);i+=3)p=Math.max(p,Math.abs(monoBuf[i]||0));rvPeaks[b]=p;}
       $('rvName').textContent=file.name+' · '+fmt(rvBuffer.duration);
       $('rvMake').disabled=false;$('rvReveal').disabled=true;$('rvDownloadOrig').classList.add('hide');$('rvDownload').classList.add('hide');
       try{$('rvReversed').pause();}catch(e){}
+      if(rvRevUrl){URL.revokeObjectURL(rvRevUrl);rvRevUrl='';}
       $('rvReversed').removeAttribute('src');$('rvOriginal').removeAttribute('src');
       rvOutDuration=rvBuffer.duration;
+      rvLastMode=$('rvMode').value||'word';
       drawRvWave(0);
-      setStatus('rvStatus','Ready — choose a reverse mode and press Create selected mode ('+fmt(rvBuffer.duration)+' source).','ok');
+      const seg=rvUpdateSegCount();
+      setStatus('rvStatus','Ready — '+fmt(rvBuffer.duration)+' loaded · Word-Split '+rvSensitivity()+' detects '+rvSegmentLabel(seg)+'. Choose a mode and press Create selected mode.','ok');
     }catch(e){setStatus('rvStatus','Could not decode that audio. Try MP3, WAV or M4A.','err');}
   }
   $('rvFile').onchange=e=>loadRv(e.target.files[0]);
@@ -1079,7 +1239,7 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     ws(36,'data');view.setUint32(40,n*4,true);
     let o=44;
     for(let i=0;i<n;i++){
-      const idx=reverse?n-1-i:i;
+      const idx=reverse?n-1-i:i; // exact mirror: dst[i] = src[len - 1 - i]
       for(const arr of [L,R]){
         let s=Math.max(-1,Math.min(1,arr[idx]||0));
         view.setInt16(o,s<0?s*0x8000:s*0x7FFF,true);o+=2;
@@ -1094,58 +1254,84 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     for(let i=0;i<n;i++){L[i]=sl[n-1-i]||0;R[i]=sr[n-1-i]||0;}
     return {L,R,sr:buf.sampleRate,n};
   }
-  function rvTapeWav(buf){
-    const rev=rvRevChannels(buf),sr=rev.sr,n=rev.n;
-    const sweepDur=1.05,sw=Math.round(sr*sweepDur),outN=sw+n;
-    const L=new Float32Array(outN),R=new Float32Array(outN);
-    let lpL=0,lpR=0,lowL=0,bandL=0,lowR=0,bandR=0,phase=0;
-    const bpF=2*Math.sin(Math.PI*2300/sr), bpQ=0.55;
-    for(let i=0;i<sw;i++){
-      const t=i/sr, p=i/sw;
-      const rate=7.5*(1-p)+0.35; // smooth playback-rate ramp 7.5x -> 0.35x
-      phase += Math.PI*2*rate*180/sr; // integrated pitch sweep ~1.35 kHz -> 63 Hz
-      const noiseL=(Math.random()*2-1), noiseR=(Math.random()*2-1);
-      // Chamberlin state-variable band-pass around 2.3 kHz for tape hiss
-      lowL += bpF*bandL; const highL=noiseL-lowL-bpQ*bandL; bandL+=bpF*highL;
-      lowR += bpF*bandR; const highR=noiseR-lowR-bpQ*bandR; bandR+=bpF*highR;
-      lpL += 0.12*(noiseL-lpL); lpR += 0.12*(noiseR-lpR);
-      const flutter=0.78+0.22*Math.sin(2*Math.PI*26*t+1.3*Math.sin(2*Math.PI*7*t));
-      const hiss=bandL*0.55+lpL*0.55, hissR=bandR*0.55+lpR*0.55;
-      const env=Math.min(1,t/0.06)*Math.min(1,(sweepDur-t)/0.16);
-      const ramp=0.3+0.7*Math.pow(p,0.6);
-      const tone=(Math.sin(phase)+0.22*Math.sin(2*phase))*0.058*ramp*flutter;
-      L[i]=(hiss*0.22*flutter+tone)*env;
-      R[i]=(hissR*0.22*flutter+tone*0.9)*env;
+  function rvWordWav(buf,sens){
+    const seg=rvComputeSegments(buf,sens), cuts=seg.cuts;
+    const sr=buf.sampleRate, n=buf.length, ch=buf.numberOfChannels;
+    const cL=buf.getChannelData(0), cR=ch>1?buf.getChannelData(1):cL;
+    const L=new Float32Array(n), R=new Float32Array(n);
+    const xf=Math.max(1,Math.round(sr*RV_XFADE_SEC));
+    let writePos=0, prevLen=0;
+    for(let si=cuts.length-2, idx=0; si>=0; si--, idx++){
+      const a=cuts[si], b=cuts[si+1], len=b-a;
+      if(len<=0) continue;
+      if(idx===0){
+        const m=Math.min(len,n);
+        for(let i=0;i<m;i++){ L[i]=cL[a+i]||0; R[i]=cR[a+i]||0; }
+        writePos=m; prevLen=m;
+        continue;
+      }
+      const x=Math.min(xf,len,prevLen,Math.max(1,writePos));
+      const start=writePos-x;
+      /* 12 ms raised-cosine crossfade at every cut (equal-gain Hann pair) */
+      for(let t=0;t<x;t++){
+        const u=(t+0.5)/x;
+        const fo=0.5*(1+Math.cos(Math.PI*u));
+        const fi=0.5*(1-Math.cos(Math.PI*u));
+        L[start+t]=L[start+t]*fo+(cL[a+t]||0)*fi;
+        R[start+t]=R[start+t]*fo+(cR[a+t]||0)*fi;
+      }
+      for(let i=x;i<len;i++){
+        const pos=writePos+(i-x);
+        if(pos>=n) break;
+        L[pos]=cL[a+i]||0; R[pos]=cR[a+i]||0;
+      }
+      writePos+=(len-x); prevLen=len;
     }
-    const fade=Math.max(1,Math.round(sr*0.008));
-    for(let i=0;i<n;i++){
-      const g=Math.min(1,i/fade)*Math.min(1,(n-i)/Math.max(1,fade*2));
-      L[sw+i]=rev.L[i]*g; R[sw+i]=rev.R[i]*g;
-    }
-    return {blob:encodeStereoWav(L,R,sr),duration:outN/sr};
+    return {blob:encodeStereoWav(L,R,sr),duration:n/sr,segments:seg.count,cuts:cuts.length-2,sensitivity:sens,minGapSec:seg.minGapSec,valleyRatio:seg.valleyRatio,xfadeSec:RV_XFADE_SEC};
   }
   async function rvGhostWav(buf){
-    const rev=rvRevChannels(buf),sr=rev.sr,n=rev.n,irLen=Math.round(sr*1.8);
-    const oc=new OfflineAudioContext(2,n+irLen,sr);
+    const sr=buf.sampleRate,n=buf.length,tailLen=Math.round(sr*RV_TAIL_SEC);
+    const rev=rvRevChannels(buf);
+    const oc=new OfflineAudioContext(2,n+tailLen,sr);
     const revBuf=oc.createBuffer(2,n,sr); revBuf.copyToChannel(rev.L,0); revBuf.copyToChannel(rev.R,1);
-    const ir=oc.createBuffer(1,irLen,sr); const ird=ir.getChannelData(0);
-    for(let i=0;i<irLen;i++){const t=i/irLen;ird[i]=(Math.random()*2-1)*Math.pow(1-t,2.4)*0.55;}
+    /* decaying 2.4 s convolution tail; convolver is the ONLY node in the path = 100% wet, zero dry signal */
+    const ir=oc.createBuffer(1,tailLen,sr), ird=ir.getChannelData(0);
+    let seed=0x51F15EED>>>0, lp=0;
+    const nrand=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/2147483648-1; };
+    for(let i=0;i<tailLen;i++){
+      const u=i/tailLen, w=nrand(); lp+=0.2*(w-lp);
+      ird[i]=(lp*0.72+w*0.28)*Math.pow(1-u,2.15);
+    }
     const src=oc.createBufferSource(); src.buffer=revBuf;
     const conv=oc.createConvolver(); conv.buffer=ir; conv.normalize=false;
     src.connect(conv).connect(oc.destination); src.start();
     const wet=await oc.startRendering();
-    const wl=wet.getChannelData(0),wr=wet.getChannelData(1),len=wet.length;
-    const oL=buf.getChannelData(0),oR=buf.numberOfChannels>1?buf.getChannelData(1):oL;
-    const L=new Float32Array(len),R=new Float32Array(len);
+    const wl=wet.getChannelData(0), wr=wet.numberOfChannels>1?wet.getChannelData(1):wl;
+    const oL=buf.getChannelData(0), oR=buf.numberOfChannels>1?buf.getChannelData(1):oL;
+    const len=n+tailLen;
+    let srcPeak=0, wetPeak=0;
+    for(let i=0;i<n;i++){ const a=Math.abs(oL[i]||0), b=Math.abs(oR[i]||0); if(a>srcPeak)srcPeak=a; if(b>srcPeak)srcPeak=b; }
+    for(let i=0;i<len;i++){ const a=Math.abs(wl[i]||0), b=Math.abs(wr[i]||0); if(a>wetPeak)wetPeak=a; if(b>wetPeak)wetPeak=b; }
+    const wetGain=wetPeak>1e-7?(Math.max(0.05,srcPeak*0.72)/wetPeak):1;
+    const dryGain=Math.pow(10,RV_GHOST_DRY_DB/20); // -10 dB relative to original hit
+    const fadeN=Math.max(1,Math.round(sr*RV_GHOST_FADE_SEC));
+    const L=new Float32Array(len), R=new Float32Array(len);
     let peak=0;
     for(let i=0;i<len;i++){
-      let l=(wl[len-1-i]||0)*1.7,r=(wr[len-1-i]||0)*1.7;
-      const oi=i-irLen;
-      if(oi>=0&&oi<n){l+=oL[oi]*0.42;r+=oR[oi]*0.42;} // dry forward layer lands with the pre-echo swell
-      L[i]=l;R[i]=r;const a=Math.abs(l),b=Math.abs(r);if(a>peak)peak=a;if(b>peak)peak=b;
+      const wIdx=len-1-i; // flip the 100% wet tail back forward: rising pre-echo swell
+      let l=(wl[wIdx]||0)*wetGain, r=(wr[wIdx]||0)*wetGain;
+      const j=i-tailLen;
+      if(j>=0&&j<n){
+        const fj=Math.min(1,j/fadeN);
+        const fg=0.5-0.5*Math.cos(Math.PI*fj); // 40 ms raised-cosine fade-in on the original hit
+        l+=(oL[j]||0)*dryGain*fg; r+=(oR[j]||0)*dryGain*fg;
+      }
+      L[i]=l; R[i]=r; const a=Math.abs(l), b=Math.abs(r); if(a>peak)peak=a; if(b>peak)peak=b;
     }
-    if(peak>0.96){const g=0.94/peak;for(let i=0;i<len;i++){L[i]*=g;R[i]*=g;}}
-    return {blob:encodeStereoWav(L,R,sr),duration:len/sr};
+    if(peak>0.96){ const g=0.94/peak; for(let i=0;i<len;i++){ L[i]*=g; R[i]*=g; } }
+    const endFade=Math.max(1,Math.round(sr*0.006));
+    for(let i=0;i<endFade;i++){ const g=i/endFade; L[len-1-i]*=g; R[len-1-i]*=g; }
+    return {blob:encodeStereoWav(L,R,sr),duration:len/sr,tailSec:RV_TAIL_SEC,dryDb:RV_GHOST_DRY_DB,wetOnly:true,fadeMs:40};
   }
   function drawRvWave(progress){
     const c=$('rvWaveCanvas'); if(!c) return;
@@ -1161,7 +1347,9 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
       ctx.fillStyle='#E0402A'; ctx.fillRect(0,0,w,1); ctx.fillRect(0,h-1,w,1);
     }
     if(progress!=null){
-      const x=Math.max(0,Math.min(1,1-progress))*w;
+      const p=Math.max(0,Math.min(1,progress));
+      const rel=(rvLastMode==='ghost')?p:(1-p); // mirror modes move right-to-left; ghost swell reads forward
+      const x=rel*w;
       ctx.fillStyle='#141413'; ctx.fillRect(x-1,0,2,h);
       ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,6); ctx.lineTo(x-4,10); ctx.lineTo(x+4,10); ctx.closePath(); ctx.fill();
     }
@@ -1180,55 +1368,149 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
   }
   $('rvReversed').addEventListener('play',()=>{rvCursorLoop();});
   $('rvReversed').addEventListener('loadedmetadata',()=>{rvCursorLoop();});
-  $('rvReversed').addEventListener('timeupdate',()=>{if(!rvWaveTimer)drawRvWave(rvCursorProgress());});
+  $('rvReversed').addEventListener('timeupdate',()=>{drawRvWave(rvCursorProgress());});
   $('rvReversed').addEventListener('pause',()=>{clearTimeout(rvWaveTimer);drawRvWave(rvCursorProgress());});
   $('rvReversed').addEventListener('ended',()=>{clearTimeout(rvWaveTimer);drawRvWave(1);});
-  $('rvMode').addEventListener('change',()=>{setStatus('rvStatus','Mode selected — press Create selected mode.','');});
+  function rvSyncModeUI(){
+    const mode=$('rvMode').value||'word';
+    if($('rvWordControls'))$('rvWordControls').classList.toggle('hide',mode!=='word');
+    const hint=$('rvWaveHint');
+    if(hint){
+      hint.textContent=mode==='ghost'
+        ?'Ghost Reverse Swell — rising pre-echo blooms before each forward hit; playhead reads left-to-right.'
+        :mode==='backmask'
+          ?'True Sample Backmask — full mirror flip; waveform playhead moves right-to-left.'
+          :'Word-Order Reverse — words stay forward in end-to-start order; waveform playhead moves right-to-left.';
+    }
+  }
+  function rvShowPreview(blob,autoplay){
+    if(rvRevUrl)URL.revokeObjectURL(rvRevUrl);
+    rvRevUrl=URL.createObjectURL(blob);
+    const a=$('rvReversed');
+    const wasPlaying=a&&!a.paused&&!a.ended;
+    if(autoplay||wasPlaying){ play('rvReversed',rvRevUrl); }
+    else { a.src=rvRevUrl; try{a.load();}catch(e){} }
+    $('rvReveal').disabled=false; $('rvDownload').classList.remove('hide'); $('rvDownloadOrig').classList.add('hide');
+  }
+  function rvRenderWord(autoplay){
+    if(!rvBuffer)return null;
+    const sens=rvSensitivity();
+    const out=rvWordWav(rvBuffer,sens);
+    rvLastSegInfo={count:out.segments,sensitivity:sens,minGapSec:out.minGapSec,valleyRatio:out.valleyRatio};
+    if($('rvSensitivityOut'))$('rvSensitivityOut').textContent=String(sens);
+    if($('rvSegCount'))$('rvSegCount').textContent=out.segments+' segment'+(out.segments===1?'':'s');
+    rvLastMode='word'; rvOutName='vexelbox-word-order.wav'; rvOutDuration=out.duration;
+    rvShowPreview(out.blob,autoplay);
+    drawRvWave(0);
+    return out;
+  }
+  $('rvSensitivity').addEventListener('input',()=>{
+    const sens=rvSensitivity(); if($('rvSensitivityOut'))$('rvSensitivityOut').textContent=String(sens);
+    const seg=rvUpdateSegCount();
+    if(!rvBuffer){ setStatus('rvStatus','Word-split sensitivity '+sens+' · load audio to detect segments.',''); return; }
+    if(($('rvMode').value||'word')!=='word') return;
+    /* immediately re-segment the loaded buffer and refresh preview + WAV source */
+    try{
+      const out=rvRenderWord(false);
+      setStatus('rvStatus','Word-Order Reverse re-segmented · '+out.segments+' segment'+(out.segments===1?'':'s')+' · gap '+(out.minGapSec*1000).toFixed(0)+' ms · valley threshold '+Math.round(out.valleyRatio*100)+'% · '+out.duration.toFixed(2)+'s WAV ready.','ok');
+    }catch(e){ console.warn(e); setStatus('rvStatus','Could not re-segment this audio at this sensitivity.','err'); }
+  });
+  $('rvMode').addEventListener('change',()=>{
+    rvLastMode=$('rvMode').value||'word'; rvSyncModeUI();
+    if(rvLastMode==='word'&&rvBuffer) rvUpdateSegCount();
+    drawRvWave(0);
+    setStatus('rvStatus','Mode selected — press Create selected mode.','');
+  });
+  rvSyncModeUI();
   $('rvMake').onclick=async()=>{
     if(!rvBuffer)return;
     $('rvMake').disabled=true;
-    const mode=$('rvMode').value||'backmask';
-    const labels={backmask:'True Backmask Flip',tape:'Tape / Cassette Rewind Sweep',ghost:'Ghost Reverse Reverb Swell'};
+    const mode=$('rvMode').value||'word';
+    const labels={word:'Word-Order Reverse',backmask:'True Sample Backmask',ghost:'Ghost Reverse Swell'};
     setStatus('rvStatus','Rendering '+labels[mode]+' ('+fmt(rvBuffer.duration)+' source)…');
-    await new Promise(r=>setTimeout(r,50));
+    await new Promise(r=>setTimeout(r,40));
     try{
-      let blob=null,dur=rvBuffer.duration;
-      if(mode==='backmask'){ blob=rvWav(rvBuffer,true); dur=rvBuffer.duration; rvOutName='vexelbox-backmask.wav'; }
-      else if(mode==='tape'){ const out=rvTapeWav(rvBuffer); blob=out.blob; dur=out.duration; rvOutName='vexelbox-tape-rewind.wav'; }
-      else { const out=await rvGhostWav(rvBuffer); blob=out.blob; dur=out.duration; rvOutName='vexelbox-ghost-reverse.wav'; }
-      if(rvRevUrl)URL.revokeObjectURL(rvRevUrl);
-      rvRevUrl=URL.createObjectURL(blob); rvOutDuration=dur; rvLastMode=mode;
-      play('rvReversed',rvRevUrl);$('rvReveal').disabled=false;$('rvDownload').classList.remove('hide');$('rvDownloadOrig').classList.add('hide');
-      drawRvWave(0);
-      setStatus('rvStatus',labels[mode]+' ready · '+fmt(dur)+' WAV · '+(mode==='backmask'?'exact every-channel reverse':mode==='tape'?'tape zip + reversed full song':'1.8s ghost tail + reversed full song')+'. Play it, then reveal the exact original.','ok');
+      let blob=null,dur=rvBuffer.duration,msg='';
+      if(mode==='word'){
+        const out=rvRenderWord(true); blob=out.blob; dur=out.duration; rvOutName='vexelbox-word-order.wav';
+        msg=labels[mode]+' ready · '+out.segments+' segment'+(out.segments===1?'':'s')+' · words forward, last word first · 12 ms raised-cosine crossfades · sensitivity '+out.sensitivity+' (gap '+(out.minGapSec*1000).toFixed(0)+' ms, valley '+Math.round(out.valleyRatio*100)+'%) · lossless WAV. Play it, then reveal the untouched original.';
+      }else if(mode==='backmask'){
+        blob=rvWav(rvBuffer,true); dur=rvBuffer.length/rvBuffer.sampleRate; rvOutName='vexelbox-sample-backmask.wav';
+        rvLastMode='backmask'; rvOutDuration=dur; rvShowPreview(blob,true); drawRvWave(0);
+        msg=labels[mode]+' ready · exact full mirror (dst[i] = src[len−1−i]) · identical '+fmt(dur)+' length · all channels sample-by-sample · lossless WAV. Play it, then reveal the untouched original.';
+      }else{
+        const out=await rvGhostWav(rvBuffer); blob=out.blob; dur=out.duration; rvOutName='vexelbox-ghost-swell.wav';
+        rvLastMode='ghost'; rvOutDuration=dur; rvShowPreview(blob,true); drawRvWave(0);
+        msg=labels[mode]+' ready · '+RV_TAIL_SEC+'s 100% wet convolution tail (zero dry in swell) · flipped forward into a rising pre-echo · original hit blended at '+RV_GHOST_DRY_DB+' dB with 40 ms fade-in · lossless WAV.';
+      }
+      setStatus('rvStatus',msg,'ok');
     }catch(e){console.warn(e);setStatus('rvStatus','Could not create this reverse mode. Try another source.','err');}
     finally{$('rvMake').disabled=false;}
   };
   $('rvReveal').onclick=()=>{
     if(!rvBuffer)return;
-    if(!rvOrigUrl)rvOrigUrl=URL.createObjectURL(rvWav(rvBuffer,false));
-    play('rvOriginal',rvFileUrl||rvOrigUrl);$('rvDownloadOrig').classList.remove('hide');setStatus('rvStatus','Original restored exactly — the same full song you uploaded, not a reversed copy.','ok');
+    /* always rebuild from the untouched input AudioBuffer (rvBuffer is never edited in place) */
+    if(rvOrigUrl)URL.revokeObjectURL(rvOrigUrl);
+    rvOrigUrl=URL.createObjectURL(rvWav(rvBuffer,false));
+    play('rvOriginal',rvOrigUrl);$('rvDownloadOrig').classList.remove('hide');
+    setStatus('rvStatus','Original restored exactly from the untouched input AudioBuffer — every channel and sample matches the decoded input, not a processed copy.','ok');
   };
   $('rvDownload').onclick=()=>{if(rvRevUrl)fetch(rvRevUrl).then(r=>r.blob()).then(b=>dlBlob(b,rvOutName));};
   $('rvDownloadOrig').onclick=()=>{if(!rvBuffer)return;if(!rvOrigUrl)rvOrigUrl=URL.createObjectURL(rvWav(rvBuffer,false));fetch(rvOrigUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-original.wav'));};
   $('rvRecord').onclick=async()=>{
     if(rvRec){try{rvRec.stop()}catch(e){}return;}
-    try{const stream=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true,autoGainControl:true}});const chunks=[];const rec=new MediaRecorder(stream);rvRec=rec;rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=async()=>{rvRec=null;stream.getTracks().forEach(t=>t.stop());try{const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});rvBuffer=await ac().decodeAudioData(await blob.arrayBuffer());if(rvFileUrl){URL.revokeObjectURL(rvFileUrl);rvFileUrl='';}$('rvName').textContent='Recorded voice · '+fmt(rvBuffer.duration);$('rvMake').disabled=false;$('rvReveal').disabled=true;$('rvDownloadOrig').classList.add('hide');$('rvDownload').classList.add('hide');try{$('rvReversed').pause();}catch(e){}$('rvReversed').removeAttribute('src');$('rvOriginal').removeAttribute('src');setStatus('rvStatus','Recording ready — reverse it.','ok');}catch(e){setStatus('rvStatus','Could not decode the recording.','err');}};rec.start();setStatus('rvStatus','Recording 8 seconds… press the button again to stop early.');setTimeout(()=>{if(rvRec)try{rvRec.stop()}catch(e){}},8000);}catch(e){setStatus('rvStatus','Microphone permission was denied.','err');}
+    try{const stream=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true,autoGainControl:true}});const chunks=[];const rec=new MediaRecorder(stream);rvRec=rec;rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=async()=>{rvRec=null;stream.getTracks().forEach(t=>t.stop());try{const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});rvBuffer=await ac().decodeAudioData(await blob.arrayBuffer());if(rvFileUrl){URL.revokeObjectURL(rvFileUrl);rvFileUrl='';}if(rvOrigUrl){URL.revokeObjectURL(rvOrigUrl);rvOrigUrl='';}if(rvRevUrl){URL.revokeObjectURL(rvRevUrl);rvRevUrl='';}$('rvName').textContent='Recorded voice · '+fmt(rvBuffer.duration);$('rvMake').disabled=false;$('rvReveal').disabled=true;$('rvDownloadOrig').classList.add('hide');$('rvDownload').classList.add('hide');try{$('rvReversed').pause();}catch(e){}$('rvReversed').removeAttribute('src');$('rvOriginal').removeAttribute('src');rvLastMode=$('rvMode').value||'word';rvUpdateSegCount();drawRvWave(0);setStatus('rvStatus','Recording ready — Word-Split '+rvSensitivity()+' detects '+rvSegmentLabel(rvLastSegInfo)+'. Choose a mode and press Create selected mode.','ok');}catch(e){setStatus('rvStatus','Could not decode the recording.','err');}};rec.start();setStatus('rvStatus','Recording 8 seconds… press the button again to stop early.');setTimeout(()=>{if(rvRec)try{rvRec.stop()}catch(e){}},8000);}catch(e){setStatus('rvStatus','Microphone permission was denied.','err');}
   };
 
-  /* personalized ringtone studio */
-  let djVariant=0, djBlob=null;
+  /* personalized ringtone & mood studio */
+  let variationSeed=0, djMode='name', djBlob=null, djUrl='', djPlan=null, djChipMap={}, djRaf=0, djBusy=false, djLastKind='name';
   function djHash(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
   function djRng(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
-  const DJ_SCALES={major:[0,2,4,5,7,9,11],penta:[0,2,4,7,9],minor:[0,2,3,5,7,8,10],dark:[0,3,5,6,7,10]};
-  function djScale(style){if(style==='harmonium'||style==='violin'||style==='sitar')return DJ_SCALES.minor;if(style==='trap'||style==='robot'||style==='bass')return DJ_SCALES.dark;if(style==='piano'||style==='guitar')return DJ_SCALES.major;return DJ_SCALES.penta;}
-  function djLetterNote(ch,root,scale,transpose){
-    if(!/[A-Za-z]/.test(ch))return null;
-    const idx=ch.toUpperCase().charCodeAt(0)-65;
-    const degree=idx%scale.length,oct=Math.floor(idx/scale.length)-2;
-    let f=root*Math.pow(2,(scale[degree]+12*oct+(transpose||0))/12);
-    while(f<130)f*=2;while(f>1800)f/=2;
-    return f;
+  function djEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function djNoteLabel(f){
+    const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+    const midi=Math.round(69+12*Math.log2(f/440));
+    return names[((midi%12)+12)%12]+(Math.floor(midi/12)-1);
+  }
+  function djNoteClass(f){ return djNoteLabel(f).replace(/-?\d+$/,''); }
+  const DJ_SCALE_LIST=[
+    {key:'major',label:'Major',semis:[0,2,4,5,7,9,11]},
+    {key:'minor',label:'Minor',semis:[0,2,3,5,7,8,10]},
+    {key:'pentatonic',label:'Pentatonic',semis:[0,2,4,7,9]},
+    {key:'bhairav',label:'Bhairav / Raga',semis:[0,1,4,5,7,8,11]},
+    {key:'dorian',label:'Dorian',semis:[0,2,3,5,7,9,10]}
+  ];
+  const DJ_SCALE_MAP={}; DJ_SCALE_LIST.forEach(s=>{DJ_SCALE_MAP[s.key]=s;});
+  const DJ_KEYS=[{label:'C',semi:0},{label:'D',semi:2},{label:'E',semi:4},{label:'F',semi:5},{label:'G',semi:7},{label:'A',semi:9}];
+  const DJ_GROOVE_LIST=[{key:'straight',label:'Straight'},{key:'syncopated',label:'Syncopated'},{key:'waltz',label:'Waltz 3/4'},{key:'arpeggiated',label:'Arpeggiated'}];
+  const DJ_CONTOUR_LIST=[{key:'rising',label:'Rising'},{key:'falling',label:'Falling'},{key:'arch',label:'Arch'},{key:'wave',label:'Wave'}];
+  const DJ_VOICING_LIST=[{key:'close',label:'Close triad'},{key:'open',label:'Open fifths'},{key:'spread7',label:'Spread 7th'},{key:'add9',label:'Add9 stack'},{key:'shimmer',label:'Octave shimmer'}];
+  const DJ_INST_LABELS={guitar:'Guitar',sitar:'Sitar',piano:'Piano',harmonium:'Harmonium',musicbox:'Music box',flute:'Flute',violin:'Violin',humming:'Humming',voice:'Voice lead',trap:'Trap beat',bass:'Bass drop',robot:'Robot voice'};
+  const DJ_UNIT_BEATS={guitar:0.5,sitar:0.375,piano:0.5,harmonium:0.625,musicbox:0.375,flute:0.625,violin:0.625,humming:0.625,voice:0.375,trap:0.25,bass:0.375,robot:0.25};
+  function djExtendScale(semis){ return semis.length>=7?semis.slice(0,7):semis.concat(semis.slice(0,7-semis.length).map(x=>x+12)); }
+  function djDegreeFreq(deg,rootFreq,scale7,octave){
+    const o=Math.floor(deg/7), idx=((deg%7)+7)%7;
+    return rootFreq*Math.pow(2,(scale7[idx]+12*(o+(octave||0)))/12);
+  }
+  function djKeepRange(f,lo,hi){ while(f<lo)f*=2; while(f>hi)f/=2; return f; }
+  function djContourOct(kind,idx,total){
+    const p=total<=1?0:Math.max(0,Math.min(1,idx/(total-1)));
+    if(kind==='rising') return p<0.67?0:1;          // lifts the phrase ending an octave
+    if(kind==='falling') return p<0.33?1:0;          // starts high and settles down an octave
+    if(kind==='arch') return (p>=0.25&&p<0.75)?1:0;  // octave lift in the middle
+    return idx%2===0?0:1;                            // wave: alternating octave lift
+  }
+  function djNameParams(seed,raw,preset){
+    const base=raw.toLowerCase()+'|'+preset;
+    return {
+      scale:DJ_SCALE_LIST[(djHash(base+'|scale')+seed)%DJ_SCALE_LIST.length],
+      bpm:76+((djHash(base+'|bpm')+seed*17)%63),
+      groove:DJ_GROOVE_LIST[(djHash(base+'|groove')+seed)%DJ_GROOVE_LIST.length],
+      voicing:DJ_VOICING_LIST[(djHash(base+'|voicing')+seed)%DJ_VOICING_LIST.length],
+      contour:DJ_CONTOUR_LIST[(djHash(base+'|contour')+seed)%DJ_CONTOUR_LIST.length],
+      key:DJ_KEYS[(djHash(base+'|key')+seed*5)%DJ_KEYS.length],
+      seed
+    };
   }
   function djFade(out,sr){
     const n=Math.min(out.length,Math.floor(sr*0.025));
@@ -1238,18 +1520,66 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     const d=Math.max(1,Math.floor(delay*sr));
     for(let i=d;i<out.length;i++)out[i]+=out[i-d]*fb;
   }
+
+  /* ---------- dedicated closed-mouth humming synth (completely separate from flute) ---------- */
+  function djBqBP(f0,Q,sr){
+    const w=2*Math.PI*Math.max(20,Math.min(sr*0.45,f0))/sr, al=Math.sin(w)/(2*Q), a0=1+al, c=Math.cos(w);
+    return {b0:al/a0,b1:0,b2:-al/a0,a1:-2*c/a0,a2:(1-al)/a0};
+  }
+  function djBqLP(f0,Q,sr){
+    const w=2*Math.PI*Math.max(20,Math.min(sr*0.45,f0))/sr, al=Math.sin(w)/(2*Q), a0=1+al, c=Math.cos(w);
+    return {b0:(1-c)/2/a0,b1:(1-c)/a0,b2:(1-c)/2/a0,a1:-2*c/a0,a2:(1-al)/a0};
+  }
+  function djBqRun(b,st,x){
+    const y=b.b0*x+b.b1*st.x1+b.b2*st.x2-b.a1*st.y1-b.a2*st.y2;
+    st.x2=st.x1; st.x1=x; st.y2=st.y1; st.y1=y; return y;
+  }
+  function djHummingTone(out,sr,start,dur,freq,amp){
+    const s0=Math.floor(start*sr);
+    if(s0>=out.length||!isFinite(freq))return;
+    const n=Math.min(out.length-s0,Math.floor(dur*sr)); if(n<=0)return;
+    const fBase=Math.max(70,Math.min(440,freq));
+    /* parallel vocal-tract formants: nasal murmur 280 Hz, F1 480 Hz, closed-lip F2 1150 Hz (attenuated) */
+    const nasal=djBqBP(280,3.4,sr), f1=djBqBP(480,4.6,sr), f2=djBqBP(1150,6.2,sr), roll=djBqLP(1800,0.68,sr);
+    const stN={x1:0,x2:0,y1:0,y2:0}, st1={x1:0,x2:0,y1:0,y2:0}, st2={x1:0,x2:0,y1:0,y2:0}, stR={x1:0,x2:0,y1:0,y2:0};
+    const K=Math.max(4,Math.min(14,Math.floor(2400/fBase))); // band-limited saw harmonics below the 1.8 kHz roll-off region
+    const attack=0.07; // slow 70 ms lip attack
+    const release=Math.min(0.14,Math.max(0.035,dur*0.3));
+    let phase=0, subPhase=0;
+    for(let i=0;i<n;i++){
+      const t=i/sr;
+      /* delayed 5.2 Hz vibrato at +-14 cents, ramps in after 120 ms */
+      let vibEnv=0;
+      if(t>0.12){ const u=Math.min(1,(t-0.12)/0.24); vibEnv=u*u*(3-2*u); }
+      const cents=14*Math.sin(2*Math.PI*5.2*t)*vibEnv;
+      const f=fBase*Math.pow(2,cents/1200);
+      phase+=2*Math.PI*f/sr;
+      subPhase+=Math.PI*f/sr; // one octave below
+      /* warm band-limited sawtooth */
+      let saw=0; for(let k=1;k<=K;k++){ const h=Math.sin(k*phase)/k; saw+=(k%2===0)?-h:h; }
+      saw*=0.52;
+      /* soft sub-triangle (octave below) */
+      let tri=0; for(let m=1;m<=7;m+=2){ tri+=((m%4===1)?1:-1)*Math.sin(m*subPhase)/(m*m); }
+      tri*=0.82;
+      const src=saw+tri*0.36;
+      const yn=djBqRun(nasal,stN,src), y1=djBqRun(f1,st1,src), y2=djBqRun(f2,st2,src);
+      let y=yn*1.0+y1*0.78+y2*0.27+src*0.045;
+      y=djBqRun(roll,stR,y);
+      const att=t<attack?0.5-0.5*Math.cos(Math.PI*t/attack):1;
+      const rem=dur-t, rel=rem<release?0.5-0.5*Math.cos(Math.PI*Math.max(0,rem)/release):1;
+      const swell=0.86+0.14*Math.exp(-t*1.05);
+      out[s0+i]+=y*att*rel*swell*amp*1.22;
+    }
+  }
   function djTone(out,sr,start,dur,freq,amp,style,rnd){
     const s0=Math.floor(start*sr);
     if(s0>=out.length||!isFinite(freq))return;
-    const n=Math.min(out.length-s0,Math.floor(dur*sr));
-    if(n<=0)return;
+    const n=Math.min(out.length-s0,Math.floor(dur*sr)); if(n<=0)return;
+    if(style==='humming'){ djHummingTone(out,sr,start,dur,freq,amp); return; }
     if(style==='guitar'||style==='sitar'){
-      /* live pluck: fresh pick noise, position, brightness, detune & decay for every note */
-      const detune=1+(rnd()-0.5)*0.012;
-      const f=Math.max(40,freq*detune);
+      const detune=1+(rnd()-0.5)*0.012, f=Math.max(40,freq*detune);
       const N=Math.max(2,Math.round(sr/f));
-      const raw=new Float32Array(N);
-      let lp=0;const cut=0.18+rnd()*0.55;
+      const raw=new Float32Array(N); let lp=0; const cut=0.18+rnd()*0.55;
       for(let i=0;i<N;i++){const w=rnd()*2-1;lp+=cut*(w-lp);raw[i]=lp;}
       const pp=Math.max(1,Math.floor(N*(0.10+rnd()*0.26)));
       const buf=new Float32Array(N);
@@ -1260,15 +1590,13 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
       const dyn=amp*(0.82+rnd()*0.36);
       let idx=0;
       for(let i=0;i<n;i++){
-        const v=buf[idx],nx=buf[(idx+1)%N];
-        buf[idx]=0.5*(v+nx)*fb;
-        const sample=Math.tanh(v*body);
-        out[s0+i]+=sample*dyn*Math.min(1,i/(sr*0.0025))*Math.exp(-i/(sr*decaySec));
+        const v=buf[idx],nx=buf[(idx+1)%N]; buf[idx]=0.5*(v+nx)*fb;
+        out[s0+i]+=Math.tanh(v*body)*dyn*Math.min(1,i/(sr*0.0025))*Math.exp(-i/(sr*decaySec));
         idx=(idx+1)%N;
       }
       return;
     }
-    const vib=(style==='voice'||style==='flute'||style==='violin'||style==='humming')?5.2:0;
+    const vib=(style==='voice'||style==='flute'||style==='violin')?5.2:0;
     for(let i=0;i<n;i++){
       const t=i/sr;
       const f=freq*(1+(vib?Math.sin(2*Math.PI*vib*t)*0.006:0));
@@ -1288,14 +1616,12 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
         for(let k=1;k<=10;k++)v+=Math.sin(ph*k)*Math.pow(k,-1.3);
         v+=0.02*(rnd()*2-1);
       }else if(style==='flute'){
+        /* breathy flute: distinct from closed-mouth humming */
         env=Math.min(1,t/0.07)*Math.exp(-t*1.4);
         v=Math.sin(ph)+0.13*Math.sin(ph*2)+0.05*Math.sin(ph*3)+(rnd()*2-1)*0.018;
       }else if(style==='voice'){
         env=Math.min(1,t/0.03)*Math.exp(-t*2.1);
         v=Math.sin(ph)+0.45*Math.sin(ph*2)+0.22*Math.sin(ph*3)+0.1*Math.sin(ph*4)+0.12*Math.sin(ph*0.5);
-      }else if(style==='humming'){
-        env=Math.min(1,t/0.09)*Math.exp(-t*1.15)*(0.88+0.12*Math.sin(2*Math.PI*5.2*t));
-        v=Math.sin(ph)+0.22*Math.sin(ph*2)+0.08*Math.sin(ph*3)+0.03*Math.sin(ph*4)+0.012*(rnd()*2-1);
       }else if(style==='trap'||style==='bass'){
         env=Math.min(1,t/0.01)*Math.exp(-t*3.2);
         v=Math.sin(ph)+0.3*Math.sin(ph*2)+0.12*Math.sin(ph*3);
@@ -1303,64 +1629,117 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
         env=Math.min(1,t/0.01)*Math.exp(-t*2.6);
         v=(Math.sin(ph)+0.4*Math.sin(ph*2))*Math.sin(2*Math.PI*38*t)+0.25*Math.sin(ph*3);
       }else{
-        env=Math.min(1,t/0.01)*Math.exp(-t*2.8);v=Math.sin(ph);
+        env=Math.min(1,t/0.01)*Math.exp(-t*2.8); v=Math.sin(ph);
       }
       out[s0+i]+=v*env*amp;
     }
   }
   function djKick(out,sr,start,amp){
-    const s0=Math.floor(start*sr);if(s0>=out.length)return;
+    const s0=Math.floor(start*sr); if(s0>=out.length)return;
     const n=Math.min(out.length-s0,Math.floor(sr*0.55));
     for(let i=0;i<n;i++){const t=i/sr,f=44+110*Math.exp(-t*30),v=Math.sin(2*Math.PI*f*t)*Math.exp(-t*7);out[s0+i]+=v*amp;}
   }
   function djHat(out,sr,start,amp,rnd){
-    const s0=Math.floor(start*sr);if(s0>=out.length)return;
-    const n=Math.min(out.length-s0,Math.floor(sr*0.055));let prev=0;
+    const s0=Math.floor(start*sr); if(s0>=out.length)return;
+    const n=Math.min(out.length-s0,Math.floor(sr*0.055)); let prev=0;
     for(let i=0;i<n;i++){const w=rnd()*2-1,v=(w-prev)*Math.exp(-i/(sr*0.008));prev=w;out[s0+i]+=v*amp;}
   }
   function djSnare(out,sr,start,amp,rnd){
-    const s0=Math.floor(start*sr);if(s0>=out.length)return;
+    const s0=Math.floor(start*sr); if(s0>=out.length)return;
     const n=Math.min(out.length-s0,Math.floor(sr*0.18));
     for(let i=0;i<n;i++){const t=i/sr,noise=(rnd()*2-1)*Math.exp(-t*24),tone=Math.sin(2*Math.PI*190*t)*Math.exp(-t*30);out[s0+i]+=(noise*0.8+tone*0.5)*amp;}
   }
   function djBass808(out,sr,start,dur,freq,amp){
-    const s0=Math.floor(start*sr);if(s0>=out.length)return;
+    const s0=Math.floor(start*sr); if(s0>=out.length)return;
     const n=Math.min(out.length-s0,Math.floor(dur*sr));
     for(let i=0;i<n;i++){const t=i/sr,f=freq*Math.exp(-t*0.7),v=Math.sin(2*Math.PI*f*t)*Math.min(1,t/0.01)*Math.exp(-t*1.1);out[s0+i]+=v*amp;}
   }
-  function djPad(out,sr,freqs,dur,amp,style){
-    const n=Math.min(out.length,Math.floor(dur*sr));
+  function djWarmPad(out,sr,start,dur,freqs,amp,style){
+    const s0=Math.floor(start*sr); if(s0>=out.length||!freqs||!freqs.length)return;
+    const n=Math.min(out.length-s0,Math.floor(dur*sr)); if(n<=0)return;
+    const nf=freqs.length, atk=Math.min(0.42,dur*0.32), rel=Math.min(0.55,dur*0.35);
+    let sub=freqs[0]; while(sub>150)sub/=2; while(sub<52)sub*=2;
     for(let i=0;i<n;i++){
-      const t=i/sr,att=Math.min(1,t/0.8),rel=Math.min(1,(dur-t)/0.6);
-      let v=0;for(const f of freqs){v+=Math.sin(2*Math.PI*f*t)+0.25*Math.sin(2*Math.PI*f*2*t);}
-      v/=freqs.length;
-      if(style==='harmonium')v*=0.88+0.12*Math.sin(2*Math.PI*4.5*t);
-      out[i]+=v*att*rel*amp;
+      const t=i/sr;
+      const att=t<atk?0.5-0.5*Math.cos(Math.PI*t/atk):1;
+      const rem=dur-t, relv=rem<rel?0.5-0.5*Math.cos(Math.PI*Math.max(0,rem)/rel):1;
+      let v=0;
+      for(let j=0;j<nf;j++){
+        const f=freqs[j];
+        v+=Math.sin(2*Math.PI*f*t)+0.22*Math.sin(2*Math.PI*2*f*t)+0.07*Math.sin(2*Math.PI*3*f*t);
+      }
+      v/=nf;
+      v+=Math.sin(2*Math.PI*sub*t)*0.22;
+      if(style==='harmonium'||style==='strings'||style==='hero') v*=0.9+0.1*Math.sin(2*Math.PI*4.4*t);
+      if(style==='lofi') v*=0.9+0.1*Math.sin(2*Math.PI*0.8*t);
+      if(style==='ambient') v*=0.86+0.14*Math.sin(2*Math.PI*0.17*t);
+      if(style==='dark') v*=0.86+0.14*Math.sin(2*Math.PI*0.31*t);
+      out[s0+i]+=v*att*relv*amp;
     }
   }
+  function djBassNote(out,sr,start,dur,freq,amp,style){
+    const s0=Math.floor(start*sr); if(s0>=out.length)return;
+    const n=Math.min(out.length-s0,Math.floor(dur*sr)); if(n<=0)return;
+    let f=freq; while(f>155)f/=2; while(f<48)f*=2;
+    const atk=Math.min(0.03,dur*0.25), rel=Math.min(0.14,dur*0.3);
+    for(let i=0;i<n;i++){
+      const t=i/sr, att=t<atk?t/atk:1, rem=dur-t, relv=rem<rel?rem/rel:1;
+      let v=Math.sin(2*Math.PI*f*t)+0.24*Math.sin(2*Math.PI*2*f*t);
+      if(style==='dark') v+=0.14*Math.sin(2*Math.PI*3*f*t);
+      out[s0+i]+=v*att*relv*Math.exp(-t*0.35)*amp;
+    }
+  }
+  function djBassFreq(degree,rootFreq,scale7){
+    let f=djDegreeFreq(degree,rootFreq,scale7,-2);
+    while(f<52)f*=2; while(f>150)f/=2; return f;
+  }
+  /* chord building blocks */
+  function djChordFreqs(degree,rootFreq,scale7,voicingKey){
+    const r=djDegreeFreq(degree,rootFreq,scale7,-1);
+    const third=djDegreeFreq(degree+2,rootFreq,scale7,-1);
+    const fifth=djDegreeFreq(degree+4,rootFreq,scale7,-1);
+    const seventh=djDegreeFreq(degree+6,rootFreq,scale7,-1);
+    const ninth=djDegreeFreq(degree+8,rootFreq,scale7,-1);
+    if(voicingKey==='open') return [r/2,r,fifth,r*2];
+    if(voicingKey==='spread7') return [r/2,third,fifth,seventh];
+    if(voicingKey==='add9') return [r,fifth,ninth,r*2];
+    if(voicingKey==='shimmer') return [r,r*2,third*2,fifth*2];
+    return [r,third,fifth];
+  }
+  function djChordName(degree,rootFreq,scale7,voicingKey){
+    const r=djDegreeFreq(degree,rootFreq,scale7,-1), third=djDegreeFreq(degree+2,rootFreq,scale7,-1);
+    const semi=Math.round(12*Math.log2(third/r)), minor=semi===3;
+    let suf='maj';
+    if(voicingKey==='open') suf='5';
+    else if(voicingKey==='spread7') suf=minor?'m7':'maj7';
+    else if(voicingKey==='add9') suf=minor?'m(add9)':'add9';
+    else if(voicingKey==='shimmer') suf=minor?'m':'maj';
+    else suf=minor?'m':'maj';
+    return djNoteClass(r)+suf;
+  }
+  function djChordNoteNames(freqs){
+    const seen=[];
+    for(const f of freqs){ const n=djNoteClass(f); if(seen.indexOf(n)<0)seen.push(n); }
+    return seen.join(' ');
+  }
   function djParseCustom(text){
-    const raw=(text||'').trim();
-    if(!raw)return null;
+    const raw=(text||'').trim(); if(!raw)return null;
     const tokens=raw.split(/[\s,|]+/).filter(Boolean);
     const sargamWords={sa:0,re:1,ga:2,ma:3,pa:4,dha:5,ni:6,s:0,r:1,g:2,m:3,p:4,d:5,n:6};
     const isSargam=tokens.some(tok=>{
       const w=tok.toLowerCase().replace(/[',]/g,'');
       return /^(sa|re|ga|ma|pa|dha|ni)$/.test(w)||/[SPNspn]/.test(w.replace(/[#b0-9]/g,''));
     });
-    const scaleS=[0,2,4,5,7,9,11];
-    const mapW={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+    const scaleS=[0,2,4,5,7,9,11], mapW={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
     const notes=[],labels=[];
     for(const tok of tokens){
       if(notes.length>=64)break;
       if(/^[-._0]+$/.test(tok)){notes.push(null);labels.push('–');continue;}
       let semi=0,oct=0,label='';
       if(isSargam){
-        const low=tok.toLowerCase(),wordPart=low.replace(/[',]/g,'');
-        const idx=sargamWords[wordPart];
+        const low=tok.toLowerCase(),wordPart=low.replace(/[',]/g,''),idx=sargamWords[wordPart];
         if(idx===undefined)return {error:tok};
-        semi=scaleS[idx];
-        if(tok.includes("'"))oct=1;
-        if(tok.includes(','))oct=-1;
+        semi=scaleS[idx]; if(tok.includes("'"))oct=1; if(tok.includes(','))oct=-1;
         label=['S','R','G','M','P','D','N'][idx]+(oct>0?"'":oct<0?',':'');
       }else{
         const m=tok.match(/^([A-Ga-g])([#b]?)(-?\d)?$/);
@@ -1375,13 +1754,6 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     }
     return {notes,labels,isSargam};
   }
-  let djPlan=null, djChipMap={}, djRaf=0;
-  function djEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-  function djNoteLabel(f){
-    const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
-    const midi=Math.round(69+12*Math.log2(f/440));
-    return names[((midi%12)+12)%12]+(Math.floor(midi/12)-1);
-  }
   function djVowelClass(v){
     const s=String(v||'').toLowerCase();
     if(/[iy]/.test(s)) return 'high';
@@ -1390,122 +1762,220 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     return 'mid';
   }
   function djSplitSyllables(word){
-    const raw=String(word||'');
-    const lower=raw.toLowerCase();
+    const raw=String(word||''), lower=raw.toLowerCase();
     function isVowelAt(i){
-      const c=lower[i];
-      if('aeiou'.includes(c)) return true;
-      if(c!=='y') return false;
+      const c=lower[i]; if('aeiou'.includes(c)) return true; if(c!=='y') return false;
       const prev=lower[i-1]||'', next=lower[i+1]||'';
-      if('aeiou'.includes(prev)||'aeiou'.includes(next)) return false; // y between/next to vowels is a consonant (Ayesha -> A·ye·sha)
+      if('aeiou'.includes(prev)||'aeiou'.includes(next)) return false; // Ayesha -> A · ye · sha
       return true;
     }
     const nuclei=[]; let i=0;
     while(i<lower.length){
       if(isVowelAt(i)){
-        let j=i+1;
-        while(j<lower.length && 'aeiou'.includes(lower[j])) j++;
-        nuclei.push({start:i,end:j-1,text:lower.slice(i,j)});
-        i=j;
-      }else i++;
+        let j=i+1; while(j<lower.length && 'aeiou'.includes(lower[j])) j++;
+        nuclei.push({start:i,end:j-1,text:lower.slice(i,j)}); i=j;
+      } else i++;
     }
     if(!nuclei.length) return [{text:raw||'',vowel:'a',stress:true}];
     const onsets=new Set(['bl','br','ch','cl','cr','dr','dw','fl','fr','gl','gr','kn','ph','pl','pr','qu','sc','sh','sk','sl','sm','sn','sp','st','sw','th','tr','tw','wh','wr','sch','scr','shr','spl','spr','str','thr']);
     const bounds=[0];
     for(let n=1;n<nuclei.length;n++){
       const prevEnd=nuclei[n-1].end, curStart=nuclei[n].start;
-      let k=curStart-1;
-      while(k>prevEnd && /[a-z]/.test(lower[k]) && !'aeiou'.includes(lower[k])) k--;
-      const cluster=lower.slice(k+1,curStart);
-      let chosen=0;
-      for(let len=Math.min(3,cluster.length);len>=1;len--){
-        const sub=cluster.slice(cluster.length-len);
-        if(len===1 || onsets.has(sub)){ chosen=len; break; }
-      }
+      let k=curStart-1; while(k>prevEnd && /[a-z]/.test(lower[k]) && !'aeiou'.includes(lower[k])) k--;
+      const cluster=lower.slice(k+1,curStart); let chosen=0;
+      for(let len=Math.min(3,cluster.length);len>=1;len--){ const sub=cluster.slice(cluster.length-len); if(len===1||onsets.has(sub)){ chosen=len; break; } }
       bounds.push(Math.max(prevEnd+1,curStart-chosen));
     }
     bounds.push(lower.length);
     const out=[];
-    for(let n=0;n<nuclei.length && n<12;n++){
-      const s=bounds[n];
-      const e=bounds[n+1]>s?bounds[n+1]:Math.min(lower.length,s+1);
+    for(let n=0;n<nuclei.length&&n<12;n++){
+      const s=bounds[n], e=bounds[n+1]>s?bounds[n+1]:Math.min(lower.length,s+1);
       out.push({text:raw.slice(s,e)||raw,vowel:nuclei[n].text,stress:n===0});
     }
     return out.length?out:[{text:raw||'',vowel:'a',stress:true}];
   }
   function djParseWords(raw){
-    const words=[];
-    const re=/[A-Za-z\u00C0-\u024F]+(?:['’][A-Za-z\u00C0-\u024F]+)?|[.,;:!?]+/g;
-    const matches=[...String(raw||'').matchAll(re)];
-    let prev=null;
+    const words=[]; const re=/[A-Za-z\u00C0-\u024F]+(?:['’][A-Za-z\u00C0-\u024F]+)?|[.,;:!?]+/g;
+    const matches=[...String(raw||'').matchAll(re)]; let prev=null;
     for(let mi=0;mi<matches.length;mi++){
-      const m=matches[mi], text=m[0];
+      const text=matches[mi][0];
       if(/[A-Za-z\u00C0-\u024F]/.test(text)){
         const w={word:text,syllables:djSplitSyllables(text),pauseAfter:0,punct:''};
         if(prev&&!prev.punct)prev.pauseAfter=Math.max(prev.pauseAfter,0.45);
         words.push(w); prev=w;
       }else if(prev){
-        prev.punct=text;
-        prev.pauseAfter=/[.?!]/.test(text)?1.55:/[,;:]/.test(text)?0.85:0.55;
+        prev.punct=text; prev.pauseAfter=/[.?!]/.test(text)?1.55:/[,;:]/.test(text)?0.85:0.55;
       }
     }
     return words;
   }
-  function djBuildWordPlan(raw,preset,dur,variant){
-    const words=djParseWords(raw);
-    const scale=djScale(preset), root=preset==='musicbox'?523.25:preset==='bass'?130.81:261.63;
-    const scale7=scale.length>=7?scale:scale.concat(scale.slice(0,7-scale.length).map(x=>x+12));
-    const syllables=[];
+  function djNameProgression(params,rawKey,preset){
+    const pools={
+      major:[[0,4,5,3],[0,5,3,4],[0,3,4,4],[5,3,0,4]],
+      minor:[[0,5,3,4],[0,3,5,4],[0,6,5,4],[0,3,4,0]],
+      pentatonic:[[0,3,4,0],[0,4,3,2],[0,2,3,4]],
+      bhairav:[[0,1,4,0],[0,4,1,0],[0,1,0,4]],
+      dorian:[[0,3,4,2],[0,4,3,6],[0,2,3,4]]
+    };
+    const pool=pools[params.scale.key]||pools.major;
+    const h=djHash(rawKey+'|'+preset+'|'+params.seed+'|prog');
+    return pool[h%pool.length];
+  }
+  function djBuildWordPlan(raw,preset,dur,seed){
+    const p=djNameParams(seed,raw,preset);
+    const words=djParseWords(raw), scale7=djExtendScale(p.scale.semis);
+    let rootFreq=261.63*Math.pow(2,p.key.semi/12);
+    if(preset==='musicbox')rootFreq*=2; else if(preset==='bass')rootFreq*=0.5;
+    const totalSyl=words.reduce((a,w)=>a+w.syllables.length,0);
+    const syllables=[]; let gi=0;
     words.forEach((w,wi)=>{
       w.syllables.forEach((s,si)=>{
-        const degree=djHash((w.word+'|'+s.text+'|'+wi+'|'+si).toLowerCase())%7; // S R G M P D N swara degree
+        const degree=djHash((w.word+'|'+s.text+'|'+wi+'|'+si).toLowerCase())%7;
         const vc=djVowelClass(s.vowel);
-        let oct=vc==='high'?1:vc==='low'?-1:0;
-        let f=root*Math.pow(2,(scale7[degree]+12*oct)/12);
-        while(f<130)f*=2;while(f>1900)f/=2;
-        s.note=f; s.label=djNoteLabel(f); s.word=w.word; s.wordIndex=wi; s.sylIndex=si; s.key=wi+'-'+si;
-        syllables.push(s);
+        const baseOct=vc==='high'?1:vc==='low'?-1:0;
+        const cShift=djContourOct(p.contour.key,gi,totalSyl);
+        const oct=Math.max(-1,Math.min(1,baseOct+cShift));
+        let f=djDegreeFreq(degree,rootFreq,scale7,oct);
+        while(f<110)f*=2; while(f>1950)f/=2;
+        s.note=f; s.label=djNoteLabel(f); s.word=w.word; s.wordIndex=wi; s.sylIndex=si; s.key=wi+'-'+si; s.degree=degree; s.octave=oct;
+        syllables.push(s); gi++;
       });
     });
-    const stepMap={piano:0.27,harmonium:0.34,musicbox:0.17,flute:0.3,guitar:0.23,violin:0.32,sitar:0.2,humming:0.3,voice:0.18,trap:0.145,bass:0.19,robot:0.16};
-    const baseStep=stepMap[preset]||0.22;
-    const unit=baseStep*(0.9+((djHash(raw+'|'+preset+'|'+variant)%21)/100)); // 0.9–1.1
-    const events=[]; let cursor=0, cycles=0;
-    while(cursor<dur&&cycles<80&&syllables.length){
+    const beat=60/p.bpm, grid=beat/4, groove=p.groove.key;
+    const patterns={straight:[1.15,0.85,0.95,0.85],syncopated:[0.65,1.25,0.75,1.15],waltz:[1.0,0.62,0.62,0.78],arpeggiated:[0.8,0.8,0.9,1.1]};
+    const restScales={straight:0.42,syncopated:0.28,waltz:0.55,arpeggiated:0.12};
+    const phraseRests={straight:0.55,syncopated:0.8,waltz:0.7,arpeggiated:0.35};
+    const unit=(DJ_UNIT_BEATS[preset]||0.5)*beat, pat=patterns[groove]||patterns.straight;
+    const qg=sec=>Math.max(grid,Math.round(sec/grid)*grid);
+    const events=[]; let cursor=0, cycles=0, pIdx=0;
+    while(cursor<dur-0.02 && cycles<400 && syllables.length){
       words.forEach(w=>{
         w.syllables.forEach(s=>{
-          if(cursor>=dur)return;
-          const len=unit*(s.stress?1.35:0.9)*(s.vowel&&/[ou]/.test(s.vowel)?1.04:1);
-          events.push({t:cursor,f:s.note,dur:Math.min(len,dur-cursor),vel:s.stress?1.14:0.9,chipKey:s.key,vowel:s.vowel,syllable:s.text,word:w.word});
-          cursor+=len;
+          if(cursor>=dur-0.02)return;
+          const len=Math.min(qg(unit*(s.stress?1.18:0.95)*pat[pIdx%pat.length]),dur-cursor);
+          if(len<grid*0.5)return;
+          events.push({t:cursor,f:s.note,dur:len,vel:s.stress?1.14:0.9,chipKey:s.key,vowel:s.vowel,syllable:s.text,word:w.word});
+          cursor+=len; pIdx++;
         });
-        if(cursor<dur)cursor+=unit*(w.pauseAfter||0.42);
+        if(cursor<dur) cursor=Math.min(dur,cursor+qg(unit*(w.pauseAfter||0.42)*restScales[groove]));
       });
-      if(cursor<dur)cursor+=unit*0.55;
+      if(cursor<dur) cursor=Math.min(dur,cursor+qg(unit*phraseRests[groove]));
       cycles++;
     }
-    if(!events.length&&syllables.length){const s=syllables[0];events.push({t:0,f:s.note,dur:Math.min(dur,unit*1.5),vel:1,chipKey:s.key,vowel:s.vowel,syllable:s.text,word:s.word});}
-    return {words,syllables,events,unit,phrase:raw};
+    if(!events.length&&syllables.length){
+      const s=syllables[0]; events.push({t:0,f:s.note,dur:Math.min(dur,unit*1.5),vel:1,chipKey:s.key,vowel:s.vowel,syllable:s.text,word:s.word});
+    }
+    const barBeats=groove==='waltz'?3:4;
+    return {mode:'name',params:p,words,syllables,events,unit,beat,grid,barBeats,barDur:barBeats*beat,rootFreq,scale7,preset,progression:djNameProgression(p,raw.toLowerCase(),preset),dur,phrase:raw,rawKey:raw.toLowerCase(),seed};
+  }
+
+  /* ---------- mood-based background music definitions ---------- */
+  const DJ_MOODS={
+    calm:{key:'calm',label:'Calm Rain',scale:'major',bpm:[76,94],progressions:[[0,3,5,4],[0,4,3,5],[0,5,3,4]],auto:'musicbox',stepBeats:1,density:0.52,motif:[0,2,4,2,4,2,0,2],octave:0,hold:2.2,padStyle:'warm',padAmp:0.075,melodyAmp:0.27,bassAmp:0.105,desc:'Soft rain ambience, warm pad and a gentle music-box melody.'},
+    sad:{key:'sad',label:'Sad Piano',scale:'minor',bpm:[76,90],progressions:[[0,5,3,4],[0,3,5,4],[0,6,5,4]],auto:'piano',stepBeats:1,density:0.6,motif:[0,2,4,2,7,4,2,0],octave:0,hold:2.4,padStyle:'strings',padAmp:0.065,melodyAmp:0.37,bassAmp:0.10,desc:'Minor felt piano with slow broken chords and a soft string pad.'},
+    lofi:{key:'lofi',label:'Lo-Fi Chill',scale:'dorian',bpm:[82,102],progressions:[[0,3,4,6],[0,4,3,2],[0,2,3,6]],auto:'piano',stepBeats:0.5,density:0.42,motif:[0,4,2,7,4,2,0,4],octave:0,hold:1.35,padStyle:'lofi',padAmp:0.075,melodyAmp:0.30,bassAmp:0.15,desc:'Dusty boom-bap drums, vinyl crackle, mellow keys and a lazy melody.'},
+    romantic:{key:'romantic',label:'Romantic Acoustic',scale:'major',bpm:[84,104],progressions:[[0,4,5,3],[0,5,3,4],[0,3,4,4]],auto:'guitar',stepBeats:0.5,density:0.62,motif:[0,2,4,2,7,4,2,4],octave:0,hold:1.35,padStyle:'strings',padAmp:0.06,melodyAmp:0.33,bassAmp:0.11,desc:'Fingerpicked acoustic guitar over warm strings and a soft bass.'},
+    dark:{key:'dark',label:'Dark Suspense',scale:'bhairav',bpm:[76,92],progressions:[[0,1,4,0],[0,4,1,0],[0,1,0,4]],auto:'violin',stepBeats:2,density:0.72,motif:[0,1,4,1,0,-2,1,0],octave:0,hold:1.8,padStyle:'dark',padAmp:0.088,melodyAmp:0.28,bassAmp:0.17,desc:'Low drone, tense Bhairav intervals, heartbeat pulse and sparse violin.'},
+    hero:{key:'hero',label:'Uplifting Hero',scale:'major',bpm:[110,138],progressions:[[0,4,5,3],[0,3,4,4],[0,4,3,5]],auto:'piano',stepBeats:0.5,density:0.72,motif:[0,2,4,7,4,2,4,7],octave:0,hold:1.15,padStyle:'hero',padAmp:0.085,melodyAmp:0.36,bassAmp:0.15,desc:'Driving drums, bright major chords, string pad and a rising heroic lead.'},
+    focus:{key:'focus',label:'Focus Ambient',scale:'pentatonic',bpm:[76,84],progressions:[[0,3,4,0],[0,4,3,2],[0,2,3,4]],auto:'musicbox',stepBeats:2,density:0.58,motif:[0,2,4,0,2,4,0,2],octave:0,hold:2.1,padStyle:'ambient',padAmp:0.092,melodyAmp:0.21,bassAmp:0.12,desc:'Slow evolving pad, airy texture, sub pulse and sparse bell notes.'}
+  };
+  function djMoodParams(moodKey,seed,instSel){
+    const mood=DJ_MOODS[moodKey]||DJ_MOODS.calm;
+    const key=DJ_KEYS[(djHash(mood.key+'|key')+seed*5)%DJ_KEYS.length];
+    const bpm=(mood.bpm[0])+((djHash(mood.key+'|bpm')+seed)%(mood.bpm[1]-mood.bpm[0]+1));
+    const prog=mood.progressions[(djHash(mood.key+'|prog')+seed)%mood.progressions.length];
+    const voicing=DJ_VOICING_LIST[(djHash(mood.key+'|voi')+seed)%DJ_VOICING_LIST.length];
+    const contour=DJ_CONTOUR_LIST[(djHash(mood.key+'|con')+seed)%DJ_CONTOUR_LIST.length];
+    const instKey=(instSel&&instSel!=='auto'&&DJ_INST_LABELS[instSel])?instSel:mood.auto;
+    return {mood,scale:DJ_SCALE_MAP[mood.scale],key,bpm,prog,voicing,contour,instKey,instSel:instSel||'auto',seed};
+  }
+  function djBuildMoodPlan(moodKey,instSel,dur,seed){
+    const p=djMoodParams(moodKey,seed,instSel), mood=p.mood;
+    const scale7=djExtendScale(p.scale.semis);
+    const rootFreq=261.63*Math.pow(2,p.key.semi/12);
+    const beat=60/p.bpm, barBeats=4, barDur=4*beat, nBars=Math.max(1,Math.ceil(dur/barDur));
+    const prog=p.prog;
+    const chords=prog.map((deg,j)=>{
+      const freqs=djChordFreqs(deg,rootFreq,scale7,p.voicing.key);
+      return {key:'c'+j,degree:deg,name:djChordName(deg,rootFreq,scale7,p.voicing.key),noteNames:djChordNoteNames(freqs),freqs};
+    });
+    const chordBars=[];
+    for(let b=0;b<nBars;b++){
+      const t=b*barDur, d=Math.min(barDur,dur-t); if(d<=0.02)break;
+      const ci=b%chords.length; chordBars.push({t,dur:d,chord:chords[ci],index:ci});
+    }
+    const events=chordBars.map(cb=>({t:cb.t,dur:cb.dur,chipKey:cb.chord.key,f:cb.chord.freqs[0]}));
+    const rnd=djRng(djHash(mood.key+'|'+seed+'|melody|'+p.instKey));
+    const stepBeats=mood.stepBeats, stepSec=stepBeats*beat, stepsPerBar=Math.max(1,Math.round(barBeats/stepBeats));
+    const totalSteps=nBars*stepsPerBar, melodyEvents=[];
+    for(let b=0;b<nBars;b++){
+      const bar=chordBars[b]; if(!bar) break; const ch=bar.chord;
+      for(let si=0;si<stepsPerBar;si++){
+        const gStep=b*stepsPerBar+si, t=b*barDur+si*stepSec; if(t>=dur-0.03) break;
+        const isDown=si===0;
+        const play=isDown?true:(rnd()<mood.density);
+        if(!play) continue;
+        const motif=mood.motif;
+        const variantOffset=(p.seed%2===0)?0:Math.floor(motif.length/2);
+        const offset=motif[(si+variantOffset+b)%motif.length];
+        const cShift=djContourOct(p.contour.key,gStep,Math.max(1,totalSteps));
+        let f=djDegreeFreq(ch.degree+offset,rootFreq,scale7,(mood.octave||0)+cShift);
+        while(f<110)f*=2; while(f>2100)f/=2;
+        let nd=Math.min(stepSec*mood.hold*(0.82+rnd()*0.36),Math.max(0.12,dur-t));
+        nd=Math.max(Math.min(0.12,dur-t),nd);
+        melodyEvents.push({t,f,dur:nd,vel:isDown?1.08:(0.84+rnd()*0.18),vowel:'a',syllable:'',word:''});
+      }
+    }
+    if(!melodyEvents.length&&chordBars.length){
+      const ch=chordBars[0].chord;
+      melodyEvents.push({t:0,f:djKeepRange(djDegreeFreq(ch.degree,rootFreq,scale7,mood.octave||0),110,2100),dur:Math.min(dur,stepSec*mood.hold),vel:1,vowel:'a'});
+    }
+    const progLabel=chords.map(c=>c.name).join(' – ');
+    return {mode:'mood',moodKey:mood.key,mood,params:p,seed,dur,instKey:p.instKey,instSel:p.instSel,instrumentLabel:DJ_INST_LABELS[p.instKey]||p.instKey,scale:p.scale,key:p.key,bpm:p.bpm,voicing:p.voicing,contour:p.contour,progression:prog,progLabel,chords,chordBars,events,melodyEvents,rootFreq,scale7,beat,barDur,barBeats,stepsPerBar,stepSec};
+  }
+
+  /* ---------- plans, chips and live Vermilion highlight ---------- */
+  function djRenderParams(plan){
+    const el=$('djParams'); if(!el||!plan)return;
+    const p=plan.params, seed=plan.seed||0;
+    let items;
+    if(plan.mode==='mood'){
+      items=[['Mood',plan.mood.label,'mood'],['Instrument',plan.instrumentLabel,'instrument'],['Key',plan.key.label,'key'],['BPM',String(plan.bpm),'bpm'],['Scale',plan.scale.label,'scale'],['Progression',plan.progLabel,'progression'],['Voicing',plan.voicing.label,'voicing'],['Octave',plan.contour.label,'contour'],['Variation','#'+(seed+1),'variation']];
+    }else{
+      items=[['Scale',p.scale.label,'scale'],['BPM',String(p.bpm),'bpm'],['Groove',p.groove.label,'groove'],['Voicing',p.voicing.label,'voicing'],['Octave',p.contour.label,'contour'],['Key',p.key.label,'key'],['Variation','#'+(seed+1),'variation']];
+    }
+    el.dataset.seed=String(seed); el.dataset.mode=plan.mode;
+    el.innerHTML=items.map(it=>'<span class="dj-param" data-param="'+it[2]+'">'+djEsc(it[0])+' <b>'+djEsc(it[1])+'</b></span>').join('');
   }
   function djShowNotes(notes,prefix){
-    const el=$('djNotes');if(!el)return;
-    const arr=notes||[];
-    const parts=arr.map(f=>{
-      if(!f)return '<span style="opacity:.5">–</span>';
-      return '<b>'+djNoteLabel(f)+'</b>';
-    });
-    el.innerHTML=prefix+' '+parts.join(' ');
+    const el=$('djNotes'); if(!el)return;
+    const parts=(notes||[]).map(f=>f?'<b>'+djNoteLabel(f)+'</b>':'<span style="opacity:.5">–</span>');
+    el.innerHTML=djEsc(prefix)+' '+parts.join(' ');
   }
-  function djRenderChips(plan,customText){
+  function djRenderChips(plan){
     const wrap=$('djSyllables'); if(!wrap)return;
     wrap.innerHTML=''; djChipMap={};
-    if(customText){
-      const empty=document.createElement('span'); empty.className='dj-chip-empty'; empty.textContent='Own melody mode is active — typed notes take over the word engine.';
-      wrap.appendChild(empty); return;
+    if(!plan){
+      const e=document.createElement('span'); e.className='dj-chip-empty'; e.textContent='Type a name or sentence to see Word → Syllable → Note chips.'; wrap.appendChild(e); return;
     }
-    if(!plan||!plan.words.length){
-      const empty=document.createElement('span'); empty.className='dj-chip-empty'; empty.textContent='Type a name or sentence to see Word → Syllable → Note chips.';
-      wrap.appendChild(empty); return;
+    if(plan.mode==='custom'){
+      const e=document.createElement('span'); e.className='dj-chip-empty'; e.textContent=plan.message||'Own melody mode is active — typed notes take over the word engine.'; wrap.appendChild(e); return;
+    }
+    if(plan.mode==='mood'){
+      if(!plan.chords.length){ const e=document.createElement('span'); e.className='dj-chip-empty'; e.textContent='Choose a mood to see its chord progression.'; wrap.appendChild(e); return; }
+      const frag=document.createDocumentFragment();
+      plan.chords.forEach((ch,i)=>{
+        const chip=document.createElement('span'); chip.className='dj-syl dj-chord'; chip.dataset.key=ch.key;
+        const b=document.createElement('b'); b.textContent=ch.name;
+        const small=document.createElement('small'); small.textContent=ch.noteNames;
+        chip.appendChild(b); chip.appendChild(small);
+        chip.title='Chord '+(i+1)+' → '+ch.name+' ('+ch.noteNames+')';
+        frag.appendChild(chip); djChipMap[ch.key]=chip;
+      });
+      wrap.appendChild(frag); return;
+    }
+    if(!plan.words.length){
+      const e=document.createElement('span'); e.className='dj-chip-empty'; e.textContent='Type a name or sentence to see Word → Syllable → Note chips.'; wrap.appendChild(e); return;
     }
     const frag=document.createDocumentFragment();
     plan.words.forEach((w,wi)=>{
@@ -1518,33 +1988,31 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
         chip.title=w.word+' → '+(s.text||'')+' → '+(s.note?djNoteLabel(s.note):'—');
         group.appendChild(chip); djChipMap[wi+'-'+si]=chip;
       });
-      if(w.punct){const rest=document.createElement('span');rest.className='dj-syl';rest.innerHTML='<b>'+djEsc(w.punct)+'</b><small>rest</small>';group.appendChild(rest);}
+      if(w.punct){ const rest=document.createElement('span'); rest.className='dj-syl'; rest.innerHTML='<b>'+djEsc(w.punct)+'</b><small>rest</small>'; group.appendChild(rest); }
       frag.appendChild(group);
-      if(wi<plan.words.length-1){const gap=document.createElement('span');gap.className='dj-word-gap';frag.appendChild(gap);}
+      if(wi<plan.words.length-1){ const gap=document.createElement('span'); gap.className='dj-word-gap'; frag.appendChild(gap); }
     });
     wrap.appendChild(frag);
   }
   function djEventAt(t){
     if(!djPlan||!djPlan.events.length)return null;
-    const evs=djPlan.events; let lo=0,hi=evs.length-1,ans=null;
-    while(lo<=hi){const mid=(lo+hi)>>1;if(evs[mid].t<=t){ans=evs[mid];lo=mid+1;}else hi=mid-1;}
-    return ans||evs[0];
+    const evs=djPlan.events; let lo=0,hi=evs.length-1,ans=-1;
+    while(lo<=hi){ const mid=(lo+hi)>>1; if(evs[mid].t<=t){ ans=mid; lo=mid+1; } else hi=mid-1; }
+    if(ans<0)return null;
+    const ev=evs[ans], end=ev.t+(ev.dur||0);
+    return t<=end+0.0005?ev:null; // rests / gaps leave no chip highlighted
   }
-  function djMarkChip(key){
-    Object.keys(djChipMap).forEach(k=>djChipMap[k].classList.toggle('on',k===key));
-  }
+  function djMarkChip(key){ Object.keys(djChipMap).forEach(k=>djChipMap[k].classList.toggle('on',key!=null&&k===key)); }
   function djTickChip(){
     const a=$('djPlayer');
     if(!a||a.paused||!djPlan){djMarkChip(null);return;}
-    const ev=djEventAt(a.currentTime||0);
-    djMarkChip(ev?ev.chipKey:null);
+    const ev=djEventAt(a.currentTime||0); djMarkChip(ev?ev.chipKey:null);
   }
   function djAnimateChips(){
     cancelAnimationFrame(djRaf);
     const a=$('djPlayer');
     if(!a||a.paused||!djPlan){djMarkChip(null);return;}
-    const ev=djEventAt(a.currentTime||0);
-    djMarkChip(ev?ev.chipKey:null);
+    const ev=djEventAt(a.currentTime||0); djMarkChip(ev?ev.chipKey:null);
     djRaf=requestAnimationFrame(djAnimateChips);
   }
   $('djPlayer').addEventListener('play',()=>{cancelAnimationFrame(djRaf);djTickChip();djRaf=requestAnimationFrame(djAnimateChips);});
@@ -1552,29 +2020,51 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
   $('djPlayer').addEventListener('seeked',djTickChip);
   $('djPlayer').addEventListener('pause',()=>{cancelAnimationFrame(djRaf);djRaf=0;djMarkChip(null);});
   $('djPlayer').addEventListener('ended',()=>{cancelAnimationFrame(djRaf);djRaf=0;djMarkChip(null);});
-  function djUpdateNotes(){
+  function djRenderNameNotes(plan){
+    const el=$('djNotes'); if(!el)return;
+    if(plan.words.length){
+      el.textContent='Word cadence: '+plan.words.map(w=>w.syllables.map(s=>s.text).join(' · ')).join('   /   ')+'  →  '+plan.syllables.length+' syllable notes · '+plan.params.scale.label+' scale, key of '+plan.params.key.label+', '+plan.params.bpm+' BPM, '+plan.params.groove.label+' groove, '+plan.params.voicing.label+' voicing, '+plan.params.contour.label+' contour.';
+    }else el.textContent='Type letters to create a word-and-syllable melody.';
+  }
+  function djRenderMoodNotes(plan){
+    const el=$('djNotes'); if(!el)return;
+    el.innerHTML='<b>'+djEsc(plan.mood.label)+'</b> · '+plan.chordBars.length+' bar'+(plan.chordBars.length===1?'':'s')+' · '+plan.melodyEvents.length+' melody note'+(plan.melodyEvents.length===1?'':'s')+' · progression '+djEsc(plan.progLabel)+'. '+djEsc(plan.mood.desc);
+  }
+  function djUpdateNamePreview(){
     const customText=($('djNotesIn')&&$('djNotesIn').value||'').trim();
+    const raw=($('djName').value||'').trim()||'Ayesha';
+    const preset=$('djPreset').value||'guitar';
+    const dur=Math.max(4,Math.min(30,parseInt($('djSecs').value||'15',10)||15));
+    const p=djNameParams(variationSeed,raw,preset);
+    djRenderParams({mode:'name',params:p,seed:variationSeed});
     if(customText){
       const custom=djParseCustom(customText);
-      if(custom&&custom.error){$('djNotes').textContent='Unknown note "'+custom.error+'". Use C D E F G A B or S R G M P D N.';djPlan=null;djRenderChips(null,customText);return;}
-      if(custom){djPlan=null;djShowNotes(custom.notes,custom.isSargam?'Your Sargam tune:':'Your own tune:');djRenderChips(null,customText);return;}
+      if(custom&&custom.error){
+        $('djNotes').textContent='Unknown note "'+custom.error+'". Use C D E F G A B or S R G M P D N.';
+        djPlan=null; djMarkChip(null); djRenderChips({mode:'custom',message:'Fix the note line to preview.'}); return;
+      }
+      if(custom){
+        djPlan=null; djMarkChip(null);
+        djRenderChips({mode:'custom',message:'Own melody mode is active — typed notes take over the word engine.'});
+        djShowNotes(custom.notes,custom.isSargam?'Your Sargam tune:':'Your own tune:');
+        return;
+      }
     }
-    const raw=($('djName').value||'').trim()||'Ayesha';
-    const dur=Math.max(4,Math.min(30,parseInt($('djSecs').value||'15',10)));
-    djPlan=djBuildWordPlan(raw,$('djPreset').value,dur,djVariant);
-    djRenderChips(djPlan,'');
-    if(djPlan.words.length){
-      $('djNotes').textContent='Word cadence: '+djPlan.words.map(w=>w.syllables.map(s=>s.text).join(' · ')).join('   /   ')+'  →  '+djPlan.syllables.length+' syllable notes.';
-    }else{
-      $('djNotes').textContent='Type letters to create a word-and-syllable melody.';
-    }
+    const plan=djBuildWordPlan(raw,preset,dur,variationSeed);
+    djPlan=plan; djLastKind='name'; djRenderChips(plan); djRenderNameNotes(plan);
   }
+  function djUpdateMoodPreview(){
+    const moodKey=$('djMood').value||'calm', instSel=$('djMoodInst').value||'auto';
+    const dur=Math.max(4,Math.min(60,parseInt($('djMoodSecs').value||'20',10)||20));
+    const plan=djBuildMoodPlan(moodKey,instSel,dur,variationSeed);
+    djPlan=plan; djLastKind='mood'; djRenderParams(plan); djRenderChips(plan); djRenderMoodNotes(plan);
+  }
+  function djUpdatePreview(){ if(djMode==='mood') djUpdateMoodPreview(); else djUpdateNamePreview(); }
   function djWhisperTone(out,sr,start,dur,freq,amp,v){
     const s0=Math.floor(start*sr); if(s0>=out.length)return;
     const n=Math.min(out.length-s0,Math.floor(dur*sr));
     const vowel=String(v||'a')[0].toLowerCase();
-    const f1=({a:800,e:500,i:300,o:500,u:350}[vowel]||600);
-    const f2=({a:1200,e:1800,i:2300,o:900,u:800}[vowel]||1200);
+    const f1=({a:800,e:500,i:300,o:500,u:350}[vowel]||600), f2=({a:1200,e:1800,i:2300,o:900,u:800}[vowel]||1200);
     let lp=0;
     for(let i=0;i<n;i++){
       const t=i/sr, env=Math.min(1,t/0.02)*Math.max(0,1-t/Math.max(0.03,dur));
@@ -1583,139 +2073,388 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
       out[s0+i]+=(lp*0.75+form)*amp*env;
     }
   }
-  function djGenerate(){
-    const raw=($('djName').value||'').trim()||'Ayesha';
-    const customText=($('djNotesIn')&&$('djNotesIn').value||'').trim();
-    const custom=customText?djParseCustom(customText):null;
-    if(customText&&custom&&custom.error){setStatus('djStatus','Unknown note "'+custom.error+'". Use C D E G or S R G M P D N ( - for rest ).','err');return;}
-    const customMode=!!(custom&&custom.notes&&custom.notes.some(f=>f));
-    if(customText&&!customMode){setStatus('djStatus','Your melody has no notes — add notes like C D E G or S R G M P D N.','err');return;}
-    const preset=$('djPreset').value,sr=44100;
-    const dur=Math.max(4,Math.min(30,parseInt($('djSecs').value||'15',10)));
-    const name=raw.toUpperCase();
-    const scale=djScale(preset), root=preset==='musicbox'?523.25:preset==='bass'?130.81:261.63;
-    const rnd=djRng(djHash(name+'|'+preset+'|'+djVariant+'|'+customText));
-    const stepMap={piano:0.27,harmonium:0.34,musicbox:0.17,flute:0.3,guitar:0.23,violin:0.32,sitar:0.2,humming:0.3,voice:0.18,trap:0.145,bass:0.19,robot:0.16};
-    const step=stepMap[preset]||0.22;
-    const len=Math.floor(sr*dur),out=new Float32Array(len);
-    let plan=null, events=[];
-    if(customMode){
-      djPlan=null; djRenderChips(null,customText);
-      const cs=Math.max(0.09,step*(0.9+rnd()*0.25));
-      const steps=Math.ceil(dur/cs);
-      for(let i=0;i<steps;i++){
-        const f=custom.notes[i%custom.notes.length];
-        if(f==null)continue;
-        const t=i*cs;if(t>=dur)break;
-        events.push({t,f,dur:cs*(1.5+rnd()*0.4),vel:1,chipKey:null,vowel:'a'});
+
+  /* ---------- name-mode accompaniment and mood extras ---------- */
+  function djAccGrooveDrums(out,sr,dur,preset,params,rnd){
+    const beat=60/params.bpm, groove=params.groove.key;
+    const inten={trap:1,bass:1,robot:0.82,sitar:0.62,voice:0.6,guitar:0.38,piano:0.3,harmonium:0.26,musicbox:0.22,flute:0.18,violin:0.24,humming:0.2}[preset]||0.3;
+    const barBeats=groove==='waltz'?3:4, barDur=barBeats*beat, nBars=Math.ceil(dur/barDur);
+    for(let b=0;b<nBars;b++){
+      const t0=b*barDur;
+      if(groove==='waltz'){
+        if(t0<dur) djKick(out,sr,t0,0.24*inten);
+        for(const off of [1,2]){ const t=t0+off*beat; if(t<dur) djSnare(out,sr,t,0.055*inten,rnd); }
+        for(let k=0;k<barBeats*2;k++){ const t=t0+k*beat/2; if(t<dur) djHat(out,sr,t,(k%2?0.028:0.045)*inten,rnd); }
+      }else if(groove==='syncopated'){
+        for(const off of [0,0.75,2.5]){ const t=t0+off*beat; if(t<dur) djKick(out,sr,t,(off===0?0.25:0.18)*inten); }
+        for(const off of [1,3]){ const t=t0+off*beat; if(t<dur) djSnare(out,sr,t,0.13*inten,rnd); }
+        const sub=inten>0.55?0.25:0.5;
+        for(let k=0;k<4/sub;k++){ const t=t0+k*sub*beat; if(t<dur) djHat(out,sr,t,(k%2?0.045:0.03)*inten,rnd); }
+      }else if(groove==='arpeggiated'){
+        if(t0<dur) djKick(out,sr,t0,0.15*inten);
+        for(let k=0;k<8;k++){
+          const t=t0+k*beat/2; if(t>=dur) break;
+          if(k===0){ continue; }
+          if(inten>0.35) djHat(out,sr,t,(k%2?0.038:0.024)*inten,rnd);
+        }
+      }else{
+        for(const off of [0,2]){ const t=t0+off*beat; if(t<dur) djKick(out,sr,t,0.24*inten); }
+        for(const off of [1,3]){ const t=t0+off*beat; if(t<dur) djSnare(out,sr,t,0.12*inten,rnd); }
+        for(let k=0;k<barBeats*2;k++){ const t=t0+k*beat/2; if(t<dur) djHat(out,sr,t,(k%2?0.03:0.048)*inten,rnd); }
       }
-    }else{
-      plan=djBuildWordPlan(raw,preset,dur,djVariant);
-      djPlan=plan;
-      djRenderChips(plan,'');
-      events=plan.events.slice();
     }
-    if(!events.length){setStatus('djStatus','Could not make a melody from that text. Add letters or a custom note line.','err');return;}
-    const liveFeel=(preset==='guitar'||preset==='sitar')?1:0.65;
+  }
+  function djRenderNameAccompaniment(out,sr,dur,preset,params,progression,rootFreq,scale7){
+    const beat=60/params.bpm, groove=params.groove.key, voicing=params.voicing.key;
+    const barBeats=groove==='waltz'?3:4, barDur=barBeats*beat, nBars=Math.ceil(dur/barDur);
+    const rnd=djRng(djHash('acc|'+params.key.label+'|'+preset+'|'+params.bpm+'|'+groove+'|'+voicing+'|'+params.contour.key+'|'+params.seed));
+    const padStyles={piano:'warm',harmonium:'harmonium',musicbox:'warm',flute:'warm',violin:'strings',humming:'warm',voice:'warm',guitar:'warm',sitar:'warm',trap:'dark',bass:'dark',robot:'dark'};
+    const padAmps={piano:0.055,harmonium:0.08,musicbox:0.04,flute:0.06,violin:0.07,humming:0.065,voice:0.06,guitar:0.04,sitar:0.045,trap:0.05,bass:0.05,robot:0.045};
+    const bassAmps={piano:0.10,harmonium:0.11,musicbox:0.07,flute:0.085,violin:0.10,humming:0.085,voice:0.11,guitar:0.10,sitar:0.11,robot:0.08};
+    for(let b=0;b<nBars;b++){
+      const t0=b*barDur, rem=Math.max(0,dur-t0); if(rem<=0.02) break;
+      const deg=progression[b%progression.length];
+      const freqs=djChordFreqs(deg,rootFreq,scale7,voicing), bassF=djBassFreq(deg,rootFreq,scale7);
+      const bd=Math.min(barDur,rem);
+      /* warm pad + bass layer for every instrument */
+      if(rem>0.08) djWarmPad(out,sr,t0+0.01,Math.min(rem,barDur+0.06),freqs,padAmps[preset]||0.045,padStyles[preset]||'warm');
+      if(preset!=='trap'&&preset!=='bass'){
+        const bAmp=bassAmps[preset]||0.1;
+        if(t0<dur) djBassNote(out,sr,t0,Math.min(bd*0.94,rem),bassF,bAmp,'warm');
+        if(groove==='straight'&&barBeats===4&&t0+2*beat<dur) djBassNote(out,sr,t0+2*beat,Math.min(beat*0.8,rem-2*beat),bassF,bAmp*0.55,'warm');
+        else if(groove==='syncopated'&&t0+2.5*beat<dur) djBassNote(out,sr,t0+2.5*beat,Math.min(beat*0.7,rem-2.5*beat),bassF,bAmp*0.62,'warm');
+        else if(groove==='arpeggiated'&&t0+2*beat<dur) djBassNote(out,sr,t0+2*beat,Math.min(beat*0.8,rem-2*beat),bassF,bAmp*0.6,'warm');
+      }
+      const safe=(t)=>t<dur-0.01;
+      if(preset==='guitar'){
+        if(groove==='arpeggiated'){
+          for(let k=0;k<barBeats*2;k++){ const t=t0+k*beat/2; if(!safe(t))break; const f=djKeepRange(freqs[k%freqs.length],65,1200); djTone(out,sr,t,Math.min(beat*0.95,rem-k*beat/2),f,(k%4===0?0.12:0.085),'guitar',rnd); }
+        }else if(groove==='waltz'){
+          for(const off of [1,2]){ const t=t0+off*beat; if(!safe(t))continue; freqs.forEach((f,i)=>{ if(t+i*0.012<dur) djTone(out,sr,t+i*0.012,Math.min(beat*0.8,rem-off*beat-i*0.012),djKeepRange(f,65,1200),0.075,'guitar',rnd); }); }
+        }else{
+          const offs=groove==='syncopated'?[0,1.5,2.5]:[0,2];
+          offs.forEach((off,oi)=>{ const t=t0+off*beat; if(!safe(t))return; freqs.forEach((f,i)=>{ if(t+i*0.012<dur) djTone(out,sr,t+i*0.012,Math.min(beat*1.5,rem-off*beat-i*0.012),djKeepRange(f,65,1200),(oi===0?0.10:0.075),'guitar',rnd); }); });
+        }
+      }else if(preset==='sitar'){
+        const seq=groove==='arpeggiated'?[0,1,2,3,2,1]:[0,2,1,2];
+        const cnt=groove==='waltz'?6:8;
+        for(let k=0;k<cnt;k++){ const t=t0+k*beat/(groove==='waltz'?2:2); if(!safe(t))break; const idx=seq[k%seq.length]%freqs.length; djTone(out,sr,t,Math.min(beat*(k%2?0.45:0.75),Math.max(0.05,rem-k*beat/2)),djKeepRange(freqs[idx],80,1250),k%2?0.065:0.095,'sitar',rnd); }
+      }else if(preset==='piano'){
+        if(groove==='waltz'){
+          for(const off of [1,2]){ const t=t0+off*beat; if(!safe(t))continue; freqs.slice(0,3).forEach((f,i)=>{ if(t+i*0.01<dur) djTone(out,sr,t+i*0.01,Math.min(beat*0.9,rem-off*beat-i*0.01),djKeepRange(f,65,1400),0.085,'piano',rnd); }); }
+        }else{
+          const idxs=groove==='arpeggiated'?[0,1,2,3,2,1,0,2]:[0,1,2,1];
+          const step=groove==='arpeggiated'?beat/2:beat;
+          const total=groove==='arpeggiated'?barBeats*2:Math.round(barBeats);
+          for(let k=0;k<total;k++){ const t=t0+k*step; if(!safe(t))break; const f=freqs[idxs[k%idxs.length]%freqs.length]*(k%4===3?1.0:1.0); djTone(out,sr,t,Math.min(step*1.5,rem-k*step),djKeepRange(f*2,120,1600),(k===0?0.09:0.062),'piano',rnd); }
+          if(groove==='syncopated'){ const t=t0+2.5*beat; if(safe(t)) freqs.slice(0,3).forEach((f,i)=>{ if(t+i*0.01<dur) djTone(out,sr,t+i*0.01,Math.min(beat*1.1,rem-2.5*beat-i*0.01),djKeepRange(f*2,120,1600),0.07,'piano',rnd); }); }
+        }
+      }else if(preset==='harmonium'){
+        if(safe(t0)) freqs.slice(0,3).forEach((f,i)=>{ if(t0+i*0.01<dur) djTone(out,sr,t0+i*0.01,Math.min(bd*0.86,rem-i*0.01),djKeepRange(f,80,1100),0.085,'harmonium',rnd); });
+        for(const off of (groove==='waltz'?[1,2]:(groove==='syncopated'?[1.5,2.5]:[2]))){ const t=t0+off*beat; if(safe(t)) djTone(out,sr,t,Math.min(beat*0.65,rem-off*beat),djKeepRange(freqs[2]||freqs[0],120,1100),0.06,'harmonium',rnd); }
+      }else if(preset==='musicbox'){
+        const step=groove==='arpeggiated'?beat/2:beat;
+        const cnt=groove==='arpeggiated'?barBeats*2:(groove==='waltz'?3:Math.min(barBeats,3));
+        for(let k=0;k<cnt;k++){ const t=t0+(groove==='waltz'?k: k+(groove==='syncopated'?0.5:0))*step; if(!safe(t))continue; const f=djKeepRange(freqs[(k+1)%freqs.length]*2,220,2200); djTone(out,sr,t,Math.min(0.9,rem-Math.max(0,t-t0)),k%2?0.045:0.062,'musicbox',rnd); }
+      }else if(preset==='flute'){
+        if(groove==='waltz'||groove==='syncopated'){ const t=t0+beat*(groove==='waltz'?1:1.5); if(safe(t)) djTone(out,sr,t,Math.min(beat*1.4,rem-beat),djKeepRange(freqs[1]||freqs[0],180,1000),0.045,'flute',rnd); }
+      }else if(preset==='violin'){
+        if(safe(t0)) freqs.slice(0,3).forEach((f,i)=>{ if(t0+i*0.02<dur) djTone(out,sr,t0+i*0.02,Math.min(bd*0.9,rem-i*0.02),djKeepRange(f*2,120,1400),0.05,'violin',rnd); });
+      }else if(preset==='humming'){
+        if(groove==='arpeggiated'||groove==='waltz'){
+          for(const off of (groove==='waltz'?[1,2]:[1,3])){ const t=t0+off*beat; if(safe(t)) djTone(out,sr,t,Math.min(beat*0.8,rem-off*beat),djKeepRange(freqs[(off+1)%freqs.length],120,900),0.04,'piano',rnd); }
+        }
+      }else if(preset==='voice'){
+        for(const off of (groove==='waltz'?[1,2]:(groove==='syncopated'?[0,1.5,2.5]:[0,2]))){ const t=t0+off*beat; if(!safe(t))continue; djTone(out,sr,t,Math.min(beat*0.7,rem-off*beat),djKeepRange(freqs[0]*2,150,1100),0.06,'voice',rnd); }
+      }else if(preset==='robot'){
+        for(let k=0;k<barBeats*2;k+=2){ const t=t0+k*beat/2; if(!safe(t))break; djTone(out,sr,t,Math.min(beat*0.65,rem-k*beat/2),djKeepRange(freqs[(k/2)%freqs.length],110,1000),0.06,'robot',rnd); }
+      }
+      if(preset==='trap'||preset==='bass'){
+        const bass=Math.max(55,Math.min(145,bassF));
+        const offs=groove==='syncopated'?[0,1.5,2.75]:(groove==='waltz'?[0,2]:(groove==='arpeggiated'?[0,2]:[0,2.5]));
+        offs.forEach((off,oi)=>{ const t=t0+off*beat; if(!safe(t))return; const d=Math.min(beat*1.15,rem-off*beat); djBass808(out,sr,t,Math.max(0.08,d),bass*(oi%2?1.5:1),(oi===0?0.30:0.22)*(preset==='bass'?1.08:0.95)); });
+      }
+    }
+    djAccGrooveDrums(out,sr,dur,preset,params,rnd);
+    if(preset==='piano'||preset==='humming'||preset==='flute'||preset==='violin'||preset==='harmonium') djEcho(out,sr,0.27,0.17);
+    else if(preset==='guitar'||preset==='sitar') djEcho(out,sr,0.17,0.13);
+    else if(preset==='musicbox') djEcho(out,sr,0.22,0.24);
+  }
+  function djCustomEvents(custom,preset,dur,params){
+    const beat=60/params.bpm, grid=beat/4, ub=DJ_UNIT_BEATS[preset]||0.5;
+    const grooveK=params.groove.key;
+    const cs=Math.max(grid,Math.round(ub*beat/grid)*grid)*(grooveK==='syncopated'?0.8:grooveK==='arpeggiated'?0.9:1);
+    const events=[], steps=Math.min(1600,Math.ceil(dur/Math.max(0.05,cs)));
+    for(let i=0;i<steps;i++){
+      const t=i*cs; if(t>=dur-0.01) break;
+      const f=custom.notes[i%custom.notes.length]; if(f==null) continue;
+      events.push({t,f,dur:Math.min(cs*1.12,dur-t),vel:1,chipKey:null,vowel:'a',syllable:'',word:''});
+    }
+    return events;
+  }
+  function djFinishAudio(blob,filename,statusMsg){
+    djBlob=blob;
+    if(djUrl)URL.revokeObjectURL(djUrl);
+    djUrl=URL.createObjectURL(blob);
+    play('djPlayer',djUrl);
+    $('djDownload').classList.remove('hide');
+    $('djDownload').onclick=()=>dlBlob(djBlob,filename);
+    setStatus('djStatus',statusMsg,'ok');
+  }
+
+  /* ---------- mood-mode audio renderer: chords + melody + warm pad + bass + mood layers ---------- */
+  function djMoodExtras(out,sr,plan,rnd){
+    const mood=plan.mood, key=mood.key, beat=plan.beat, barDur=plan.barDur, dur=plan.dur;
+    const nBars=plan.chordBars.length, prog=plan.progression, scale7=plan.scale7, rootFreq=plan.rootFreq, voicing=plan.voicing.key;
+    const safe=t=>t<dur-0.02;
+    if(key==='calm'){
+      /* soft rain bed: band-passed noise + slow swell + sparse droplets (no transcript/text overlays) */
+      let lp=0, bp=0, bp2=0; const f=2*Math.sin(Math.PI*2400/sr);
+      for(let i=0;i<out.length;i++){
+        const t=i/sr, w=rnd()*2-1;
+        const low=lp+=0.08*(w-lp);
+        bp+=f*bp2; const high=w-bp-0.7*bp2; bp2+=f*high;
+        const swell=0.72+0.28*Math.sin(2*Math.PI*0.09*t+0.6*Math.sin(2*Math.PI*0.023*t));
+        out[i]+=(bp2*0.016+low*0.018)*swell;
+      }
+      for(let b=0;b<nBars;b++){
+        const t0=b*barDur;
+        for(let k=0;k<2;k++){
+          const t=t0+(0.28+k*0.41+rnd()*0.18)*barDur; if(!safe(t))continue;
+          const fDrop=900+rnd()*900; const s0=Math.floor(t*sr), n=Math.min(out.length-s0,Math.floor(sr*0.09));
+          for(let i=0;i<n;i++){ const tt=i/sr; out[s0+i]+=Math.sin(2*Math.PI*fDrop*tt*(1-tt*1.8))*Math.exp(-tt*38)*0.022; }
+        }
+      }
+    }else if(key==='sad'){
+      for(let b=0;b<nBars;b++){
+        const cb=plan.chordBars[b]; if(!cb)break; const t0=cb.t;
+        const freqs=djChordFreqs(prog[b%prog.length],rootFreq,scale7,'open').map(f=>djKeepRange(f*2,130,1500));
+        freqs.forEach((f,i)=>{ const t=t0+i*beat*0.52; if(safe(t)) djTone(out,sr,t,Math.min(beat*2.0,Math.max(0.1,dur-t)),f,0.105-i*0.012,'piano',rnd); });
+      }
+    }else if(key==='lofi'){
+      for(let b=0;b<nBars;b++){
+        const cb=plan.chordBars[b]; if(!cb)break; const t0=cb.t, freqs=cb.chord.freqs.map(f=>djKeepRange(f*2,120,1400));
+        for(const off of [0,2.5]){ const t=t0+off*beat; if(!safe(t))continue; freqs.slice(0,3).forEach((f,i)=>{ if(t+i*0.015<dur) djTone(out,sr,t+i*0.015,Math.min(beat*1.1,Math.max(0.1,dur-t-i*0.015)),f,0.075,'piano',rnd); }); }
+        for(const off of [0,2.5]){ const t=t0+off*beat; if(safe(t)) djKick(out,sr,t,0.22); }
+        for(const off of [1,3]){ const t=t0+off*beat; if(safe(t)) djSnare(out,sr,t,0.105,rnd); }
+        for(let k=0;k<8;k++){ let t=t0+k*beat/2+(k%2?beat*0.07:0); if(!safe(t))break; djHat(out,sr,t,(k%2?0.032:0.046),rnd); }
+      }
+      /* dusty vinyl crackle + soft hiss */
+      let lp=0;
+      for(let i=0;i<out.length;i++){
+        const w=rnd()*2-1; lp+=0.18*(w-lp);
+        out[i]+=lp*0.006;
+        if(rnd()<0.00006){ const s0=i, n=Math.min(out.length-i,Math.floor(sr*0.008)); for(let q=0;q<n;q++){ out[s0+q]+=(rnd()*2-1)*Math.exp(-q/(sr*0.0018))*0.035; } }
+      }
+    }else if(key==='romantic'){
+      for(let b=0;b<nBars;b++){
+        const cb=plan.chordBars[b]; if(!cb)break; const t0=cb.t;
+        const fs=cb.chord.freqs.map(f=>djKeepRange(f*2,110,1500)); if(fs.length<4) fs.push(djKeepRange(fs[0]*2,110,1500));
+        const order=[0,1,2,3,2,1,2,3];
+        for(let k=0;k<8;k++){ const t=t0+k*beat/2; if(!safe(t))break; const f=fs[order[k]%fs.length]; djTone(out,sr,t,Math.min(beat*0.95,Math.max(0.08,dur-t)),f,k===0?0.12:0.085,'guitar',rnd); }
+        for(let k=0;k<8;k++){ const t=t0+k*beat/2; if(safe(t)&&k%2===1) djHat(out,sr,t,0.026,rnd); }
+      }
+    }else if(key==='dark'){
+      for(let b=0;b<nBars;b++){
+        const cb=plan.chordBars[b]; if(!cb)break; const t0=cb.t, d=cb.dur;
+        for(const beatOff of [0,2]){
+          const t=t0+beatOff*beat; if(!safe(t))continue; djKick(out,sr,t,beatOff===0?0.2:0.14);
+          const t2=t+beat*0.3; if(safe(t2)) djKick(out,sr,t2,0.09);
+        }
+        for(const off of [0.5,1.5,2.5,3.5]){ const t=t0+off*beat; if(safe(t)) djHat(out,sr,t,0.028,rnd); }
+        /* high tension drone + low swell */
+        const top=djKeepRange(djDegreeFreq(prog[b%prog.length]+1,rootFreq,scale7,2),520,1600);
+        const s0=Math.floor(t0*sr), n=Math.min(out.length-s0,Math.floor((d+0.1)*sr));
+        for(let i=0;i<n;i++){ const t=i/sr, env=Math.min(1,t/0.5)*Math.min(1,(d-t)/0.5); out[s0+i]+=(Math.sin(2*Math.PI*top*t)+0.4*Math.sin(2*Math.PI*top*1.007*t))*0.018*Math.max(0,env); }
+      }
+    }else if(key==='hero'){
+      for(let b=0;b<nBars;b++){
+        const cb=plan.chordBars[b]; if(!cb)break; const t0=cb.t, fs=cb.chord.freqs.map(f=>djKeepRange(f*2,130,1600));
+        for(const off of [0,1.5,2,3.25]){ const t=t0+off*beat; if(safe(t)) djKick(out,sr,t,off===0?0.25:0.19); }
+        for(const off of [1,3]){ const t=t0+off*beat; if(safe(t)) djSnare(out,sr,t,0.125,rnd); }
+        for(let k=0;k<8;k++){ const t=t0+k*beat/2; if(safe(t)) djHat(out,sr,t,(k%2?0.042:0.056),rnd); }
+        /* bright string chord stabs */
+        fs.slice(0,4).forEach((f,i)=>{ if(safe(t0+i*0.012)) djTone(out,sr,t0+i*0.012,Math.min(beat*0.95,Math.max(0.1,dur-t0-i*0.012)),f,0.075,'violin',rnd); if(safe(t0+2*beat+i*0.012)) djTone(out,sr,t0+2*beat+i*0.012,Math.min(beat*0.9,Math.max(0.1,dur-t0-2*beat-i*0.012)),f,0.06,'violin',rnd); });
+      }
+    }else if(key==='focus'){
+      /* airy noise + slow sub pulse + sparse bell shimmer */
+      let lp=0;
+      for(let i=0;i<out.length;i++){ const t=i/sr,w=rnd()*2-1; lp+=0.035*(w-lp); out[i]+=lp*(0.025+0.015*Math.sin(2*Math.PI*0.06*t)); }
+      for(let b=0;b<nBars;b++){
+        const cb=plan.chordBars[b]; if(!cb)break; const t0=cb.t;
+        if(safe(t0)) djBass808(out,sr,t0,Math.min(barDur*0.85,cb.dur),djBassFreq(prog[b%prog.length],rootFreq,scale7),0.11);
+        if(b%2===0){
+          const f=djKeepRange(cb.chord.freqs[1]*4,600,2200), t=t0+beat*1.5; if(safe(t)) djTone(out,sr,t,Math.min(beat*2.2,Math.max(0.1,dur-t)),f,0.065,'musicbox',rnd);
+        }
+      }
+    }
+  }
+  function djRenderMoodAudio(plan){
+    const sr=44100, dur=plan.dur, len=Math.floor(sr*dur), out=new Float32Array(len);
+    const mood=plan.mood, beat=plan.beat, barDur=plan.barDur, nBars=plan.chordBars.length;
+    const rnd=djRng(djHash(plan.moodKey+'|'+plan.seed+'|render|'+plan.instKey));
+    const inst=plan.instKey;
+    const instAmp={piano:0.32,harmonium:0.30,musicbox:0.25,flute:0.32,guitar:0.33,violin:0.30,sitar:0.33,humming:0.42,voice:0.30,trap:0.34,bass:0.35,robot:0.31}[inst]||0.3;
+    for(let b=0;b<nBars;b++){
+      const cb=plan.chordBars[b]; if(!cb)break; const t0=cb.t, rem=dur-t0; if(rem<=0.02)break;
+      let padFreqs=cb.chord.freqs.slice();
+      if(mood.padStyle==='hero'||mood.padStyle==='strings') padFreqs.push(djKeepRange(cb.chord.freqs[0]*2,130,1200));
+      djWarmPad(out,sr,t0+0.01,Math.min(rem,barDur+0.1),padFreqs,mood.padAmp,mood.padStyle);
+      const bassF=djBassFreq(cb.chord.degree,plan.rootFreq,plan.scale7);
+      if(plan.moodKey==='calm'){
+        djBassNote(out,sr,t0,Math.min(cb.dur*0.95,rem),bassF,mood.bassAmp,'warm');
+        if(t0+2*beat<dur) djBassNote(out,sr,t0+2*beat,Math.min(beat*0.8,rem-2*beat),bassF,mood.bassAmp*0.6,'warm');
+      }else if(plan.moodKey==='sad'){
+        djBassNote(out,sr,t0,Math.min(cb.dur*0.95,rem),bassF,mood.bassAmp,'warm');
+        if(t0+2*beat<dur) djBassNote(out,sr,t0+2*beat,Math.min(beat*0.9,rem-2*beat),bassF,mood.bassAmp*0.52,'warm');
+      }else if(plan.moodKey==='lofi'){
+        djBassNote(out,sr,t0,Math.min(beat*1.5,rem),bassF,mood.bassAmp,'warm');
+        if(t0+2.5*beat<dur) djBassNote(out,sr,t0+2.5*beat,Math.min(beat*1.0,rem-2.5*beat),bassF,mood.bassAmp*0.74,'warm');
+      }else if(plan.moodKey==='romantic'){
+        djBassNote(out,sr,t0,Math.min(beat*1.6,rem),bassF,mood.bassAmp,'warm');
+        if(t0+2*beat<dur) djBassNote(out,sr,t0+2*beat,Math.min(beat*1.5,rem-2*beat),bassF,mood.bassAmp*0.7,'warm');
+      }else if(plan.moodKey==='dark'){
+        djBassNote(out,sr,t0,Math.min(cb.dur*0.98,rem),bassF,mood.bassAmp,'dark');
+        if(t0+1.5*beat<dur) djBassNote(out,sr,t0+1.5*beat,Math.min(beat*1.1,rem-1.5*beat),bassF,mood.bassAmp*0.65,'dark');
+      }else if(plan.moodKey==='hero'){
+        for(let k=0;k<8;k++){ const t=t0+k*beat/2; if(t>=dur-0.02)break; djBassNote(out,sr,t,Math.min(beat*0.48,Math.max(0.08,dur-t)),bassF*(k===3||k===7?1.498:1),mood.bassAmp*(k%2?0.72:1),'warm'); }
+      }else if(plan.moodKey==='focus'){
+        djBassNote(out,sr,t0,Math.min(cb.dur*0.98,rem),bassF,mood.bassAmp,'warm');
+      }
+    }
+    for(const ev of plan.melodyEvents){
+      if(ev.t>=dur-0.01)break;
+      const nd=Math.min(ev.dur,Math.max(0.06,dur-ev.t));
+      const amp=instAmp*(0.86+rnd()*0.22)*(ev.vel||1)*((mood.melodyAmp||0.3)/0.3);
+      djTone(out,sr,Math.max(0,ev.t),nd,ev.f,amp,inst,rnd);
+    }
+    djMoodExtras(out,sr,plan,rnd);
+    let peak=0; for(let i=0;i<len;i++)peak=Math.max(peak,Math.abs(out[i]));
+    if(peak>0.0001){ const g=Math.min(6,0.9/peak); for(let i=0;i<len;i++)out[i]*=g; }
+    djFade(out,sr);
+    return {blob:encodeWAV(out,sr),dur,peak};
+  }
+  function djRenderNameAudio(raw,preset,dur,seed,params,custom,plan){
+    const sr=44100, len=Math.floor(sr*dur), out=new Float32Array(len);
+    const rnd=djRng(djHash(raw.toLowerCase()+'|'+preset+'|'+seed+'|'+(custom?custom.notes.join(','):'word')));
+    const events=custom?djCustomEvents(custom,preset,dur,params):(plan?plan.events.slice():[]);
+    const baseAmp={piano:0.34,harmonium:0.30,musicbox:0.25,flute:0.34,guitar:0.36,violin:0.32,sitar:0.38,humming:0.44,voice:0.32,trap:0.36,bass:0.38,robot:0.33}[preset]||0.32;
     for(const ev of events){
-      if(ev.t>=dur)break;
-      const jitter=(rnd()-0.5)*0.02*liveFeel;
-      const t=Math.max(0,ev.t+jitter);
-      const amp=(preset==='musicbox'?0.22:preset==='harmonium'?0.26:0.32)*(0.82+rnd()*0.36)*(ev.vel||1);
-      djTone(out,sr,t,Math.min((ev.dur||step*1.6)*1.1,dur-t),ev.f,amp,preset,rnd);
+      if(ev.t>=dur-0.005)break;
+      const t=Math.max(0,ev.t);
+      let nd=Math.min(ev.dur*(preset==='humming'?1.02:preset==='flute'?1.06:1.12),dur-t);
+      if(preset==='humming') nd=Math.min(dur-t,Math.max(nd,Math.min(ev.dur,0.18)));
+      const amp=baseAmp*(0.86+rnd()*0.24)*(ev.vel||1);
+      djTone(out,sr,t,Math.max(0.03,nd),ev.f,amp,preset,rnd);
     }
     if($('djWhisper')&&$('djWhisper').checked){
       for(const ev of events){
-        if(ev.t>=dur)break;
-        djWhisperTone(out,sr,ev.t,Math.min((ev.dur||step)*1.15,0.34,dur-ev.t),ev.f,0.3*(ev.vel||1),ev.vowel||'a');
+        if(ev.t>=dur-0.01)break;
+        djWhisperTone(out,sr,ev.t,Math.min((ev.dur||0.2)*1.15,0.34,Math.max(0.05,dur-ev.t)),ev.f,0.3*(ev.vel||1),ev.vowel||'a');
       }
     }
-    let base=events[0]?events[0].f:root;
-    base=base>260?base/2:base;
-    while(base>260)base/=2;while(base<65)base*=2;
-    const arp=events.length?events.map(e=>e.f):[base];
-    if(preset==='piano'){
-      for(let b=0;b<dur;b+=1.6){for(const r of [1,1.25,1.5])djTone(out,sr,b,1.5,base*r,0.10,'piano',rnd);}
-      djEcho(out,sr,0.28,0.22);
-    }else if(preset==='harmonium'){
-      djPad(out,sr,[base,base*1.5,base*2],dur,0.11,'harmonium');
-      for(let b=0;b<dur;b+=0.9)djTone(out,sr,b,0.5,base*2,0.07,'harmonium',rnd);
-      djEcho(out,sr,0.3,0.18);
-    }else if(preset==='musicbox'){
-      for(let i=1;i<events.length;i+=2){const t=events[i].t+step*0.5;if(t>=dur)break;const f=events[i].f*2>2400?events[i].f:events[i].f*2;djTone(out,sr,t,0.5,f,0.075,'musicbox',rnd);}
-      djEcho(out,sr,0.22,0.28);
-    }else if(preset==='flute'){
-      djPad(out,sr,[base,base*2],dur,0.06,'flute');
-      djEcho(out,sr,0.25,0.2);
-    }else if(preset==='humming'){
-      djPad(out,sr,[base,base*1.5],dur,0.045,'humming');
-      djEcho(out,sr,0.24+rnd()*0.05,0.15+rnd()*0.05);
-    }else if(preset==='guitar'){
-      const stride=0.4+rnd()*0.14;
-      for(let b=0;b<dur;b+=stride){
-        let f=arp[Math.floor(rnd()*arp.length)]||base;if(f>330)f/=2;
-        const t=Math.max(0,b+(rnd()-0.5)*0.03);
-        djTone(out,sr,t,0.45+rnd()*0.25,f,0.09+rnd()*0.07,'guitar',rnd);
-        if(Math.round(b/stride)%4===0)djTone(out,sr,t+0.012,0.8,base,0.075+rnd()*0.04,'guitar',rnd);
-      }
-      djEcho(out,sr,0.15+rnd()*0.1,0.12+rnd()*0.1);
-    }else if(preset==='violin'){
-      djPad(out,sr,[base,base*1.5],dur,0.08,'violin');
-      for(let b=0;b<dur;b+=1.2)djTone(out,sr,b,0.9,base*2,0.06,'violin',rnd);
-      djEcho(out,sr,0.26,0.2);
-    }else if(preset==='sitar'){
-      const stride=0.34+rnd()*0.14;
-      djPad(out,sr,[base,base*1.5],dur,0.035,'harmonium');
-      for(let b=0;b<dur;b+=stride){
-        let f=arp[Math.floor(rnd()*arp.length)]||base;if(f>330)f/=2;
-        const t=Math.max(0,b+(rnd()-0.5)*0.025);
-        djTone(out,sr,t,0.55+rnd()*0.25,f,0.12+rnd()*0.07,'sitar',rnd);
-      }
-      for(let b=0;b<dur;b+=0.84+rnd()*0.04)djKick(out,sr,b,0.085);
-      djEcho(out,sr,0.17+rnd()*0.08,0.16+rnd()*0.08);
-    }else if(preset==='voice'){
-      djPad(out,sr,[base,base*1.5],dur,0.07,'voice');
-      for(let b=0;b<dur;b+=0.8)djKick(out,sr,b,0.10);
-      djEcho(out,sr,0.2,0.16);
-    }else if(preset==='trap'){
-      for(let b=0;b<dur;b+=0.5){djKick(out,sr,b,0.22);if(Math.round(b/0.5)%2===1)djSnare(out,sr,b,0.14,rnd);}
-      for(let b=0;b<dur;b+=0.125)djHat(out,sr,b,0.055,rnd);
-      for(let b=0;b<dur;b+=1.0){let f=arp[Math.round(b)%arp.length]||base;while(f>140)f/=2;while(f<55)f*=2;djBass808(out,sr,b,0.7,f,0.32);}
-      djEcho(out,sr,0.12,0.14);
-    }else if(preset==='bass'){
-      for(let b=0;b<dur;b+=0.75)djKick(out,sr,b,0.25);
-      for(let b=0;b<dur;b+=1.5){let f=arp[Math.round(b/1.5)%arp.length]||base;while(f>140)f/=2;while(f<55)f*=2;djBass808(out,sr,b,1.2,f,0.34);}
-      if(dur>1.2)djBass808(out,sr,0.6,Math.min(2.6,dur-0.6),110,0.22);
-      djEcho(out,sr,0.15,0.15);
-    }else if(preset==='robot'){
-      for(let b=0;b<dur;b+=0.25)djHat(out,sr,b,0.04,rnd);
-      for(let b=0;b<dur;b+=0.5)djKick(out,sr,b,0.16);
-      djEcho(out,sr,0.11,0.2);
-    }
-    let peak=0;for(let i=0;i<len;i++)peak=Math.max(peak,Math.abs(out[i]));
-    if(peak>0.0001){const g=Math.min(6,0.9/peak);for(let i=0;i<len;i++)out[i]*=g;}
+    let rootFreq=261.63*Math.pow(2,params.key.semi/12);
+    if(preset==='musicbox')rootFreq*=2; else if(preset==='bass')rootFreq*=0.5;
+    const scale7=djExtendScale(params.scale.semis);
+    const progression=plan?plan.progression:djNameProgression(params,raw.toLowerCase(),preset);
+    djRenderNameAccompaniment(out,sr,dur,preset,params,progression,rootFreq,scale7);
+    let peak=0; for(let i=0;i<len;i++)peak=Math.max(peak,Math.abs(out[i]));
+    if(peak>0.0001){ const g=Math.min(6,0.9/peak); for(let i=0;i<len;i++)out[i]*=g; }
     djFade(out,sr);
-    djBlob=encodeWAV(out,sr);
-    const url=URL.createObjectURL(djBlob);
-    play('djPlayer',url);
-    $('djDownload').classList.remove('hide');
-    const safe=(name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'vexel').slice(0,36);
-    $('djDownload').onclick=()=>dlBlob(djBlob,(customMode?'my-tune-':'word-melody-')+safe+'-'+preset+'-v'+(djVariant+1)+'.wav');
-    const label={piano:'Piano',harmonium:'Harmonium',musicbox:'Music box',flute:'Flute',guitar:'Guitar',violin:'Violin',sitar:'Sitar',humming:'Humming',voice:'Voice lead',trap:'Trap beat',bass:'Bass drop',robot:'Robot voice'}[preset]||preset;
-    const wc=plan?plan.words.length:0, sc=plan?plan.syllables.length:0;
-    if(customMode)setStatus('djStatus','Your own tune · '+label+' · '+dur+'s · arrangement '+(djVariant+1)+' ready. Press 🎲 for a fresh arrangement.','ok');
-    else setStatus('djStatus',wc+' word'+(wc===1?'':'s')+' → '+sc+' syllable note'+(sc===1?'':'s')+' · '+label+' · '+dur+'s · variation '+(djVariant+1)+' ready. Press 🎲 for a fresh arrangement.','ok');
-    if(plan)djShowNotes(plan.syllables.map(s=>s.note),'Word melody notes:');
-    else djShowNotes(custom.notes,customMode?'Your own tune:':'Melody notes:');
+    return {blob:encodeWAV(out,sr),dur,peak,events:events.length};
   }
-  $('djMake').onclick=djGenerate;
-  $('djVary').onclick=()=>{djVariant++;djGenerate();};
-  $('djSecs').addEventListener('input',()=>{ $('djSecsOut').textContent=$('djSecs').value+'s'; });
-  $('djName').addEventListener('input',djUpdateNotes);
-  $('djNotesIn').addEventListener('input',djUpdateNotes);
-  $('djPreset').addEventListener('change',djUpdateNotes);
-  if($('djWhisper'))$('djWhisper').addEventListener('change',()=>{ if(djPlan)djRenderChips(djPlan,''); });
-  djUpdateNotes();
+
+  /* ---------- generate & mode controls ---------- */
+  async function djGenerate(){
+    if(djBusy)return;
+    djBusy=true;
+    try{
+      if(djMode==='mood'){
+        const dur=Math.max(4,Math.min(60,parseInt($('djMoodSecs').value||'20',10)||20));
+        const moodKey=$('djMood').value||'calm', instSel=$('djMoodInst').value||'auto';
+        const plan=djBuildMoodPlan(moodKey,instSel,dur,variationSeed);
+        djPlan=plan; djLastKind='mood';
+        djRenderParams(plan); djRenderChips(plan); djRenderMoodNotes(plan);
+        setStatus('djStatus','Rendering '+plan.mood.label+' · '+plan.bpm+' BPM · variation #'+(variationSeed+1)+'…');
+        await new Promise(r=>setTimeout(r,20));
+        const out=djRenderMoodAudio(plan);
+        const instSlug=plan.instKey.replace(/[^a-z0-9]+/gi,'-');
+        const filename='mood-'+plan.moodKey+'-'+instSlug+'-v'+(variationSeed+1)+'.wav';
+        const msg=plan.mood.label+' · '+plan.instrumentLabel+' · key '+plan.key.label+' · '+plan.bpm+' BPM · '+plan.scale.label+' · '+plan.progLabel+' · '+plan.voicing.label+' voicing · '+plan.contour.label+' contour · '+dur+'s · variation #'+(variationSeed+1)+' ready. Press 🎲 New variation.';
+        djFinishAudio(out.blob,filename,msg);
+        return;
+      }
+      const raw=($('djName').value||'').trim()||'Ayesha';
+      const preset=$('djPreset').value||'guitar';
+      const dur=Math.max(4,Math.min(30,parseInt($('djSecs').value||'15',10)||15));
+      const customText=($('djNotesIn')&&$('djNotesIn').value||'').trim();
+      const custom=customText?djParseCustom(customText):null;
+      if(customText&&custom&&custom.error){ setStatus('djStatus','Unknown note "'+custom.error+'". Use C D E F G A B or S R G M P D N ( - for rest ).','err'); return; }
+      const customMode=!!(custom&&custom.notes&&custom.notes.some(f=>f));
+      if(customText&&!customMode){ setStatus('djStatus','Your melody has no notes — add notes like C D E G or S R G M P D N.','err'); return; }
+      const params=djNameParams(variationSeed,raw,preset);
+      djLastKind='name';
+      let plan=null, chipsPlan;
+      if(customMode){
+        djPlan=null; djMarkChip(null);
+        chipsPlan={mode:'custom',message:'Own melody mode is active — typed notes take over the word engine.'};
+      }else{
+        plan=djBuildWordPlan(raw,preset,dur,variationSeed);
+        djPlan=plan; chipsPlan=plan;
+      }
+      djRenderParams({mode:'name',params,seed:variationSeed});
+      djRenderChips(chipsPlan);
+      if(plan) djRenderNameNotes(plan); else djShowNotes(custom.notes,custom.isSargam?'Your Sargam tune:':'Your own tune:');
+      setStatus('djStatus','Rendering '+preset+' · '+params.scale.label+' · '+params.bpm+' BPM · '+params.groove.label+' · variation #'+(variationSeed+1)+'…');
+      await new Promise(r=>setTimeout(r,20));
+      const out=djRenderNameAudio(raw,preset,dur,variationSeed,params,customMode?custom:null,plan);
+      const safe=(raw.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'vexel').slice(0,36);
+      const filename=(customMode?'my-tune-':'word-melody-')+safe+'-'+preset+'-v'+(variationSeed+1)+'.wav';
+      let msg;
+      if(customMode) msg='Your own tune · '+DJ_INST_LABELS[preset]+' · '+params.scale.label+' · '+params.bpm+' BPM · '+params.groove.label+' · '+params.voicing.label+' · '+params.contour.label+' · '+dur+'s · variation #'+(variationSeed+1)+' ready. Press 🎲 New variation.';
+      else{
+        const wc=plan.words.length, sc=plan.syllables.length;
+        msg=wc+' word'+(wc===1?'':'s')+' → '+sc+' syllable note'+(sc===1?'':'s')+' · '+DJ_INST_LABELS[preset]+' · '+params.scale.label+' · '+params.bpm+' BPM · '+params.groove.label+' · '+params.voicing.label+' · '+params.contour.label+' · key '+params.key.label+' · '+dur+'s · variation #'+(variationSeed+1)+' ready. Press 🎲 New variation.';
+      }
+      djFinishAudio(out.blob,filename,msg);
+    }catch(e){
+      console.warn(e);
+      setStatus('djStatus','Could not generate this tune. Try another input or instrument.','err');
+    }finally{ djBusy=false; }
+  }
+  function djSetMode(mode){
+    const m=mode==='mood'?'mood':'name';
+    const changed=m!==djMode;
+    djMode=m;
+    document.querySelectorAll('[data-djmode]').forEach(b=>{
+      const on=b.dataset.djmode===m; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false');
+    });
+    $('djNameFields').classList.toggle('hide',m!=='name');
+    $('djMoodFields').classList.toggle('hide',m!=='mood');
+    $('djModeHelp').style.display=m==='name'?'':'none';
+    $('djMoodHelp').style.display=m==='mood'?'':'none';
+    $('djMake').textContent=m==='mood'?'🌙 Generate mood music':'✨ Generate ringtone';
+    $('djVary').textContent=m==='mood'?'🎲 New mood variation':'🎲 New variation';
+    if(changed){
+      try{$('djPlayer').pause();}catch(e){}
+      cancelAnimationFrame(djRaf); djRaf=0; djMarkChip(null);
+      $('djDownload').classList.add('hide'); djBlob=null;
+      setStatus('djStatus',m==='mood'?'Mood Background ready — pick a mood, instrument and length, then press Generate mood music.':'Name / Line Ringtone ready — type a name or line, then press Generate ringtone.','');
+    }
+    djUpdatePreview();
+  }
+  $('djModeName').addEventListener('click',()=>djSetMode('name'));
+  $('djModeMood').addEventListener('click',()=>djSetMode('mood'));
+  $('djMake').onclick=()=>{djGenerate();};
+  $('djVary').onclick=()=>{ if(djBusy)return; variationSeed++; djGenerate(); };
+  $('djSecs').addEventListener('input',()=>{ $('djSecsOut').textContent=$('djSecs').value+'s'; if(djMode==='name')djUpdateNamePreview(); });
+  $('djMoodSecs').addEventListener('input',()=>{ $('djMoodSecsOut').textContent=$('djMoodSecs').value+'s'; if(djMode==='mood')djUpdateMoodPreview(); });
+  $('djName').addEventListener('input',()=>{ if(djMode==='name')djUpdateNamePreview(); });
+  $('djNotesIn').addEventListener('input',()=>{ if(djMode==='name')djUpdateNamePreview(); });
+  $('djPreset').addEventListener('change',()=>{ if(djMode==='name')djUpdateNamePreview(); });
+  $('djMood').addEventListener('change',()=>{ if(djMode==='mood')djUpdateMoodPreview(); });
+  $('djMoodInst').addEventListener('change',()=>{ if(djMode==='mood')djUpdateMoodPreview(); });
+  djSetMode('name');
 })();
 </script>
 </body>
