@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-06-recorder-1" />
+<meta name="vexelbox-build" content="2026-12-15-recorder-2" />
 <title>Screen Recorder, Upload Editor, Voiceover &amp; GIF — Free</title>
 <meta name="description" content="Record screen, facecam and mic, or upload an existing MP4/WebM/MOV. Trim, speed, crop, blur, dub a voiceover, then export video, animated GIF or audio — free, in your browser." />
 <link rel="canonical" href="https://vexelbox.com/screen-recorder" />
@@ -410,6 +410,7 @@
 
 <script src="./nav.js?v=76"></script>
 <script src="./footer.js?v=75"></script>
+<script src="./media-permission.js?v=1"></script>
 <script>
 (function(){
   'use strict';
@@ -477,6 +478,30 @@
   }
   function micConstraints(){
     return { echoCancellation:true, noiseSuppression:true, autoGainControl:true };
+  }
+  async function requestUserMedia(opts){
+    if(!window.VexelMedia){
+      const e = new Error('Permission helper did not load. Reload the page and try again.');
+      e.name = 'MediaHelperMissing';
+      e.vexelMedia = { ok:false, reason:'unsupported', name:'MediaHelperMissing', message:e.message, kinds:['microphone'], permission:{}, showRetry:false, retryLabel:'Try Allow Again' };
+      throw e;
+    }
+    /* VexelMedia.request calls getUserMedia synchronously inside the click/tap gesture. */
+    const res = await window.VexelMedia.request(opts);
+    if(!res.ok){
+      const e = new Error(res.message || 'Could not access microphone or camera.');
+      e.name = res.name || 'Error'; e.vexelMedia = res; throw e;
+    }
+    return res.stream;
+  }
+  function showRecordingError(err){
+    const vm = err && err.vexelMedia;
+    if(vm && window.VexelMedia){
+      const el = $('status'); el.className = 'status';
+      window.VexelMedia.showInline(el, vm, { errorClass:'err', okClass:'ok', retryLabel:'Try Allow Again', onRetry:function(){ startFlow(); } });
+      return;
+    }
+    status(friendlyError(err), 'err');
   }
   function setMode(mode){
     if(S.state !== 'idle') return;
@@ -550,14 +575,14 @@
 
   async function acquire(){
     const md = navigator.mediaDevices;
-    if(!md || !md.getUserMedia) throw new Error('unsupported');
 
     if(S.mode === 'camera'){
-      S.camStream = await md.getUserMedia({ video:{ width:{ ideal:1280 }, height:{ ideal:720 }, facingMode:'user' }, audio:micConstraints() });
+      S.camStream = await requestUserMedia({ video:{ width:{ ideal:1280 }, height:{ ideal:720 }, facingMode:'user' }, audio:micConstraints() });
       S.camVideo = await attachVideo($('srcCam'), S.camStream);
       return;
     }
 
+    if(!md || typeof md.getDisplayMedia !== 'function') throw new Error('unsupported');
     S.displayStream = await md.getDisplayMedia({ video:true, audio:true });
     if(!S.displayStream || !S.displayStream.getVideoTracks().length){
       throw new Error('no-screen');
@@ -565,10 +590,10 @@
     S.screenVideo = await attachVideo($('srcScreen'), S.displayStream);
 
     if(S.mode === 'bubble'){
-      S.camStream = await md.getUserMedia({ video:{ width:{ ideal:640 }, height:{ ideal:480 }, facingMode:'user' }, audio:micConstraints() });
+      S.camStream = await requestUserMedia({ video:{ width:{ ideal:640 }, height:{ ideal:480 }, facingMode:'user' }, audio:micConstraints() });
       S.camVideo = await attachVideo($('srcCam'), S.camStream);
     } else {
-      S.micStream = await md.getUserMedia({ audio:micConstraints() });
+      S.micStream = await requestUserMedia({ audio:micConstraints() });
     }
 
     const track = S.displayStream.getVideoTracks()[0];
@@ -1797,7 +1822,7 @@
     if(ST.voiceRecording){ stopVoiceover(); return; }
     if(!ST.url) return;
     try{
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints() });
+      const stream = await requestUserMedia({ audio: micConstraints() });
       ST.voiceStream = stream;
       ST.voiceChunks = [];
       ST.voiceDiscard = false;
@@ -1851,8 +1876,16 @@
       ST.voiceRecording = false;
       if(ST.voiceStream){ ST.voiceStream.getTracks().forEach(t => { try{ t.stop(); }catch(e){} }); ST.voiceStream = null; }
       $('voiceoverBtn').textContent = '🎙️ Record Voiceover Over Video';
-      $('voiceoverInfo').textContent = 'Microphone permission was denied.';
-      status('Microphone permission was denied. Voiceover needs mic access.', 'err');
+      const vm = e && e.vexelMedia;
+      if(vm && window.VexelMedia){
+        const info = $('voiceoverInfo'); info.className = 'voice-status'; info.style.color = '';
+        window.VexelMedia.showInline(info, vm, { useStatusClasses:false, retryLabel:'Try Allow Again', onRetry:function(){ toggleVoiceover(); } });
+        info.querySelectorAll('.vexel-media-msg').forEach(x => { x.style.color = 'var(--accent)'; });
+        status(vm.message || 'Could not access the microphone.', 'err');
+      }else{
+        $('voiceoverInfo').textContent = 'Could not start the microphone. Allow mic access and try again.';
+        status('Microphone could not start. Allow mic access and try again.', 'err');
+      }
     }
   }
   function loadScriptOnce(src, globalName){
@@ -2620,11 +2653,12 @@
       $('recLiveCard').classList.add('hide');
       $('recIdle').classList.remove('hide');
       setState('idle');
-      status(friendlyError(err), 'err');
+      showRecordingError(err);
     }
   }
 
   function friendlyError(err){
+    if(err && err.vexelMedia) return err.vexelMedia.message || 'Could not access microphone or camera.';
     const name = err && err.name;
     if(name === 'NotAllowedError' || name === 'SecurityError') return 'Permission denied. Allow screen, camera and mic access, then try again.';
     if(name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'No camera or microphone was found on this device.';

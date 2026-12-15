@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="vexelbox-build" content="2026-12-12-sticker-3" />
+<meta name="vexelbox-build" content="2026-12-15-sticker-4" />
 <meta name="theme-color" content="#FFFFFF" />
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -2191,17 +2191,46 @@ function waveSize(){
 }
 window.addEventListener('resize',waveSize);
 
+let micHeld=false, micStarting=false;
+function showRoastPermissionResult(res,retryFn){
+  const el=$('roastStep');
+  if(el&&window.VexelMedia){
+    window.VexelMedia.showInline(el,res,{useStatusClasses:false,retryLabel:'Try Allow Again',onRetry:function(){ if(retryFn)retryFn(); }});
+    el.style.textTransform='none';
+    el.querySelectorAll('.vexel-media-msg').forEach(x=>{ x.style.textTransform='none'; x.style.color='var(--accent)'; });
+  }else{ toast((res&&res.message)||'Could not access the microphone.'); }
+}
+function primeRoastMic(){
+  if(!window.VexelMedia){ toast('Permission helper did not load. Reload the page.'); return; }
+  window.VexelMedia.primePermission({audio:true}).then(res=>{
+    if(res.ok){
+      const el=$('roastStep'); if(el){ el.textContent='Mic ready — hold to roast'; el.style.textTransform=''; }
+      toast('Mic ready — hold to roast');
+    }else{
+      showRoastPermissionResult(res,primeRoastMic);
+    }
+  });
+}
 async function startMic(){
+  if(micStarting)return;
+  if(!window.VexelMedia){ toast('Permission helper did not load. Reload the page.'); return; }
+  micStarting=true;
+  /* request() calls getUserMedia synchronously inside the hold gesture -> native Allow prompt opens. */
+  const res=await window.VexelMedia.request({audio:true});
+  micStarting=false;
+  if(!res.ok){ recording=false; $('micBtn').classList.remove('live'); showRoastPermissionResult(res,primeRoastMic); return; }
+  const stream=res.stream;
+  if(!micHeld){ try{stream.getTracks().forEach(t=>t.stop());}catch(e){} return; }
   try{
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
-    micStream = await navigator.mediaDevices.getUserMedia({audio:true});
+    micStream = stream;
     const src=audioCtx.createMediaStreamSource(micStream);
     analyser=audioCtx.createAnalyser();
     analyser.fftSize=256;
     src.connect(analyser);
     recording=true;
     drawWave();
-  }catch(err){ toast('Mic permission chahiye'); }
+  }catch(err){ try{stream.getTracks().forEach(t=>t.stop());}catch(e){} recording=false; toast('Could not start the microphone analyser.'); }
 }
 function stopMic(){
   recording=false;
@@ -2271,11 +2300,12 @@ function revealVerdict(){
   $('roastStep').textContent='verdict ready';
   $('roastDl').style.display='inline-flex';
 }
-function micDown(e){ e.preventDefault(); $('micBtn').classList.add('live'); if(!recording) startMic(); }
-function micUp(){ if(recording){ $('micBtn').classList.remove('live'); stopMic(); } }
+function micDown(e){ e.preventDefault(); micHeld=true; $('micBtn').classList.add('live'); if(!recording) startMic(); }
+function micUp(){ micHeld=false; $('micBtn').classList.remove('live'); if(recording) stopMic(); }
 $('micBtn').addEventListener('pointerdown',micDown);
 $('micBtn').addEventListener('pointerup',micUp);
 $('micBtn').addEventListener('pointerleave',micUp);
+$('micBtn').addEventListener('pointercancel',micUp);
 
 $('roastDl').onclick=()=>{
   if(!lastVerdict) return;
@@ -3054,6 +3084,7 @@ main{min-height:0}
 </style>
 <script src="./nav.js?v=76"></script>
 <script src="./footer.js?v=75"></script>
+<script src="./media-permission.js?v=1"></script>
   <script src="./enhance.js?v=48" defer></script>
 <script>
 /* VEXELBOX — webcam face-puppet + VS roast battle */
@@ -3118,19 +3149,37 @@ main{min-height:0}
     }catch(e){}
     setTimeout(detectPup,220);
   }
+  let pupStarting=false;
+  function showPupPermissionResult(res,retryFn){
+    const el=$('puppetStatus');
+    if(el&&window.VexelMedia){
+      el.style.textTransform='none';
+      window.VexelMedia.showInline(el,res,{useStatusClasses:false,retryLabel:'Try Allow Again',onRetry:function(){ if(retryFn)retryFn(); }});
+      el.querySelectorAll('.vexel-media-msg').forEach(x=>{ x.style.textTransform='none'; x.style.color='var(--accent)'; });
+    }else if(el){ el.textContent=(res&&res.message)||'Could not access the camera.'; }
+  }
   async function startPup(){
-    if(PUP.active)return;
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('puppetStatus').textContent='Camera is not available in this browser.';return;}
+    if(PUP.active||pupStarting)return;
+    if(!window.VexelMedia){ showPupPermissionResult({message:'Permission helper did not load. Reload the page and try again.'}); return; }
+    pupStarting=true;
+    /* request() calls getUserMedia synchronously inside the Start camera click/tap. */
+    const res=await window.VexelMedia.request({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+    pupStarting=false;
+    if(!res.ok){ showPupPermissionResult(res,startPup); return; }
+    const stream=res.stream;
     try{
-      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
       PUP.stream=stream;PUP.active=true;const v=$('puppetVideo');v.srcObject=stream;await v.play().catch(()=>{});
       $('puppetNoCam').style.display='none';$('puppetStart').style.display='none';$('puppetCapture').style.display='inline-flex';
-      $('puppetStatus').textContent='Camera live — props follow the face.';
+      const st=$('puppetStatus'); st.style.color=''; st.style.textTransform=''; st.textContent='Camera live — props follow the face.';
       $('puppetResult').classList.remove('show');
       if('FaceDetector' in window){try{PUP.detector=new FaceDetector({fastMode:true,maxDetectedFaces:1});detectPup();}catch(e){PUP.detector=null;}}
       loopPup();
       if(!PUP.detector)$('puppetStatus').textContent='Camera live — FaceDetector not supported, props stay centered.';
-    }catch(e){$('puppetStatus').textContent='Camera permission was denied.';}
+    }catch(e){
+      try{stream.getTracks().forEach(t=>t.stop());}catch(e2){}
+      PUP.active=false;PUP.stream=null;
+      showPupPermissionResult({message:'Could not start the camera preview. Close other camera apps and try again.'});
+    }
   }
   function stopPup(){
     PUP.active=false;cancelAnimationFrame(PUP.raf);PUP.raf=0;

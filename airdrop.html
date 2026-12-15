@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-12-airdrop-9" />
+<meta name="vexelbox-build" content="2026-12-15-airdrop-10" />
 <title>AirDrop — Local Radar &amp; Live Text | VexelBox</title>
 <meta name="description" content="A zero-link local radar for VexelBox tabs: beam clipboard text, multiple files or folders, and walkie-talkie voice pings in one click. No upload, no account." />
 <link rel="canonical" href="https://vexelbox.com/airdrop" />
@@ -182,7 +182,7 @@
           <div class="statusline" id="fileStatus"></div>
 
           <h3 style="margin-top:16px">🎙️ Walkie-talkie ping</h3>
-          <p class="sub">Hold to record a short voice ping; release to beam it to the selected screen.</p>
+          <p class="sub">First tap allows the mic on this site; then hold to record a short voice ping and release to beam it to the selected screen.</p>
           <button class="hold-btn" type="button" id="holdBtn">🎙️ HOLD TO TALK</button>
           <div class="statusline" id="voiceStatus"></div>
         </div>
@@ -207,7 +207,7 @@
         <details><summary>How do I send files?</summary><p>Drop multiple files or pick a folder and choose a target — they send automatically, no Beam button. The receiving screen gets a progress card and a manual download button.</p></details>
         <details><summary>How do I send text to only one person?</summary><p>Click their radar node or choose them in the Target select. Live text then goes only to that screen. “Everyone nearby” is the default.</p></details>
         <details><summary>Is there a file size limit?</summary><p>Each file is capped at 50 MB for smooth local relay messaging. Split very large files first.</p></details>
-        <details><summary>Does the voice ping need a microphone?</summary><p>Yes. The browser asks for microphone permission the first time you hold the button. Nothing is recorded unless you hold it.</p></details>
+        <details><summary>Does the voice ping need a microphone?</summary><p>Yes. The first tap asks for microphone permission for this site; once it says “Mic ready”, hold the button to record. Nothing is recorded unless you hold it.</p></details>
         <details><summary>Is anything uploaded?</summary><p>No file is uploaded to a third-party service. Messages pass through the relay you run (your computer or your own server) and are not stored. Without a relay, nothing leaves the browser.</p></details>
       </div>
     </section>
@@ -218,6 +218,7 @@
 
 <script src="./nav.js?v=76"></script>
 <script src="./footer.js?v=75"></script>
+<script src="./media-permission.js?v=1"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -692,34 +693,110 @@ async function autoSendFiles(){
   }
 }
 
+/* Microphone permission via shared VexelMedia helper.
+   First tap = prime permission inside the tap gesture, then hold to record smoothly. */
+const HOLD_LABEL=$('holdBtn').textContent;
+let micPermission='unknown', micDialogOpen=false, voiceHolding=false, voicePending=false, voiceStopWatch=null;
+if(window.VexelMedia){
+  voiceStopWatch=window.VexelMedia.watch({audio:true},s=>{ micPermission=s.microphone||'unknown'; });
+}
+function voiceShowError(res){
+  if(res&&res.permission&&res.permission.microphone) micPermission=res.permission.microphone;
+  const el=$('voiceStatus');
+  if(!window.VexelMedia){ setStatus('voiceStatus',(res&&res.message)||'Could not access the microphone.','err'); return; }
+  el.className='statusline';
+  window.VexelMedia.showInline(el,res,{
+    errorClass:'err', okClass:'ok', retryLabel:'Try Allow Again',
+    onRetry:function(){ primeMic(); }
+  });
+}
+function primeMic(){
+  if(!window.VexelMedia){ setStatus('voiceStatus','Permission helper did not load. Reload the page and try again.','err'); return Promise.resolve(null); }
+  if(micDialogOpen) return Promise.resolve(null);
+  micDialogOpen=true; voicePending=false; voiceHolding=false;
+  const btn=$('holdBtn'); btn.classList.remove('rec');
+  setStatus('voiceStatus','Requesting microphone permission… tap Allow in the browser prompt.','');
+  return window.VexelMedia.primePermission({
+    audio:true, button:btn, busyText:'ALLOW MIC…', readyText:HOLD_LABEL
+  }).then(res=>{
+    micDialogOpen=false;
+    if(res&&res.ok){
+      micPermission='granted';
+      btn.classList.remove('rec'); btn.textContent=HOLD_LABEL;
+      setStatus('voiceStatus','Mic ready — now hold to talk.','ok');
+    }else{
+      voiceShowError(res);
+    }
+    return res;
+  });
+}
 function voiceStart(e){
-  e.preventDefault();
-  if(voiceRec) return;
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ setStatus('voiceStatus','Microphone is not available.','err'); return; }
-  navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true}}).then(stream=>{
-    voiceStream=stream; voiceChunks=[];
+  if(e&&e.preventDefault) e.preventDefault();
+  if(micDialogOpen||voiceRec||voicePending) return;
+  if(!window.VexelMedia){ setStatus('voiceStatus','Permission helper did not load. Reload the page and try again.','err'); return; }
+  if(micPermission!=='granted'){ primeMic(); return; }
+  voiceHolding=true; voicePending=true; voiceChunks=[];
+  window.VexelMedia.request({audio:true}).then(res=>{
+    voicePending=false;
+    if(!res.ok){
+      voiceHolding=false;
+      voiceShowError(res);
+      return;
+    }
+    const stream=res.stream;
+    micPermission='granted';
+    if(!voiceHolding){ try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){} return; }
+    if(!window.MediaRecorder){
+      try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+      setStatus('voiceStatus','This browser cannot record audio. Try Chrome or Edge.','err');
+      return;
+    }
+    voiceStream=stream;
     const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
-    const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
-    rec.ondataavailable=e=>{ if(e.data.size) voiceChunks.push(e.data); };
+    let rec;
+    try{ rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined); }
+    catch(err){ try{ stream.getTracks().forEach(t=>t.stop()); }catch(e2){} voiceStream=null; setStatus('voiceStatus','Could not start the recorder. Try Chrome or Edge.','err'); return; }
+    rec.ondataavailable=ev=>{ if(ev.data.size) voiceChunks.push(ev.data); };
     rec.onstop=()=>{
+      clearTimeout(voiceTimer);
       const blob=new Blob(voiceChunks,{type:mime||'audio/webm'});
-      stream.getTracks().forEach(t=>t.stop()); voiceStream=null; voiceRec=null;
-      $('holdBtn').classList.remove('rec'); $('holdBtn').textContent='🎙️ HOLD TO TALK';
+      try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+      voiceStream=null; voiceRec=null; voiceHolding=false;
+      $('holdBtn').classList.remove('rec'); $('holdBtn').textContent=HOLD_LABEL;
       if(blob.size){
         const to=$('fileTarget').value||'all';
         const reader=new FileReader();
         reader.onload=()=>{ post({t:'voice',from:myId,fromName:myName,to,data:reader.result,type:blob.type}); setStatus('voiceStatus','Voice ping sent.','ok'); };
         reader.readAsDataURL(blob);
+      }else{
+        setStatus('voiceStatus','Recording was too short — hold a little longer and speak.','err');
       }
     };
     voiceRec=rec; rec.start(); $('holdBtn').classList.add('rec'); $('holdBtn').textContent='● RECORDING — release to send';
     clearTimeout(voiceTimer); voiceTimer=setTimeout(()=>voiceStop(),10000);
     setStatus('voiceStatus','Recording… release to send.','ok');
-  }).catch(()=>setStatus('voiceStatus','Microphone permission was denied.','err'));
+  });
 }
 function voiceStop(){ clearTimeout(voiceTimer); if(voiceRec){ try{ voiceRec.stop(); }catch(e){} } }
-$('holdBtn').addEventListener('pointerdown',voiceStart);
-['pointerup','pointerleave','pointercancel'].forEach(ev=>$('holdBtn').addEventListener(ev,()=>{ if(voiceRec) voiceStop(); }));
+if(window.PointerEvent){
+  $('holdBtn').addEventListener('pointerdown',voiceStart);
+  ['pointerup','pointerleave'].forEach(ev=>$('holdBtn').addEventListener(ev,()=>{
+    if(micDialogOpen) return;
+    if(voiceRec) voiceStop(); else voiceHolding=false;
+  }));
+  /* Native Android Chrome permission dialogs can steal touch focus and fire pointercancel. */
+  $('holdBtn').addEventListener('pointercancel',()=>{
+    if(micDialogOpen) return; // ignore while the permission dialog is open
+    if(voiceRec) voiceStop(); else voiceHolding=false;
+  });
+}else{
+  $('holdBtn').addEventListener('touchstart',voiceStart,{passive:false});
+  $('holdBtn').addEventListener('touchend',()=>{ if(micDialogOpen) return; if(voiceRec) voiceStop(); else voiceHolding=false; });
+  $('holdBtn').addEventListener('touchcancel',()=>{ if(micDialogOpen) return; if(voiceRec) voiceStop(); else voiceHolding=false; });
+  $('holdBtn').addEventListener('mousedown',voiceStart);
+  ['mouseup','mouseleave'].forEach(ev=>$('holdBtn').addEventListener(ev,()=>{ if(micDialogOpen) return; if(voiceRec) voiceStop(); else voiceHolding=false; }));
+}
+window.addEventListener('pagehide',()=>{ if(voiceStopWatch){ try{voiceStopWatch();}catch(e){} voiceStopWatch=null; } });
 
 start();
 

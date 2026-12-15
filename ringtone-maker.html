@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-15-ringtone-12" />
+<meta name="vexelbox-build" content="2026-12-15-ringtone-13" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -408,6 +408,7 @@
 <script src="./handoff.js?v=1"></script>
 <script src="./nav.js?v=76"></script>
 <script src="./footer.js?v=75"></script>
+<script src="./media-permission.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
 let audioCtx = null;
@@ -1457,11 +1458,54 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
   };
   $('rvDownload').onclick=()=>{if(rvRevUrl)fetch(rvRevUrl).then(r=>r.blob()).then(b=>dlBlob(b,rvOutName));};
   $('rvDownloadOrig').onclick=()=>{if(!rvBuffer)return;if(!rvOrigUrl)rvOrigUrl=URL.createObjectURL(rvWav(rvBuffer,false));fetch(rvOrigUrl).then(r=>r.blob()).then(b=>dlBlob(b,'vexelbox-original.wav'));};
-  $('rvRecord').onclick=async()=>{
+  async function rvStartRecord(){
     if(rvRec){try{rvRec.stop()}catch(e){}return;}
-    try{const stream=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true,autoGainControl:true}});const chunks=[];const rec=new MediaRecorder(stream);rvRec=rec;rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=async()=>{rvRec=null;stream.getTracks().forEach(t=>t.stop());try{const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});rvBuffer=await ac().decodeAudioData(await blob.arrayBuffer());if(rvFileUrl){URL.revokeObjectURL(rvFileUrl);rvFileUrl='';}if(rvOrigUrl){URL.revokeObjectURL(rvOrigUrl);rvOrigUrl='';}if(rvRevUrl){URL.revokeObjectURL(rvRevUrl);rvRevUrl='';}$('rvName').textContent='Recorded voice · '+fmt(rvBuffer.duration);$('rvMake').disabled=false;$('rvReveal').disabled=true;$('rvDownloadOrig').classList.add('hide');$('rvDownload').classList.add('hide');try{$('rvReversed').pause();}catch(e){}$('rvReversed').removeAttribute('src');$('rvOriginal').removeAttribute('src');rvLastMode=$('rvMode').value||'word';rvUpdateSegCount();drawRvWave(0);setStatus('rvStatus','Recording ready — Word-Split '+rvSensitivity()+' detects '+rvSegmentLabel(rvLastSegInfo)+'. Choose a mode and press Create selected mode.','ok');}catch(e){setStatus('rvStatus','Could not decode the recording.','err');}};rec.start();setStatus('rvStatus','Recording 8 seconds… press the button again to stop early.');setTimeout(()=>{if(rvRec)try{rvRec.stop()}catch(e){}},8000);}catch(e){setStatus('rvStatus','Microphone permission was denied.','err');}
-  };
-
+    if(!window.VexelMedia){ setStatus('rvStatus','Permission helper did not load. Reload the page and try again.','err'); return; }
+    setStatus('rvStatus','Requesting microphone permission… tap Allow in the browser prompt.','');
+    try{
+      const res=await window.VexelMedia.request({audio:{noiseSuppression:true,echoCancellation:true,autoGainControl:true}});
+      if(!res.ok){
+        const el=$('rvStatus'); el.className='status';
+        window.VexelMedia.showInline(el,res,{errorClass:'err',okClass:'ok',retryLabel:'Try Allow Again',onRetry:function(){rvStartRecord();}});
+        return;
+      }
+      const stream=res.stream;
+      if(!window.MediaRecorder){
+        try{stream.getTracks().forEach(t=>t.stop());}catch(e){}
+        setStatus('rvStatus','This browser cannot record audio. Try Chrome or Edge.','err');
+        return;
+      }
+      const chunks=[];
+      let rec;
+      try{ rec=new MediaRecorder(stream); }
+      catch(err){ try{stream.getTracks().forEach(t=>t.stop());}catch(e2){} setStatus('rvStatus','Could not start the recorder. Try Chrome or Edge.','err'); return; }
+      rvRec=rec;
+      rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      rec.onstop=async()=>{
+        rvRec=null;stream.getTracks().forEach(t=>t.stop());
+        try{
+          const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
+          rvBuffer=await ac().decodeAudioData(await blob.arrayBuffer());
+          if(rvFileUrl){URL.revokeObjectURL(rvFileUrl);rvFileUrl='';}
+          if(rvOrigUrl){URL.revokeObjectURL(rvOrigUrl);rvOrigUrl='';}
+          if(rvRevUrl){URL.revokeObjectURL(rvRevUrl);rvRevUrl='';}
+          $('rvName').textContent='Recorded voice · '+fmt(rvBuffer.duration);
+          $('rvMake').disabled=false;$('rvReveal').disabled=true;$('rvDownloadOrig').classList.add('hide');$('rvDownload').classList.add('hide');
+          try{$('rvReversed').pause();}catch(e){}
+          $('rvReversed').removeAttribute('src');$('rvOriginal').removeAttribute('src');
+          rvLastMode=$('rvMode').value||'word';
+          rvUpdateSegCount();drawRvWave(0);
+          setStatus('rvStatus','Recording ready — Word-Split '+rvSensitivity()+' detects '+rvSegmentLabel(rvLastSegInfo)+'. Choose a mode and press Create selected mode.','ok');
+        }catch(e){setStatus('rvStatus','Could not decode the recording.','err');}
+      };
+      rec.start();
+      setStatus('rvStatus','Recording 8 seconds… press the button again to stop early.');
+      setTimeout(()=>{if(rvRec)try{rvRec.stop()}catch(e){}},8000);
+    }catch(e){
+      setStatus('rvStatus','Could not start the microphone. Try Chrome or Edge.','err');
+    }
+  }
+  $('rvRecord').onclick=rvStartRecord;
   /* personalized ringtone & mood studio */
   let variationSeed=0, djMode='name', djBlob=null, djUrl='', djPlan=null, djChipMap={}, djRaf=0, djBusy=false, djLastKind='name';
   function djHash(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}

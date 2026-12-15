@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="vexelbox-build" content="2026-12-12-qr-11" />
+<meta name="vexelbox-build" content="2026-12-15-qr-12" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Secret QR Envelope Studio — 15s Encrypted Voice, Photo-Morph QR &amp; Vintage Scratch Card | VexelBox</title>
 <meta name="description" content="Create a 100% serverless secret QR with encrypted text and up to 15 seconds of voice, a Photo-Morph QR portrait, time capsule, vintage gold scratch card and a 3-strike roast trap. No database, no upload." />
@@ -325,6 +325,7 @@ body.receiver-mode #receiverView{display:block}
 
 <script src="./nav.js?v=76"></script>
 <script src="./footer.js?v=75"></script>
+<script src="./media-permission.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -483,11 +484,23 @@ function voiceError(e){
   if(n==='TypeError') return 'This browser blocked microphone access. Open the site in Chrome/Safari, or upload a voice file.';
   return 'Could not start the microphone. Allow permission and try again, or upload a voice file.';
 }
+function voiceShowPermissionResult(res){
+  const el=$('status');
+  if(!el||!window.VexelMedia){ st((res&&res.message)||'Could not access the microphone.','err'); return; }
+  el.className='status';
+  window.VexelMedia.showInline(el,res,{
+    errorClass:'err', okClass:'ok', retryLabel:'Try Allow Again',
+    onRetry:function(){ toggleVoice(); }
+  });
+}
 async function toggleVoice(){
   if(S.voiceRec){stopVoice();return;}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){st(voiceError(new Error('unavailable')),'err');return;}
+  if(!window.VexelMedia){st('Permission helper did not load. Reload the page and try again.','err');return;}
+  /* request() runs getUserMedia synchronously inside this click gesture for the native Allow prompt. */
+  const permission=await window.VexelMedia.request({audio:{echoCancellation:true,noiseSuppression:true}});
+  if(!permission.ok){ voiceShowPermissionResult(permission); return; }
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const stream=permission.stream;
     S.voiceStream=stream;
     const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
     const opts=mime?{mimeType:mime,audioBitsPerSecond:16000}:{audioBitsPerSecond:16000};
