@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-10-device-access-3" />
+<meta name="vexelbox-build" content="2026-12-15-device-access-4" />
 <title>VexelAssist — Full Remote Device Control | VexelBox</title>
 <meta name="description" content="Download VexelAssist on both devices to share screens, send invites, and control mouse & keyboard with mandatory one-time approval. No signup, no hidden access, instant ESC kill-switch." />
 <link rel="canonical" href="https://vexelbox.com/device-access" />
@@ -132,19 +132,16 @@
       <p class="note" style="max-width:72ch">Install the same app on both computers. One side shares its screen; the other sends an invite. Nothing starts until the host clicks <b>Allow Control</b>.</p>
       <div class="dl-grid">
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit · 64 MB</small></div></div>
-          <a class="btn pri dl-btn" href="https://github.com/Usman16978/vexelbox/releases/latest/download/VexelAssist.exe" data-platform="windows">⬇ Download VexelAssist.exe</a>
-          <button class="dl-src" type="button" data-platform="windows">Missing? Build from source</button>
+          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit · v2.1.0 · 66 MB</small></div></div>
+          <a class="btn pri dl-btn" href="./downloads/VexelAssist.exe" data-platform="windows">⬇ Download VexelAssist.exe</a>
         </div>
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🍎</div><div><b>macOS</b><small>Apple Silicon &amp; Intel</small></div></div>
-          <a class="btn pri dl-btn" href="./downloads/VexelAssist.dmg" data-platform="mac">⬇ Download VexelAssist.dmg</a>
-          <button class="dl-src" type="button" data-platform="mac">Missing? Build from source</button>
+          <div class="dl-top"><div class="dl-ico">🍎</div><div><b>macOS</b><small>Apple Silicon &amp; Intel · v2.1.0</small></div></div>
+          <a class="btn dl-btn" href="./downloads/VexelAssist.dmg" data-platform="mac">⬇ Download VexelAssist.dmg</a>
         </div>
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🐧</div><div><b>Linux</b><small>x64 AppImage</small></div></div>
-          <a class="btn pri dl-btn" href="./downloads/VexelAssist.AppImage" data-platform="linux">⬇ Download VexelAssist.AppImage</a>
-          <button class="dl-src" type="button" data-platform="linux">Missing? Build from source</button>
+          <div class="dl-top"><div class="dl-ico">🐧</div><div><b>Linux</b><small>x64 AppImage · v2.1.0</small></div></div>
+          <a class="btn dl-btn" href="./downloads/VexelAssist.AppImage" data-platform="linux">⬇ Download VexelAssist.AppImage</a>
         </div>
       </div>
     </section>
@@ -211,19 +208,6 @@
         <div class="item"><b>🔴 Visible red border</b><p>The host keeps a red always-on-top control pill. Press ESC, Ctrl+Alt+Backspace or Stop to end instantly and release every pressed key.</p></div>
         <div class="item"><b>🚫 No hidden access</b><p>No startup entry, no silent install, no recording, no account, no file or password access. The code rotates after every session.</p></div>
       </div>
-      <details class="build">
-        <summary>Developer build: compile the .exe in one command</summary>
-        <p>The complete source ships in <b>vexel-assist-helper/</b>. Build the Windows helper with:</p>
-        <pre>cd vexel-assist-helper
-py -m pip install -r requirements.txt
-build-windows.bat
-
-REM output
-dist\VexelAssist.exe</pre>
-        <p>Copy the output to <b>jugadbox\downloads\VexelAssist.exe</b> and set it in <b>downloads/manifest.json</b>. Run the relay with:</p>
-        <pre>python signaling-server.py --host 0.0.0.0 --port 8765</pre>
-        <p>Use only on devices you own or are explicitly authorised to access.</p>
-      </details>
     </section>
 
     <section class="prose">
@@ -238,21 +222,11 @@ dist\VexelAssist.exe</pre>
         <details><summary>Do both people need the app?</summary><p>Yes. Both devices install VexelAssist. One shares, the other controls.</p></details>
         <details><summary>Is the session recorded?</summary><p>No. The screen is streamed live peer-to-peer and is not recorded by the app, the relay or this page.</p></details>
         <details><summary>Is there a browser control panel?</summary><p>No. Control happens inside the desktop app for real OS-level mouse and keyboard access. This page is the download hub and visual guide.</p></details>
-        <details><summary>Can I self-host the relay?</summary><p>Yes. Run <code>signaling-server.py</code> from the helper folder behind TLS, then enter the <code>wss://</code> URL in both apps.</p></details>
+        <details><summary>Does VexelAssist need any relay setup?</summary><p>No. VexelAssist connects automatically through the built-in secure relay with HTTPS fallback. You can still enter a custom <code>wss://</code> relay URL in the app if you prefer.</p></details>
       </div>
     </section>
   </div>
 </main>
-
-<div class="modal hide" id="buildModal" role="dialog" aria-modal="true" aria-labelledby="buildTitle">
-  <div class="modal-card">
-    <div class="modal-head"><h3 id="buildTitle">Build VexelAssist locally</h3><button type="button" id="buildClose" aria-label="Close">✕</button></div>
-    <p class="note" style="margin:0 0 8px">The Windows installer is hosted on GitHub Releases and the download button links to it directly. If a download is unavailable, the complete source is in <b>vexel-assist-helper/</b>. Build it, then place the output in <b>jugadbox/downloads/</b> with the matching name.</p>
-    <div class="codebox"><button class="copy" type="button" id="buildCopy">Copy</button><pre id="buildCode"></pre></div>
-    <div class="note" style="margin-top:8px">No auto-install. The helper runs only after you launch it and the host explicitly approves a request.</div>
-    <div class="btnrow"><button class="btn" type="button" id="buildClose2">Close</button></div>
-  </div>
-</div>
 
 <div class="hide" id="toast" role="status" aria-live="polite"></div>
 
@@ -268,23 +242,6 @@ function toast(text){
   t.textContent=text; t.classList.remove('hide');
   clearTimeout(toast._timer); toast._timer=setTimeout(()=>t.classList.add('hide'),4200);
 }
-function copyText(text,after){
-  const done=()=>{ if(after) after(); };
-  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done).catch(fallback); }
-  else fallback();
-  function fallback(){ try{ const t=document.createElement('textarea'); t.value=text; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }catch(e){} }
-}
-const BUILD = {
-  windows: 'cd vexel-assist-helper\npy -m pip install -r requirements.txt\nbuild-windows.bat\n\nREM output:\ndist\\VexelAssist.exe\n\nREM relay (another terminal):\npy signaling-server.py --host 0.0.0.0 --port 8765',
-  mac: 'cd vexel-assist-helper\npython3 -m pip install -r requirements.txt\nchmod +x build-macos.sh\n./build-macos.sh\n\n# output\ndist/VexelAssist-Mac.dmg\n\n# relay (another terminal)\npython3 signaling-server.py --host 0.0.0.0 --port 8765',
-  linux: 'cd vexel-assist-helper\npython3 -m pip install -r requirements.txt\nchmod +x build-linux.sh\n./build-linux.sh\n\n# package the output as an AppImage\n# relay (another terminal)\npython3 signaling-server.py --host 0.0.0.0 --port 8765'
-};
-function openBuild(platform){
-  $('buildCode').textContent=BUILD[platform]||BUILD.windows;
-  $('buildModal').classList.remove('hide');
-  document.body.style.overflow='hidden';
-}
-function closeBuild(){ $('buildModal').classList.add('hide'); document.body.style.overflow=''; }
 let downloadManifest=null;
 async function getManifest(){
   if(downloadManifest) return downloadManifest;
@@ -292,7 +249,7 @@ async function getManifest(){
     const res=await fetch('./downloads/manifest.json',{cache:'no-store'});
     if(res.ok){ downloadManifest=await res.json(); return downloadManifest; }
   }catch(err){}
-  downloadManifest={windows:'',mac:'',linux:''};
+  downloadManifest={windows:'VexelAssist.exe',mac:'',linux:'',version:'2.1.0'};
   return downloadManifest;
 }
 document.querySelectorAll('.dl-btn').forEach(a=>{
@@ -301,16 +258,14 @@ document.querySelectorAll('.dl-btn').forEach(a=>{
     const platform=a.dataset.platform||'windows';
     const manifest=await getManifest();
     const hosted=manifest&&manifest[platform];
-    if(hosted){ location.href=/^https?:\/\//i.test(hosted)?hosted:'./downloads/'+hosted; return; }
-    openBuild(platform);
-    toast('Installer not hosted yet — build it locally from the included source.');
+    if(hosted){
+      const base=/^https?:\/\//i.test(hosted)?hosted:'./downloads/'+hosted;
+      const ver=manifest.version?((base.indexOf('?')>=0?'&':'?')+'v='+encodeURIComponent(manifest.version)):'';
+      location.href=base+ver; return;
+    }
+    toast((platform==='mac'?'macOS':platform==='linux'?'Linux':'Windows')+' build is not hosted yet. Windows 64-bit v2.1.0 is available above.');
   });
 });
-document.querySelectorAll('.dl-src').forEach(b=>b.addEventListener('click',()=>openBuild(b.dataset.platform||'windows')));
-$('buildClose').onclick=closeBuild; $('buildClose2').onclick=closeBuild;
-$('buildModal').addEventListener('click',e=>{ if(e.target===$('buildModal')) closeBuild(); });
-$('buildCopy').onclick=()=>copyText($('buildCode').textContent,()=>{ $('buildCopy').textContent='Copied'; setTimeout(()=>$('buildCopy').textContent='Copy',1200); });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('buildModal').classList.contains('hide')) closeBuild(); });
 </script>
 </body>
 </html>

@@ -1,38 +1,36 @@
-VexelAssist download folder
-===========================
+VexelAssist downloads (v2.1.0 — 2026-12-15)
+============================================
 
 Windows
 -------
-The 64 MB Windows build is hosted as a GitHub Release asset (kept out of Git
-so the repository stays small):
+VexelAssist.exe — Windows 10/11 64-bit, version 2.1.0, 66 MB.
+SHA-256: BA2EFAAB0297590FEAE0329219D78D9F101C551D3D290D571BD225AE346F6DBF
 
-  https://github.com/Usman16978/vexelbox/releases/latest/download/VexelAssist.exe
+The file lives in this folder and is served directly by the website:
+  https://vexelbox.vercel.app/downloads/VexelAssist.exe
 
-The download button on device-access.html points there directly. To publish a
-new build, upload it to a GitHub Release with the asset name VexelAssist.exe
-(any tag works; the "latest" URL always resolves to the newest release).
+device-access.html reads downloads/manifest.json and the Windows button
+downloads ./downloads/VexelAssist.exe. No local build or relay setup is needed:
+the app uses the live Cloudflare Worker relay by default with automatic HTTPS
+polling fallback. Both devices must use the same version (2.1.0).
 
 macOS / Linux
 -------------
-Build them from the source in:
+Not hosted yet. The cards on device-access.html remain visible with their
+version metadata; clicking them shows a short "not hosted yet" notice. When a
+build is available, place it in this folder and set the "mac" or "linux" entry
+in manifest.json.
 
-  vexel-assist-helper/
+Release metadata
+----------------
+manifest.json fields:
+  version    current VexelAssist release string
+  updated    release date
+  windows    relative file in downloads/ or an absolute https:// URL
+  mac        same
+  linux      same
+  sizeBytes  installer sizes for the download cards
 
-and host the result the same way (GitHub Release) or place it in this folder.
-
-Windows build from source:
-  cd vexel-assist-helper
-  build-windows.bat
-  copy dist\VexelAssist.exe ..\jugadbox\downloads\VexelAssist.exe
-
-If a platform URL is missing, the website shows a "Build from source" modal
-instead of a broken download. Nothing installs automatically.
-
-manifest.json accepts either a relative file name (served from this folder)
-or an absolute URL (served from GitHub Releases / any CDN):
-
-  {
-    "windows": "https://github.com/Usman16978/vexelbox/releases/latest/download/VexelAssist.exe",
-    "mac": "",
-    "linux": ""
-  }
+For a hosted GitHub Release instead, set "windows" to the release asset URL
+(for example https://github.com/Usman16978/vexelbox/releases/latest/download/VexelAssist.exe)
+and upload the matching VexelAssist.exe asset to that release.

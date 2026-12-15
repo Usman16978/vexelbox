@@ -1,6 +1,11 @@
-﻿{
-  "_note": "Hosted VexelAssist installers. Absolute URLs are used as-is; relative names resolve under downloads/.",
-  "windows": "https://github.com/Usman16978/vexelbox/releases/latest/download/VexelAssist.exe",
+{
+  "_note": "Hosted VexelAssist installers. Relative names resolve under downloads/.",
+  "version": "2.1.0",
+  "updated": "2026-12-15",
+  "windows": "VexelAssist.exe",
   "mac": "",
-  "linux": ""
+  "linux": "",
+  "sizeBytes": {
+    "windows": 69286264
+  }
 }
