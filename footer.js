@@ -79,9 +79,11 @@
         ['Compressor & Voice Extractor', './video-tools.html'],
         ['Video Editor & Recorder', './screen-recorder.html'],
         ['Music & Ringtone Studio', './ringtone-maker.html'],
+        ['Ringtone Cutter', './ringtone-maker.html#cutter'],
         ['Vocal / Music Split', './ringtone-maker.html#ai'],
-        ['Personalized Ringtone', './ringtone-maker.html#dj'],
-        ['Secret Voice in Music', './ringtone-maker.html#secret']
+        ['Voice + Music', './ringtone-maker.html#secret'],
+        ['Reverse & Reveal', './ringtone-maker.html#reverse'],
+        ['Personalized Ringtone', './ringtone-maker.html#dj']
       ]) +
       col('PDF Tools', [
         ['PDF Editor', './pdf-editor.html'],

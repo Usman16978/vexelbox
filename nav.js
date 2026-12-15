@@ -25,13 +25,15 @@
       ['🪄','Image Editor','Canva-style elements, blur & smart crop','./image-editor.html']
     ]},
     { label: 'Music & Video', items: [
-      ['🎬','Video Background Remover','Swap any video background, export WebM','./remove-background.html#video'],
-      ['🎙️','Compressor & Voice Extractor','Shrink video or extract MP3 / WAV','./video-tools.html'],
-      ['🎥','Video Editor & Recorder','Upload or record, trim, crop, blur','./screen-recorder.html'],
-      ['🎵','Music & Ringtone Studio','Cut, mix, reverse & AI vocal split','./ringtone-maker.html'],
-      ['🎤','Vocal / Music Split','AI: clean vocals + clean music','./ringtone-maker.html#ai'],
-      ['✨','Personalized Ringtone','Your name → piano, harmonium, trap & more','./ringtone-maker.html#dj'],
-      ['🕵️','Secret Voice in Music','Hide a voice inside any track','./ringtone-maker.html#secret']
+      ['🎬','Video Background Remover','Photo & video human cutout — replace with colour or image, preview and export WebM','./remove-background.html#video'],
+      ['🎙️','Compressor & Voice Extractor','Shrink long videos to MP4 / WebM with audio, or extract the full voice track as MP3 / WAV','./video-tools.html'],
+      ['🎥','Video Editor & Recorder','Upload or record screen + camera, then trim, crop, blur, change speed and add a voiceover','./screen-recorder.html'],
+      ['🎵','Music & Ringtone Studio','All-in-one audio lab: cutter, AI vocal split, voice + music, reverse & personalized ringtones','./ringtone-maker.html'],
+      ['✂️','Ringtone Cutter','Upload a song, trim it, change speed and pitch, apply voice presets and export a phone-ready WAV','./ringtone-maker.html#cutter'],
+      ['🎤','Vocal / Music Split','UVR MDX-Net AI removes vocals: clean singer voice + clean instrumental, download both separately','./ringtone-maker.html#ai'],
+      ['🎚️','Voice + Music','Auto-leveled voice over music with voice/music volume sliders — mix audibly or hide a secret voice','./ringtone-maker.html#secret'],
+      ['⏪','Reverse & Reveal','Reverse a complete 3-minute song (music + vocals both), play and download it, then restore the original','./ringtone-maker.html#reverse'],
+      ['✨','Personalized Ringtone','Name or full line becomes a melody — guitar, sitar, humming, piano & 11 instruments, 4–30s, unlimited variations','./ringtone-maker.html#dj']
     ]},
     { label: 'PDF Tools', items: [
       ['📝','PDF Editor','Every word editable, save & share','./pdf-editor.html'],

@@ -442,3 +442,4 @@ html{scroll-behavior:smooth}
 .jb-pill:hover{transform:translateY(-2px) scale(1.03);border-color:var(--accent);background:var(--panel2);box-shadow:0 10px 22px rgba(224,64,42,.16)}
 @keyframes jbPillMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(max-width:560px){.jb-pill{font-size:9.5px;padding:8px 12px}.jb-pill-strip{margin-top:12px}}
+@media(max-width:600px){.mega{grid-template-columns:1fr;width:100%}.mega a{padding:9px 8px}.mega b{font-size:12px}.mega span{font-size:10px;line-height:1.4}}
