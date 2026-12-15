@@ -28,12 +28,11 @@
       ['🎬','Video Background Remover','Photo & video human cutout — replace with colour or image, preview and export WebM','./remove-background.html#video'],
       ['🎙️','Compressor & Voice Extractor','Shrink long videos to MP4 / WebM with audio, or extract the full voice track as MP3 / WAV','./video-tools.html'],
       ['🎥','Video Editor & Recorder','Upload or record screen + camera, then trim, crop, blur, change speed and add a voiceover','./screen-recorder.html'],
-      ['🎵','Music & Ringtone Studio','All-in-one audio lab: cutter, AI vocal split, voice + music, reverse & personalized ringtones','./ringtone-maker.html'],
       ['✂️','Ringtone Cutter','Upload a song, trim it, change speed and pitch, apply voice presets and export a phone-ready WAV','./ringtone-maker.html#cutter'],
       ['🎤','Vocal / Music Split','UVR MDX-Net AI removes vocals: clean singer voice + clean instrumental, download both separately','./ringtone-maker.html#ai'],
-      ['🎚️','Voice + Music','Auto-leveled voice over music with voice/music volume sliders — mix audibly or hide a secret voice','./ringtone-maker.html#secret'],
-      ['⏪','Reverse & Reveal','Reverse a complete 3-minute song (music + vocals both), play and download it, then restore the original','./ringtone-maker.html#reverse'],
-      ['✨','Personalized Ringtone','Name or full line becomes a melody — guitar, sitar, humming, piano & 11 instruments, 4–30s, unlimited variations','./ringtone-maker.html#dj']
+      ['🎚️','Voice + Music','Podcast auto-ducking: music dips under speech, 85 Hz + 3 kHz voice clarity, −1 dBFS limiter & optional secret voice','./ringtone-maker.html#secret'],
+      ['⏪','Tape Rewind & Backmask','True backmask flip, tape rewind sweep & ghost reverse swell — live reverse waveform cursor, lossless WAV + exact original restore','./ringtone-maker.html#reverse'],
+      ['✨','Word Melody Ringtone','Words split into syllables and become notes with your exact cadence — live chips, whisper layer, 12 instruments, 4–30s','./ringtone-maker.html#dj']
     ]},
     { label: 'PDF Tools', items: [
       ['📝','PDF Editor','Every word editable, save & share','./pdf-editor.html'],
