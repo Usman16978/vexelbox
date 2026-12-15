@@ -151,11 +151,15 @@
     if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
       var denied = kinds.filter(function (k) { return statesMap[k] === 'denied'; });
       if (denied.length) {
+        var deniedLabel = denied.length === kinds.length ? label : kindLabel(denied);
+        var verb = deniedLabel.indexOf('&') >= 0 ? ' are' : ' is';
+        var siteName = 'this site';
+        try { if (global.location && global.location.hostname) siteName = global.location.hostname; } catch (e) {}
+        var deniedKindsWord = denied.map(function (k) { return k === 'camera' ? 'Camera' : 'Microphone'; }).join(' and ');
         return Object.assign(base, {
           reason: 'site-blocked',
-          message: (denied.length === kinds.length ? label : kindLabel(denied)) +
-            ': Blocked for this site only — tap Allow or reset site permission for this address.',
-          fix: 'Open the lock/site controls icon in Chrome for this exact address, set Microphone and Camera to Allow, then try again.',
+          message: deniedLabel + verb + ' blocked for this site only (' + siteName + '). Chrome will not show the Allow bar until you reset it: tap the settings icon at the left of the address bar → Permissions → ' + deniedKindsWord + ' → Allow (or Clear & reset), then reload and tap Try Allow Again.',
+          fix: 'Tap the settings/tune icon at the left of the address bar → Permissions → ' + deniedKindsWord + ' → Allow (or Clear & reset). Reload the page, then tap Try Allow Again.',
           showRetry: true,
           retryLabel: RETRY_LABEL
         });

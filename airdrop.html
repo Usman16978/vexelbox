@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-15-airdrop-10" />
+<meta name="vexelbox-build" content="2026-12-15-airdrop-11" />
 <title>AirDrop — Local Radar &amp; Live Text | VexelBox</title>
 <meta name="description" content="A zero-link local radar for VexelBox tabs: beam clipboard text, multiple files or folders, and walkie-talkie voice pings in one click. No upload, no account." />
 <link rel="canonical" href="https://vexelbox.com/airdrop" />
@@ -218,7 +218,7 @@
 
 <script src="./nav.js?v=76"></script>
 <script src="./footer.js?v=75"></script>
-<script src="./media-permission.js?v=1"></script>
+<script src="./media-permission.js?v=2"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -731,10 +731,14 @@ function primeMic(){
   });
 }
 function voiceStart(e){
+  if(micDialogOpen||voiceRec||voicePending){ if(e&&e.preventDefault) e.preventDefault(); return; }
+  if(!window.VexelMedia){ if(e&&e.preventDefault) e.preventDefault(); setStatus('voiceStatus','Permission helper did not load. Reload the page and try again.','err'); return; }
+  if(micPermission!=='granted'){
+    /* First tap: do NOT request the mic on pointerdown. Let the normal click/tap event ask
+       inside the strongest user gesture so Android Chrome shows its native Allow bar. */
+    return;
+  }
   if(e&&e.preventDefault) e.preventDefault();
-  if(micDialogOpen||voiceRec||voicePending) return;
-  if(!window.VexelMedia){ setStatus('voiceStatus','Permission helper did not load. Reload the page and try again.','err'); return; }
-  if(micPermission!=='granted'){ primeMic(); return; }
   voiceHolding=true; voicePending=true; voiceChunks=[];
   window.VexelMedia.request({audio:true}).then(res=>{
     voicePending=false;
@@ -796,6 +800,12 @@ if(window.PointerEvent){
   $('holdBtn').addEventListener('mousedown',voiceStart);
   ['mouseup','mouseleave'].forEach(ev=>$('holdBtn').addEventListener(ev,()=>{ if(micDialogOpen) return; if(voiceRec) voiceStop(); else voiceHolding=false; }));
 }
+/* First permission request runs inside the button's click/tap gesture (after the finger lifts). */
+$('holdBtn').addEventListener('click',function(e){
+  if(micDialogOpen||voiceRec||voicePending) return;
+  if(!window.VexelMedia){ setStatus('voiceStatus','Permission helper did not load. Reload the page and try again.','err'); return; }
+  if(micPermission!=='granted'){ if(e&&e.preventDefault) e.preventDefault(); primeMic(); }
+});
 window.addEventListener('pagehide',()=>{ if(voiceStopWatch){ try{voiceStopWatch();}catch(e){} voiceStopWatch=null; } });
 
 start();
