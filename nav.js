@@ -12,7 +12,7 @@
       ['📡','AirDrop','Local radar, live text, files & voice ping','./airdrop.html?v=9'],
       ['💬','P2P Chat, File Drop & Screen','Live AirDrop, screen share & vault','./secret-chat.html'],
       ['🕵️','Spy Vault','Hide secret files invisibly inside a normal PNG photo','./spy-vault.html'],
-      ['🗂️','ShadowDrive','Folders → one encrypted portable .html drive','./shadowdrive.html']
+      ['🗂️','ShadowDrive','Folders → one encrypted portable .html drive','./shadowdrive.html'],
       ['🔳','QR Code','Encrypted QR, link & magic reply','./qr-code-generator.html'],
       ['🖥️','Device Access','Two-way desktop app, one-time consent & ESC kill-switch','./device-access.html'],
     ]},

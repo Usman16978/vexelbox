@@ -62,7 +62,7 @@
         ['AirDrop Radar', './airdrop.html?v=9'],
         ['P2P Chat & File Drop', './secret-chat.html'],
         ['Spy Vault (Photo)', './spy-vault.html'],
-        ['ShadowDrive (Portable .html)', './shadowdrive.html']
+        ['ShadowDrive (Portable .html)', './shadowdrive.html'],
         ['QR Code', './qr-code-generator.html'],
         ['Device Access', './device-access.html'],
       ]) +
