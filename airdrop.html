@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-15-airdrop-12" />
+<meta name="vexelbox-build" content="2026-12-16-airdrop-13" />
 <title>AirDrop — Local Radar &amp; Live Text | VexelBox</title>
 <meta name="description" content="A zero-link local radar for VexelBox tabs: beam clipboard text, multiple files or folders, and walkie-talkie voice pings in one click. No upload, no account." />
 <link rel="canonical" href="https://vexelbox.com/airdrop" />
@@ -670,6 +670,11 @@ function start(){
     post(helloPayload());
     setStatus('radarStatus','Name saved: '+myName,'ok');
   };
+  window.addEventListener('storage',e=>{
+    if(e.key!=='jb_display_name')return;
+    let n='';try{n=(localStorage.getItem('jb_display_name')||'').trim();}catch(_){}
+    if(n&&n!==myName){ myName=n; try{sessionStorage.setItem('vx_airdrop_name',myName);}catch(_){} $('myName').textContent=myName; $('airName').value=myName; post(helloPayload()); }
+  });
   if('BroadcastChannel' in window){
     channel=new BroadcastChannel(CHANNEL);
     channel.onmessage=e=>handle(e.data);
