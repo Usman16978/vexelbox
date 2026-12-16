@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-16-device-access-6" />
+<meta name="vexelbox-build" content="2026-12-17-device-access-7" />
 <title>VexelAssist — Full Remote Device Control | VexelBox</title>
 <meta name="description" content="Download VexelAssist on both devices to share screens, send invites, and control mouse & keyboard with mandatory one-time approval. No signup, no hidden access, instant ESC kill-switch." />
 <link rel="canonical" href="https://vexelbox.com/device-access" />
@@ -143,16 +143,16 @@
       <p class="note" style="max-width:72ch">Install the same app on both computers. One side shares its screen; the other sends an invite. Nothing starts until the host clicks <b>Allow Control</b>.</p>
       <div class="dl-grid">
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit · v2.2.1 · Setup installer · 71 MB</small></div></div>
+          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit · v2.2.2 · Setup installer · 71 MB</small></div></div>
           <a class="btn pri dl-btn" href="./downloads/VexelAssist-Setup.exe" data-platform="windows">⬇ Download VexelAssist Setup</a>
           <div class="note" style="font-size:8px;line-height:1.45">Click-to-install setup · Desktop &amp; Start Menu shortcuts · no admin needed</div>
         </div>
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🍎</div><div><b>macOS</b><small>Apple Silicon &amp; Intel · v2.2.1</small></div></div>
+          <div class="dl-top"><div class="dl-ico">🍎</div><div><b>macOS</b><small>Apple Silicon &amp; Intel · v2.2.2</small></div></div>
           <a class="btn dl-btn" href="./downloads/VexelAssist.dmg" data-platform="mac">⬇ Download VexelAssist.dmg</a>
         </div>
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🐧</div><div><b>Linux</b><small>x64 AppImage · v2.2.1</small></div></div>
+          <div class="dl-top"><div class="dl-ico">🐧</div><div><b>Linux</b><small>x64 AppImage · v2.2.2</small></div></div>
           <a class="btn dl-btn" href="./downloads/VexelAssist.AppImage" data-platform="linux">⬇ Download VexelAssist.AppImage</a>
         </div>
       </div>
@@ -163,7 +163,7 @@
           <p><b>Permanent fix:</b> code-sign Setup and the app executable with a trusted Authenticode code-signing certificate (publisher verified). Signed builds open normally and Smart App Control allows them without changing Windows security.</p>
           <p><b>Testing on your own PC:</b> Open <b>Windows Security → App &amp; browser control → Smart App Control settings</b> and set it to <b>Off</b>. Microsoft notes Windows may require resetting or reinstalling Windows to turn Smart App Control back on after switching it off, so only do this on a PC you own and trust the file.</p>
           <p><b>Downloaded file blocked / SmartScreen prompt:</b> Right-click <b>VexelAssist-Setup.exe → Properties → tick “Unblock” → OK</b>. If SmartScreen shows “Windows protected your PC”, choose <b>More info → Run anyway</b>. Unblocking clears the download flag; it does not bypass Smart App Control while that is turned on.</p>
-          <p class="da-sac-meta">Current build: v2.2.1 · Setup installer · unsigned · 74,877,943 bytes · SHA-256 <code>BE29E374DAFFCCD1CD58B0C663D6DCCF6AF8ED39861422EE0EFE3290346EC61D</code></p>
+          <p class="da-sac-meta">Current build: v2.2.2 · Setup installer · unsigned · 74,877,955 bytes · SHA-256 <code>F0718141EAB35E9530F38765488A10249C836D9886ABFCB55B9579C01CA2F1D3</code></p>
         </div>
       </details>
     </section>
@@ -285,7 +285,7 @@ document.querySelectorAll('.dl-btn').forEach(a=>{
       const ver=manifest.version?((base.indexOf('?')>=0?'&':'?')+'v='+encodeURIComponent(manifest.version)):'';
       location.href=base+ver; return;
     }
-    toast((platform==='mac'?'macOS':platform==='linux'?'Linux':'Windows')+' build is not hosted yet. Windows 64-bit v2.2.1 Setup is available above.');
+    toast((platform==='mac'?'macOS':platform==='linux'?'Linux':'Windows')+' build is not hosted yet. Windows 64-bit v2.2.2 Setup is available above.');
   });
 });
 </script>

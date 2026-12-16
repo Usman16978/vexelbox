@@ -1,11 +1,11 @@
-VexelAssist downloads (v2.2.1 — 2026-12-16)
+VexelAssist downloads (v2.2.2 — 2026-12-16)
 ============================================
 
 Windows
 -------
 VexelAssist-Setup.exe — click-to-install Setup for Windows 10/11 64-bit, version 2.2.1.
-71 MB (74,877,943 bytes).
-SHA-256: BE29E374DAFFCCD1CD58B0C663D6DCCF6AF8ED39861422EE0EFE3290346EC61D
+71 MB (74,877,955 bytes).
+SHA-256: F0718141EAB35E9530F38765488A10249C836D9886ABFCB55B9579C01CA2F1D3
 
 The file lives in this folder and is served directly by the website:
   https://vexelbox.vercel.app/downloads/VexelAssist-Setup.exe
@@ -15,7 +15,7 @@ required), creates Desktop and Start Menu shortcuts, and can launch the app when
 finished. Uninstall from Windows Settings -> Apps or the Start Menu shortcut.
 
 device-access.html reads downloads/manifest.json and the Windows button downloads
-./downloads/VexelAssist-Setup.exe?v=2.2.1. No local build or relay setup is needed:
+./downloads/VexelAssist-Setup.exe?v=2.2.2. No local build or relay setup is needed:
 the app uses a signaling relay with automatic HTTPS polling fallback. For complete
 isolation from AirDrop/P2P, deploy vexel-assist-helper/relay/ on a separate
 Cloudflare account and paste its wss://.../ws URL into VexelAssist -> Relay
