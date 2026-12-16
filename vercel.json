@@ -28,10 +28,10 @@
       ]
     },
     {
-      "source": "/downloads/VexelAssist.exe",
+      "source": "/downloads/VexelAssist-Setup.exe",
       "headers": [
         { "key": "Content-Type", "value": "application/octet-stream" },
-        { "key": "Content-Disposition", "value": "attachment; filename=\"VexelAssist.exe\"" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"VexelAssist-Setup.exe\"" },
         { "key": "Cache-Control", "value": "public, max-age=3600" }
       ]
     },

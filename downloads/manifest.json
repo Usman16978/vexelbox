@@ -1,11 +1,11 @@
 {
   "_note": "Hosted VexelAssist installers. Relative names resolve under downloads/.",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "updated": "2026-12-16",
-  "windows": "VexelAssist.exe",
+  "windows": "VexelAssist-Setup.exe",
   "mac": "",
   "linux": "",
   "sizeBytes": {
-    "windows": 69292902
+    "windows": 74877943
   }
 }
