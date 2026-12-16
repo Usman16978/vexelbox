@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-15-spy-vault-9" />
+<meta name="vexelbox-build" content="2026-12-16-spy-vault-10" />
 <title>Spy Vault — Hide Secret Files Inside Any Photo | VexelBox</title>
 <meta name="description" content="Encrypt files with AES-256-GCM and hide them invisibly inside a normal-looking PNG using RGB LSB steganography. Required passcode, passphrase generator, capacity meter, change-passcode tool, time-lock and self-expiry. Nothing is uploaded." />
 <link rel="canonical" href="https://vexelbox.com/spy-vault" />
@@ -24,64 +24,96 @@
 <link rel="stylesheet" href="./style.css?v=38">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Spy Vault - VexelBox","url":"https://vexelbox.com/spy-vault","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","featureList":["Hide any file inside a PNG photo","AES-256-GCM encryption","Required passcode","Strong passphrase generator","Cover capacity meter","Change passcode tool","Time-capsule unlock date","Self-expiry lock","RGB LSB steganography","Lossless PNG output","Reveal and verify the original file","No upload"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
 <style>
-.spy-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
-.spy-badges span{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:4px 8px;background:var(--bg2);color:var(--sub)}
-.spy-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.spy-tabs button{border:1.5px solid var(--card-border);border-radius:999px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:9px;font-weight:700;padding:8px 12px;cursor:pointer}
-.spy-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.spy-tabs a.spy-tablink{display:inline-flex;align-items:center;border:1.5px solid var(--accent);border-radius:999px;background:var(--accent);color:#fff;font-family:var(--sans);font-size:9px;font-weight:700;padding:8px 12px;cursor:pointer;text-decoration:none}
-.spy-tabs a.spy-tablink:hover{filter:brightness(.95)}
-.spy-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:14px;align-items:start}
-.spy-card{border:1.5px solid var(--card-border);border-radius:14px;background:var(--panel);padding:13px;min-width:0}
-.spy-card h3{font-family:var(--disp);font-weight:400;font-size:18px;margin-bottom:4px}
-.spy-card .sub{font-size:9px;color:var(--sub);line-height:1.45;margin-bottom:9px}
-.spy-drop{border:2px dashed var(--card-border);border-radius:11px;background:var(--bg2);padding:16px;text-align:center;cursor:pointer;transition:.15s}
-.spy-drop.over{border-color:var(--accent);background:rgba(224,64,42,.06)}
-.spy-drop b{display:block;font-size:10px}
-.spy-drop small{display:block;font-size:8px;color:var(--sub);margin-top:2px;line-height:1.4}
-.spy-preview{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
-.spy-preview img{width:56px;height:56px;object-fit:cover;border-radius:7px;border:1px solid var(--card-border);background:#fff}
-.spy-preview .meta{font-size:9px;color:var(--sub);line-height:1.45;min-width:0;word-break:break-word}
-.spy-preview .meta b{display:block;color:var(--text);font-size:10px}
-.opt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.spy-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.spy-badges span{display:inline-flex;align-items:center;gap:6px;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:5px 10px;background:var(--bg2);color:var(--sub)}
+.spy-badges span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.spy-panel{padding:22px;overflow:hidden}
+.spy-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1.5px solid var(--card-border);border-radius:16px;background:linear-gradient(135deg,rgba(224,64,42,.09),rgba(240,180,41,.08));padding:14px 16px;margin-bottom:14px}
+.spy-hero-main{display:flex;align-items:center;gap:12px;min-width:0}
+.spy-hero-ico{width:46px;height:46px;border-radius:13px;background:var(--text);color:var(--bg);display:grid;place-items:center;font-size:22px;flex:none;box-shadow:3px 3px 0 rgba(20,20,19,.18)}
+.spy-hero b{display:block;font-family:var(--disp);font-weight:400;font-size:20px;line-height:1.05;letter-spacing:.01em}
+.spy-hero small{display:block;font-size:10px;color:var(--sub);margin-top:3px;line-height:1.45}
+.spy-hero-chips{display:flex;gap:6px;flex-wrap:wrap}
+.spy-hero-chips span{font-size:8px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;border:1px solid var(--card-border);border-radius:999px;padding:5px 9px;background:var(--panel);color:var(--text)}
+.spy-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:16px;padding:5px;border:1.5px solid var(--card-border);border-radius:999px;background:var(--bg2);width:fit-content;max-width:100%}
+.spy-tabs button{border:1.5px solid transparent;border-radius:999px;background:transparent;color:var(--sub);font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.03em;padding:9px 14px;cursor:pointer;transition:.15s;white-space:nowrap}
+.spy-tabs button:hover{color:var(--text);background:var(--panel)}
+.spy-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(224,64,42,.25)}
+.spy-tabs a.spy-tablink{display:inline-flex;align-items:center;border:1.5px solid var(--card-border);border-radius:999px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.03em;padding:9px 14px;cursor:pointer;white-space:nowrap;transition:.15s}
+.spy-tabs a.spy-tablink:hover{border-color:var(--accent);color:var(--accent)}
+.spy-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:16px;align-items:start}
+.spy-card{position:relative;border:1.5px solid var(--card-border);border-radius:16px;background:var(--panel);padding:16px;min-width:0;transition:border-color .2s,box-shadow .2s}
+.spy-card:hover{border-color:rgba(224,64,42,.3);box-shadow:0 10px 24px rgba(20,20,19,.05)}
+.spy-card-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.spy-step{width:29px;height:29px;flex:none;border-radius:9px;display:grid;place-items:center;font-family:var(--disp);font-size:13px;letter-spacing:.03em;background:var(--text);color:var(--bg)}
+.spy-card h3{font-family:var(--disp);font-weight:400;font-size:19px;letter-spacing:.01em;margin:0;line-height:1.1}
+.spy-card .sub{font-size:10px;color:var(--sub);line-height:1.55;margin-bottom:10px}
+.spy-drop{position:relative;border:2px dashed var(--card-border);border-radius:13px;background:var(--bg2);padding:22px 14px;text-align:center;cursor:pointer;transition:.15s;overflow:hidden}
+.spy-drop:hover,.spy-drop.over{border-color:var(--accent);background:rgba(224,64,42,.055);transform:translateY(-1px)}
+.spy-drop-ico{width:46px;height:46px;margin:0 auto 8px;border-radius:14px;border:1.5px solid var(--card-border);background:var(--panel);display:grid;place-items:center;font-size:22px}
+.spy-drop b{display:block;font-size:11px;letter-spacing:.01em}
+.spy-drop small{display:block;font-size:9px;color:var(--sub);margin-top:3px;line-height:1.45}
+.spy-drop.mini{padding:12px;margin-top:8px}
+.spy-drop.mini .spy-drop-ico{width:32px;height:32px;font-size:15px;margin-bottom:5px;border-radius:10px}
+.spy-drop.mini b{font-size:9.5px}
+.spy-preview{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap;border:1px solid var(--card-border);border-radius:11px;background:var(--bg2);padding:8px}
+.spy-preview img{width:62px;height:62px;object-fit:cover;border-radius:9px;border:1px solid var(--card-border);background:#fff;box-shadow:0 3px 8px rgba(20,20,19,.1)}
+.spy-preview .meta{font-size:9.5px;color:var(--sub);line-height:1.5;min-width:0;word-break:break-word;flex:1}
+.spy-preview .meta b{display:block;color:var(--text);font-size:11px}
+.opt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:11px}
 .opt-grid .full{grid-column:1/-1}
-.opt-grid label{font-size:8px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--sub);display:block;margin-bottom:3px}
+.opt-grid label{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--sub);display:block;margin-bottom:4px}
 .opt-grid .field{width:100%}
-.statusline{font-size:10px;min-height:16px;margin-top:8px;line-height:1.45}
-.statusline.ok{color:var(--teal)}
-.statusline.err{color:var(--accent)}
+.statusline{font-size:10px;min-height:18px;margin-top:9px;line-height:1.5}
+.statusline:empty{display:none}
+.statusline.ok,.statusline.err{padding:8px 10px;border-radius:9px;border:1px solid}
+.statusline.ok{color:var(--teal);background:rgba(31,122,107,.08);border-color:rgba(31,122,107,.25)}
+.statusline.err{color:var(--accent);background:rgba(224,64,42,.07);border-color:rgba(224,64,42,.25)}
 .hide{display:none!important}
-.spy-result{border:1.5px solid var(--teal);border-radius:11px;background:rgba(31,122,107,.07);padding:10px;margin-top:9px}
-.spy-result b{display:block;font-size:11px}
-.spy-result p{font-size:9px;color:var(--sub);line-height:1.5;margin-top:3px}
-.spy-result .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
-.spy-result .btn{padding:7px 10px;font-size:8px;box-shadow:none}
-.spy-note{font-size:8.5px;color:var(--sub);line-height:1.6;margin-top:9px}
-.secret-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--card-border);border-radius:999px;background:var(--bg2);padding:4px 8px;font-size:8px;color:var(--sub);margin-top:6px}
-.spy-det{border:1px solid var(--card-border);border-radius:10px;background:var(--bg2);margin-top:9px;overflow:hidden}
-.spy-det summary{cursor:pointer;padding:9px 10px;font-size:9px;font-weight:700;list-style:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.spy-result{border:1.5px solid rgba(31,122,107,.35);border-radius:13px;background:linear-gradient(135deg,rgba(31,122,107,.08),rgba(31,122,107,.02));padding:12px;margin-top:10px}
+.spy-result b{display:block;font-size:11px;margin-bottom:2px}
+.spy-result p{font-size:9.5px;color:var(--sub);line-height:1.55;margin-top:3px}
+.spy-result .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.spy-result .btn{padding:8px 11px;font-size:9px;box-shadow:none}
+.spy-note{font-size:8.5px;color:var(--sub);line-height:1.6;margin-top:10px;padding:8px 10px;border-left:3px solid var(--gold);background:rgba(240,180,41,.06);border-radius:0 8px 8px 0}
+.spy-det{border:1px solid var(--card-border);border-radius:12px;background:var(--bg2);margin-top:9px;overflow:hidden;transition:border-color .15s}
+.spy-det[open]{border-color:rgba(224,64,42,.28);background:var(--panel)}
+.spy-det summary{cursor:pointer;padding:11px 12px;font-size:9.5px;font-weight:700;list-style:none;display:flex;align-items:center;gap:7px;flex-wrap:wrap;user-select:none}
 .spy-det summary::-webkit-details-marker{display:none}
-.spy-det summary .tag{font-size:7.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--card-border);border-radius:999px;padding:2px 6px;color:var(--sub);font-weight:700}
+.spy-det summary::after{content:"⌄";margin-left:auto;color:var(--sub);font-size:11px;line-height:1;transition:transform .18s}
+.spy-det[open] summary::after{transform:rotate(180deg)}
+.spy-det summary .tag{font-size:7px;letter-spacing:.09em;text-transform:uppercase;border:1px solid var(--card-border);border-radius:999px;padding:2px 7px;color:var(--sub);font-weight:700;background:var(--panel)}
 .spy-det[open] summary{border-bottom:1px solid var(--card-border)}
-.adv-body{padding:10px}
-.adv-body .hint{font-size:8px;line-height:1.55;color:var(--sub);margin-top:6px}
-.adv-body textarea.field{min-height:62px;resize:vertical;font-size:12px;padding:9px 11px}
-.adv-body .chk{display:flex;align-items:center;gap:6px;font-size:9px;font-weight:700;color:var(--text);cursor:pointer}
-.adv-body .chk input{accent-color:var(--accent);width:14px;height:14px;flex:none}
+.adv-body{padding:11px 12px}
+.adv-body .hint{font-size:8.5px;line-height:1.55;color:var(--sub);margin-top:6px}
+.adv-body textarea.field{min-height:68px;resize:vertical;font-size:12px;padding:9px 11px}
+.adv-body .chk{display:flex;align-items:center;gap:7px;font-size:9.5px;font-weight:700;color:var(--text);cursor:pointer}
+.adv-body .chk input{accent-color:var(--accent);width:15px;height:15px;flex:none}
 .adv-body input[type=datetime-local]{width:100%;margin-top:4px;font-size:11px;padding:8px 10px}
-.spy-drop.mini{padding:10px;margin-top:7px}
-.spy-drop.mini b{font-size:9px}
-.secret-list{display:grid;gap:5px;margin-top:7px;max-height:170px;overflow:auto}
-.secret-item{display:flex;justify-content:space-between;gap:7px;align-items:center;border:1px solid var(--card-border);border-radius:7px;background:var(--bg2);padding:6px 7px}
-.secret-item .si-thumb{width:38px;height:38px;border-radius:6px;overflow:hidden;border:1px solid var(--card-border);background:var(--panel);display:grid;place-items:center;font-size:16px;flex:none}
+.adv-body .btn{padding:8px 11px;font-size:9px;box-shadow:none}
+.spy-meter{height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--card-border);overflow:hidden}
+.spy-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .25s}
+.spy-capacity{display:flex;align-items:center;gap:7px;margin-top:9px;padding:8px 10px;border-radius:10px;border:1px dashed var(--card-border);background:var(--panel);font-size:9px;color:var(--sub);line-height:1.45}
+.spy-capacity::before{content:"📦";font-size:13px;flex:none}
+.spy-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.spy-cta{width:100%;border-radius:12px;padding:14px 16px;font-size:11px;letter-spacing:.08em;box-shadow:4px 4px 0 var(--text);background:linear-gradient(135deg,var(--accent),#c93420);border:1.5px solid var(--text);color:#fff;font-weight:800}
+.spy-cta:hover:not(:disabled){background:var(--text);color:var(--bg);transform:translate(-1px,-1px);box-shadow:5px 5px 0 rgba(20,20,19,.25)}
+.spy-cta:active:not(:disabled){transform:translate(2px,2px);box-shadow:0 0 0 var(--text)}
+.spy-cta:disabled{opacity:.42;box-shadow:none;cursor:not-allowed}
+.secret-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--card-border);border-radius:999px;background:var(--bg2);padding:4px 8px;font-size:8px;color:var(--sub);margin-top:6px}
+.secret-list{display:grid;gap:6px;margin-top:8px;max-height:190px;overflow:auto;padding-right:2px}
+.secret-list:empty{display:none}
+.secret-item{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid var(--card-border);border-radius:10px;background:var(--bg2);padding:6px 8px}
+.secret-item .si-thumb{width:40px;height:40px;border-radius:8px;overflow:hidden;border:1px solid var(--card-border);background:var(--panel);display:grid;place-items:center;font-size:17px;flex:none}
 .secret-item .si-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .secret-item .si{min-width:0;flex:1}
-.secret-item b{display:block;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.secret-item small{display:block;font-size:7.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.secret-item button{border:1px solid var(--card-border);border-radius:5px;background:var(--panel);color:var(--text);font-size:8px;cursor:pointer;padding:3px 6px;flex:none}
-.reveal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px}
-.reveal-card{border:1px solid var(--card-border);border-radius:9px;background:var(--bg2);padding:7px;display:flex;flex-direction:column;gap:5px;min-width:0}
-.reveal-media{width:100%;height:145px;border:1px solid var(--card-border);border-radius:6px;background:var(--panel);overflow:hidden;display:grid;place-items:center}
+.secret-item b{display:block;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.secret-item small{display:block;font-size:8px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.secret-item button{width:26px;height:26px;border:1px solid var(--card-border);border-radius:50%;background:var(--panel);color:var(--sub);font-size:9px;cursor:pointer;flex:none;transition:.15s;padding:0}
+.secret-item button:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.reveal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:9px;margin-top:9px}
+.reveal-card{border:1px solid var(--card-border);border-radius:11px;background:var(--bg2);padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.reveal-media{width:100%;height:145px;border:1px solid var(--card-border);border-radius:8px;background:var(--panel);overflow:hidden;display:grid;place-items:center}
 .reveal-media img,.reveal-media video{width:100%;height:100%;object-fit:contain;display:block;background:#0d0f10;cursor:zoom-in}
 .reveal-media iframe{width:100%;height:145px;border:0;background:#fff}
 .reveal-media.audio{padding:6px;height:auto;display:block}
@@ -96,7 +128,24 @@
 .arrow-flow{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;font-size:8px;color:var(--sub);flex-wrap:wrap}
 .arrow-flow span{border:1px solid var(--card-border);border-radius:999px;padding:3px 7px;background:var(--bg2)}
 @media(max-width:900px){.spy-grid{grid-template-columns:1fr}}
-@media(max-width:600px){.opt-grid{grid-template-columns:1fr}}
+@media(max-width:700px){
+  .spy-panel{padding:16px}
+  .spy-tabs{width:100%;border-radius:18px}
+  .spy-tabs button,.spy-tabs a.spy-tablink{flex:1 1 auto;justify-content:center;text-align:center;padding:9px 10px;font-size:9px}
+  .spy-hero{padding:12px}
+  .spy-hero b{font-size:18px}
+}
+@media(max-width:600px){
+  .opt-grid{grid-template-columns:1fr}
+  .spy-card{padding:13px}
+  .spy-drop{padding:18px 12px}
+}
+@media(max-width:420px){
+  .spy-hero-chips{width:100%}
+  .spy-hero-chips span{flex:1 1 auto;text-align:center}
+  .spy-card-h{gap:8px}
+  .spy-card h3{font-size:17px}
+}
 </style>
 <script src="./persist.js?v=42"></script>
 </head>
@@ -127,7 +176,15 @@
       <div class="spy-badges"><span>AES-256-GCM</span><span>RGB LSB</span><span>Lossless PNG</span><span>Passcode Required</span><span>Passphrase Generator</span><span>Capacity Meter</span><span>Time-Lock</span><span>No Upload</span></div>
     </div>
 
-    <section class="panel">
+        <section class="panel spy-panel">
+      <div class="spy-hero">
+        <div class="spy-hero-main">
+          <div class="spy-hero-ico">🛡️</div>
+          <div><b>Vault Console</b><small>One photo. A full encrypted vault. Nothing ever leaves this browser.</small></div>
+        </div>
+        <div class="spy-hero-chips"><span>🔐 AES-256-GCM</span><span>🧬 RGB LSB</span><span>🖼️ Lossless PNG</span></div>
+      </div>
+
       <div class="spy-tabs" role="tablist" aria-label="Spy Vault mode">
         <button class="on" type="button" data-spy="hide" role="tab" aria-selected="true">🔒 Hide Inside Photo</button>
         <button type="button" data-spy="reveal" role="tab" aria-selected="false">🔓 Reveal From Photo</button>
@@ -137,18 +194,18 @@
       <div id="hidePanel">
         <div class="spy-grid">
           <div class="spy-card">
-            <h3>1. Cover photo</h3>
+            <div class="spy-card-h"><span class="spy-step">01</span><h3>Cover photo</h3></div>
             <p class="sub">The ordinary-looking image the secret will hide inside. Output is always a lossless PNG.</p>
-            <div class="spy-drop" id="coverDrop"><b>Drop a cover image</b><small>JPG / PNG / WebP · click to choose</small></div>
+            <div class="spy-drop" id="coverDrop"><div class="spy-drop-ico">🖼️</div><b>Drop a cover image</b><small>JPG / PNG / WebP · click to choose</small></div>
             <input type="file" id="coverInput" accept="image/*" hidden>
             <div class="spy-preview hide" id="coverPreview"><img alt=""><div class="meta"><b></b><span></span></div></div>
           </div>
           <div class="spy-card">
-            <h3>2. Secret files &amp; folders</h3>
+            <div class="spy-card-h"><span class="spy-step">02</span><h3>Secret files &amp; folders</h3></div>
             <p class="sub">Attach one or many files — PDF, ZIP, MP3, video, image, TXT or any type. A whole folder is supported. Everything is encrypted before hiding.</p>
-            <div class="spy-drop" id="secretDrop"><b>Drop secret files</b><small>Multiple files · any type · encrypted locally</small></div>
+            <div class="spy-drop" id="secretDrop"><div class="spy-drop-ico">🗂️</div><b>Drop secret files</b><small>Multiple files · any type · encrypted locally</small></div>
             <input type="file" id="secretInput" multiple hidden>
-            <div class="row" style="margin-top:7px"><button class="btn ghost" type="button" id="secretFolderPick">📁 Pick a folder</button><input type="file" id="secretFolderInput" webkitdirectory directory multiple hidden></div>
+            <div class="row" style="margin-top:8px"><button class="btn ghost" type="button" id="secretFolderPick" style="padding:8px 11px;font-size:9px;box-shadow:none">📁 Pick a folder</button><input type="file" id="secretFolderInput" webkitdirectory directory multiple hidden></div>
             <div class="spy-preview hide" id="secretPreview"><div class="meta"><b></b><span></span></div></div>
             <div class="secret-list" id="secretList"></div>
             <div class="opt-grid">
@@ -156,34 +213,34 @@
               <div class="full"><label for="outName">Output photo name</label><input class="field" id="outName" placeholder="holiday-photo"></div>
             </div>
             <details class="spy-det" id="decoyBox" style="display:none">
-              <summary>🎭 Add Decoy Passcode &amp; Fake File/Note <span class="tag">optional</span></summary>
+              <summary>🎭 Decoy passcode &amp; fake note/file <span class="tag">optional</span></summary>
               <div class="adv-body">
                 <p class="hint">If you are forced to give a passcode, give the decoy one. It opens a harmless note or file. Your real passcode still opens the true secret — and the decoy screen shows no sign that anything else is hidden.</p>
                 <div class="opt-grid">
                   <div class="full"><label for="decoyPass">Decoy passcode</label><input class="field" id="decoyPass" type="password" placeholder="Must differ from the real passcode"></div>
                   <div class="full"><label for="decoyNote">Decoy note</label><textarea class="field" id="decoyNote" rows="3" placeholder="e.g. Old shopping list — nothing important here."></textarea></div>
                 </div>
-                <div class="spy-drop mini" id="decoyDrop"><b>Optional innocent decoy file</b><small>Any type · photo, PDF, ZIP · encrypted separately</small></div>
+                <div class="spy-drop mini" id="decoyDrop"><div class="spy-drop-ico">🎭</div><b>Optional innocent decoy file</b><small>Any type · photo, PDF, ZIP · encrypted separately</small></div>
                 <input type="file" id="decoyInput" hidden>
                 <div class="spy-preview hide" id="decoyPreview"><div class="meta"><b></b><span></span></div></div>
                 <button class="btn ghost hide" type="button" id="decoyClear" style="margin-top:7px;padding:6px 9px;font-size:8px;box-shadow:none">✕ Remove decoy file</button>
               </div>
             </details>
             <details class="spy-det" open>
-              <summary>🔑 Strong passphrase &amp; vault capacity <span class="tag">new</span></summary>
+              <summary>🔑 Strong passphrase &amp; vault capacity <span class="tag">auto</span></summary>
               <div class="adv-body">
-                <div class="row" style="gap:6px">
+                <div class="row" style="gap:6px;margin-top:0">
                   <button class="btn ghost" type="button" id="genPass" style="padding:8px 11px;font-size:9px;box-shadow:none">🎲 Generate strong passphrase</button>
                   <button class="btn ghost" type="button" id="copyPass" style="padding:8px 11px;font-size:9px;box-shadow:none">📋 Copy</button>
                 </div>
-                <div style="height:7px;border-radius:99px;background:var(--bg2);border:1px solid var(--card-border);margin-top:9px;overflow:hidden"><i id="passBar" style="display:block;height:100%;width:0;background:var(--accent);transition:width .2s"></i></div>
+                <div class="spy-meter" style="margin-top:10px"><i id="passBar"></i></div>
                 <p class="hint" id="passHint" style="margin-top:5px">Use 4+ random words or 16+ characters.</p>
-                <div class="note" id="vaultCapacity" style="margin-top:8px">Cover capacity: choose a cover image.</div>
+                <div class="spy-capacity" id="vaultCapacity">Cover capacity: choose a cover image.</div>
                 <p class="hint">The cover image’s pixels set the limit — a bigger cover can hide bigger files.</p>
               </div>
             </details>
             <details class="spy-det">
-              <summary>⏳ Time-Lock / Self-Expiry Rule <span class="tag">optional</span></summary>
+              <summary>⏳ Time-lock / self-expiry rule <span class="tag">optional</span></summary>
               <div class="adv-body">
                 <label class="chk"><input type="checkbox" id="lockAfterOn"> Unlock only after…</label>
                 <input class="field" id="lockAfter" type="datetime-local" disabled>
@@ -192,10 +249,10 @@
                 <p class="hint">Before the unlock time and after the expiry time the photo refuses to decrypt. Dates are checked against the viewer’s device clock.</p>
               </div>
             </details>
-            <div class="btnrow" style="margin-top:10px"><button class="btn pri" type="button" id="hideBtn" disabled>🔒 Hide files inside photo</button></div>
+            <div class="spy-actions"><button class="btn pri spy-cta" type="button" id="hideBtn" disabled>🔒 Hide files inside photo</button></div>
             <div class="statusline" id="hideStatus"></div>
             <div id="hideResult"></div>
-            <div class="spy-note">The PNG keeps the cover’s name so it looks ordinary. Hidden file names and details are only visible after unlock. The image carries an invisible <b>VXSPYVLT</b> signature, not a visible logo. Do not resize, crop or convert it to JPEG afterwards.</div>
+            <div class="spy-note">The PNG keeps the cover’s name so it looks ordinary. Hidden file names and details are only visible after unlock. The image carries an invisible <b>VXSPYVLT</b> signature, not a visible logo. Do not resize, re-encode or screenshot the PNG.</div>
           </div>
         </div>
       </div>
@@ -203,19 +260,19 @@
       <div id="revealPanel" class="hide">
         <div class="spy-grid">
           <div class="spy-card">
-            <h3>1. Spy Vault photo</h3>
+            <div class="spy-card-h"><span class="spy-step">01</span><h3>Spy Vault photo</h3></div>
             <p class="sub">Drop the PNG created by Spy Vault. The original file name, type and bytes are stored inside.</p>
-            <div class="spy-drop" id="vaultDrop"><b>Drop the vault PNG</b><small>PNG only · click to choose</small></div>
+            <div class="spy-drop" id="vaultDrop"><div class="spy-drop-ico">🖼️</div><b>Drop the vault PNG</b><small>PNG only · click to choose</small></div>
             <input type="file" id="vaultInput" accept="image/png,image/*" hidden>
             <div class="spy-preview hide" id="vaultPreview"><img alt=""><div class="meta"><b></b><span></span></div></div>
           </div>
           <div class="spy-card">
-            <h3>2. Reveal the hidden file</h3>
+            <div class="spy-card-h"><span class="spy-step">02</span><h3>Reveal the hidden file</h3></div>
             <p class="sub">Enter the passcode if one was set. The original bytes are decrypted and verified.</p>
             <div class="opt-grid">
               <div class="full"><label for="revealPass">Passcode</label><input class="field" id="revealPass" type="password" placeholder="Enter the vault passcode"></div>
             </div>
-            <div class="btnrow" style="margin-top:10px"><button class="btn pri" type="button" id="revealBtn" disabled>🔓 Reveal hidden file</button></div>
+            <div class="spy-actions"><button class="btn pri spy-cta" type="button" id="revealBtn" disabled>🔓 Reveal hidden file</button></div>
             <div class="statusline" id="revealStatus"></div>
             <div id="revealResult"></div>
             <div class="spy-note">If the PNG was edited, resized or compressed to JPEG, the vault cannot be recovered.</div>
@@ -228,7 +285,7 @@
                   <div class="full"><label for="newPass">New passcode</label><input class="field" id="newPass" type="password" placeholder="At least 4 characters"></div>
                   <div class="full"><label for="newPass2">Confirm new passcode</label><input class="field" id="newPass2" type="password" placeholder="Repeat the new passcode"></div>
                 </div>
-                <div class="btnrow" style="margin-top:8px"><button class="btn pri" type="button" id="changeBtn">🔑 Change passcode</button></div>
+                <div class="spy-actions" style="margin-top:9px"><button class="btn pri" type="button" id="changeBtn" style="padding:10px 14px;font-size:9px;box-shadow:none">🔑 Change passcode</button></div>
                 <div class="statusline" id="changeStatus"></div>
                 <div id="changeResult"></div>
               </div>
