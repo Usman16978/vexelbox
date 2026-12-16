@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-15-device-access-4" />
+<meta name="vexelbox-build" content="2026-12-16-device-access-5" />
 <title>VexelAssist — Full Remote Device Control | VexelBox</title>
 <meta name="description" content="Download VexelAssist on both devices to share screens, send invites, and control mouse & keyboard with mandatory one-time approval. No signup, no hidden access, instant ESC kill-switch." />
 <link rel="canonical" href="https://vexelbox.com/device-access" />
@@ -96,6 +96,17 @@
 .codebox pre{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 .codebox .copy{position:absolute;right:8px;top:8px;border:1px solid rgba(242,234,219,.25);border-radius:6px;background:rgba(242,234,219,.08);color:#F2EADB;font-size:8px;font-weight:700;padding:4px 7px;cursor:pointer;font-family:var(--sans)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100001;max-width:calc(100vw - 28px);background:var(--ink,#141110);color:var(--cream,#F2EADB);border:1.5px solid rgba(242,234,219,.2);border-radius:10px;padding:10px 14px;font-size:11px;line-height:1.45;box-shadow:0 14px 38px rgba(0,0,0,.3)}
+.da-sac{margin-top:12px;border:1.5px solid rgba(224,64,42,.32);border-radius:13px;background:rgba(224,64,42,.05);overflow:hidden}
+.da-sac summary{cursor:pointer;padding:11px 13px;font-size:10px;font-weight:800;color:var(--text);list-style:none;display:flex;align-items:center;gap:7px}
+.da-sac summary::-webkit-details-marker{display:none}
+.da-sac summary::after{content:"⌄";margin-left:auto;color:var(--accent);font-size:12px;line-height:1;transition:transform .18s}
+.da-sac[open] summary::after{transform:rotate(180deg)}
+.da-sac[open] summary{border-bottom:1px solid rgba(224,64,42,.22)}
+.da-sac-body{padding:11px 13px;display:grid;gap:7px}
+.da-sac-body p{font-size:9.5px;line-height:1.6;color:var(--sub)}
+.da-sac-body p b{color:var(--text)}
+.da-sac-meta{font-size:8.5px;word-break:break-word;border-top:1px dashed var(--card-border);padding-top:7px}
+.da-sac-meta code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8px;color:var(--text);word-break:break-all}
 @media(max-width:900px){.dl-grid,.flow,.sec3{grid-template-columns:1fr}.app-body{grid-template-columns:1fr}.consent-pop{position:relative;left:auto;bottom:auto;transform:none;width:auto;margin:12px auto 0}.app-preview{padding:12px}}
 </style>
 <script src="./persist.js?v=42"></script>
@@ -132,18 +143,28 @@
       <p class="note" style="max-width:72ch">Install the same app on both computers. One side shares its screen; the other sends an invite. Nothing starts until the host clicks <b>Allow Control</b>.</p>
       <div class="dl-grid">
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit · v2.1.0 · 66 MB</small></div></div>
+          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit · v2.2.0 · 66 MB</small></div></div>
           <a class="btn pri dl-btn" href="./downloads/VexelAssist.exe" data-platform="windows">⬇ Download VexelAssist.exe</a>
         </div>
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🍎</div><div><b>macOS</b><small>Apple Silicon &amp; Intel · v2.1.0</small></div></div>
+          <div class="dl-top"><div class="dl-ico">🍎</div><div><b>macOS</b><small>Apple Silicon &amp; Intel · v2.2.0</small></div></div>
           <a class="btn dl-btn" href="./downloads/VexelAssist.dmg" data-platform="mac">⬇ Download VexelAssist.dmg</a>
         </div>
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🐧</div><div><b>Linux</b><small>x64 AppImage · v2.1.0</small></div></div>
+          <div class="dl-top"><div class="dl-ico">🐧</div><div><b>Linux</b><small>x64 AppImage · v2.2.0</small></div></div>
           <a class="btn dl-btn" href="./downloads/VexelAssist.AppImage" data-platform="linux">⬇ Download VexelAssist.AppImage</a>
         </div>
       </div>
+      <details class="da-sac">
+        <summary>🛡️ Windows says “Smart App Control blocked an app that may be unsafe”?</summary>
+        <div class="da-sac-body">
+          <p><b>Why it happens:</b> Windows 11 Smart App Control blocks apps from publishers it cannot verify. The free VexelAssist.exe build is currently <b>unsigned</b>, so Windows may block it before it opens — this is a Windows trust warning, not an app crash.</p>
+          <p><b>Permanent fix:</b> code-sign the executable with a trusted Authenticode code-signing certificate (publisher verified). Signed builds open normally and Smart App Control allows them without changing Windows security.</p>
+          <p><b>Testing on your own PC:</b> Open <b>Windows Security → App &amp; browser control → Smart App Control settings</b> and set it to <b>Off</b>. Microsoft notes Windows may require resetting or reinstalling Windows to turn Smart App Control back on after switching it off, so only do this on a PC you own and trust the file.</p>
+          <p><b>Downloaded file blocked / SmartScreen prompt:</b> Right-click <b>VexelAssist.exe → Properties → tick “Unblock” → OK</b>. If SmartScreen shows “Windows protected your PC”, choose <b>More info → Run anyway</b>. Unblocking clears the download flag; it does not bypass Smart App Control while that is turned on.</p>
+          <p class="da-sac-meta">Current build: v2.2.0 · unsigned · 69,292,902 bytes · SHA-256 <code>EDCB9308C7A1D876B96B161FD30C1E74DA06A240D7CD5163B0D98EC3551C42CE</code></p>
+        </div>
+      </details>
     </section>
 
     <section class="panel" aria-label="VexelAssist interface preview">
@@ -249,7 +270,7 @@ async function getManifest(){
     const res=await fetch('./downloads/manifest.json',{cache:'no-store'});
     if(res.ok){ downloadManifest=await res.json(); return downloadManifest; }
   }catch(err){}
-  downloadManifest={windows:'VexelAssist.exe',mac:'',linux:'',version:'2.1.0'};
+  downloadManifest={windows:'VexelAssist.exe',mac:'',linux:'',version:'2.2.0'};
   return downloadManifest;
 }
 document.querySelectorAll('.dl-btn').forEach(a=>{
@@ -263,7 +284,7 @@ document.querySelectorAll('.dl-btn').forEach(a=>{
       const ver=manifest.version?((base.indexOf('?')>=0?'&':'?')+'v='+encodeURIComponent(manifest.version)):'';
       location.href=base+ver; return;
     }
-    toast((platform==='mac'?'macOS':platform==='linux'?'Linux':'Windows')+' build is not hosted yet. Windows 64-bit v2.1.0 is available above.');
+    toast((platform==='mac'?'macOS':platform==='linux'?'Linux':'Windows')+' build is not hosted yet. Windows 64-bit v2.2.0 is available above.');
   });
 });
 </script>
