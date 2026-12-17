@@ -8,7 +8,7 @@ const MODEL_CACHE = 'web-demix2-models';
 let activeSeparator = null;
 let activeModelUrl = '';
 let activeProvidersKey = '';
-let busy = false;
+let chain = Promise.resolve();
 
 function post(msg, transfer) {
   if (transfer && transfer.length) self.postMessage(msg, transfer);
@@ -96,7 +96,8 @@ async function getSeparator(opts) {
   const providers = Array.isArray(opts.executionProviders) && opts.executionProviders.length
     ? opts.executionProviders
     : ['webgpu', 'wasm'];
-  const providersKey = providers.join(',');
+  const batchSize = Math.max(1, Math.min(4, Number(opts.batchSize) || 1));
+  const providersKey = providers.join(',') + '|b' + batchSize;
   if (activeSeparator && activeModelUrl === modelUrl && activeProvidersKey === providersKey) {
     post({ type: 'progress', stage: 'model-reused', fraction: 1 });
     return activeSeparator;
@@ -131,7 +132,7 @@ async function getSeparator(opts) {
           }
         }
       },
-      mdx: { executionProviders: providers, batchSize: 1 }
+      mdx: { executionProviders: providers, batchSize: batchSize }
     });
     separator.modelPath = modelObjUrl;
     /* Model bytes are already supplied from the local/Cache Storage blob path above. */
@@ -183,14 +184,16 @@ function cleanAndNormalize(channels) {
   return channels;
 }
 
-self.onmessage = async function (ev) {
-  const msg = ev.data || {};
-  if (msg.type !== 'separate') return;
-  if (busy) {
-    post({ type: 'error', message: 'AI split is already running.' });
-    return;
+async function handleWarmup(msg) {
+  try {
+    await getSeparator(msg);
+    post({ type: 'warmup-done' });
+  } catch (err) {
+    post({ type: 'warmup-error', message: (err && err.message) ? err.message : String(err) });
   }
-  busy = true;
+}
+
+async function handleSeparate(msg) {
   try {
     const left = msg.channels && msg.channels[0];
     const right = msg.channels && msg.channels[1];
@@ -240,7 +243,14 @@ self.onmessage = async function (ev) {
     post({ type: 'progress', stage: 'done', fraction: 1 });
   } catch (err) {
     post({ type: 'error', message: (err && err.message) ? err.message : String(err), name: (err && err.name) || 'Error' });
-  } finally {
-    busy = false;
+  }
+}
+
+self.onmessage = function (ev) {
+  const msg = ev.data || {};
+  if (msg.type === 'warmup') {
+    chain = chain.then(function () { return handleWarmup(msg); });
+  } else if (msg.type === 'separate') {
+    chain = chain.then(function () { return handleSeparate(msg); });
   }
 };
