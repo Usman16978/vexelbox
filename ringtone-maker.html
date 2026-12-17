@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-15-ringtone-14" />
+<meta name="vexelbox-build" content="2026-12-17-ringtone-15" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -195,16 +195,17 @@
 
     <div class="rt-pane" id="rtPaneAi">
       <h3>🎤 Vocal / Music Split — Clean Vocals + Clean Instrumental</h3>
-      <p class="sub">Two-stem AI separation: outputs <b>Vocals (singer voice only)</b> and <b>Music (instrumental only)</b> as two separate WAV files. The UVR MDX-NET Voc_FT vocal model runs locally in your browser; the first run downloads about 64 MB and caches it. WebGPU is used when available, with CPU fallback.</p>
+      <p class="sub">Two-stem AI separation: outputs <b>Vocals (singer voice only)</b> and <b>Music (instrumental only)</b> as two separate WAV files. The UVR MDX-NET Voc_FT model is now <b>bundled with VexelBox</b> (no third-party model URL), downloaded once (~64 MB) and saved on your device for later runs. It runs inside a dedicated background worker so Chrome stays responsive.</p>
       <div class="rt-file" style="margin-top:10px"><label class="btn pri" for="aiFile">🎵 Choose song for splitting</label><input id="aiFile" type="file" accept="audio/*" hidden><span id="aiName">No song selected.</span></div>
       <div class="row" style="margin-top:9px">
         <button class="btn pri" type="button" id="aiRun">🧠 AI Split — clean vocals + music</button>
         <button class="btn" type="button" id="aiFast">⚡ Fast split here (no model, stereo)</button>
+        <button class="btn ghost" type="button" id="aiStop" disabled>⏹ Stop</button>
         <button class="btn ghost" type="button" id="aiClear">Clear results</button>
       </div>
       <div style="height:8px;border-radius:99px;background:var(--bg2);border:1px solid var(--card-border);overflow:hidden;margin:10px 0"><i id="aiBar" style="display:block;height:100%;width:0;background:var(--accent);transition:width .2s"></i></div>
       <div class="status" id="aiStatus"></div>
-      <div class="note" id="aiHint">Choose a song here, or use the Cutter tab. The AI model is fetched once and cached in your browser; nothing is uploaded.</div>
+      <div class="note" id="aiHint">Choose a song here, or use the Cutter tab. The AI model is bundled locally with VexelBox, saved on this device on first use, and runs in a background worker — Chrome stays smooth and nothing is uploaded.</div>
       <div id="aiResults" class="hide" style="margin-top:12px">
         <div class="rt-grid">
           <div class="rt-card">
@@ -746,10 +747,13 @@ function encodeWAV(data, sampleRate){
   return new Blob([view], {type:'audio/wav'});
 }
 
-/* ---------- AI vocal / music split (UVR MDX-Net Voc_FT, runs locally) ---------- */
-const AI_UVR_LIB='https://cdn.jsdelivr.net/npm/web-audio-separation@0.3.1/+esm';
+/* ---------- AI vocal / music split (bundled UVR MDX-Net, background worker) ---------- */
+const AI_WORKER_URL=new URL('./ai/vocal-worker.js', location.href).href;
+const AI_MODEL_URL=new URL('./ai/uvr-mdx-net-voc-ft-v1.onnx', location.href).href;
 const AI_UVR_MODEL='UVR-MDX-NET-Voc_FT';
 let aiBusy=false, aiStems=null, aiUrls=[];
+let aiWorker=null, aiWorkerGpu=false, aiRunToken=0, aiRunBuffer=null, aiAttemptCpu=false;
+let aiWatchTimer=0, aiLastProgressAt=0, aiLastStage='';
 function aiStatus(msg,cls){ const e=$('aiStatus'); e.textContent=msg||''; e.className='status'+(cls?' '+cls:''); }
 function aiBar(v){ const b=$('aiBar'); if(b) b.style.width=Math.max(0,Math.min(100,v))+'%'; }
 function aiNorm(arr){
@@ -801,63 +805,139 @@ async function resampleTo44k(src){
   const s=off.createBufferSource(); s.buffer=src; s.connect(off.destination); s.start();
   return await off.startRendering();
 }
+function aiHasWebGPU(){ return typeof navigator!=='undefined' && !!navigator.gpu; }
+function aiStopWatch(){ if(aiWatchTimer){clearInterval(aiWatchTimer);aiWatchTimer=0;} }
+function aiTerminateWorker(){ if(aiWorker){ try{aiWorker.onmessage=null;aiWorker.onerror=null;aiWorker.terminate();}catch(e){} aiWorker=null; } }
+function aiResetBusy(){ aiBusy=false; aiRunBuffer=null; aiStopWatch(); $('aiRun').disabled=false; $('aiFast').disabled=false; $('aiStop').disabled=true; }
+function aiFail(msg){ aiResetBusy(); aiStatus(msg||'AI split failed. You can still use ⚡ Fast split here.','err'); }
+function aiWatchdog(){
+  if(!aiBusy) return;
+  const idle=Date.now()-aiLastProgressAt, stage=aiLastStage||'';
+  if(stage==='downloading-model') return;
+  const starting=(stage==='preparing-engine'||stage==='starting-engine'||stage==='model-cached');
+  const limit=starting?150000:(aiWorkerGpu?80000:200000);
+  if(idle>limit){
+    const wasGpu=aiWorkerGpu;
+    aiStopWatch(); aiTerminateWorker();
+    if(wasGpu&&!aiAttemptCpu){
+      aiAttemptCpu=true;
+      aiStatus('GPU split stalled — automatically restarting in stable CPU mode…',''); aiBar(8);
+      aiStartWorkerRun(['wasm']);
+    }else{
+      aiFail('AI split stalled and was stopped automatically so Chrome stays responsive. Try ⚡ Fast split or retry.');
+    }
+  }
+}
+function aiStartWatch(){ aiLastProgressAt=Date.now(); aiStopWatch(); aiWatchTimer=setInterval(aiWatchdog,3000); }
+async function aiPrepareChannels(srcBuffer){
+  const src=await resampleTo44k(srcBuffer);
+  const L=src.getChannelData(0), R=src.numberOfChannels>1?src.getChannelData(1):L;
+  const left=new Float32Array(L.length), right=new Float32Array(R.length);
+  left.set(L); right.set(R);
+  return [left,right];
+}
+async function aiStartWorkerRun(providers){
+  const token=aiRunToken;
+  if(!aiRunBuffer){ aiFail('Choose a song first.'); return; }
+  aiWorkerGpu=providers.indexOf('webgpu')>=0;
+  let channels;
+  try{ channels=await aiPrepareChannels(aiRunBuffer); }
+  catch(e){ aiFail('Could not prepare the audio for AI split.'); return; }
+  if(token!==aiRunToken) return;
+  try{
+    aiTerminateWorker();
+    const worker=new Worker(AI_WORKER_URL,{type:'module'});
+    aiWorker=worker;
+    worker.onmessage=ev=>aiHandleWorkerMessage(ev,token);
+    worker.onerror=ev=>{
+      if(token!==aiRunToken) return;
+      try{ev.preventDefault();}catch(e){}
+      const msg=(ev&&ev.message)||'AI worker crashed.';
+      if(aiWorkerGpu&&!aiAttemptCpu){
+        aiAttemptCpu=true; aiTerminateWorker();
+        aiStatus('GPU engine could not start — retrying in stable CPU mode…','');
+        aiStartWorkerRun(['wasm']);
+      }else{
+        aiFail('AI split failed: '+msg+' You can still use ⚡ Fast split.');
+      }
+    };
+    aiLastStage='preparing-engine'; aiLastProgressAt=Date.now(); aiStartWatch();
+    aiStatus(aiWorkerGpu?'Preparing the bundled AI model (GPU worker)…':'Preparing the bundled AI model (stable CPU worker)…'); aiBar(6);
+    worker.postMessage({
+      type:'separate', channels, modelUrl:AI_MODEL_URL, modelName:AI_UVR_MODEL,
+      executionProviders:providers
+    },[channels[0].buffer,channels[1].buffer]);
+  }catch(e){
+    aiFail('Could not start the AI worker: '+(e&&e.message?e.message:'worker unavailable')+'. Use ⚡ Fast split instead.');
+  }
+}
+function aiHandleWorkerMessage(ev,token){
+  if(token!==aiRunToken) return;
+  const m=ev.data||{};
+  if(m.type==='progress'){
+    aiLastProgressAt=Date.now(); aiLastStage=m.stage||'';
+    const pct=Math.max(0,Math.min(100,Math.round((Number(m.fraction)||0)*100)));
+    if(m.stage==='downloading-model'){
+      const dp=Number(m.pct)||pct;
+      aiStatus('Downloading bundled AI model once from VexelBox… '+dp+'% (saved on this device; later runs are instant)');
+      aiBar(3+dp*0.16);
+    }else if(m.stage==='model-cached'){
+      aiStatus('Saved AI model found on this device (no download) — starting engine…'); aiBar(20);
+    }else if(m.stage==='model-reused'){
+      aiStatus('AI model already loaded in the worker — starting split…'); aiBar(22);
+    }else if(m.stage==='preparing-engine'||m.stage==='starting-engine'){
+      aiStatus('Starting ONNX AI engine'+(aiWorkerGpu?' (GPU)':' (CPU)')+'… first chunk can take a little longer'); aiBar(21);
+    }else if(m.stage==='demixing-start'){
+      aiStatus('Separating vocals and music… preparing first chunk'); aiBar(25);
+    }else if(m.stage==='demixing'){
+      const extra=m.totalChunks?' ('+m.chunk+'/'+m.totalChunks+')':'';
+      aiStatus('Separating vocals and music… '+pct+'%'+extra); aiBar(25+pct*0.68);
+    }else if(m.stage==='done'){ aiBar(100); }
+    return;
+  }
+  if(m.type==='result'){
+    try{
+      const len=Number(m.frames)||0;
+      if(!len) throw new Error('Empty audio result.');
+      const vocals={left:new Float32Array(m.vocals.left),right:new Float32Array(m.vocals.right)};
+      const music={left:new Float32Array(m.music.left),right:new Float32Array(m.music.right)};
+      aiStems={vocals,music,sr:m.sampleRate||44100,mode:'uvr'};
+      aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
+      const vUrl=URL.createObjectURL(encodeStereoWav(vocals.left,vocals.right,aiStems.sr));
+      const mUrl=URL.createObjectURL(encodeStereoWav(music.left,music.right,aiStems.sr));
+      aiUrls=[vUrl,mUrl];
+      $('aiVocals').src=vUrl; $('aiMusic').src=mUrl;
+      $('aiVocalsDl').href=vUrl; $('aiMusicDl').href=mUrl;
+      $('aiVocalsDl').download='vocals.wav'; $('aiMusicDl').download='music.wav';
+      aiBar(100); aiShowStems('uvr');
+      aiStatus('SUCCESS — clean vocals + clean music generated locally'+(aiWorkerGpu?' (GPU)':' (CPU)')+'.','ok');
+      $('aiHint').textContent='AI model is saved locally — offline-ready. Runs in a background worker so Chrome never hangs.';
+      aiResetBusy();
+    }catch(e){
+      aiFail('Could not build the stem files: '+(e&&e.message?e.message:'audio error'));
+    }
+    return;
+  }
+  if(m.type==='error'){
+    const msg=m.message||'AI engine error.';
+    if(aiWorkerGpu&&!aiAttemptCpu&&!/model|incomplete|HTTP 4/i.test(msg)){
+      aiAttemptCpu=true; aiTerminateWorker();
+      aiStatus('GPU engine error — retrying in stable CPU mode…','');
+      aiStartWorkerRun(['wasm']);
+      return;
+    }
+    aiFail('AI separation failed: '+msg+' You can still use ⚡ Fast split here.');
+  }
+}
 async function aiSeparate(){
   if(aiBusy) return;
   if(!buffer){ aiStatus('Choose a song in this tab (or load one in the Cutter tab) first.','err'); $('aiFile').click(); return; }
-  aiBusy=true; $('aiRun').disabled=true; $('aiFast').disabled=true; $('aiResults').classList.add('hide'); aiBar(2);
-  let objectUrl='';
-  try{
-    aiStatus('Preparing 44.1 kHz audio…'); aiBar(2);
-    const src=await resampleTo44k(buffer);
-    const L=src.getChannelData(0), R=src.numberOfChannels>1?src.getChannelData(1):L;
-    let peak=0; for(let i=0;i<L.length;i++){ const a=Math.abs(L[i]); if(a>peak)peak=a; const b=Math.abs(R[i]); if(b>peak)peak=b; }
-    const gain=peak>0.0001?0.98/peak:1;
-    objectUrl=URL.createObjectURL(encodeStereoWav(L,R,44100,gain));
-    aiStatus('Loading the AI vocal-separation engine…'); aiBar(3);
-    const mod=await import(AI_UVR_LIB);
-    if(!mod||typeof mod.createSeparator!=='function') throw new Error('Separator module could not load.');
-    aiStatus('Preparing the AI model (first run ~64 MB; cached after that)…'); aiBar(5);
-    const separator=mod.createSeparator(AI_UVR_MODEL,{
-      common:{
-        logLevel:'warn',
-        normalizationThreshold:0.95,
-        amplificationThreshold:0,
-        onProgress:(p)=>{
-          const f=Math.max(0,Math.min(1,p.fraction||0));
-          if(p.stage==='loading-model'){ aiStatus('Loading AI vocal model… '+Math.round(f*100)+'%'); aiBar(5+f*20); }
-          else if(p.stage==='demixing'){ aiStatus('Separating vocals and music… '+Math.round(f*100)+'%'+(p.totalChunks?' ('+p.chunk+'/'+p.totalChunks+')':'')); aiBar(25+f*68); }
-          else if(p.stage==='writing-output'){ aiStatus('Writing Vocals + Music WAV files…'); aiBar(93+f*7); }
-        }
-      },
-      mdx:{ executionProviders:['webgpu','wasm'] }
-    });
-    await separator.loadModel();
-    aiStatus('Separating vocals from music…'); aiBar(26);
-    const urls=await separator.separate(objectUrl);
-    if(!urls||urls.length<2) throw new Error('Separator did not return both stems.');
-    const musicUrl=urls[0], vocalsUrl=urls[1]; /* library returns secondary (music) first, primary (vocals) second */
-    const dec=async(u)=>{
-      const ab=await (await fetch(u)).arrayBuffer();
-      const oc=new OfflineAudioContext(2,1,44100);
-      const buf=await oc.decodeAudioData(ab);
-      const L=buf.getChannelData(0), R=buf.numberOfChannels>1?buf.getChannelData(1):L;
-      return {left:new Float32Array(L),right:new Float32Array(R)};
-    };
-    const [vStem,mStem]=await Promise.all([dec(vocalsUrl),dec(musicUrl)]);
-    aiStems={vocals:vStem,music:mStem,sr:44100,mode:'uvr'};
-    aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[vocalsUrl,musicUrl];
-    $('aiVocals').src=vocalsUrl; $('aiMusic').src=musicUrl;
-    $('aiVocalsDl').href=vocalsUrl; $('aiMusicDl').href=musicUrl;
-    $('aiVocalsDl').download='vocals.wav'; $('aiMusicDl').download='music.wav';
-    aiBar(100); aiShowStems('uvr');
-    aiStatus('SUCCESS — clean vocals + clean music generated.','ok');
-  }catch(e){
-    console.warn(e);
-    aiStatus('AI separation failed: '+(e&&e.message?e.message:'try a shorter song or a desktop browser.')+' You can still use ⚡ Fast split here.','err');
-  }finally{
-    if(objectUrl)URL.revokeObjectURL(objectUrl);
-    aiBusy=false; $('aiRun').disabled=false; $('aiFast').disabled=false;
-  }
+  aiBusy=true; aiRunToken++; aiRunBuffer=buffer; aiAttemptCpu=false;
+  $('aiRun').disabled=true; $('aiFast').disabled=true; $('aiStop').disabled=false;
+  $('aiResults').classList.add('hide'); aiBar(2);
+  aiStatus('Preparing audio in a background worker…');
+  const providers=aiHasWebGPU()?['webgpu','wasm']:['wasm'];
+  await aiStartWorkerRun(providers);
 }
 function aiFastSplit(){
   if(aiBusy) return;
@@ -893,12 +973,32 @@ function aiFastSplit(){
 }
 $('aiRun').onclick=aiSeparate;
 $('aiFast').onclick=aiFastSplit;
+$('aiStop').onclick=()=>{
+  if(!aiBusy) return;
+  aiRunToken++; aiStopWatch(); aiTerminateWorker(); aiResetBusy();
+  aiBar(0); aiStatus('AI split stopped — Chrome stays responsive. Retry or use ⚡ Fast split.','');
+};
 $('aiClear').onclick=()=>{
+  if(aiBusy){ aiRunToken++; aiStopWatch(); aiTerminateWorker(); aiResetBusy(); }
+  else { aiStopWatch(); aiTerminateWorker(); }
   aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[]; aiStems=null;
   try{$('aiVocals').pause();$('aiMusic').pause();}catch(e){}
   $('aiVocals').removeAttribute('src'); $('aiMusic').removeAttribute('src');
   $('aiResults').classList.add('hide'); aiBar(0); aiStatus('');
 };
+(async()=>{
+  try{
+    if(!('caches' in window)) return;
+    const c=await caches.open('web-demix2-models');
+    const hit=await c.match(AI_MODEL_URL);
+    if(!hit) return;
+    const b=await hit.blob();
+    if(b&&b.size>1048576){
+      const el=$('aiHint');
+      if(el) el.textContent='Bundled AI model is already saved on this device ('+(b.size/1048576).toFixed(0)+' MB) — offline-ready in a background worker.';
+    }
+  }catch(e){}
+})();
 function useStem(which){
   if(!aiStems) return;
   const st=aiStems[which], sr=aiStems.sr;

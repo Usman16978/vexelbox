@@ -1,4 +1,4 @@
-const CACHE = 'vexelbox-v162';
+const CACHE = 'vexelbox-v163';
 const ASSETS = ['./index.html', './sticker-lab.html', './airdrop.html', './spy-vault.html', './shadowdrive.html', './secret-chat.html', './device-access.html', './image-editor.html', './magic-image-editor.html', './qr-code-generator.html', './remove-metadata.html', './pdf-studio.html', './image-to-pdf.html', './merge-split-pdf.html', './pdf-editor.html', './compress-pdf.html', './pdf-word-converter.html', './invoice-generator.html', './video-tools.html', './ringtone-maker.html', './screen-recorder.html', './media-permission.js', './manifest.webmanifest', './favicon.svg', './logo.svg', './style.css', './nav.js', './footer.js', './enhance.js', './persist.js', './handoff.js', './state.js', './og-image.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -25,8 +25,9 @@ self.addEventListener('fetch', (e) => {
   let url;
   try { url = new URL(req.url); } catch (_) { return; }
   if (url.origin !== location.origin) return;
-  /* never intercept installer downloads / redirects */
+  /* never intercept installer downloads, redirects or the AI worker/model assets */
   if (url.pathname.indexOf('/downloads/') === 0) return;
+  if (url.pathname.indexOf('/ai/') === 0) return;
 
   e.respondWith(
     fetch(req, { cache: 'no-store' })
