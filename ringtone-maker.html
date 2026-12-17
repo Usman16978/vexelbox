@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-17-ringtone-17" />
+<meta name="vexelbox-build" content="2026-12-17-ringtone-18" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -194,32 +194,32 @@
     </div>
 
     <div class="rt-pane" id="rtPaneAi">
-      <h3>🎤 Vocal / Music Split — Clean Vocals + Clean Instrumental</h3>
-      <p class="sub">Two-stem split: outputs <b>Vocals (singer voice only)</b> and <b>Music (instrumental only)</b> as two separate WAV files. Fast local processing — nothing is uploaded.</p>
-      <div class="rt-file" style="margin-top:10px"><label class="btn pri" for="aiFile">🎵 Choose song for splitting</label><input id="aiFile" type="file" accept="audio/*" hidden><span id="aiName">No song selected.</span></div>
+      <h3>≡ƒÄñ Vocal / Music Split ΓÇö Clean Vocals + Clean Instrumental</h3>
+      <p class="sub">Two-stem AI separation: outputs <b>Vocals (singer voice only)</b> and <b>Music (instrumental only)</b> as two separate WAV files. Runs locally on this device ΓÇö nothing is uploaded.</p>
+      <div class="rt-file" style="margin-top:10px"><label class="btn pri" for="aiFile">≡ƒÄ╡ Choose song for splitting</label><input id="aiFile" type="file" accept="audio/*" hidden><span id="aiName">No song selected.</span></div>
       <div class="row" style="margin-top:9px">
-        <button class="btn pri" type="button" id="aiRun">🎤 Split Vocals + Music — fast local</button>
-        <button class="btn" type="button" id="aiFast">⚡ Basic stereo split</button>
-        <button class="btn ghost" type="button" id="aiStop" disabled>⏹ Stop</button>
+        <button class="btn pri" type="button" id="aiRun">≡ƒºá AI Split ΓÇö clean vocals + music</button>
+        <button class="btn" type="button" id="aiFast">ΓÜí Basic stereo split (fast, stereo only)</button>
+        <button class="btn ghost" type="button" id="aiStop" disabled>ΓÅ╣ Stop</button>
         <button class="btn ghost" type="button" id="aiClear">Clear results</button>
       </div>
       <div style="height:8px;border-radius:99px;background:var(--bg2);border:1px solid var(--card-border);overflow:hidden;margin:10px 0"><i id="aiBar" style="display:block;height:100%;width:0;background:var(--accent);transition:width .2s"></i></div>
       <div class="status" id="aiStatus"></div>
-      <div class="note" id="aiHint">Choose a song, then press Split Vocals + Music. Runs locally in seconds; nothing is uploaded.</div>
+      <div class="note" id="aiHint">Choose a song, then press AI Split. Vocals + Music are generated locally; nothing is uploaded.</div>
       <div id="aiResults" class="hide" style="margin-top:12px">
         <div class="rt-grid">
           <div class="rt-card">
-            <h3>🎤 Vocals (singer voice only)</h3>
+            <h3>≡ƒÄñ Vocals (singer voice only)</h3>
             <audio id="aiVocals" controls style="width:100%;margin-top:7px"></audio>
-            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiVocalsDl" download="vocals.wav">⬇ Download Vocals WAV</a><button class="btn" type="button" id="aiUseVocals">Open in cutter</button></div>
+            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiVocalsDl" download="vocals.wav">Γ¼ç Download Vocals WAV</a><button class="btn" type="button" id="aiUseVocals">Open in cutter</button></div>
           </div>
           <div class="rt-card">
-            <h3>🎼 Music (instrumental only)</h3>
+            <h3>≡ƒÄ╝ Music (instrumental only)</h3>
             <audio id="aiMusic" controls style="width:100%;margin-top:7px"></audio>
-            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiMusicDl" download="music.wav">⬇ Download Music WAV</a><button class="btn" type="button" id="aiUseMusic">Open in cutter</button></div>
+            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiMusicDl" download="music.wav">Γ¼ç Download Music WAV</a><button class="btn" type="button" id="aiUseMusic">Open in cutter</button></div>
           </div>
         </div>
-        <div class="note" id="aiResultNote" style="margin-top:8px">Two-stem split: clean vocals + instrumental music.</div>
+        <div class="note" id="aiResultNote" style="margin-top:8px">Two-stem AI separation: clean vocals + instrumental music.</div>
       </div>
     </div>
 
@@ -747,10 +747,15 @@ function encodeWAV(data, sampleRate){
   return new Blob([view], {type:'audio/wav'});
 }
 
-/* ---------- Vocal / Music split (fast local spectral separator in worker) ---------- */
-const AI_WORKER_URL=new URL('./ai/smart-split-worker.js', location.href).href;
+/* ---------- AI vocal / music split (UVR MDX-Net model, background worker, safe one-chunk GPU) ---------- */
+const AI_WORKER_URL=new URL('./ai/vocal-worker-v3.js', location.href).href;
+const AI_MODEL_GPU_URL=new URL('./ai/uvr-mdx-net-voc-ft-v1-fp16.onnx', location.href).href;
+const AI_MODEL_CPU_URL=new URL('./ai/uvr-mdx-net-voc-ft-v1.onnx', location.href).href;
+const AI_UVR_MODEL='UVR-MDX-NET-Voc_FT';
 let aiBusy=false, aiStems=null, aiUrls=[];
-let aiWorker=null, aiRunToken=0, aiWatchTimer=0, aiLastProgressAt=0;
+let aiWorker=null, aiWorkerGpu=false, aiWorkerKey='', aiWarmKey='', aiWarming=false, aiForceCpu=false;
+let aiRunToken=0, aiRunBuffer=null, aiAttemptCpu=false, aiIdleTimer=0;
+let aiWatchTimer=0, aiLastProgressAt=0, aiLastStage='';
 function aiStatus(msg,cls){ const e=$('aiStatus'); e.textContent=msg||''; e.className='status'+(cls?' '+cls:''); }
 function aiBar(v){ const b=$('aiBar'); if(b) b.style.width=Math.max(0,Math.min(100,v))+'%'; }
 function aiNorm(arr){
@@ -761,8 +766,8 @@ function aiShowStems(kind){
   const note=$('aiResultNote');
   if(note){
     note.innerHTML=kind==='fast'
-      ? '<b>Basic stereo split</b>: vocals from the center channel, music from the stereo sides.'
-      : '<b>Vocals + Music ready</b> — clean vocals and instrumental music, ready to play and download separately.';
+      ? '<b>Basic stereo split</b>: vocals from the center channel, music from the stereo sides. Best on stereo tracks — for studio quality use <b>AI Split</b>.'
+      : '<b>AI two-stem separation complete</b> — clean <b>Vocals (singer voice only)</b> + clean <b>Music (instrumental only)</b>, ready to play and download separately.';
   }
   $('aiResults').classList.remove('hide');
   try{ $('aiResults').scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){}
@@ -774,7 +779,7 @@ $('aiFile').onchange=async e=>{
   $('aiResults').classList.add('hide'); aiStems=null; aiBar(0);
   aiStatus('Loading '+f.name+'…');
   const ok=await load(f);
-  if(ok) aiStatus('Song loaded — press Split Vocals + Music.','ok');
+  if(ok){ aiStatus('Song loaded — press AI Split.','ok'); aiWarmup(); }
   else aiStatus('Could not decode that audio. Try MP3, WAV or M4A.','err');
   e.target.value='';
 };
@@ -795,90 +800,206 @@ function encodeStereoWav(left,right,sr,gain){
   }
   return new Blob([ab],{type:'audio/wav'});
 }
-function aiTerminateWorker(){
-  if(aiWorker){ try{aiWorker.onmessage=null;aiWorker.onerror=null;aiWorker.terminate();}catch(e){} }
-  aiWorker=null;
+async function resampleTo44k(src){
+  if(src.sampleRate===44100) return src;
+  const len=Math.max(1,Math.ceil(src.duration*44100));
+  const off=new OfflineAudioContext(2,len,44100);
+  const s=off.createBufferSource(); s.buffer=src; s.connect(off.destination); s.start();
+  return await off.startRendering();
 }
-function aiResetBusy(){
-  aiBusy=false;
-  if(aiWatchTimer){clearInterval(aiWatchTimer);aiWatchTimer=0;}
-  $('aiRun').disabled=false; $('aiFast').disabled=false; $('aiStop').disabled=true;
+function aiHasWebGPU(){ return typeof navigator!=='undefined' && !!navigator.gpu; }
+function aiPreferredProviders(){ return (!aiForceCpu && aiHasWebGPU())?['webgpu']:['wasm']; }
+function aiConfig(providers){ const gpu=providers.indexOf('webgpu')>=0; return {providers,gpu,batch:1,modelUrl:gpu?AI_MODEL_GPU_URL:AI_MODEL_CPU_URL}; }
+function aiProvidersKey(providers,batch,modelUrl){ return providers.join(',')+'|b'+batch+'|'+modelUrl; }
+function aiStopWatch(){ if(aiWatchTimer){clearInterval(aiWatchTimer);aiWatchTimer=0;} }
+function aiClearIdle(){ if(aiIdleTimer){clearTimeout(aiIdleTimer);aiIdleTimer=0;} }
+function aiScheduleIdle(){ aiClearIdle(); aiIdleTimer=setTimeout(()=>{ if(!aiBusy && !aiWarming) aiTerminateWorker(); },180000); }
+function aiTerminateWorker(){ aiClearIdle(); if(aiWorker){ try{aiWorker.onmessage=null;aiWorker.onerror=null;aiWorker.terminate();}catch(e){} } aiWorker=null; aiWorkerKey=''; aiWarmKey=''; aiWarming=false; }
+function aiEnsureWorker(key){
+  if(aiWorker && aiWorkerKey===key) return aiWorker;
+  aiTerminateWorker();
+  const worker=new Worker(AI_WORKER_URL,{type:'module'});
+  aiWorker=worker; aiWorkerKey=key; aiWarmKey='';
+  worker.onmessage=ev=>{ if(aiWorker===worker) aiOnWorkerMessage(ev); };
+  worker.onerror=ev=>{ if(aiWorker!==worker) return; try{ev.preventDefault();}catch(e){} aiOnWorkerCrash((ev&&ev.message)||'AI worker crashed.'); };
+  return worker;
 }
-function aiFail(msg){ aiResetBusy(); aiStatus(msg||'Split failed. Try again.','err'); }
-function aiWatchdog(){
-  if(!aiBusy) return;
-  if(Date.now()-aiLastProgressAt>90000){
-    aiRunToken++; aiTerminateWorker(); aiFail('Split stopped — taking too long.');
+function aiResetBusy(){ aiBusy=false; aiRunBuffer=null; aiStopWatch(); $('aiRun').disabled=false; $('aiFast').disabled=false; $('aiStop').disabled=true; }
+function aiFail(msg){ aiStopWatch(); aiTerminateWorker(); aiResetBusy(); aiStatus(msg||'AI split failed. Try ⚡ Basic stereo split.','err'); }
+function aiWarmup(){
+  if(aiBusy||aiWarming) return;
+  const providers=aiPreferredProviders(); const cfg=aiConfig(providers); const key=aiProvidersKey(providers,cfg.batch,cfg.modelUrl);
+  if(aiWorker && aiWorkerKey===key && aiWarmKey===key) return;
+  if(aiWorker && aiWorkerKey!==key) aiTerminateWorker();
+  aiClearIdle();
+  try{
+    const worker=aiEnsureWorker(key);
+    aiWorkerGpu=cfg.gpu; aiWarming=true; aiLastStage='preparing-engine'; aiLastProgressAt=Date.now(); aiStartWatch();
+    if($('rtPaneAi').classList.contains('on')){
+      aiStatus('Preparing AI model…'); aiBar(5);
+    }
+    worker.postMessage({type:'warmup',modelUrl:cfg.modelUrl,modelName:AI_UVR_MODEL,executionProviders:providers,batchSize:1});
+  }catch(e){ aiTerminateWorker(); aiStopWatch(); }
+}
+function aiOnWorkerCrash(msg){
+  const wasGpu=aiWorkerGpu;
+  const wasBusy=aiBusy;
+  const canCpu=wasGpu&&!aiAttemptCpu&&aiRunBuffer&&aiRunBuffer.duration<=30;
+  aiStopWatch(); aiTerminateWorker();
+  if(wasBusy){
+    if(canCpu){ aiAttemptCpu=true; aiForceCpu=true; aiStatus('Starting AI split…'); aiBar(8); aiStartWorkerRun(['wasm']); }
+    else aiFail('AI split could not finish on this device. Try again or use Basic stereo split.');
+  }else{
+    aiStopWatch();
   }
 }
-function aiSeparate(){
+function aiWatchdog(){
+  if(!aiBusy && !aiWarming) return;
+  const idle=Date.now()-aiLastProgressAt, stage=aiLastStage||'';
+  if(stage==='downloading-model') return;
+  const starting=(stage==='preparing-engine'||stage==='starting-engine'||stage==='model-cached');
+  const limit=starting?60000:(aiWorkerGpu?75000:180000);
+  if(idle>limit){
+    const wasGpu=aiWorkerGpu;
+    const canCpu=aiBusy&&wasGpu&&!aiAttemptCpu&&aiRunBuffer&&aiRunBuffer.duration<=30;
+    aiStopWatch(); aiTerminateWorker();
+    if(aiBusy){
+      if(canCpu){ aiAttemptCpu=true; aiForceCpu=true; aiStatus('Starting AI split…'); aiBar(8); aiStartWorkerRun(['wasm']); }
+      else aiFail('AI split stopped — taking too long.');
+    }else if(aiWarming){ aiWarming=false; }
+  }
+}
+function aiStartWatch(){ aiLastProgressAt=Date.now(); aiStopWatch(); aiWatchTimer=setInterval(aiWatchdog,3000); }
+async function aiPrepareChannels(srcBuffer){
+  const src=await resampleTo44k(srcBuffer);
+  const L=src.getChannelData(0), R=src.numberOfChannels>1?src.getChannelData(1):L;
+  const left=new Float32Array(L.length), right=new Float32Array(R.length);
+  left.set(L); right.set(R);
+  return [left,right];
+}
+async function aiStartWorkerRun(providers){
+  const token=aiRunToken;
+  if(!aiRunBuffer){ aiFail('Choose a song first.'); return; }
+  const cfg=aiConfig(providers); aiWorkerGpu=cfg.gpu; aiClearIdle();
+  let channels;
+  try{ channels=await aiPrepareChannels(aiRunBuffer); }
+  catch(e){ aiFail('Could not prepare the audio for AI split.'); return; }
+  if(token!==aiRunToken) return;
+  try{
+    const key=aiProvidersKey(providers,cfg.batch,cfg.modelUrl);
+    const worker=aiEnsureWorker(key);
+    aiLastStage='preparing-engine'; aiLastProgressAt=Date.now(); aiStartWatch();
+    aiStatus('Starting AI split…'); aiBar(6);
+    worker.postMessage({
+      type:'separate', channels, modelUrl:cfg.modelUrl, modelName:AI_UVR_MODEL,
+      executionProviders:providers, batchSize:1
+    },[channels[0].buffer,channels[1].buffer]);
+  }catch(e){
+    aiFail('Could not start AI split. Use Basic stereo split instead.');
+  }
+}
+function aiRetryCpu(){
+  aiForceCpu=true; aiAttemptCpu=true; aiStopWatch(); aiTerminateWorker();
+  aiStatus('Starting AI split…'); aiBar(8);
+  aiStartWorkerRun(['wasm']);
+}
+function aiOnWorkerMessage(ev){
+  const m=ev.data||{};
+  if(m.type==='progress'){
+    aiLastProgressAt=Date.now(); aiLastStage=m.stage||'';
+    const pct=Math.max(0,Math.min(100,Math.round((Number(m.fraction)||0)*100)));
+    if(aiBusy){
+      if(m.stage==='downloading-model'){
+        const dp=Number(m.pct)||pct;
+        aiStatus('Preparing AI model… '+dp+'%'); aiBar(3+dp*0.16);
+      }else if(m.stage==='model-cached'||m.stage==='model-reused'||m.stage==='preparing-engine'||m.stage==='starting-engine'){
+        aiStatus('Preparing AI model…'); aiBar(21);
+      }else if(m.stage==='demixing-start'){
+        aiStatus('Separating vocals & music…'); aiBar(25);
+      }else if(m.stage==='demixing'){
+        aiStatus('Separating vocals & music… '+pct+'%'); aiBar(25+pct*0.68);
+      }else if(m.stage==='done'){ aiBar(100); }
+    }else if(aiWarming && $('rtPaneAi').classList.contains('on')){
+      if(m.stage==='downloading-model'){
+        const dp=Number(m.pct)||pct;
+        aiStatus('Preparing AI model… '+dp+'%'); aiBar(3+dp*0.16);
+      }else if(m.stage==='preparing-engine'||m.stage==='starting-engine'||m.stage==='model-cached'){
+        aiStatus('Preparing AI model…'); aiBar(6);
+      }
+    }
+    return;
+  }
+  if(m.type==='warmup-done'){
+    aiWarming=false; aiStopWatch(); aiWarmKey=aiWorkerKey;
+    if(!aiBusy && $('rtPaneAi').classList.contains('on')){
+      aiStatus('AI model ready.','ok'); aiBar(0);
+    }
+    aiScheduleIdle();
+    return;
+  }
+  if(m.type==='warmup-error'){
+    const wasGpu=aiWorkerGpu;
+    aiWarming=false; aiStopWatch(); aiTerminateWorker();
+    if(wasGpu){
+      aiForceCpu=true;
+      if(aiBusy){
+        if(aiRunBuffer&&aiRunBuffer.duration<=30){ aiAttemptCpu=true; aiStatus('Starting AI split?'); aiBar(8); aiStartWorkerRun(['wasm']); }
+        else aiFail('AI split could not finish on this device. Try again or use Basic stereo split.');
+      }else aiWarmup();
+    }else if(aiBusy){
+      aiFail('AI split could not finish on this device. Try again or use Basic stereo split.');
+    }
+    return;
+  }
+  if(m.type==='result'){
+    if(!aiBusy) return;
+    try{
+      const len=Number(m.frames)||0;
+      if(!len) throw new Error('Empty audio result.');
+      const vocals={left:new Float32Array(m.vocals.left),right:new Float32Array(m.vocals.right)};
+      const music={left:new Float32Array(m.music.left),right:new Float32Array(m.music.right)};
+      aiStems={vocals,music,sr:m.sampleRate||44100,mode:'uvr'};
+      aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
+      const vUrl=URL.createObjectURL(encodeStereoWav(vocals.left,vocals.right,aiStems.sr));
+      const mUrl=URL.createObjectURL(encodeStereoWav(music.left,music.right,aiStems.sr));
+      aiUrls=[vUrl,mUrl];
+      $('aiVocals').src=vUrl; $('aiMusic').src=mUrl;
+      $('aiVocalsDl').href=vUrl; $('aiMusicDl').href=mUrl;
+      $('aiVocalsDl').download='vocals.wav'; $('aiMusicDl').download='music.wav';
+      aiBar(100); aiShowStems('uvr');
+      aiStatus('Done — Vocals + Music ready.','ok');
+      aiWarming=false; aiWarmKey=aiWorkerKey;
+      aiResetBusy();
+      aiScheduleIdle();
+    }catch(e){
+      aiFail('Could not build the stem files.');
+    }
+    return;
+  }
+  if(m.type==='error'){
+    if(!aiBusy) return;
+    const wasGpu=aiWorkerGpu;
+    const canCpu=wasGpu&&!aiAttemptCpu&&aiRunBuffer&&aiRunBuffer.duration<=30;
+    if(canCpu){ aiRetryCpu(); return; }
+    aiFail('AI split could not finish on this device. Try again or use Basic stereo split.');
+  }
+}
+async function aiSeparate(){
   if(aiBusy) return;
   if(!buffer){ aiStatus('Choose a song first.','err'); $('aiFile').click(); return; }
-  aiBusy=true; aiRunToken++; const token=aiRunToken;
+  aiClearIdle();
+  aiBusy=true; aiRunToken++; aiRunBuffer=buffer; aiAttemptCpu=aiForceCpu;
   $('aiRun').disabled=true; $('aiFast').disabled=true; $('aiStop').disabled=false;
-  $('aiResults').classList.add('hide'); aiBar(3);
-  aiStatus('Preparing audio…');
-  try{
-    const sr=buffer.sampleRate||44100;
-    const L=buffer.getChannelData(0);
-    const R=buffer.numberOfChannels>1?buffer.getChannelData(1):L;
-    const n=Math.min(L.length,R.length);
-    const left=new Float32Array(n), right=new Float32Array(n);
-    left.set(L.subarray(0,n)); right.set(R.subarray(0,n));
-    aiTerminateWorker();
-    const worker=new Worker(AI_WORKER_URL,{type:'module'});
-    aiWorker=worker;
-    aiLastProgressAt=Date.now();
-    if(aiWatchTimer)clearInterval(aiWatchTimer);
-    aiWatchTimer=setInterval(aiWatchdog,3000);
-    worker.onmessage=ev=>{
-      if(aiWorker!==worker || token!==aiRunToken) return;
-      const m=ev.data||{};
-      if(m.type==='progress'){
-        if(!aiBusy) return;
-        aiLastProgressAt=Date.now();
-        const pct=Math.max(0,Math.min(100,Math.round((Number(m.fraction)||0)*100)));
-        aiStatus('Separating vocals & music… '+pct+'%');
-        aiBar(5+pct*0.95);
-        return;
-      }
-      if(m.type==='result'){
-        try{
-          const frames=Number(m.frames)||0;
-          if(!frames) throw new Error('empty');
-          const vocal=new Float32Array(m.vocals);
-          const musicL=new Float32Array(m.musicLeft), musicR=new Float32Array(m.musicRight);
-          aiStems={vocals:{left:vocal,right:vocal},music:{left:musicL,right:musicR},sr:m.sampleRate||sr,mode:'split'};
-          aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
-          const vUrl=URL.createObjectURL(encodeStereoWav(vocal,vocal,aiStems.sr));
-          const mUrl=URL.createObjectURL(encodeStereoWav(musicL,musicR,aiStems.sr));
-          aiUrls=[vUrl,mUrl];
-          $('aiVocals').src=vUrl; $('aiMusic').src=mUrl;
-          $('aiVocalsDl').href=vUrl; $('aiMusicDl').href=mUrl;
-          $('aiVocalsDl').download='vocals.wav'; $('aiMusicDl').download='music.wav';
-          aiBar(100); aiShowStems('split');
-          aiStatus('Done — Vocals + Music ready.','ok');
-          aiResetBusy();
-        }catch(e){ aiFail('Could not build the stem files.'); }
-        return;
-      }
-      if(m.type==='error'){ aiFail('Split failed. Try again.'); }
-    };
-    worker.onerror=ev=>{
-      if(token!==aiRunToken) return;
-      try{ev.preventDefault();}catch(e){}
-      aiFail('Split failed. Try again.');
-    };
-    worker.postMessage({type:'separate',channels:[left,right],sampleRate:sr},[left.buffer,right.buffer]);
-  }catch(e){
-    aiFail('Split failed. Try again.');
-  }
+  $('aiResults').classList.add('hide'); aiBar(2);
+  aiStatus('Starting AI split…');
+  await aiStartWorkerRun(aiPreferredProviders());
 }
 function aiFastSplit(){
   if(aiBusy) return;
   if(!buffer){ aiStatus('Choose a song first.','err'); $('aiFile').click(); return; }
-  if(buffer.numberOfChannels<2){ aiStatus('This track is mono — center split needs stereo. Use 🧠 AI Split, which works on mono too.','err'); return; }
-  aiBusy=true; $('aiRun').disabled=true; $('aiFast').disabled=true; $('aiResults').classList.add('hide'); aiBar(10);
+  if(buffer.numberOfChannels<2){ aiStatus('This track is mono — basic split needs stereo. Use 🧠 AI Split, which works on mono too.','err'); return; }
+  aiClearIdle();
+  aiBusy=true; $('aiRun').disabled=true; $('aiFast').disabled=true; $('aiStop').disabled=true; $('aiResults').classList.add('hide'); aiBar(10);
   try{
     const src=buffer, sr=src.sampleRate, n=src.length;
     const L=src.getChannelData(0), R=src.getChannelData(1);
@@ -898,10 +1019,9 @@ function aiFastSplit(){
     $('aiVocalsDl').href=vUrl; $('aiMusicDl').href=mUrl;
     $('aiVocalsDl').download='fast-vocals.wav'; $('aiMusicDl').download='fast-music.wav';
     aiBar(100); aiShowStems('fast');
-    aiStatus('SUCCESS — clean vocals + clean music generated (fast split, same page).','ok');
+    aiStatus('Done — Basic stereo split ready.','ok');
   }catch(e){
-    console.warn(e);
-    aiStatus('Fast split failed: '+(e&&e.message?e.message:'try another file.'),'err');
+    aiStatus('Basic split failed. Try again.','err');
   }finally{
     aiBusy=false; $('aiRun').disabled=false; $('aiFast').disabled=false;
   }
@@ -910,11 +1030,11 @@ $('aiRun').onclick=aiSeparate;
 $('aiFast').onclick=aiFastSplit;
 $('aiStop').onclick=()=>{
   if(!aiBusy) return;
-  aiRunToken++; aiTerminateWorker(); aiResetBusy();
-  aiBar(0); aiStatus('Split stopped.','');
+  aiRunToken++; aiStopWatch(); aiTerminateWorker(); aiResetBusy();
+  aiBar(0); aiStatus('AI split stopped.','');
 };
 $('aiClear').onclick=()=>{
-  if(aiBusy){ aiRunToken++; aiTerminateWorker(); aiResetBusy(); }
+  if(aiBusy){ aiRunToken++; aiStopWatch(); aiTerminateWorker(); aiResetBusy(); }
   aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[]; aiStems=null;
   try{$('aiVocals').pause();$('aiMusic').pause();}catch(e){}
   $('aiVocals').removeAttribute('src'); $('aiMusic').removeAttribute('src');
@@ -930,16 +1050,14 @@ function useStem(which){
   $('editor').classList.remove('hide');
   $('durInfo').textContent='Total '+fmt(dur);
   syncSliders(); computePeaks(); drawWave();
-  const name=(aiStems.mode==='fast'?'Basic ':'')+(which==='vocals'?'vocals':'music');
-  $('srcName').textContent='Loaded: '+name+' · '+fmt(dur);
+  const name=(aiStems.mode==='fast'?'Basic ':'AI ')+(which==='vocals'?'vocals':'music');
+  $('srcName').textContent='Loaded: '+name+' — '+fmt(dur);
   const a=$('srcAudio'); if(a){ const url=encodeStereoWav(st.left,st.right,sr); a.src=URL.createObjectURL(url); a.classList.remove('hide'); }
   document.querySelector('[data-rtab="cutter"]').click();
   setStatus('Loaded '+name+' into the cutter — preview and export.','ok');
 }
 $('aiUseVocals').onclick=()=>useStem('vocals');
 $('aiUseMusic').onclick=()=>useStem('music');
-/* Free space on devices that previously cached the old heavy browser model. */
-try{ if('caches' in window) caches.delete('web-demix2-models'); }catch(e){}
 
 window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
 </script>
@@ -962,6 +1080,7 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     activeTab=name;
     document.querySelectorAll('[data-rtab]').forEach(x=>x.classList.toggle('on',x===b));
     ['cutter','ai','secret','reverse','dj'].forEach(n=>{const p=$('rtPane'+n[0].toUpperCase()+n.slice(1));if(p)p.classList.toggle('on',n===name);});
+    if(name==='ai' && typeof aiWarmup==='function') aiWarmup();
     if(updateHash){ try{ history.replaceState(null,'','#'+name); }catch(e){} }
   }
   document.querySelectorAll('[data-rtab]').forEach(b=>b.onclick=()=>showPaneTab(b.dataset.rtab,true));
