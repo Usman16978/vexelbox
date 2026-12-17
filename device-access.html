@@ -143,16 +143,16 @@
       <p class="note" style="max-width:72ch">Install the same app on both computers. One side shares its screen; the other sends an invite. Nothing starts until the host clicks <b>Allow Control</b>.</p>
       <div class="dl-grid">
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit · v2.3.0 · Setup installer · 71 MB · auto-updates</small></div></div>
+          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit · v2.3.1 · Setup installer · 71 MB · auto-updates</small></div></div>
           <a class="btn pri dl-btn" href="./downloads/VexelAssist-Setup.exe" data-platform="windows">⬇ Download VexelAssist Setup</a>
           <div class="note" style="font-size:8px;line-height:1.45">Click-to-install setup · Desktop &amp; Start Menu shortcuts · no admin needed · future updates install inside the app</div>
         </div>
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🍎</div><div><b>macOS</b><small>Apple Silicon &amp; Intel · v2.3.0</small></div></div>
+          <div class="dl-top"><div class="dl-ico">🍎</div><div><b>macOS</b><small>Apple Silicon &amp; Intel · v2.3.1</small></div></div>
           <a class="btn dl-btn" href="./downloads/VexelAssist.dmg" data-platform="mac">⬇ Download VexelAssist.dmg</a>
         </div>
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🐧</div><div><b>Linux</b><small>x64 AppImage · v2.3.0</small></div></div>
+          <div class="dl-top"><div class="dl-ico">🐧</div><div><b>Linux</b><small>x64 AppImage · v2.3.1</small></div></div>
           <a class="btn dl-btn" href="./downloads/VexelAssist.AppImage" data-platform="linux">⬇ Download VexelAssist.AppImage</a>
         </div>
       </div>
@@ -163,7 +163,7 @@
           <p><b>Permanent fix:</b> code-sign Setup and the app executable with a trusted Authenticode code-signing certificate (publisher verified). Signed builds open normally and Smart App Control allows them without changing Windows security.</p>
           <p><b>Testing on your own PC:</b> Open <b>Windows Security → App &amp; browser control → Smart App Control settings</b> and set it to <b>Off</b>. Microsoft notes Windows may require resetting or reinstalling Windows to turn Smart App Control back on after switching it off, so only do this on a PC you own and trust the file.</p>
           <p><b>Downloaded file blocked / SmartScreen prompt:</b> Right-click <b>VexelAssist-Setup.exe → Properties → tick “Unblock” → OK</b>. If SmartScreen shows “Windows protected your PC”, choose <b>More info → Run anyway</b>. Unblocking clears the download flag; it does not bypass Smart App Control while that is turned on.</p>
-          <p class="da-sac-meta">Current build: v2.3.0 · Setup installer · unsigned · 74,888,834 bytes · SHA-256 <code>A39F3100B8A58B27EBD19B42BDE6F0E584426E4802857C6F00B76A4940D96B5D</code></p>
+          <p class="da-sac-meta">Current build: v2.3.1 · Setup installer · unsigned · 74,889,429 bytes · SHA-256 <code>1BD53031D562E563FD22650E5C850D368140DC49999BAF63971939D3FB00C008</code></p>
         </div>
       </details>
     </section>
@@ -244,7 +244,7 @@
         <details><summary>Do both people need the app?</summary><p>Yes. Both devices install VexelAssist. One shares, the other controls.</p></details>
         <details><summary>Is the session recorded?</summary><p>No. The screen is streamed live peer-to-peer and is not recorded by the app, the relay or this page.</p></details>
         <details><summary>Is there a browser control panel?</summary><p>No. Control happens inside the desktop app for real OS-level mouse and keyboard access. This page is the download hub and visual guide.</p></details>
-        <details><summary>Does VexelAssist update itself?</summary><p>Yes. VexelAssist v2.3.0+ checks the official manifest on launch (and has a Check update button), downloads the new Setup over HTTPS, verifies its size and SHA-256, then silently installs and reopens automatically. No manual redownload is needed after installing v2.3.0 once.</p></details>
+        <details><summary>Does VexelAssist update itself?</summary><p>Yes. VexelAssist v2.3.1+ checks the official manifest on launch (and has a Check update button), downloads the new Setup over HTTPS, verifies its size and SHA-256, then silently installs and reopens automatically. No manual redownload is needed after installing v2.3.1 once.</p></details>
         <details><summary>Does VexelAssist need any relay setup?</summary><p>No. VexelAssist connects automatically through the built-in dedicated Device Access relay with HTTPS fallback. If a direct WebRTC path is blocked by NAT/firewall, it switches to the relay fallback automatically so mouse, keyboard and screen keep working. You can still enter a custom <code>wss://</code> relay URL in the app if you prefer.</p></details>
       </div>
     </section>
@@ -286,7 +286,7 @@ document.querySelectorAll('.dl-btn').forEach(a=>{
       const ver=manifest.version?((base.indexOf('?')>=0?'&':'?')+'v='+encodeURIComponent(manifest.version)):'';
       location.href=base+ver; return;
     }
-    toast((platform==='mac'?'macOS':platform==='linux'?'Linux':'Windows')+' build is not hosted yet. Windows 64-bit v2.3.0 Setup is available above.');
+    toast((platform==='mac'?'macOS':platform==='linux'?'Linux':'Windows')+' build is not hosted yet. Windows 64-bit v2.3.1 Setup is available above.');
   });
 });
 </script>

@@ -1,11 +1,11 @@
-VexelAssist downloads (v2.3.0 — 2026-12-17)
+VexelAssist downloads (v2.3.1 — 2026-12-17)
 ============================================
 
 Windows
 -------
 VexelAssist-Setup.exe — click-to-install Setup for Windows 10/11 64-bit, version 2.3.0.
-71 MB (74,888,834 bytes).
-SHA-256: A39F3100B8A58B27EBD19B42BDE6F0E584426E4802857C6F00B76A4940D96B5D
+71 MB (74,889,429 bytes).
+SHA-256: 1BD53031D562E563FD22650E5C850D368140DC49999BAF63971939D3FB00C008
 
 The file lives in this folder and is served directly by the website:
   https://vexelbox.vercel.app/downloads/VexelAssist-Setup.exe
@@ -13,16 +13,18 @@ The file lives in this folder and is served directly by the website:
 Double-click Setup to install VexelAssist. It installs per-user (no administrator
 required), creates Desktop and Start Menu shortcuts, and can launch the app when
 finished. Uninstall from Windows Settings -> Apps or the Start Menu shortcut.
-Once v2.3.0 is installed, future updates download, verify (size + SHA-256) and
+Once v2.3.1 is installed, future updates download, verify (size + SHA-256) and
 install automatically inside the app.
 
-v2.3.0 changes:
+v2.3.1 changes:
+- Faster relay fallback: switches after ~1.5s (was 2.5s) and streams ~8 fps
+  smaller JPEG frames with quick resend/recovery for smoother mouse/keyboard control.
 - Automatic relay fallback for remote desktop: if direct WebRTC media is blocked
   by NAT/firewall, screen frames + mouse/keyboard/text input switch to encrypted
-  relay messages after ~2.5s instead of staying black and disconnecting at ~10s.
+  relay messages instead of staying black and disconnecting at ~10s.
 - In-app self-update: checks downloads/manifest.json on launch (and a "Check
   update" button), downloads Setup over HTTPS, verifies size + SHA-256, silently
-  installs and relaunches. Install v2.3.0 once manually; later updates are in-app.
+  installs and relaunches. Install v2.3.1 once manually; later updates are in-app.
 - Multiple STUN servers, improved fallback copy/statuses.
 
 device-access.html reads downloads/manifest.json and the Windows button downloads
