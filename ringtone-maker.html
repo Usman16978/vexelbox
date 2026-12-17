@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-17-ringtone-19" />
+<meta name="vexelbox-build" content="2026-12-17-ringtone-20" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -194,13 +194,13 @@
     </div>
 
     <div class="rt-pane" id="rtPaneAi">
-      <h3>≡ƒÄñ Vocal / Music Split ΓÇö Clean Vocals + Clean Instrumental</h3>
-      <p class="sub">Two-stem AI separation: outputs <b>Vocals (singer voice only)</b> and <b>Music (instrumental only)</b> as two separate WAV files. Runs locally on this device ΓÇö nothing is uploaded.</p>
-      <div class="rt-file" style="margin-top:10px"><label class="btn pri" for="aiFile">≡ƒÄ╡ Choose song for splitting</label><input id="aiFile" type="file" accept="audio/*" hidden><span id="aiName">No song selected.</span></div>
+      <h3>🎤 Vocal / Music Split — Clean Vocals + Clean Instrumental</h3>
+      <p class="sub">Two-stem AI separation: outputs <b>Vocals (singer voice only)</b> and <b>Music (instrumental only)</b> as two separate WAV files. Runs locally on this device — nothing is uploaded.</p>
+      <div class="rt-file" style="margin-top:10px"><label class="btn pri" for="aiFile">🎵 Choose song for splitting</label><input id="aiFile" type="file" accept="audio/*" hidden><span id="aiName">No song selected.</span></div>
       <div class="row" style="margin-top:9px">
-        <button class="btn pri" type="button" id="aiRun">≡ƒºá AI Split ΓÇö clean vocals + music</button>
-        <button class="btn" type="button" id="aiFast">ΓÜí Basic stereo split (fast, stereo only)</button>
-        <button class="btn ghost" type="button" id="aiStop" disabled>ΓÅ╣ Stop</button>
+        <button class="btn pri" type="button" id="aiRun">🧠 AI Split — clean vocals + music</button>
+        <button class="btn" type="button" id="aiFast">⚡ Basic stereo split (fast, stereo only)</button>
+        <button class="btn ghost" type="button" id="aiStop" disabled>⏹ Stop</button>
         <button class="btn ghost" type="button" id="aiClear">Clear results</button>
       </div>
       <div style="height:8px;border-radius:99px;background:var(--bg2);border:1px solid var(--card-border);overflow:hidden;margin:10px 0"><i id="aiBar" style="display:block;height:100%;width:0;background:var(--accent);transition:width .2s"></i></div>
@@ -209,14 +209,14 @@
       <div id="aiResults" class="hide" style="margin-top:12px">
         <div class="rt-grid">
           <div class="rt-card">
-            <h3>≡ƒÄñ Vocals (singer voice only)</h3>
+            <h3>🎤 Vocals (singer voice only)</h3>
             <audio id="aiVocals" controls style="width:100%;margin-top:7px"></audio>
-            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiVocalsDl" download="vocals.wav">Γ¼ç Download Vocals WAV</a><button class="btn" type="button" id="aiUseVocals">Open in cutter</button></div>
+            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiVocalsDl" download="vocals.wav">⬇ Download Vocals WAV</a><button class="btn" type="button" id="aiUseVocals">Open in cutter</button></div>
           </div>
           <div class="rt-card">
-            <h3>≡ƒÄ╝ Music (instrumental only)</h3>
+            <h3>🎼 Music (instrumental only)</h3>
             <audio id="aiMusic" controls style="width:100%;margin-top:7px"></audio>
-            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiMusicDl" download="music.wav">Γ¼ç Download Music WAV</a><button class="btn" type="button" id="aiUseMusic">Open in cutter</button></div>
+            <div class="row" style="margin-top:8px"><a class="btn pri" id="aiMusicDl" download="music.wav">⬇ Download Music WAV</a><button class="btn" type="button" id="aiUseMusic">Open in cutter</button></div>
           </div>
         </div>
         <div class="note" id="aiResultNote" style="margin-top:8px">Two-stem AI separation: clean vocals + instrumental music.</div>
@@ -837,9 +837,6 @@ function aiWarmup(){
   try{
     const worker=aiEnsureWorker(key);
     aiWorkerGpu=cfg.gpu; aiWarming=true; aiLastStage='preparing-engine'; aiLastProgressAt=Date.now(); aiStartWatch();
-    if($('rtPaneAi').classList.contains('on')){
-      aiStatus('Preparing AI model…'); aiBar(5);
-    }
     worker.postMessage({type:'warmup',modelUrl:cfg.modelUrl,modelName:AI_UVR_MODEL,executionProviders:providers,batchSize:1,modelBytes:cfg.modelBytes});
   }catch(e){ aiTerminateWorker(); aiStopWatch(); }
 }
@@ -921,21 +918,11 @@ function aiOnWorkerMessage(ev){
       }else if(m.stage==='demixing'){
         aiStatus('Separating vocals & music… '+pct+'%'); aiBar(25+pct*0.68);
       }else if(m.stage==='done'){ aiBar(100); }
-    }else if(aiWarming && $('rtPaneAi').classList.contains('on')){
-      if(m.stage==='downloading-model'){
-        const dp=Number(m.pct)||pct;
-        aiStatus('Preparing AI model… '+dp+'%'); aiBar(3+dp*0.16);
-      }else if(m.stage==='preparing-engine'||m.stage==='starting-engine'||m.stage==='model-cached'){
-        aiStatus('Preparing AI model…'); aiBar(6);
-      }
     }
     return;
   }
   if(m.type==='warmup-done'){
     aiWarming=false; aiStopWatch(); aiWarmKey=aiWorkerKey;
-    if(!aiBusy && $('rtPaneAi').classList.contains('on')){
-      aiStatus('AI model ready.','ok'); aiBar(0);
-    }
     aiScheduleIdle();
     return;
   }
@@ -945,7 +932,7 @@ function aiOnWorkerMessage(ev){
     if(wasGpu){
       aiForceCpu=true;
       if(aiBusy){
-        if(aiRunBuffer&&aiRunBuffer.duration<=30){ aiAttemptCpu=true; aiStatus('Starting AI split?'); aiBar(8); aiStartWorkerRun(['wasm']); }
+        if(aiRunBuffer&&aiRunBuffer.duration<=30){ aiAttemptCpu=true; aiStatus('Starting AI split\u2026'); aiBar(8); aiStartWorkerRun(['wasm']); }
         else aiFail('AI split could not finish on this device. Try again or use Basic stereo split.');
       }else aiWarmup();
     }else if(aiBusy){
