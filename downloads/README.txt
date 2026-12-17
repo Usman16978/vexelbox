@@ -1,11 +1,11 @@
-VexelAssist downloads (v2.2.3 — 2026-12-16)
+VexelAssist downloads (v2.3.0 — 2026-12-17)
 ============================================
 
 Windows
 -------
-VexelAssist-Setup.exe — click-to-install Setup for Windows 10/11 64-bit, version 2.2.1.
-71 MB (74,876,961 bytes).
-SHA-256: 3718A34A6C22FEE6EA3A3873D1EC4EC3609B603CFA50905846D740DEEC311334
+VexelAssist-Setup.exe — click-to-install Setup for Windows 10/11 64-bit, version 2.3.0.
+71 MB (74,888,834 bytes).
+SHA-256: A39F3100B8A58B27EBD19B42BDE6F0E584426E4802857C6F00B76A4940D96B5D
 
 The file lives in this folder and is served directly by the website:
   https://vexelbox.vercel.app/downloads/VexelAssist-Setup.exe
@@ -13,6 +13,17 @@ The file lives in this folder and is served directly by the website:
 Double-click Setup to install VexelAssist. It installs per-user (no administrator
 required), creates Desktop and Start Menu shortcuts, and can launch the app when
 finished. Uninstall from Windows Settings -> Apps or the Start Menu shortcut.
+Once v2.3.0 is installed, future updates download, verify (size + SHA-256) and
+install automatically inside the app.
+
+v2.3.0 changes:
+- Automatic relay fallback for remote desktop: if direct WebRTC media is blocked
+  by NAT/firewall, screen frames + mouse/keyboard/text input switch to encrypted
+  relay messages after ~2.5s instead of staying black and disconnecting at ~10s.
+- In-app self-update: checks downloads/manifest.json on launch (and a "Check
+  update" button), downloads Setup over HTTPS, verifies size + SHA-256, silently
+  installs and relaunches. Install v2.3.0 once manually; later updates are in-app.
+- Multiple STUN servers, improved fallback copy/statuses.
 
 device-access.html reads downloads/manifest.json and the Windows button downloads
 ./downloads/VexelAssist-Setup.exe?v=2.2.3. No local build or relay setup is needed:
@@ -45,7 +56,8 @@ Release metadata
 manifest.json fields:
   version    current VexelAssist release string
   updated    release date
-  windows    relative file in downloads/ or an absolute https:// URL
+  windows    relative file in downloads/ (Setup used for manual install + in-app self-update) or an absolute https:// URL
   mac        same
   linux      same
-  sizeBytes  installer sizes for the download cards
+  sizeBytes  installer sizes for the download cards and self-update verification
+  sha256     SHA-256 hashes verified by the in-app updater before install
