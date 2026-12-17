@@ -2973,14 +2973,18 @@ header.top .menu-btn{font-family:var(--sans);font-size:12px;font-weight:600;lett
 header.top .menu-btn:hover,header.top .menu.open .menu-btn{background:rgba(20,20,19,.07);border-color:transparent}
 header.top .menu-btn i{font-style:normal;font-size:8px;opacity:.6;transition:transform .18s ease}
 header.top .menu:hover .menu-btn i,header.top .menu.open .menu-btn i{transform:rotate(180deg)}
-header.top .mega{position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);width:min(620px,88vw);display:none;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:2px solid var(--text);border-radius:16px;padding:10px;box-shadow:7px 7px 0 var(--shadow);z-index:70}
+header.top .mega{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);width:min(540px,92vw);display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;background:var(--panel);border:2px solid var(--text);border-radius:14px;padding:7px;box-shadow:5px 5px 0 var(--shadow);z-index:70}
+header.top .mega.mega-sm{width:min(330px,92vw);grid-template-columns:1fr}
+@media(min-width:941px){header.top .menu-end .mega{left:auto;right:0;transform:none}}
 header.top .menu.open .mega{display:grid}
-header.top .mega a{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;transition:.12s;text-decoration:none;color:var(--text)}
+header.top .mega a{display:flex;gap:9px;align-items:center;padding:7px 8px;border-radius:10px;transition:background .12s ease,transform .12s ease;min-width:0;text-decoration:none;color:var(--text)}
 header.top .mega a:only-child{grid-column:1/-1}
 header.top .mega a:hover{background:var(--panel2);transform:translateX(2px)}
-header.top .mega .mi{width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;font-size:17px;background:var(--bg2);border:1.5px solid var(--border)}
-header.top .mega b{display:block;font-size:12.5px;line-height:1.2}
-header.top .mega span{display:block;font-size:10.5px;color:var(--sub);margin-top:2px;line-height:1.35}
+header.top .mega .mi{width:32px;height:32px;flex:none;border-radius:9px;display:grid;place-items:center;font-size:16px;background:var(--bg2);border:1.5px solid var(--border);transition:border-color .12s ease}
+header.top .mega a:hover .mi{border-color:var(--accent)}
+header.top .mega .mtext{display:block;min-width:0;flex:1}
+header.top .mega b{display:block;font-size:12px;font-weight:700;line-height:1.25;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top .mega .mdesc{display:block;font-size:10px;line-height:1.3;color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.top .nav .cta{background:var(--accent);color:#fff;padding:9px 14px;border-radius:999px;border:2px solid var(--text);font-size:12px;font-weight:700;margin-left:4px;white-space:nowrap;text-decoration:none}
 header.top .nav .cta:hover{background:var(--text);color:var(--bg)}
 header.top .theme-btn{width:38px;height:38px;border-radius:50%;border:2px solid var(--text);background:var(--panel);cursor:pointer;font-size:16px;display:grid;place-items:center;margin-left:4px;transition:.15s}
@@ -2991,7 +2995,7 @@ header.top .mob-btn{display:none;width:40px;height:40px;border-radius:9px;border
   header.top .nav.open{display:flex}
   header.top .menu{width:100%}
   header.top .menu-btn{width:100%;justify-content:space-between;border-color:var(--border)}
-  header.top .mega{position:static;transform:none;width:100%;display:grid;box-shadow:none;border:0;background:transparent;padding:0 0 6px 0}
+  header.top .mega,header.top .mega.mega-sm{position:static;transform:none;width:100%;grid-template-columns:1fr;gap:2px;box-shadow:none;border:0;background:transparent;padding:2px 0 8px 4px;border-radius:0}
   header.top .menu .mega{display:none}
   header.top .menu.open .mega{display:grid}
   header.top .nav .cta{margin:6px 0 0}
@@ -3082,7 +3086,7 @@ main{min-height:0}
   .marquee div{animation-duration:18s}
 }
 </style>
-<script src="./nav.js?v=77"></script>
+<script src="./nav.js?v=78"></script>
 <script src="./footer.js?v=76"></script>
 <script src="./media-permission.js?v=2"></script>
   <script src="./enhance.js?v=48" defer></script>

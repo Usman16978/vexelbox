@@ -9,49 +9,48 @@
 
   var groups = [
     { label: 'Create & Share', items: [
-      ['📡','AirDrop','Local radar, live text, files & voice ping','./airdrop.html?v=9'],
-      ['💬','P2P Chat, File Drop & Screen','Live AirDrop, screen share & vault','./secret-chat.html'],
-      ['🕵️','Spy Vault','Hide secret files invisibly inside a normal PNG photo','./spy-vault.html'],
-      ['🗂️','ShadowDrive','Folders → one encrypted portable .html drive','./shadowdrive.html'],
-      ['🔳','QR Code','Encrypted QR, link & magic reply','./qr-code-generator.html'],
-      ['🖥️','Device Access','Two-way desktop app, one-time consent & ESC kill-switch','./device-access.html'],
+      ['📡','AirDrop','Local radar, files & chat','./airdrop.html?v=9'],
+      ['💬','P2P Chat & File Drop','Files, calls & screen share','./secret-chat.html'],
+      ['🕵️','Spy Vault','Hidden files in PNG','./spy-vault.html'],
+      ['🗂️','ShadowDrive','Portable encrypted drive','./shadowdrive.html'],
+      ['🔳','QR Code','Encrypted QR & links','./qr-code-generator.html'],
+      ['🖥️','Device Access','Remote desktop helper','./device-access.html']
     ]},
     { label: 'Image', items: [
       ['🗜️','Compress Image','Exact KB for forms','./compress-image.html'],
-      ['🔄','Convert Image','JPG, PNG, WebP','./convert-image.html'],
-      ['✂️','Remove Background','Photos & video, transparent PNG/WebM','./remove-background.html'],
+      ['🔄','Convert Image','JPG · PNG · WebP','./convert-image.html'],
+      ['✂️','Remove Background','Photo & video cutout','./remove-background.html'],
       ['🪪','Passport Photo','A4 print sheet','./passport-photo.html'],
-      ['🧹','Clean Metadata','Strip EXIF, C2PA & camera finish','./remove-metadata.html'],
-      ['🪄','Image Editor','Canva-style elements, blur & smart crop','./image-editor.html']
+      ['🧹','Clean Metadata','Strip EXIF & camera data','./remove-metadata.html'],
+      ['🪄','Image Editor','Blur, crop & elements','./image-editor.html']
     ]},
     { label: 'Music & Video', items: [
-      ['🎬','Video Background Remover','Photo & video human cutout — replace with colour or image, preview and export WebM','./remove-background.html#video'],
-      ['🎙️','Compressor & Voice Extractor','Shrink long videos to MP4 / WebM with audio, or extract the full voice track as MP3 / WAV','./video-tools.html'],
-      ['🎥','Video Editor & Recorder','Upload or record screen + camera, then trim, crop, blur, change speed and add a voiceover','./screen-recorder.html'],
-      ['✂️','Ringtone Cutter','Upload a song, trim it, change speed and pitch, apply voice presets and export a phone-ready WAV','./ringtone-maker.html#cutter'],
-      ['🎤','Vocal / Music Split','UVR MDX-Net AI removes vocals: clean singer voice + clean instrumental, download both separately','./ringtone-maker.html#ai'],
-      ['🎚️','Voice + Music','Podcast auto-ducking: music dips under speech, 85 Hz + 3 kHz voice clarity, −1 dBFS limiter & optional secret voice','./ringtone-maker.html#secret'],
-      ['⏪','Tape Rewind & Backmask','True backmask flip, tape rewind sweep & ghost reverse swell — live reverse waveform cursor, lossless WAV + exact original restore','./ringtone-maker.html#reverse'],
-      ['✨','Word Melody Ringtone','Words split into syllables and become notes with your exact cadence — live chips, whisper layer, 12 instruments, 4–30s','./ringtone-maker.html#dj']
+      ['🎬','Video Background Remover','Photo & video cutout','./remove-background.html#video'],
+      ['🎙️','Compressor & Voice Extractor','Shrink video · extract audio','./video-tools.html'],
+      ['🎥','Video Editor & Recorder','Trim, crop, blur & record','./screen-recorder.html'],
+      ['✂️','Ringtone Cutter','Trim, speed, pitch & presets','./ringtone-maker.html#cutter'],
+      ['🎤','Vocal / Music Split','AI vocals + instrumental','./ringtone-maker.html#ai'],
+      ['🎚️','Voice + Music','Auto-duck voice clarity','./ringtone-maker.html#secret'],
+      ['⏪','Tape Rewind & Backmask','Reverse & tape sweep','./ringtone-maker.html#reverse'],
+      ['✨','Word Melody Ringtone','Words to melody notes','./ringtone-maker.html#dj']
     ]},
     { label: 'PDF Tools', items: [
-      ['📝','PDF Editor','Every word editable, save & share','./pdf-editor.html'],
-      ['📚','All-in-One PDF Studio','Images, vault, merge/split, compress & organize','./pdf-studio.html'],
-      ['🔐','Merge, Split & Protected PDF','Offline hardware-locked capsule, merge/split & anti-edit','./merge-split-pdf.html'],
-
+      ['📝','PDF Editor','Edit every word','./pdf-editor.html'],
+      ['📚','All-in-One PDF Studio','Images, vault, merge, compress','./pdf-studio.html'],
+      ['🔐','Merge, Split & Lock PDF','Merge, split & protect','./merge-split-pdf.html']
     ]},
     { label: 'Utilities', items: [
-      ['🧩','Sticker Lab','Stickers, memes, animation & roast','./sticker-lab.html'],
+      ['🧩','Sticker Lab','Stickers, memes & roasts','./sticker-lab.html'],
       ['✍️','Virtual Signature','Draw or type e-signatures','./signature-maker.html'],
       ['🧾','Invoice & Receipt Maker','Instant business PDF invoices','./invoice-generator.html']
     ]}
   ];
 
   function megaHTML(items) {
-    return '<div class="mega">' + items.map(function (it) {
+    return '<div class="mega' + (items.length <= 3 ? ' mega-sm' : '') + '">' + items.map(function (it) {
       return '<a href="' + it[3] + '">' +
-        '<span class="mi">' + it[0] + '</span>' +
-        '<span><b>' + it[1] + '</b><span>' + it[2] + '</span></span>' +
+        '<span class="mi" aria-hidden="true">' + it[0] + '</span>' +
+        '<span class="mtext"><b>' + it[1] + '</b><span class="mdesc">' + it[2] + '</span></span>' +
         '</a>';
     }).join('') + '</div>';
   }
@@ -59,8 +58,8 @@
   var nav = document.querySelector('header .nav');
   if (nav) {
     var html = '';
-    groups.forEach(function (g) {
-      html += '<div class="menu">' +
+    groups.forEach(function (g, gi) {
+      html += '<div class="menu' + (gi >= groups.length - 2 ? ' menu-end' : '') + '">' +
         '<button class="menu-btn" type="button">' + g.label + ' <i>▾</i></button>' +
         megaHTML(g.items) +
         '</div>';
