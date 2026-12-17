@@ -28,7 +28,7 @@ async function cleanOldModelCache(cache) {
   } catch (e) {}
 }
 
-async function getModelBlob(modelUrl) {
+async function getModelBlob(modelUrl, expectedBytes) {
   const cache = await openModelCache();
   if (cache) {
     try {
@@ -46,7 +46,8 @@ async function getModelBlob(modelUrl) {
   }
   const res = await fetch(modelUrl, { cache: 'no-store' });
   if (!res.ok) throw new Error('Could not load bundled AI model (HTTP ' + res.status + ').');
-  const total = Number(res.headers.get('Content-Length') || 0);
+  /* Vercel may serve the model Brotli-compressed without Content-Length, so use the known file size. */
+  const total = Number(res.headers.get('Content-Length') || 0) || Math.max(0, Number(expectedBytes) || 0);
   if (!res.body || typeof res.body.getReader !== 'function') {
     const blob = await res.blob();
     if (blob.size < 1024 * 1024) throw new Error('Bundled AI model file is incomplete.');
@@ -66,13 +67,11 @@ async function getModelBlob(modelUrl) {
     if (value && value.byteLength) {
       parts.push(value);
       received += value.byteLength;
-      if (total > 0) {
-        const pct = Math.min(100, Math.floor(received * 100 / total));
-        const now = Date.now();
-        if (pct !== lastPct && (now - lastPost > 90 || pct >= 100)) {
-          lastPct = pct; lastPost = now;
-          post({ type: 'progress', stage: 'downloading-model', fraction: Math.min(1, received / total), received, total, pct });
-        }
+      const pct = total > 0 ? Math.min(100, Math.floor(received * 100 / total)) : 0;
+      const now = Date.now();
+      if (pct !== lastPct && (now - lastPost > 90 || pct >= 100)) {
+        lastPct = pct; lastPost = now;
+        post({ type: 'progress', stage: 'downloading-model', fraction: total > 0 ? Math.min(1, received / total) : 0, received, total, pct });
       }
     }
   }
@@ -107,7 +106,7 @@ async function getSeparator(opts) {
     activeKey = '';
   }
   post({ type: 'progress', stage: 'preparing-engine', fraction: 0 });
-  const blob = await getModelBlob(modelUrl);
+  const blob = await getModelBlob(modelUrl, opts.modelBytes);
   post({ type: 'progress', stage: 'starting-engine', fraction: 0 });
   const lib = await import('./web-audio-separation.js');
   const modelObjUrl = URL.createObjectURL(blob);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-17-ringtone-18" />
+<meta name="vexelbox-build" content="2026-12-17-ringtone-19" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -748,9 +748,11 @@ function encodeWAV(data, sampleRate){
 }
 
 /* ---------- AI vocal / music split (UVR MDX-Net model, background worker, safe one-chunk GPU) ---------- */
-const AI_WORKER_URL=new URL('./ai/vocal-worker-v3.js', location.href).href;
+const AI_WORKER_URL=new URL('./ai/vocal-worker-v4.js', location.href).href;
 const AI_MODEL_GPU_URL=new URL('./ai/uvr-mdx-net-voc-ft-v1-fp16.onnx', location.href).href;
 const AI_MODEL_CPU_URL=new URL('./ai/uvr-mdx-net-voc-ft-v1.onnx', location.href).href;
+const AI_MODEL_GPU_BYTES=33401864;
+const AI_MODEL_CPU_BYTES=66762490;
 const AI_UVR_MODEL='UVR-MDX-NET-Voc_FT';
 let aiBusy=false, aiStems=null, aiUrls=[];
 let aiWorker=null, aiWorkerGpu=false, aiWorkerKey='', aiWarmKey='', aiWarming=false, aiForceCpu=false;
@@ -809,7 +811,7 @@ async function resampleTo44k(src){
 }
 function aiHasWebGPU(){ return typeof navigator!=='undefined' && !!navigator.gpu; }
 function aiPreferredProviders(){ return (!aiForceCpu && aiHasWebGPU())?['webgpu']:['wasm']; }
-function aiConfig(providers){ const gpu=providers.indexOf('webgpu')>=0; return {providers,gpu,batch:1,modelUrl:gpu?AI_MODEL_GPU_URL:AI_MODEL_CPU_URL}; }
+function aiConfig(providers){ const gpu=providers.indexOf('webgpu')>=0; return {providers,gpu,batch:1,modelUrl:gpu?AI_MODEL_GPU_URL:AI_MODEL_CPU_URL,modelBytes:gpu?AI_MODEL_GPU_BYTES:AI_MODEL_CPU_BYTES}; }
 function aiProvidersKey(providers,batch,modelUrl){ return providers.join(',')+'|b'+batch+'|'+modelUrl; }
 function aiStopWatch(){ if(aiWatchTimer){clearInterval(aiWatchTimer);aiWatchTimer=0;} }
 function aiClearIdle(){ if(aiIdleTimer){clearTimeout(aiIdleTimer);aiIdleTimer=0;} }
@@ -838,7 +840,7 @@ function aiWarmup(){
     if($('rtPaneAi').classList.contains('on')){
       aiStatus('Preparing AI model…'); aiBar(5);
     }
-    worker.postMessage({type:'warmup',modelUrl:cfg.modelUrl,modelName:AI_UVR_MODEL,executionProviders:providers,batchSize:1});
+    worker.postMessage({type:'warmup',modelUrl:cfg.modelUrl,modelName:AI_UVR_MODEL,executionProviders:providers,batchSize:1,modelBytes:cfg.modelBytes});
   }catch(e){ aiTerminateWorker(); aiStopWatch(); }
 }
 function aiOnWorkerCrash(msg){
@@ -892,7 +894,7 @@ async function aiStartWorkerRun(providers){
     aiStatus('Starting AI split…'); aiBar(6);
     worker.postMessage({
       type:'separate', channels, modelUrl:cfg.modelUrl, modelName:AI_UVR_MODEL,
-      executionProviders:providers, batchSize:1
+      executionProviders:providers, batchSize:1, modelBytes:cfg.modelBytes
     },[channels[0].buffer,channels[1].buffer]);
   }catch(e){
     aiFail('Could not start AI split. Use Basic stereo split instead.');
