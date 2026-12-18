@@ -26,7 +26,7 @@
     ]},
     { label: 'Music & Video', items: [
       ['🎬','Video Background Remover','Photo & video cutout','./remove-background.html#video'],
-      ['🎙️','Compressor & Voice Extractor','Shrink video · extract audio','./video-tools.html'],
+      ['🎙️','Video Studio','Any video link → extract, split, combine','./video-tools.html'],
       ['🎥','Video Editor & Recorder','Trim, crop, blur & record','./screen-recorder.html'],
       ['✂️','Ringtone Cutter','Trim, speed, pitch & presets','./ringtone-maker.html#cutter'],
       ['🎤','Vocal / Music Split','AI vocals + instrumental','./ringtone-maker.html#ai'],

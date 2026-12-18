@@ -76,7 +76,7 @@
       ]) +
       col('Music & Video', [
         ['Video Background Remover', './remove-background.html#video'],
-        ['Compressor & Voice Extractor', './video-tools.html'],
+        ['Video Studio', './video-tools.html'],
         ['Video Editor & Recorder', './screen-recorder.html'],
         ['Music & Ringtone Studio', './ringtone-maker.html'],
         ['Ringtone Cutter', './ringtone-maker.html#cutter'],

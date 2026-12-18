@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-18-video-tools-7" />
+<meta name="vexelbox-build" content="2026-12-18-video-tools-8" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio: load a video or link, extract voice as WAV/MP3, split vocals and music with AI, change the voice, mix and put audio back into the video, compress or remove the background — all in one page in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
-<meta property="og:title" content="Video Compressor &amp; Voice Extractor" />
+<meta property="og:title" content="Video Studio — One-page Video, Voice &amp; AI Split" />
 <meta property="og:description" content="Load a video or direct link, extract voice, AI split vocals/music, change the voice, mix and put audio back in the video — all in one page." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://vexelbox.com/video-tools" />
@@ -22,8 +22,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css?v=39">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Video Compressor and MP3 Extractor","url":"https://vexelbox.com/video-tools","applicationCategory":"MultimediaApplication","operatingSystem":"Any","featureList":["MP4 MOV WebM compression","WhatsApp size preset","MP3 audio extraction","WAV fallback","Chaos meme clips","Credits drop","To Be Continued sepia freeze","Bass-boosted shock zoom"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Utilities","item":"https://vexelbox.com/#more"},{"@type":"ListItem","position":3,"name":"Video Compressor & MP3","item":"https://vexelbox.com/video-tools"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Video Studio","url":"https://vexelbox.com/video-tools","applicationCategory":"MultimediaApplication","operatingSystem":"Any","featureList":["Any video link download via Video Bot","AI vocal/music split","Voice changer","Mix and combine","MP4 MOV WebM compression","WhatsApp size preset","MP3 audio extraction","WAV fallback","Chaos meme clips","Credits drop","To Be Continued sepia freeze","Bass-boosted shock zoom"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Utilities","item":"https://vexelbox.com/#more"},{"@type":"ListItem","position":3,"name":"Video Studio","item":"https://vexelbox.com/video-tools"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is the video uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Compression and audio extraction run in your browser."}},{"@type":"Question","name":"Which formats are supported?","acceptedAnswer":{"@type":"Answer","text":"MP4, MOV and WebM for compression; audio is exported as MP3 or WAV."}},{"@type":"Question","name":"What is the WhatsApp preset?","acceptedAnswer":{"@type":"Answer","text":"It targets a compact H.264 MP4 with reduced resolution and bitrate for sharing."}},{"@type":"Question","name":"Why is the first run slow?","acceptedAnswer":{"@type":"Answer","text":"The FFmpeg engine downloads once from a CDN, then runs locally."}}]}</script>
 <style>
 .vid-drop{border:2px dashed var(--border);border-radius:14px;padding:22px;text-align:center;background:var(--bg2);cursor:pointer}
@@ -41,6 +41,7 @@
 .vs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
 .vs-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:6px}
 .vs-samples{margin-top:8px;padding:8px 10px;border:1px dashed var(--border);border-radius:10px;background:var(--bg)}
+.vs-samples summary{cursor:pointer;font-weight:600}
 .vs-samples-list{display:grid;gap:6px;margin-top:6px}
 .vs-sample{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .vs-sample-url{font-size:.75rem;word-break:break-all;opacity:.78;font-family:ui-monospace,Menlo,Consolas,monospace}
@@ -79,9 +80,9 @@
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Utilities</a> / Video Tools</div>
       <h1>One video. Extract, split, change voice, put it back.</h1>
-      <p class="lead">Load a video or direct link, extract the voice, AI-split vocals/music, change the voice, mix and put the new audio back into the video — all in one page. Existing compressor, audio extractor and chaos meme tabs stay below; nothing is uploaded.</p>
+      <p class="lead">Upload a video or paste <b>any video link</b> — the Video Bot fetches it for you — then extract the voice, AI-split vocals/music, change the voice, mix and put the new audio back into the video, all in one page. Nothing is uploaded to a storage server.</p>
       <div class="jb-flow" aria-hidden="true">
-        <span class="jb-flow-step">🎬 Video / link</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">🎬 Upload or any link</span><span class="jb-flow-arrow">→</span>
         <span class="jb-flow-step">🎧 Extract audio</span><span class="jb-flow-arrow">→</span>
         <span class="jb-flow-step">🧠 AI split / 🎙 Voice</span><span class="jb-flow-arrow">→</span>
         <span class="jb-flow-step">🎬 Back to video</span>
@@ -97,16 +98,17 @@
 
     <section class="panel" id="studioPanel">
       <h2 style="margin:0 0 4px;font-size:1.25rem">🎬 Video Studio — one-page flow</h2>
-      <p class="sub" style="margin-top:0">Load a video or a sample link, extract the voice, run AI vocal/music split, change the voice, mix it, and put the new audio back into the video — all right here without leaving the page.</p>
+      <p class="sub" style="margin-top:0">Upload a video or paste any video link (YouTube, video page or direct MP4/WebM) — our Video Bot downloads it, then extract voice, AI vocal/music split, voice changer, mix and put the new audio back into the video, all right here.</p>
 
       <div class="vs-step">
         <div class="vs-step-h"><span class="vs-badge">1</span><b>Video source</b><span class="note" id="vsInfo"></span></div>
         <div class="vid-drop" id="vsDrop"><div class="big">🎬</div><b>Drop a video here or click to choose</b><small>MP4 / MOV / WebM · also accepts audio files for the audio tools</small></div>
         <input type="file" id="vsVideoFile" accept="video/*,audio/*" hidden>
         <div class="row" style="margin-top:8px;gap:8px;align-items:center">
-          <input class="field" id="vsLink" type="url" inputmode="url" placeholder="Paste a direct video URL (MP4 / WebM / MOV) or click a sample URL below" style="flex:1;min-width:210px">
-          <button class="btn pri" type="button" id="vsLoadLink">🔗 Get video</button>
+          <input class="field" id="vsLink" type="url" inputmode="url" placeholder="Paste any video link — YouTube, video page, or direct MP4 / WebM" style="flex:1;min-width:210px">
+          <button class="btn pri" type="button" id="vsLoadLink">🤖 Get video with Bot</button>
         </div>
+        <div class="note" style="margin-top:5px">Video Bot downloads the link for you (YouTube, direct video links and supported video pages), then you can extract voice, split, change voice and put audio back — all in this page.</div>
         <div class="row" style="margin-top:6px;gap:8px">
           <button class="btn ghost" type="button" id="vsClearVideo">↺ New video</button>
         </div>
@@ -115,6 +117,7 @@
         <div class="vs-samples" id="vsSamples"></div>
         <div id="vsVideoBox" class="hide" style="margin-top:10px">
           <video id="vsVideo" controls playsinline preload="metadata"></video>
+          <audio id="vsVideoAudio" preload="auto" hidden></audio>
           <div class="note" id="vsMeta" style="margin-top:6px"></div>
         </div>
       </div>
@@ -264,7 +267,8 @@
         <details><summary>Is my video uploaded?</summary><p>No. The built-in encoder and the FFmpeg fallback both run in your browser.</p></details>
         <details><summary>Which formats?</summary><p>Input MP4, MOV and WebM. Compressed output is MP4 (H.264/AAC) when your browser supports it, otherwise WebM, with the original audio when it can be decoded. Audio extraction outputs MP3 or WAV.</p></details>
         <details><summary>Why is the first run sometimes slow?</summary><p>The built-in encoder starts immediately. Only if your browser lacks WebCodecs does it download the FFmpeg fallback once, then keep it local.</p></details>
-        <details><summary>Can I extract audio without compressing?</summary><p>Yes, use the Extract Audio tab.</p></details>
+        <details><summary>Can I extract audio without compressing?</summary><p>Yes, use the Extract Audio tab, or use Video Studio above.</p></details>
+        <details><summary>Can I paste any video link?</summary><p>Yes. Paste a YouTube link, a direct MP4/WebM link or a supported video page link; Video Bot downloads it, then you can extract the voice, AI split vocals/music, change the voice, mix and put the audio back into the video in the same page.</p></details>
       </div>
     </section>
   </div>
@@ -273,8 +277,8 @@
 <footer><div class="wrap"></div></footer>
 
 <script src="./handoff.js?v=1"></script>
-<script src="./nav.js?v=78"></script>
-<script src="./footer.js?v=76"></script>
+<script src="./nav.js?v=79"></script>
+<script src="./footer.js?v=77"></script>
 <script>
 const $ = id => document.getElementById(id);
 const FFMPEG_ESM='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/+esm';
@@ -608,7 +612,7 @@ $('audioBtn').onclick=async()=>{
   $('audioBtn').disabled=false;
 };
 </script>
-<script src="./enhance.js?v=48" defer></script>
+<script src="./enhance.js?v=49" defer></script>
 <script>
 /* VEXELBOX chaos meme studio */
 (function(){
@@ -725,9 +729,11 @@ $('audioBtn').onclick=async()=>{
     ['video-sample-4.mp4', 'Sample 4 · center voice tone + stereo music'],
     ['video-sample-5.mp4', 'Sample 5 · center voice tone + stereo music']
   ].map((x) => ({ url: new URL('./samples/' + x[0], location.href).href, name: x[0], label: x[1] }));
+  const BOT_BASE = 'https://vexelbox-video-bot.vexelbox-assist.workers.dev';
+  const YT_API_BASES = ['https://yt.chocolatemoo53.com', 'https://inv.nadeko.net', 'https://invidious.nerdvpn.de'];
 
   const S = {
-    blob: null, name: '', isVideo: false, videoUrl: '',
+    blob: null, name: '', isVideo: false, videoUrl: '', videoAudioBlob: null, videoAudioUrl: '',
     videoDims: { w: 0, h: 0 }, videoDuration: 0,
     audioBuffer: null, origBlob: null, origWavUrl: '', origName: 'original',
     stems: null, stemUrls: {}, voiceTracks: null, voiceWavUrl: '', voiceName: 'voice-changed',
@@ -879,6 +885,7 @@ $('audioBtn').onclick=async()=>{
     if (S.splitWorker || S.splitBusy || S.splitWarming) terminateSplitWorker();
     S.splitBusy = false; S.splitWarming = false;
     revoke(S.videoUrl); S.videoUrl = '';
+    revoke(S.videoAudioUrl); S.videoAudioUrl = '';
     revoke(S.origWavUrl); S.origWavUrl = '';
     revoke(S.voiceWavUrl); S.voiceWavUrl = '';
     revoke(S.mixWavUrl); S.mixWavUrl = '';
@@ -886,10 +893,10 @@ $('audioBtn').onclick=async()=>{
     ['vocals', 'music'].forEach((k) => { if (S.stemUrls[k]) { revoke(S.stemUrls[k]); delete S.stemUrls[k]; } });
     Object.keys(S.mp3Cache).forEach((k) => revoke(S.mp3Cache[k]));
     S.mp3Cache = {}; S.mp3Busy = {};
-    S.blob = null; S.name = ''; S.isVideo = false; S.audioBuffer = null; S.origBlob = null;
+    S.blob = null; S.name = ''; S.isVideo = false; S.videoAudioBlob = null; S.audioBuffer = null; S.origBlob = null;
     S.stems = null; S.voiceTracks = null; S.mixTracks = null; S.mixBlob = null;
     const v = $('vsVideo'); if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} }
-    ['vsOrigAudio', 'vsVocals', 'vsMusic', 'vsVoiceAudio', 'vsMixAudio', 'vsOutVideo'].forEach((id) => {
+    ['vsOrigAudio', 'vsVocals', 'vsMusic', 'vsVoiceAudio', 'vsMixAudio', 'vsOutVideo', 'vsVideoAudio'].forEach((id) => {
       const e = $(id); if (!e) return;
       try { e.pause(); } catch (x) {}
       e.removeAttribute('src'); try { e.load(); } catch (x) {}
@@ -921,24 +928,30 @@ $('audioBtn').onclick=async()=>{
     const on = $('vsOutNote'); if (on) on.textContent = '';
   }
 
-  function setVideoFromBlob(blob, name) {
+  function setVideoFromBlob(blob, name, audioBlob) {
     resetStudio();
     S.blob = blob; S.name = name || 'video.mp4';
     S.isVideo = /^video\//i.test(blob.type || '') || /\.(mp4|mov|webm|m4v|mkv)$/i.test(S.name);
     S.videoUrl = URL.createObjectURL(blob);
+    S.videoAudioBlob = audioBlob || null;
+    if (S.videoAudioBlob) {
+      S.videoAudioUrl = URL.createObjectURL(S.videoAudioBlob);
+      const va = $('vsVideoAudio');
+      if (va) { va.src = S.videoAudioUrl; try { va.load(); } catch (e) {} }
+    }
     $('vsTools').classList.remove('hide');
-    $('vsInfo').textContent = S.name + ' · ' + mb(blob.size);
+    $('vsInfo').textContent = S.name + ' \u00b7 ' + mb(blob.size) + (audioBlob ? ' \u00b7 audio track' : '');
     $('vsExtract').disabled = false;
-    st('vsLoadStatus', 'Loaded ' + S.name + ' · ' + mb(blob.size), 'ok');
+    st('vsLoadStatus', 'Loaded ' + S.name + ' \u00b7 ' + mb(blob.size) + (audioBlob ? ' (video + audio streams)' : ''), 'ok');
     if (S.isVideo) {
       $('vsVideoBox').classList.remove('hide');
       const v = $('vsVideo');
       v.onloadedmetadata = () => {
         S.videoDims = { w: v.videoWidth || 0, h: v.videoHeight || 0 };
         S.videoDuration = v.duration || 0;
-        $('vsMeta').textContent = 'Video ' + S.videoDims.w + '×' + S.videoDims.h + ' · duration ' + fmtTime(S.videoDuration) + ' · ' + S.name;
+        $('vsMeta').textContent = 'Video ' + S.videoDims.w + '\u00d7' + S.videoDims.h + ' \u00b7 duration ' + fmtTime(S.videoDuration) + ' \u00b7 ' + S.name + (S.videoAudioBlob ? ' \u00b7 separate audio track loaded' : '');
       };
-      v.onerror = () => { $('vsMeta').textContent = 'Preview not available for this container — press Extract audio if it contains an audio track.'; };
+      v.onerror = () => { $('vsMeta').textContent = 'Preview not available for this container \u2014 press Extract audio if it contains an audio track.'; };
       v.src = S.videoUrl; try { v.load(); } catch (e) {}
     } else {
       $('vsVideoBox').classList.add('hide');
@@ -949,62 +962,172 @@ $('audioBtn').onclick=async()=>{
 
   function renderSamples() {
     const wrap = $('vsSamples'); if (!wrap) return;
-    wrap.innerHTML = '<b>Test video links (click one to load through the link loader):</b><div class="vs-samples-list">' +
+    wrap.innerHTML = '<details><summary>No link handy? Try a sample video</summary><div class="vs-samples-list">' +
       SAMPLES.map((s, i) => '<div class="vs-sample"><button class="btn" type="button" data-vs-sample="' + i + '">Load Sample ' + (i + 1) + '</button><span class="note">' + s.label + '</span><span class="vs-sample-url">' + s.url + '</span></div>').join('') +
-      '</div>';
+      '</div></details>';
     wrap.querySelectorAll('[data-vs-sample]').forEach((b) => {
       b.onclick = () => { const s = SAMPLES[Number(b.dataset.vsSample)]; if (s) loadFromUrl(s.url, s.name); };
     });
   }
 
-  async function loadFromUrl(rawUrl, fallbackName) {
-    let u;
-    try { u = new URL(rawUrl, location.href); } catch (e) { st('vsLoadStatus', 'Enter a valid video URL.', 'err'); return; }
-    if (!/^https?:$/.test(u.protocol)) { st('vsLoadStatus', 'Use an http(s) video link.', 'err'); return; }
-    if (/(^|\.)((youtube\.com)|(youtu\.be)|(youtube-nocookie\.com))$/i.test(u.hostname)) {
-      st('vsLoadStatus', 'YouTube page links cannot be downloaded directly by a browser (YouTube blocks direct downloads). Upload the video file or use a direct MP4/WebM link / sample URL below.', 'err');
+  function ytIdFromUrl(raw) {
+    try {
+      const u = new URL(raw, location.href);
+      const h = u.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+      if (h === 'youtu.be') { const id = u.pathname.split('/').filter(Boolean)[0] || ''; return /^[\w-]{11}$/.test(id) ? id : ''; }
+      if (h === 'youtube.com' || h === 'youtube-nocookie.com' || h.endsWith('.youtube.com')) {
+        if (u.pathname === '/watch') { const v = u.searchParams.get('v') || ''; return /^[\w-]{11}$/.test(v) ? v : ''; }
+        const m = u.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/);
+        if (m) return m[1];
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  async function fetchBlobProgress(url, label, expectedBytes) {
+    $('vsLoadProgWrap').classList.remove('hide');
+    $('vsLoadBar').style.width = '0%';
+    st('vsLoadStatus', label);
+    const resp = await fetch(url, { mode: 'cors', credentials: 'omit' });
+    if (!resp.ok) {
+      let msg = 'HTTP ' + resp.status;
+      try { const txt = await resp.text(); if (txt) { try { const j = JSON.parse(txt); if (j && j.error) msg = j.error; else msg = txt.slice(0, 140); } catch (e) { msg = txt.slice(0, 140); } } } catch (e) {}
+      throw new Error(msg);
+    }
+    let total = Number(resp.headers.get('Content-Length') || 0);
+    if (!total) { try { total = Number(new URL(url, location.href).searchParams.get('clen') || 0); } catch (e) {} }
+    if (!total && expectedBytes) total = Number(expectedBytes) || 0;
+    const ct = resp.headers.get('Content-Type') || '';
+    let blob;
+    if (resp.body && resp.body.getReader) {
+      const reader = resp.body.getReader();
+      const parts = []; let rec = 0, lastPct = -1;
+      while (true) {
+        const step = await reader.read();
+        if (step.done) break;
+        if (step.value && step.value.byteLength) {
+          parts.push(step.value); rec += step.value.byteLength;
+          if (total > 0) {
+            const pct = Math.min(99, Math.floor(rec * 100 / total));
+            if (pct !== lastPct) { lastPct = pct; $('vsLoadBar').style.width = pct + '%'; st('vsLoadStatus', label + ' ' + pct + '%'); }
+          }
+        }
+      }
+      blob = new Blob(parts, { type: ct || 'video/mp4' });
+    } else {
+      blob = await resp.blob();
+    }
+    return blob;
+  }
+
+  async function loadYouTubeLink(u, fallbackId) {
+    const id = ytIdFromUrl(u.href) || fallbackId || '';
+    if (!id) throw new Error('Invalid YouTube link.');
+    st('vsLoadStatus', 'Video Bot: reading YouTube link...');
+    let info = null, lastErr = null;
+    for (const base of YT_API_BASES) {
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 15000);
+      try {
+        const r = await fetch(base + '/api/v1/videos/' + encodeURIComponent(id) + '?fields=title,author,lengthSeconds,adaptiveFormats,formatStreams&local=true', { headers: { Accept: 'application/json' }, signal: ctl.signal });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        if (j && ((j.adaptiveFormats && j.adaptiveFormats.length) || (j.formatStreams && j.formatStreams.length))) { info = j; break; }
+        lastErr = new Error('No streams found');
+      } catch (e) { lastErr = e; }
+      finally { clearTimeout(to); }
+    }
+    if (!info) throw new Error('could not fetch this YouTube link right now' + (lastErr && lastErr.message ? ' (' + lastErr.message + ')' : '') + '.');
+    const af = (info.adaptiveFormats || []).filter((f) => f && f.url);
+    const fs = (info.formatStreams || []).filter((f) => f && f.url && String(f.type || '').startsWith('video/'));
+    const title = (info.title || 'youtube-video').replace(/[^\w\u0600-\u06FF .-]+/g, '').trim().slice(0, 70) || 'youtube-video';
+    if (fs.length) {
+      const f = fs[0];
+      const blob = await fetchBlobProgress(f.url, 'Video Bot: downloading video...', Number(f.clen) || 0);
+      const b2 = new Blob([blob], { type: String(f.type || 'video/mp4').split(';')[0] });
+      setVideoFromBlob(b2, title + '.mp4', null);
+      st('vsLoadStatus', 'Loaded from YouTube via Video Bot: ' + title, 'ok');
       return;
     }
-    $('vsLoadStatus') && st('vsLoadStatus', 'Fetching video link...');
+    const pickVideo = () => {
+      const mp4 = af.filter((f) => String(f.type || '').startsWith('video/mp4'));
+      const pool = mp4.length ? mp4 : af.filter((f) => String(f.type || '').startsWith('video/'));
+      const rank = (f) => {
+        const ty = String(f.type || ''); const q = String(f.qualityLabel || '');
+        return (ty.indexOf('avc1') >= 0 ? 100 : ty.indexOf('av01') >= 0 ? 40 : 60) + (q === '360p' ? 90 : q === '480p' ? 80 : q === '240p' ? 70 : q === '720p' ? 60 : 50);
+      };
+      return pool.sort((a, b) => rank(b) - rank(a))[0] || null;
+    };
+    const pickAudio = () => {
+      const mp4 = af.filter((f) => String(f.type || '').startsWith('audio/mp4'));
+      const pool = mp4.length ? mp4 : af.filter((f) => String(f.type || '').startsWith('audio/'));
+      const rank = (f) => (f.audioQuality === 'AUDIO_QUALITY_MEDIUM' ? 90 : f.audioQuality === 'AUDIO_QUALITY_LOW' ? 60 : 70) + (Number(f.bitrate) || 0) / 1000000;
+      return pool.sort((a, b) => rank(b) - rank(a))[0] || null;
+    };
+    const vf = pickVideo(), auf = pickAudio();
+    if (!vf || !auf) throw new Error('this YouTube video has no downloadable streams.');
+    const vblob = await fetchBlobProgress(vf.url, 'Video Bot: downloading video...', Number(vf.clen) || 0);
+    const ablob = await fetchBlobProgress(auf.url, 'Video Bot: downloading audio...', Number(auf.clen) || 0);
+    const vb = new Blob([vblob], { type: String(vf.type || 'video/mp4').split(';')[0] });
+    const ab = new Blob([ablob], { type: String(auf.type || 'audio/mp4').split(';')[0] });
+    setVideoFromBlob(vb, title + '.mp4', ab);
+    st('vsLoadStatus', 'Loaded from YouTube via Video Bot: ' + title + ' (video + audio)', 'ok');
+  }
+
+  async function loadViaBot(u) {
+    st('vsLoadStatus', 'Video Bot: resolving link...');
+    const rr = await fetch(BOT_BASE + '/resolve?url=' + encodeURIComponent(u.href), { headers: { Accept: 'application/json' } });
+    let data = null;
+    try { data = await rr.json(); } catch (e) { throw new Error('returned an invalid response.'); }
+    if (!data || !data.ok) throw new Error((data && data.error) || 'could not read this link.');
+    if (data.kind === 'youtube') { return await loadYouTubeLink(u, data.id); }
+    const mediaUrl = data.mediaUrl || (data.candidates && data.candidates[0]) || '';
+    if (!mediaUrl) throw new Error('no direct video found on that page.');
+    const title = (data.title || '').replace(/[^\w\u0600-\u06FF .-]+/g, '').trim().slice(0, 70) || 'video';
+    let blob;
+    try {
+      blob = await fetchBlobProgress(BOT_BASE + '/stream?url=' + encodeURIComponent(mediaUrl), 'Video Bot: downloading video...', 0);
+    } catch (e) {
+      blob = await fetchBlobProgress(mediaUrl, 'Video Bot: downloading video...', 0);
+    }
+    let name = title;
+    const clean = mediaUrl.split('?')[0];
+    const extM = clean.match(/\.(mp4|webm|mov|m4v|mkv|mp3|wav|m4a|ogg|opus)$/i);
+    if (!/\.(mp4|webm|mov|m4v|mkv|mp3|wav|m4a|ogg|opus)$/i.test(name)) name += '.' + (extM ? extM[1].toLowerCase() : 'mp4');
+    if (!blob.type || !/^(video|audio)\//i.test(blob.type)) {
+      blob = new Blob([blob], { type: /\.(mp3|wav|m4a|ogg|opus)$/i.test(name) ? 'audio/mpeg' : 'video/mp4' });
+    }
+    setVideoFromBlob(blob, name, null);
+    st('vsLoadStatus', 'Loaded via Video Bot: ' + title + ' \u00b7 ' + mb(blob.size), 'ok');
+  }
+
+  async function loadFromUrl(rawUrl, fallbackName) {
+    let u;
+    try { u = new URL(rawUrl, location.href); } catch (e) { st('vsLoadStatus', 'Enter a valid video link.', 'err'); return; }
+    if (!/^https?:$/.test(u.protocol)) { st('vsLoadStatus', 'Use an http(s) video link.', 'err'); return; }
     $('vsLoadProgWrap').classList.remove('hide'); $('vsLoadBar').style.width = '0%';
     $('vsLoadLink').disabled = true;
     try {
-      const resp = await fetch(u.href, { mode: 'cors', credentials: 'omit' });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const total = Number(resp.headers.get('Content-Length') || 0);
-      let blob;
-      if (resp.body && resp.body.getReader && total > 0) {
-        const reader = resp.body.getReader();
-        const parts = []; let rec = 0;
-        while (true) {
-          const step = await reader.read();
-          if (step.done) break;
-          if (step.value && step.value.byteLength) {
-            parts.push(step.value); rec += step.value.byteLength;
-            const pct = Math.min(99, Math.round(rec / total * 100));
-            $('vsLoadBar').style.width = pct + '%';
-            st('vsLoadStatus', 'Loading video link... ' + pct + '%');
-          }
-        }
-        blob = new Blob(parts, { type: resp.headers.get('Content-Type') || 'video/mp4' });
+      if (u.origin === location.origin) {
+        const blob = await fetchBlobProgress(u.href, 'Loading video...', 0);
+        let name = fallbackName || decodeURIComponent(u.pathname.split('/').pop() || 'video.mp4');
+        name = name.replace(/[^\w.\-]+/g, '_').slice(0, 90) || 'video.mp4';
+        if (!blob.type || !/^(video|audio)\//i.test(blob.type)) {
+          const ct = /\.webm$/i.test(name) ? 'video/webm' : 'video/mp4';
+          setVideoFromBlob(new Blob([blob], { type: ct }), name, null);
+        } else setVideoFromBlob(blob, name, null);
+        st('vsLoadStatus', 'Loaded ' + name + ' \u00b7 ' + mb(blob.size), 'ok');
+      } else if (ytIdFromUrl(u.href)) {
+        await loadYouTubeLink(u);
       } else {
-        blob = await resp.blob();
+        await loadViaBot(u);
       }
-      if (!blob || blob.size < 512) throw new Error('empty file');
-      let name = fallbackName || decodeURIComponent(u.pathname.split('/').pop() || 'video.mp4');
-      name = name.replace(/[^\w.\-]+/g, '_').slice(0, 90) || 'video.mp4';
-      if (!/\.(mp4|webm|mov|m4v|mkv|mp3|wav|m4a|ogg|opus)$/i.test(name)) {
-        const ct = (blob.type || '').toLowerCase();
-        const ext = ct.indexOf('webm') >= 0 ? 'webm' : ct.indexOf('quicktime') >= 0 ? 'mov' : ct.indexOf('mpeg') >= 0 ? 'mp3' : ct.indexOf('wav') >= 0 ? 'wav' : 'mp4';
-        name += '.' + ext;
-      }
-      if (blob.type && !/^(video|audio)\//i.test(blob.type)) blob = new Blob([blob], { type: /\.(mp4|m4v|mov)$/i.test(name) ? 'video/mp4' : /\.webm$/i.test(name) ? 'video/webm' : blob.type || 'video/mp4' });
-      setVideoFromBlob(blob, name);
       $('vsLoadBar').style.width = '100%';
-      st('vsLoadStatus', 'Loaded from link: ' + u.hostname + ' · ' + mb(blob.size), 'ok');
     } catch (e) {
       console.warn(e);
-      st('vsLoadStatus', 'Could not fetch this link (server blocked browser download or CORS). Upload the video file or use a sample URL below.', 'err');
+      let msg = (e && e.message) ? e.message : 'could not fetch this link.';
+      if (msg.indexOf('Video Bot') !== 0) msg = 'Video Bot: ' + msg;
+      st('vsLoadStatus', msg, 'err');
     } finally {
       $('vsLoadLink').disabled = false;
       $('vsLoadProgWrap').classList.add('hide');
@@ -1012,13 +1135,14 @@ $('audioBtn').onclick=async()=>{
     }
   }
 
-  /* ---------- Extract audio ---------- */
+    /* ---------- Extract audio ---------- */
   async function extractAudio() {
     if (!S.blob) return;
     $('vsExtract').disabled = true;
     st('vsExtractStatus', 'Extracting audio from video...');
     try {
-      const ab = await S.blob.arrayBuffer();
+      const audioSource = S.videoAudioBlob || S.blob;
+      const ab = await audioSource.arrayBuffer();
       const ac = new AC();
       let buf;
       try { buf = await ac.decodeAudioData(ab.slice(0)); }
@@ -1457,7 +1581,16 @@ $('audioBtn').onclick=async()=>{
 
   function initStudio() {
     renderSamples();
-    const link = $('vsLink'); if (link && !link.value) link.value = SAMPLES[0].url;
+    const link = $('vsLink');
+    const pv = $('vsVideo'), pa = $('vsVideoAudio');
+    if (pv && pa) {
+      pv.addEventListener('play', () => { if (S.videoAudioUrl) { try { pa.currentTime = pv.currentTime || 0; const pp = pa.play(); if (pp && pp.catch) pp.catch(() => {}); } catch (e) {} } });
+      pv.addEventListener('pause', () => { try { if (!pa.paused) pa.pause(); } catch (e) {} });
+      pv.addEventListener('seeking', () => { if (S.videoAudioUrl) { try { pa.currentTime = pv.currentTime || 0; } catch (e) {} } });
+      pv.addEventListener('timeupdate', () => { if (S.videoAudioUrl && !pa.paused && Math.abs((pa.currentTime || 0) - (pv.currentTime || 0)) > 0.35) { try { pa.currentTime = pv.currentTime || 0; } catch (e) {} } });
+      pv.addEventListener('ratechange', () => { if (S.videoAudioUrl) { try { pa.playbackRate = pv.playbackRate; } catch (e) {} } });
+      pv.addEventListener('ended', () => { if (S.videoAudioUrl) { try { pa.pause(); } catch (e) {} } });
+    }
     $('vsDrop').onclick = () => $('vsVideoFile').click();
     $('vsVideoFile').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) setVideoFromBlob(f, f.name); e.target.value = ''; };
     ['dragover', 'dragleave', 'drop'].forEach((evt) => {
