@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-video-tools-5" />
-<title>Video Compressor &amp; Voice Extractor — MP3 / WAV | VexelBox</title>
-<meta name="description" content="Compress video for WhatsApp or extract the voice / soundtrack as MP3 or WAV. Also render chaos memes. 100% in your browser, no upload." />
+<meta name="vexelbox-build" content="2026-12-18-video-tools-6" />
+<title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
+<meta name="description" content="Video Studio: load a video or link, extract voice as WAV/MP3, split vocals and music with AI, change the voice, mix and put audio back into the video, compress or remove the background — all in one page in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
 <meta property="og:title" content="Video Compressor &amp; Voice Extractor" />
-<meta property="og:description" content="Shrink video or extract the soundtrack as MP3/WAV locally in your browser." />
+<meta property="og:description" content="Load a video or direct link, extract voice, AI split vocals/music, change the voice, mix and put audio back in the video — all in one page." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://vexelbox.com/video-tools" />
 <meta property="og:image" content="https://vexelbox.com/og-image.png" />
@@ -33,6 +33,25 @@
 #chaosVideo{width:100%;max-height:46vh;background:#000;border-radius:12px;border:1.5px solid var(--border);display:block}
 #chaosTime{width:100%;accent-color:var(--accent)}
 #chaosResult video{width:100%;max-height:50vh;background:#000;border-radius:10px;margin-top:8px}
+
+.vs-step{border:2px solid var(--border);border-radius:14px;padding:12px;margin-top:10px;background:var(--bg2)}
+.vs-step-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:1.02rem}
+.vs-badge{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:.78rem;flex:0 0 auto}
+.vs-card{border:1.5px solid var(--border);border-radius:12px;padding:10px;background:var(--bg)}
+.vs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.vs-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:6px}
+.vs-samples{margin-top:8px;padding:8px 10px;border:1px dashed var(--border);border-radius:10px;background:var(--bg)}
+.vs-samples-list{display:grid;gap:6px;margin-top:6px}
+.vs-sample{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vs-sample-url{font-size:.75rem;word-break:break-all;opacity:.78;font-family:ui-monospace,Menlo,Consolas,monospace}
+#vsVideo{width:100%;max-height:42vh;background:#000;border-radius:12px;border:1.5px solid var(--border);display:block}
+#vsOutVideo{width:100%;max-height:42vh;background:#000;border-radius:10px;border:1.5px solid var(--border);display:block;margin-top:6px}
+#studioPanel .row{flex-wrap:wrap}
+#studioPanel audio{width:100%;margin-top:6px}
+#studioPanel .field{width:100%}
+#studioPanel .vid-progress{margin-top:8px}
+@media (max-width:600px){.vs-step{padding:10px}.vs-sample{align-items:flex-start;flex-direction:column}#studioPanel{padding:12px}}
+
 </style>
 <script src="./persist.js?v=42"></script>
 </head>
@@ -59,23 +78,129 @@
   <div class="wrap">
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#more">Utilities</a> / Video Tools</div>
-      <h1>Shrink video. Extract the voice.</h1>
-      <p class="lead">Compress a video, pull the audio track, or generate a viral chaos meme clip. The file stays in your browser.</p>
+      <h1>One video. Extract, split, change voice, put it back.</h1>
+      <p class="lead">Load a video or direct link, extract the voice, AI-split vocals/music, change the voice, mix and put the new audio back into the video — all in one page. Existing compressor, audio extractor and chaos meme tabs stay below; nothing is uploaded.</p>
       <div class="jb-flow" aria-hidden="true">
-        <span class="jb-flow-step">🎬 Video</span><span class="jb-flow-arrow">→</span>
-        <span class="jb-flow-step">⚙ Preset</span><span class="jb-flow-arrow">→</span>
-        <span class="jb-flow-step">📉 Compress / 🎧 MP3</span><span class="jb-flow-arrow">→</span>
-        <span class="jb-flow-step">⬇ Download</span>
+        <span class="jb-flow-step">🎬 Video / link</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">🎧 Extract audio</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">🧠 AI split / 🎙 Voice</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">🎬 Back to video</span>
       </div>
     </div>
 
     <div class="row" style="margin-bottom:12px">
-      <button class="btn pri" type="button" data-vtab="compress">📉 Video Compressor</button>
+      <button class="btn pri" type="button" data-vtab="studio">🎬 Video Studio</button>
+      <button class="btn" type="button" data-vtab="compress">📉 Video Compressor</button>
       <button class="btn" type="button" data-vtab="audio">🎧 Extract Audio</button>
       <button class="btn" type="button" data-vtab="chaos">🔥 Chaos Meme</button>
     </div>
 
-    <section class="panel" id="compressPanel">
+    <section class="panel" id="studioPanel">
+      <h2 style="margin:0 0 4px;font-size:1.25rem">🎬 Video Studio — one-page flow</h2>
+      <p class="sub" style="margin-top:0">Load a video or a sample link, extract the voice, run AI vocal/music split, change the voice, mix it, and put the new audio back into the video — all right here without leaving the page.</p>
+
+      <div class="vs-step">
+        <div class="vs-step-h"><span class="vs-badge">1</span><b>Video source</b><span class="note" id="vsInfo"></span></div>
+        <div class="vid-drop" id="vsDrop"><div class="big">🎬</div><b>Drop a video here or click to choose</b><small>MP4 / MOV / WebM · also accepts audio files for the audio tools</small></div>
+        <input type="file" id="vsVideoFile" accept="video/*,audio/*" hidden>
+        <div class="row" style="margin-top:8px;gap:8px;align-items:center">
+          <input class="field" id="vsLink" type="url" inputmode="url" placeholder="Paste a direct video URL (MP4 / WebM / MOV) or click a sample URL below" style="flex:1;min-width:210px">
+          <button class="btn pri" type="button" id="vsLoadLink">🔗 Get video</button>
+        </div>
+        <div class="row" style="margin-top:6px;gap:8px">
+          <button class="btn ghost" type="button" id="vsClearVideo">↺ New video</button>
+        </div>
+        <div class="status" id="vsLoadStatus"></div>
+        <div id="vsLoadProgWrap" class="hide" style="margin-top:6px"><div class="vid-progress"><i id="vsLoadBar"></i></div></div>
+        <div class="vs-samples" id="vsSamples"></div>
+        <div id="vsVideoBox" class="hide" style="margin-top:10px">
+          <video id="vsVideo" controls playsinline preload="metadata"></video>
+          <div class="note" id="vsMeta" style="margin-top:6px"></div>
+        </div>
+      </div>
+
+      <div id="vsTools" class="hide">
+        <div class="vs-step">
+          <div class="vs-step-h"><span class="vs-badge">2</span><b>Extract audio / voice</b><span class="note">Original preview + WAV &amp; MP3 downloads</span></div>
+          <div class="row"><button class="btn pri" type="button" id="vsExtract" disabled>🎧 Extract audio from video</button></div>
+          <div class="status" id="vsExtractStatus"></div>
+          <div id="vsAudioBox" class="hide" style="margin-top:8px">
+            <div class="vs-card">
+              <b>Original audio preview</b>
+              <audio id="vsOrigAudio" controls preload="metadata"></audio>
+              <div class="row" style="margin-top:8px"><a class="btn" id="vsOrigWav" href="#" download="original.wav">Download WAV</a><a class="btn" id="vsOrigMp3" href="#" download="original.mp3" role="button">Download MP3</a></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vs-step" id="vsSplitStep">
+          <div class="vs-step-h"><span class="vs-badge">3</span><b>AI Vocal / Music Split</b><span class="note">UVR-MDX-Net model · original preview is above</span></div>
+          <div class="row"><button class="btn pri" type="button" id="vsSplit" disabled>🧠 Split vocals + music</button><button class="btn ghost" type="button" id="vsSplitStop" disabled>⏹ Stop</button></div>
+          <div class="vid-progress" style="margin-top:8px"><i id="vsSplitBar"></i></div>
+          <div class="status" id="vsSplitStatus"></div>
+          <div id="vsSplitResults" class="vs-grid hide">
+            <div class="vs-card">
+              <b>🎤 Vocals (voice only)</b>
+              <audio id="vsVocals" controls preload="metadata"></audio>
+              <div class="row" style="margin-top:6px"><a class="btn" id="vsVocalsWav" href="#" download="vocals.wav">Download WAV</a><a class="btn" id="vsVocalsMp3" href="#" download="vocals.mp3" role="button">Download MP3</a><button class="btn ghost" type="button" id="vsUseVocalsVoice">🎙 Voice changer</button></div>
+            </div>
+            <div class="vs-card">
+              <b>🎵 Music (instrumental)</b>
+              <audio id="vsMusic" controls preload="metadata"></audio>
+              <div class="row" style="margin-top:6px"><a class="btn" id="vsMusicWav" href="#" download="music.wav">Download WAV</a><a class="btn" id="vsMusicMp3" href="#" download="music.mp3" role="button">Download MP3</a><button class="btn ghost" type="button" id="vsUseMusicMix">➕ Use as background</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vs-step">
+          <div class="vs-step-h"><span class="vs-badge">4</span><b>Voice changer</b></div>
+          <div class="vs-grid2">
+            <div><label class="lbl" for="vsVoiceSource">Source audio</label><select class="field" id="vsVoiceSource"><option value="orig">Original extracted audio</option><option value="vocals">Vocals stem</option><option value="music">Music stem</option></select></div>
+            <div><label class="lbl" for="vsVoicePreset">Voice preset</label><select class="field" id="vsVoicePreset"><option value="normal">Normal</option><option value="chipmunk">Chipmunk (high)</option><option value="deep">Deep bass (low)</option><option value="monster">Monster</option><option value="robot">Robot</option><option value="echo">Echo</option><option value="phone">Telephone</option><option value="radio">Radio</option></select></div>
+            <div><label class="lbl" for="vsPitch">Pitch <b id="vsPitchOut">0 st</b></label><input id="vsPitch" type="range" min="-12" max="12" value="0" style="width:100%"></div>
+          </div>
+          <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="vsApplyVoice">✨ Apply voice changer</button></div>
+          <div class="status" id="vsVoiceStatus"></div>
+          <div id="vsVoiceResult" class="vs-card hide" style="margin-top:8px">
+            <b>🎙 Voice-changed audio</b>
+            <audio id="vsVoiceAudio" controls preload="metadata"></audio>
+            <div class="row" style="margin-top:6px"><a class="btn" id="vsVoiceWav" href="#" download="voice-changed.wav">Download WAV</a><a class="btn" id="vsVoiceMp3" href="#" download="voice-changed.mp3" role="button">Download MP3</a><button class="btn ghost" type="button" id="vsUseVoiceMix">➕ Use in mix</button></div>
+          </div>
+        </div>
+
+        <div class="vs-step">
+          <div class="vs-step-h"><span class="vs-badge">5</span><b>Mix &amp; put audio back into video</b></div>
+          <div class="vs-grid2">
+            <div><label class="lbl" for="vsMixA">Voice / lead track</label><select class="field" id="vsMixA"><option value="orig">Original extracted audio</option><option value="vocals">Vocals stem</option><option value="voice">Voice-changed result</option><option value="music">Music stem</option></select></div>
+            <div><label class="lbl" for="vsMixB">Background music (optional)</label><select class="field" id="vsMixB"><option value="music">Music stem</option><option value="none">None</option><option value="orig">Original extracted audio</option><option value="vocals">Vocals stem</option></select></div>
+            <div><label class="lbl" for="vsMixAVol">Lead volume <b id="vsMixAOut">100%</b></label><input id="vsMixAVol" type="range" min="0" max="200" value="100" style="width:100%"></div>
+            <div><label class="lbl" for="vsMixBVol">Music volume <b id="vsMixBOut">100%</b></label><input id="vsMixBVol" type="range" min="0" max="200" value="100" style="width:100%"></div>
+          </div>
+          <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="vsMixBtn">🎚 Build mix</button><button class="btn" type="button" id="vsCombineBtn" disabled>🎬 Put mix back in video</button></div>
+          <div class="status" id="vsMixStatus"></div>
+          <div class="vid-progress"><i id="vsCombineBar"></i></div>
+          <div id="vsMixBox" class="vs-card hide" style="margin-top:8px">
+            <b>Mixed audio ready</b>
+            <audio id="vsMixAudio" controls preload="metadata"></audio>
+            <div class="row" style="margin-top:6px"><a class="btn" id="vsMixWav" href="#" download="vexelbox-mix.wav">Download WAV</a><a class="btn" id="vsMixMp3" href="#" download="vexelbox-mix.mp3" role="button">Download MP3</a></div>
+          </div>
+          <div id="vsCombineBox" class="vs-card hide" style="margin-top:8px">
+            <b>Video with new audio</b>
+            <video id="vsOutVideo" controls playsinline preload="metadata"></video>
+            <div class="row" style="margin-top:6px"><a class="btn pri" id="vsOutDownload" href="#" download="vexelbox-video.mp4">Download video</a><span class="note" id="vsOutNote"></span></div>
+          </div>
+          <div class="note" style="margin-top:6px">Tip: after splitting, choose <b>Vocals</b> + <b>Music</b> to rebuild, or choose <b>Voice-changed result</b> + <b>Music</b> to put the new voice back under the music.</div>
+        </div>
+
+        <div class="vs-step">
+          <div class="vs-step-h"><span class="vs-badge">+</span><b>More video tools in place</b></div>
+          <div class="row"><button class="btn" type="button" id="vsOpenBg">🎭 Background remover (in-page)</button><span class="note">Opens inside this page — no navigation</span></div>
+          <div id="vsBgWrap" class="hide" style="margin-top:8px"><iframe id="vsBgFrame" title="Video Background Remover" style="width:100%;height:720px;border:1.5px solid var(--border);border-radius:12px;background:#fff"></iframe></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hide" id="compressPanel">
       <div class="vid-drop" id="compressDrop"><div class="big">🎬</div><b>Drop a video</b><small>MP4 / MOV / WebM · click to choose</small></div>
       <input type="file" id="videoFile" accept="video/*" hidden>
       <div class="status" id="compressStatus"></div>
@@ -362,6 +487,7 @@ async function extractWavFallback(file){
 }
 document.querySelectorAll('[data-vtab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[data-vtab]').forEach(x=>x.classList.toggle('pri',x===b));
+  $('studioPanel').classList.toggle('hide',b.dataset.vtab!=='studio');
   $('compressPanel').classList.toggle('hide',b.dataset.vtab!=='compress');
   $('audioPanel').classList.toggle('hide',b.dataset.vtab!=='audio');
   $('chaosPanel').classList.toggle('hide',b.dataset.vtab!=='chaos');
@@ -370,7 +496,7 @@ document.querySelectorAll('[data-vtab]').forEach(b=>b.onclick=()=>{
 (function(){
   try{
     const want=((location.hash||'').replace('#','')||new URLSearchParams(location.search).get('tab')||'').toLowerCase();
-    if(['compress','audio','chaos'].includes(want)){ const b=document.querySelector('[data-vtab="'+want+'"]'); if(b) b.click(); }
+    if(['studio','compress','audio','chaos'].includes(want)){ const b=document.querySelector('[data-vtab="'+want+'"]'); if(b) b.click(); }
   }catch(e){}
 })();
 
@@ -579,5 +705,805 @@ $('audioBtn').onclick=async()=>{
 })();
 </script>
 
+
+<script>
+/* VEXELBOX Video Studio — one-page video/voice workflow (inline, no navigation) */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const SPLIT_WORKER_URL = new URL('./ai/vocal-worker-v4.js', location.href).href;
+  const MP3_WORKER_URL = new URL('./ai/mp3-worker-v1.js', location.href).href;
+  const GPU_MODEL_URL = new URL('./ai/uvr-mdx-net-voc-ft-v1-fp16.onnx', location.href).href;
+  const CPU_MODEL_URL = new URL('./ai/uvr-mdx-net-voc-ft-v1.onnx', location.href).href;
+  const GPU_MODEL_BYTES = 33401864;
+  const CPU_MODEL_BYTES = 66762490;
+  const VOICE_PITCH = { normal: 0, chipmunk: 8, deep: -5, monster: -8, robot: 0, echo: 0, phone: 0, radio: 0 };
+  const SAMPLES = [
+    ['video-sample-1.mp4', 'Sample 1 · center voice tone + stereo music'],
+    ['video-sample-2.mp4', 'Sample 2 · center voice tone + stereo music'],
+    ['video-sample-3.mp4', 'Sample 3 · center voice tone + stereo music'],
+    ['video-sample-4.mp4', 'Sample 4 · center voice tone + stereo music'],
+    ['video-sample-5.mp4', 'Sample 5 · center voice tone + stereo music']
+  ].map((x) => ({ url: new URL('./samples/' + x[0], location.href).href, name: x[0], label: x[1] }));
+
+  const S = {
+    blob: null, name: '', isVideo: false, videoUrl: '',
+    videoDims: { w: 0, h: 0 }, videoDuration: 0,
+    audioBuffer: null, origBlob: null, origWavUrl: '', origName: 'original',
+    stems: null, stemUrls: {}, voiceTracks: null, voiceWavUrl: '', voiceName: 'voice-changed',
+    mixTracks: null, mixBlob: null, mixWavUrl: '', outUrl: '',
+    mp3Cache: {}, mp3Busy: {},
+    splitWorker: null, splitWorkerKey: '', splitWarmKey: '', splitWarming: false, splitBusy: false,
+    splitToken: 0, splitGpu: false, splitForceCpu: false, splitCpuRetry: false, splitAttemptCpu: false,
+    splitStage: '', splitLastAt: 0, splitWatchTimer: 0, splitIdleTimer: 0,
+    bgLoaded: false
+  };
+
+  function revoke(url) { if (url) { try { URL.revokeObjectURL(url); } catch (e) {} } }
+  function st(id, msg, cls) { const e = $(id); if (!e) return; e.textContent = msg || ''; e.className = 'status' + (cls ? ' ' + cls : ''); }
+  function nextFrame() { return new Promise((r) => setTimeout(r, 30)); }
+  function fmtTime(t) {
+    t = Math.max(0, Number(t) || 0);
+    const m = Math.floor(t / 60), s = Math.floor(t % 60);
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+  function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+  function triggerDl(url, name) {
+    try {
+      const a = document.createElement('a');
+      a.href = url; a.download = name; a.style.display = 'none';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { try { a.remove(); } catch (e) {} }, 500);
+    } catch (e) {}
+  }
+
+  function encodeStereoWav(left, right, sr) {
+    const n = Math.max(left ? left.length : 0, right ? right.length : 0);
+    const r = right || left;
+    const ab = new ArrayBuffer(44 + n * 4), v = new DataView(ab);
+    const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    ws(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE');
+    ws(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+    ws(36, 'data'); v.setUint32(40, n * 4, true);
+    let o = 44;
+    for (let i = 0; i < n; i++) {
+      for (const ch of [left, r]) {
+        const val = ch && i < ch.length ? ch[i] : 0;
+        const s = Math.max(-1, Math.min(1, val));
+        v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7FFF, true); o += 2;
+      }
+    }
+    return new Blob([ab], { type: 'audio/wav' });
+  }
+
+  function encodeMp3(left, right, sr, bitrate, onProgress) {
+    return new Promise((resolve, reject) => {
+      let worker = null, done = false;
+      const finish = (err, blob) => {
+        if (done) return; done = true; clearTimeout(timer);
+        try { if (worker) { worker.onmessage = null; worker.onerror = null; worker.terminate(); } } catch (e) {}
+        err ? reject(err) : resolve(blob);
+      };
+      const timer = setTimeout(() => finish(new Error('MP3 encoding took too long.')), 240000);
+      try {
+        worker = new Worker(MP3_WORKER_URL);
+        worker.onmessage = (ev) => {
+          const m = ev.data || {};
+          if (m.type === 'progress') { if (onProgress) onProgress(Number(m.fraction) || 0); }
+          else if (m.type === 'done') finish(null, new Blob([m.buffer], { type: 'audio/mpeg' }));
+          else if (m.type === 'error') finish(new Error(m.message || 'MP3 error'));
+        };
+        worker.onerror = (ev) => { try { ev.preventDefault(); } catch (e) {} finish(new Error('MP3 encoder failed.')); };
+        const l = left.slice();
+        const r = (right || left).slice();
+        worker.postMessage({ type: 'encode', left: l, right: r, sampleRate: sr || 44100, bitrate: bitrate || 192, mono: false }, [l.buffer, r.buffer]);
+      } catch (e) { finish(e); }
+    });
+  }
+
+  function clearMp3(keys, anchorIds) {
+    (keys || []).forEach((k) => { if (S.mp3Cache[k]) { revoke(S.mp3Cache[k]); delete S.mp3Cache[k]; } });
+    (anchorIds || []).forEach((id) => {
+      const a = $(id); if (!a) return;
+      a.removeAttribute('href'); a.setAttribute('href', '#'); a.textContent = 'Download MP3';
+    });
+  }
+  function bindMp3(anchorId, key, fileName, getter, statusId) {
+    const a = $(anchorId); if (!a) return;
+    a.addEventListener('click', async (e) => {
+      e.preventDefault();
+      if (S.mp3Cache[key]) { triggerDl(S.mp3Cache[key], fileName + '.mp3'); return; }
+      const src = getter();
+      if (!src) { st(statusId, 'Nothing to encode yet.', 'err'); return; }
+      if (S.mp3Busy[key]) return;
+      S.mp3Busy[key] = true;
+      const oldText = a.textContent || 'Download MP3';
+      const oldStatus = $(statusId) ? $(statusId).textContent : '';
+      const oldCls = $(statusId) ? $(statusId).className : '';
+      a.textContent = 'Encoding MP3...';
+      try {
+        const blob = await encodeMp3(src.left, src.right, src.sr || 44100, 192, (frac) => {
+          st(statusId, 'Encoding MP3... ' + Math.round(frac * 100) + '%');
+        });
+        const url = URL.createObjectURL(blob);
+        S.mp3Cache[key] = url;
+        a.href = url; a.download = fileName + '.mp3'; a.textContent = oldText;
+        if (oldStatus) st(statusId, oldStatus, oldCls.indexOf('err') >= 0 ? 'err' : (oldCls.indexOf('ok') >= 0 ? 'ok' : ''));
+        triggerDl(url, fileName + '.mp3');
+      } catch (err) {
+        console.warn(err);
+        a.textContent = oldText;
+        st(statusId, 'Could not create MP3. Download WAV instead.', 'err');
+      } finally { S.mp3Busy[key] = false; }
+    });
+  }
+
+  function tracksFromBuffer(buf) {
+    const L = buf.getChannelData(0);
+    const R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+    return { left: L, right: R, sr: buf.sampleRate };
+  }
+  function getTrack(name) {
+    if (name === 'orig') return S.audioBuffer ? tracksFromBuffer(S.audioBuffer) : null;
+    if (name === 'vocals' || name === 'music') {
+      if (!S.stems || !S.stems[name]) return null;
+      return { left: S.stems[name].left, right: S.stems[name].right, sr: S.stems.sr };
+    }
+    if (name === 'voice') return S.voiceTracks || null;
+    if (name === 'mix') return S.mixTracks || null;
+    return null;
+  }
+  async function resampleTo44k(buf) {
+    if (buf.sampleRate === 44100) return buf;
+    const len = Math.max(1, Math.ceil(buf.duration * 44100));
+    const off = new OfflineAudioContext(2, len, 44100);
+    const s = off.createBufferSource(); s.buffer = buf; s.connect(off.destination); s.start();
+    return await off.startRendering();
+  }
+  async function resampleTracks(tracks, targetSr) {
+    if (tracks.sr === targetSr) return tracks;
+    const len = Math.max(1, Math.ceil(tracks.left.length * targetSr / tracks.sr));
+    const off = new OfflineAudioContext(2, len, targetSr);
+    const b = off.createBuffer(2, tracks.left.length, tracks.sr);
+    b.copyToChannel(tracks.left, 0);
+    b.copyToChannel(tracks.right || tracks.left, 1);
+    const s = off.createBufferSource(); s.buffer = b; s.connect(off.destination); s.start();
+    const out = await off.startRendering();
+    return { left: out.getChannelData(0), right: out.getChannelData(1), sr: targetSr };
+  }
+
+  /* ---------- Video source ---------- */
+  function resetStudio() {
+    S.splitToken++;
+    if (S.splitWorker || S.splitBusy || S.splitWarming) terminateSplitWorker();
+    S.splitBusy = false; S.splitWarming = false;
+    revoke(S.videoUrl); S.videoUrl = '';
+    revoke(S.origWavUrl); S.origWavUrl = '';
+    revoke(S.voiceWavUrl); S.voiceWavUrl = '';
+    revoke(S.mixWavUrl); S.mixWavUrl = '';
+    revoke(S.outUrl); S.outUrl = '';
+    ['vocals', 'music'].forEach((k) => { if (S.stemUrls[k]) { revoke(S.stemUrls[k]); delete S.stemUrls[k]; } });
+    Object.keys(S.mp3Cache).forEach((k) => revoke(S.mp3Cache[k]));
+    S.mp3Cache = {}; S.mp3Busy = {};
+    S.blob = null; S.name = ''; S.isVideo = false; S.audioBuffer = null; S.origBlob = null;
+    S.stems = null; S.voiceTracks = null; S.mixTracks = null; S.mixBlob = null;
+    const v = $('vsVideo'); if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} }
+    ['vsOrigAudio', 'vsVocals', 'vsMusic', 'vsVoiceAudio', 'vsMixAudio', 'vsOutVideo'].forEach((id) => {
+      const e = $(id); if (!e) return;
+      try { e.pause(); } catch (x) {}
+      e.removeAttribute('src'); try { e.load(); } catch (x) {}
+    });
+    $('vsVideoBox').classList.add('hide');
+    $('vsTools').classList.add('hide');
+    $('vsAudioBox').classList.add('hide');
+    $('vsSplitResults').classList.add('hide');
+    $('vsVoiceResult').classList.add('hide');
+    $('vsMixBox').classList.add('hide');
+    $('vsCombineBox').classList.add('hide');
+    $('vsExtract').disabled = true; $('vsSplit').disabled = true; $('vsSplitStop').disabled = true;
+    $('vsCombineBtn').disabled = true; $('vsMixBtn').disabled = false; $('vsApplyVoice').disabled = false;
+    $('vsSplitBar').style.width = '0%'; $('vsCombineBar').style.width = '0%';
+    ['vsLoadStatus', 'vsExtractStatus', 'vsSplitStatus', 'vsVoiceStatus', 'vsMixStatus'].forEach((id) => { const e = $(id); if (e) { e.textContent = ''; e.className = 'status'; } });
+    const anchors = [
+      ['vsOrigWav', 'original.wav'], ['vsOrigMp3', 'original.mp3'],
+      ['vsVocalsWav', 'vocals.wav'], ['vsVocalsMp3', 'vocals.mp3'],
+      ['vsMusicWav', 'music.wav'], ['vsMusicMp3', 'music.mp3'],
+      ['vsVoiceWav', 'voice-changed.wav'], ['vsVoiceMp3', 'voice-changed.mp3'],
+      ['vsMixWav', 'vexelbox-mix.wav'], ['vsMixMp3', 'vexelbox-mix.mp3']
+    ];
+    anchors.forEach(([id, dl]) => {
+      const a = $(id); if (!a) return;
+      a.removeAttribute('href'); a.setAttribute('href', '#'); a.download = dl;
+      if (id.indexOf('Mp3') >= 0) a.textContent = 'Download MP3';
+    });
+    const out = $('vsOutDownload'); if (out) { out.removeAttribute('href'); out.setAttribute('href', '#'); }
+    const on = $('vsOutNote'); if (on) on.textContent = '';
+  }
+
+  function setVideoFromBlob(blob, name) {
+    resetStudio();
+    S.blob = blob; S.name = name || 'video.mp4';
+    S.isVideo = /^video\//i.test(blob.type || '') || /\.(mp4|mov|webm|m4v|mkv)$/i.test(S.name);
+    S.videoUrl = URL.createObjectURL(blob);
+    $('vsTools').classList.remove('hide');
+    $('vsInfo').textContent = S.name + ' · ' + mb(blob.size);
+    $('vsExtract').disabled = false;
+    st('vsLoadStatus', 'Loaded ' + S.name + ' · ' + mb(blob.size), 'ok');
+    if (S.isVideo) {
+      $('vsVideoBox').classList.remove('hide');
+      const v = $('vsVideo');
+      v.onloadedmetadata = () => {
+        S.videoDims = { w: v.videoWidth || 0, h: v.videoHeight || 0 };
+        S.videoDuration = v.duration || 0;
+        $('vsMeta').textContent = 'Video ' + S.videoDims.w + '×' + S.videoDims.h + ' · duration ' + fmtTime(S.videoDuration) + ' · ' + S.name;
+      };
+      v.onerror = () => { $('vsMeta').textContent = 'Preview not available for this container — press Extract audio if it contains an audio track.'; };
+      v.src = S.videoUrl; try { v.load(); } catch (e) {}
+    } else {
+      $('vsVideoBox').classList.add('hide');
+    }
+    try { $('vsTools').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    setTimeout(warmupSplit, 250);
+  }
+
+  function renderSamples() {
+    const wrap = $('vsSamples'); if (!wrap) return;
+    wrap.innerHTML = '<b>Test video links (click one to load through the link loader):</b><div class="vs-samples-list">' +
+      SAMPLES.map((s, i) => '<div class="vs-sample"><button class="btn" type="button" data-vs-sample="' + i + '">Load Sample ' + (i + 1) + '</button><span class="note">' + s.label + '</span><span class="vs-sample-url">' + s.url + '</span></div>').join('') +
+      '</div>';
+    wrap.querySelectorAll('[data-vs-sample]').forEach((b) => {
+      b.onclick = () => { const s = SAMPLES[Number(b.dataset.vsSample)]; if (s) loadFromUrl(s.url, s.name); };
+    });
+  }
+
+  async function loadFromUrl(rawUrl, fallbackName) {
+    let u;
+    try { u = new URL(rawUrl, location.href); } catch (e) { st('vsLoadStatus', 'Enter a valid video URL.', 'err'); return; }
+    if (!/^https?:$/.test(u.protocol)) { st('vsLoadStatus', 'Use an http(s) video link.', 'err'); return; }
+    if (/(^|\.)((youtube\.com)|(youtu\.be)|(youtube-nocookie\.com))$/i.test(u.hostname)) {
+      st('vsLoadStatus', 'YouTube page links cannot be downloaded directly by a browser (YouTube blocks direct downloads). Upload the video file or use a direct MP4/WebM link / sample URL below.', 'err');
+      return;
+    }
+    $('vsLoadStatus') && st('vsLoadStatus', 'Fetching video link...');
+    $('vsLoadProgWrap').classList.remove('hide'); $('vsLoadBar').style.width = '0%';
+    $('vsLoadLink').disabled = true;
+    try {
+      const resp = await fetch(u.href, { mode: 'cors', credentials: 'omit' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const total = Number(resp.headers.get('Content-Length') || 0);
+      let blob;
+      if (resp.body && resp.body.getReader && total > 0) {
+        const reader = resp.body.getReader();
+        const parts = []; let rec = 0;
+        while (true) {
+          const step = await reader.read();
+          if (step.done) break;
+          if (step.value && step.value.byteLength) {
+            parts.push(step.value); rec += step.value.byteLength;
+            const pct = Math.min(99, Math.round(rec / total * 100));
+            $('vsLoadBar').style.width = pct + '%';
+            st('vsLoadStatus', 'Loading video link... ' + pct + '%');
+          }
+        }
+        blob = new Blob(parts, { type: resp.headers.get('Content-Type') || 'video/mp4' });
+      } else {
+        blob = await resp.blob();
+      }
+      if (!blob || blob.size < 512) throw new Error('empty file');
+      let name = fallbackName || decodeURIComponent(u.pathname.split('/').pop() || 'video.mp4');
+      name = name.replace(/[^\w.\-]+/g, '_').slice(0, 90) || 'video.mp4';
+      if (!/\.(mp4|webm|mov|m4v|mkv|mp3|wav|m4a|ogg|opus)$/i.test(name)) {
+        const ct = (blob.type || '').toLowerCase();
+        const ext = ct.indexOf('webm') >= 0 ? 'webm' : ct.indexOf('quicktime') >= 0 ? 'mov' : ct.indexOf('mpeg') >= 0 ? 'mp3' : ct.indexOf('wav') >= 0 ? 'wav' : 'mp4';
+        name += '.' + ext;
+      }
+      if (blob.type && !/^(video|audio)\//i.test(blob.type)) blob = new Blob([blob], { type: /\.(mp4|m4v|mov)$/i.test(name) ? 'video/mp4' : /\.webm$/i.test(name) ? 'video/webm' : blob.type || 'video/mp4' });
+      setVideoFromBlob(blob, name);
+      $('vsLoadBar').style.width = '100%';
+      st('vsLoadStatus', 'Loaded from link: ' + u.hostname + ' · ' + mb(blob.size), 'ok');
+    } catch (e) {
+      console.warn(e);
+      st('vsLoadStatus', 'Could not fetch this link (server blocked browser download or CORS). Upload the video file or use a sample URL below.', 'err');
+    } finally {
+      $('vsLoadLink').disabled = false;
+      $('vsLoadProgWrap').classList.add('hide');
+      $('vsLoadBar').style.width = '0%';
+    }
+  }
+
+  /* ---------- Extract audio ---------- */
+  async function extractAudio() {
+    if (!S.blob) return;
+    $('vsExtract').disabled = true;
+    st('vsExtractStatus', 'Extracting audio from video...');
+    try {
+      const ab = await S.blob.arrayBuffer();
+      const ac = new AC();
+      let buf;
+      try { buf = await ac.decodeAudioData(ab.slice(0)); }
+      finally { try { ac.close(); } catch (e) {} }
+      S.audioBuffer = buf;
+      const L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+      S.origBlob = encodeStereoWav(L, R, buf.sampleRate);
+      S.origWavUrl = URL.createObjectURL(S.origBlob);
+      const ao = $('vsOrigAudio'); ao.src = S.origWavUrl; try { ao.load(); } catch (e) {}
+      $('vsOrigWav').href = S.origWavUrl; $('vsOrigWav').download = 'original.wav';
+      clearMp3(['orig'], ['vsOrigMp3']);
+      $('vsAudioBox').classList.remove('hide');
+      $('vsSplit').disabled = false;
+      st('vsExtractStatus', 'Audio extracted — original preview ready. Split vocals/music or apply voice changer below.', 'ok');
+      warmupSplit();
+    } catch (e) {
+      console.warn(e);
+      st('vsExtractStatus', 'Could not read audio from this video. Try MP4 (AAC) or WebM (Opus).', 'err');
+      $('vsExtract').disabled = false;
+    }
+  }
+
+  /* ---------- Inline AI Vocal / Music split (UVR MDX-Net worker) ---------- */
+  function splitConfig() {
+    const gpu = !S.splitForceCpu && typeof navigator !== 'undefined' && !!navigator.gpu;
+    return gpu
+      ? { providers: ['webgpu'], gpu: true, modelUrl: GPU_MODEL_URL, modelBytes: GPU_MODEL_BYTES }
+      : { providers: ['wasm'], gpu: false, modelUrl: CPU_MODEL_URL, modelBytes: CPU_MODEL_BYTES };
+  }
+  function splitWorkerKey(cfg) { return cfg.providers.join(',') + '|b1|' + cfg.modelUrl; }
+  function splitStopWatch() { if (S.splitWatchTimer) { clearInterval(S.splitWatchTimer); S.splitWatchTimer = 0; } }
+  function splitStartWatch() { S.splitLastAt = Date.now(); splitStopWatch(); S.splitWatchTimer = setInterval(splitWatchdog, 3000); }
+  function splitClearIdle() { if (S.splitIdleTimer) { clearTimeout(S.splitIdleTimer); S.splitIdleTimer = 0; } }
+  function splitScheduleIdle() { splitClearIdle(); S.splitIdleTimer = setTimeout(() => { if (!S.splitBusy && !S.splitWarming) terminateSplitWorker(); }, 180000); }
+  function terminateSplitWorker() {
+    splitClearIdle(); splitStopWatch();
+    if (S.splitWorker) { try { S.splitWorker.onmessage = null; S.splitWorker.onerror = null; S.splitWorker.terminate(); } catch (e) {} }
+    S.splitWorker = null; S.splitWorkerKey = ''; S.splitWarmKey = ''; S.splitWarming = false;
+  }
+  function ensureSplitWorker(key) {
+    if (S.splitWorker && S.splitWorkerKey === key) return S.splitWorker;
+    terminateSplitWorker();
+    const w = new Worker(SPLIT_WORKER_URL, { type: 'module' });
+    S.splitWorker = w; S.splitWorkerKey = key; S.splitWarmKey = '';
+    w.onmessage = (ev) => { if (S.splitWorker === w) onSplitMessage(ev); };
+    w.onerror = (ev) => { if (S.splitWorker !== w) return; try { ev.preventDefault(); } catch (e) {} splitCrash(); };
+    return w;
+  }
+  function warmupSplit() {
+    if (S.splitBusy || S.splitWarming) return;
+    const cfg = splitConfig(); const key = splitWorkerKey(cfg);
+    if (S.splitWorker && S.splitWorkerKey === key && S.splitWarmKey === key) return;
+    if (S.splitWorker && S.splitWorkerKey !== key) terminateSplitWorker();
+    splitClearIdle();
+    try {
+      const w = ensureSplitWorker(key);
+      S.splitGpu = cfg.gpu; S.splitWarming = true; S.splitStage = 'preparing-engine'; S.splitLastAt = Date.now();
+      splitStartWatch();
+      w.postMessage({ type: 'warmup', modelUrl: cfg.modelUrl, modelName: 'UVR-MDX-NET-Voc_FT', executionProviders: cfg.providers, batchSize: 1, modelBytes: cfg.modelBytes });
+    } catch (e) { terminateSplitWorker(); }
+  }
+  function retrySplitCpu() {
+    S.splitCpuRetry = true; S.splitForceCpu = true; S.splitAttemptCpu = true; S.splitToken++;
+    terminateSplitWorker(); S.splitBusy = false;
+    runSplit(true);
+  }
+  function splitFail(msg) {
+    S.splitBusy = false; S.splitToken++; terminateSplitWorker();
+    $('vsSplit').disabled = !S.audioBuffer; $('vsSplitStop').disabled = true;
+    $('vsSplitBar').style.width = '0%';
+    st('vsSplitStatus', msg || 'AI split failed. Try again.', 'err');
+  }
+  function splitCrash() {
+    const wasBusy = S.splitBusy;
+    const canCpu = S.splitGpu && !S.splitCpuRetry && S.audioBuffer && S.audioBuffer.duration <= 30;
+    terminateSplitWorker();
+    if (wasBusy) {
+      if (canCpu) retrySplitCpu();
+      else splitFail('AI split could not finish on this device. Try again or use a shorter video.');
+    }
+  }
+  function splitWatchdog() {
+    if (!S.splitBusy && !S.splitWarming) return;
+    const idle = Date.now() - S.splitLastAt, stage = S.splitStage || '';
+    if (stage === 'downloading-model') return;
+    const starting = (stage === 'preparing-engine' || stage === 'starting-engine' || stage === 'model-cached');
+    const limit = starting ? 60000 : (S.splitGpu ? 75000 : 180000);
+    if (idle > limit) {
+      const wasGpu = S.splitGpu;
+      const canCpu = S.splitBusy && wasGpu && !S.splitCpuRetry && S.audioBuffer && S.audioBuffer.duration <= 30;
+      if (S.splitBusy) {
+        terminateSplitWorker();
+        if (canCpu) retrySplitCpu();
+        else splitFail('AI split stopped — taking too long.');
+      } else { terminateSplitWorker(); }
+    }
+  }
+  async function runSplit(isCpuRetry) {
+    if (!S.audioBuffer || S.splitBusy) return;
+    S.splitBusy = true; const token = ++S.splitToken;
+    S.splitAttemptCpu = !!isCpuRetry || S.splitForceCpu;
+    $('vsSplit').disabled = true; $('vsSplitStop').disabled = false; $('vsSplitResults').classList.add('hide');
+    $('vsSplitBar').style.width = '2%';
+    st('vsSplitStatus', 'Starting AI split...');
+    try {
+      const src = await resampleTo44k(S.audioBuffer);
+      if (token !== S.splitToken) return;
+      const L = src.getChannelData(0), R = src.numberOfChannels > 1 ? src.getChannelData(1) : L;
+      const left = new Float32Array(L.length), right = new Float32Array(R.length);
+      left.set(L); right.set(R);
+      if (token !== S.splitToken) return;
+      const cfg = splitConfig(); S.splitGpu = cfg.gpu; S.splitCpuRetry = !cfg.gpu;
+      const w = ensureSplitWorker(splitWorkerKey(cfg));
+      splitClearIdle(); S.splitStage = 'preparing-engine'; splitStartWatch();
+      $('vsSplitBar').style.width = '6%';
+      w.postMessage({
+        type: 'separate', channels: [left, right], modelUrl: cfg.modelUrl, modelName: 'UVR-MDX-NET-Voc_FT',
+        executionProviders: cfg.providers, batchSize: 1, modelBytes: cfg.modelBytes
+      }, [left.buffer, right.buffer]);
+    } catch (e) {
+      console.warn(e);
+      splitFail('Could not prepare audio for AI split.');
+    }
+  }
+  function onSplitMessage(ev) {
+    const m = ev.data || {};
+    if (m.type === 'progress') {
+      S.splitLastAt = Date.now(); S.splitStage = m.stage || '';
+      const pct = Math.max(0, Math.min(100, Math.round((Number(m.fraction) || 0) * 100)));
+      if (S.splitBusy) {
+        if (m.stage === 'downloading-model') {
+          const dp = Number(m.pct) || pct;
+          st('vsSplitStatus', 'Preparing AI model... ' + dp + '%'); $('vsSplitBar').style.width = (3 + dp * 0.16) + '%';
+        } else if (m.stage === 'model-cached' || m.stage === 'model-reused' || m.stage === 'preparing-engine' || m.stage === 'starting-engine') {
+          st('vsSplitStatus', 'Preparing AI model...'); $('vsSplitBar').style.width = '21%';
+        } else if (m.stage === 'demixing-start') {
+          st('vsSplitStatus', 'Separating vocals & music...'); $('vsSplitBar').style.width = '25%';
+        } else if (m.stage === 'demixing') {
+          st('vsSplitStatus', 'Separating vocals & music... ' + pct + '%'); $('vsSplitBar').style.width = (25 + pct * 0.68) + '%';
+        } else if (m.stage === 'done') { $('vsSplitBar').style.width = '100%'; }
+      }
+      return;
+    }
+    if (m.type === 'warmup-done') {
+      S.splitWarming = false; splitStopWatch(); S.splitWarmKey = S.splitWorkerKey; splitScheduleIdle();
+      return;
+    }
+    if (m.type === 'warmup-error') {
+      S.splitWarming = false;
+      if (!S.splitBusy) {
+        const wasGpu = S.splitGpu;
+        terminateSplitWorker();
+        if (wasGpu) { S.splitForceCpu = true; warmupSplit(); }
+      }
+      return;
+    }
+    if (m.type === 'result') {
+      if (!S.splitBusy) return;
+      try {
+        const sr = Number(m.sampleRate) || 44100;
+        const frames = Number(m.frames) || 0;
+        if (!frames) throw new Error('Empty audio result.');
+        const vocals = { left: new Float32Array(m.vocals.left), right: new Float32Array(m.vocals.right) };
+        const music = { left: new Float32Array(m.music.left), right: new Float32Array(m.music.right) };
+        S.stems = { vocals, music, sr };
+        ['vocals', 'music'].forEach((k) => { if (S.stemUrls[k]) { revoke(S.stemUrls[k]); delete S.stemUrls[k]; } });
+        clearMp3(['vocals', 'music'], ['vsVocalsMp3', 'vsMusicMp3']);
+        const vUrl = URL.createObjectURL(encodeStereoWav(vocals.left, vocals.right, sr));
+        const mUrl = URL.createObjectURL(encodeStereoWav(music.left, music.right, sr));
+        S.stemUrls.vocals = vUrl; S.stemUrls.music = mUrl;
+        $('vsVocals').src = vUrl; $('vsMusic').src = mUrl;
+        $('vsVocalsWav').href = vUrl; $('vsVocalsWav').download = 'vocals.wav';
+        $('vsMusicWav').href = mUrl; $('vsMusicWav').download = 'music.wav';
+        $('vsSplitResults').classList.remove('hide');
+        $('vsMixA').value = 'vocals'; $('vsMixB').value = 'music';
+        $('vsSplitBar').style.width = '100%';
+        st('vsSplitStatus', 'Done — Vocals + Music ready.', 'ok');
+        S.splitBusy = false; $('vsSplit').disabled = false; $('vsSplitStop').disabled = true; splitStopWatch();
+        S.splitWarming = false; S.splitWarmKey = S.splitWorkerKey; splitScheduleIdle();
+      } catch (e) { console.warn(e); splitFail('Could not build stem files.'); }
+      return;
+    }
+    if (m.type === 'error') {
+      if (!S.splitBusy) return;
+      const canCpu = S.splitGpu && !S.splitCpuRetry && S.audioBuffer && S.audioBuffer.duration <= 30;
+      if (canCpu) { retrySplitCpu(); return; }
+      splitFail('AI split could not finish on this device. Try again or use a shorter video.');
+    }
+  }
+
+  /* ---------- Voice changer ---------- */
+  function pitchShift(data, sampleRate, semitones) {
+    const ratio = Math.pow(2, semitones / 12);
+    const grain = Math.floor(sampleRate * 0.06);
+    const step = Math.floor(grain / 2);
+    const out = new Float32Array(data.length);
+    const win = new Float32Array(grain);
+    for (let i = 0; i < grain; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (grain - 1));
+    for (let pos = 0; pos + grain < data.length; pos += step) {
+      for (let i = 0; i < grain; i++) {
+        const src = pos + Math.floor(i * ratio);
+        if (src >= data.length) break;
+        out[pos + i] += data[src] * win[i];
+      }
+    }
+    let max = 0;
+    for (let i = 0; i < out.length; i++) { const a = Math.abs(out[i]); if (a > max) max = a; }
+    if (max > 1) for (let i = 0; i < out.length; i++) out[i] /= max;
+    return out;
+  }
+  async function applyVoiceFx(tracks, preset, semis) {
+    const sr = tracks.sr || 44100;
+    let left = tracks.left.slice();
+    let right = (tracks.right || tracks.left).slice();
+    if (preset === 'phone' || preset === 'radio') {
+      const off = new OfflineAudioContext(2, left.length, sr);
+      const b = off.createBuffer(2, left.length, sr);
+      b.copyToChannel(left, 0); b.copyToChannel(right, 1);
+      const src = off.createBufferSource(); src.buffer = b;
+      let node = src;
+      if (preset === 'phone') {
+        const f = off.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.9;
+        node.connect(f); node = f;
+      } else {
+        const h = off.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 300; h.Q.value = 0.7;
+        const f = off.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.7;
+        node.connect(h); h.connect(f); node = f;
+      }
+      node.connect(off.destination); src.start();
+      const out = await off.startRendering();
+      left = out.getChannelData(0).slice(); right = out.getChannelData(1).slice();
+    }
+    if (semis !== 0) { left = pitchShift(left, sr, semis); right = pitchShift(right, sr, semis); }
+    if (preset === 'robot') {
+      for (let i = 0; i < left.length; i++) {
+        const m = Math.sin(2 * Math.PI * 32 * i / sr);
+        left[i] *= m; right[i] *= m;
+      }
+    } else if (preset === 'echo' || preset === 'monster') {
+      const d = Math.floor(sr * 0.18), fb = preset === 'monster' ? 0.42 : 0.32;
+      for (const arr of [left, right]) {
+        for (let i = arr.length - 1; i >= d; i--) arr[i] = Math.max(-1, Math.min(1, arr[i] + arr[i - d] * fb));
+      }
+    }
+    let peak = 0;
+    for (let i = 0; i < left.length; i++) { const a = Math.abs(left[i]), b = Math.abs(right[i]); if (a > peak) peak = a; if (b > peak) peak = b; }
+    if (peak > 0.99) { const g = 0.98 / peak; for (let i = 0; i < left.length; i++) { left[i] *= g; right[i] *= g; } }
+    return { left, right, sr };
+  }
+  async function applyVoice() {
+    const srcName = $('vsVoiceSource').value;
+    const tracks = getTrack(srcName);
+    if (!tracks) { st('vsVoiceStatus', 'That source is not ready yet. Extract audio or run AI split first.', 'err'); return; }
+    $('vsApplyVoice').disabled = true;
+    st('vsVoiceStatus', 'Applying voice changer...');
+    await nextFrame();
+    try {
+      const res = await applyVoiceFx(tracks, $('vsVoicePreset').value, Number($('vsPitch').value) || 0);
+      S.voiceTracks = res;
+      revoke(S.voiceWavUrl);
+      S.voiceWavUrl = URL.createObjectURL(encodeStereoWav(res.left, res.right, res.sr));
+      $('vsVoiceAudio').src = S.voiceWavUrl; try { $('vsVoiceAudio').load(); } catch (e) {}
+      $('vsVoiceWav').href = S.voiceWavUrl; $('vsVoiceWav').download = 'voice-changed.wav';
+      clearMp3(['voice'], ['vsVoiceMp3']);
+      $('vsVoiceResult').classList.remove('hide');
+      st('vsVoiceStatus', 'Voice changed — preview below or use it in the mix.', 'ok');
+    } catch (e) {
+      console.warn(e);
+      st('vsVoiceStatus', 'Could not apply this voice preset. Try another source or preset.', 'err');
+    } finally { $('vsApplyVoice').disabled = false; }
+  }
+
+  /* ---------- Mix and combine ---------- */
+  async function buildMix() {
+    const aName = $('vsMixA').value, bName = $('vsMixB').value;
+    const gA = (Number($('vsMixAVol').value) || 0) / 100;
+    const gB = (Number($('vsMixBVol').value) || 0) / 100;
+    const A = getTrack(aName);
+    if (!A) { st('vsMixStatus', 'Choose an available lead track. Extract audio or split first.', 'err'); return; }
+    let B = null;
+    if (bName !== 'none') {
+      B = getTrack(bName);
+      if (!B) { st('vsMixStatus', 'Background track is not ready yet (run AI split first or choose None).', 'err'); return; }
+    }
+    $('vsMixBtn').disabled = true;
+    st('vsMixStatus', 'Building mix...');
+    await nextFrame();
+    try {
+      const sr = A.sr || 44100;
+      let a = A, b = B;
+      if (b && b.sr !== sr) b = await resampleTracks(b, sr);
+      const len = Math.max(a.left.length, b ? b.left.length : 0);
+      const left = new Float32Array(len), right = new Float32Array(len);
+      for (let i = 0; i < a.left.length; i++) { left[i] += a.left[i] * gA; right[i] += a.right[i] * gA; }
+      if (b) for (let i = 0; i < b.left.length; i++) { left[i] += b.left[i] * gB; right[i] += b.right[i] * gB; }
+      let peak = 0;
+      for (let i = 0; i < len; i++) { const x = Math.abs(left[i]), y = Math.abs(right[i]); if (x > peak) peak = x; if (y > peak) peak = y; }
+      if (peak > 0.99) { const g = 0.98 / peak; for (let i = 0; i < len; i++) { left[i] *= g; right[i] *= g; } }
+      S.mixTracks = { left, right, sr };
+      S.mixBlob = encodeStereoWav(left, right, sr);
+      revoke(S.mixWavUrl);
+      S.mixWavUrl = URL.createObjectURL(S.mixBlob);
+      $('vsMixAudio').src = S.mixWavUrl; try { $('vsMixAudio').load(); } catch (e) {}
+      $('vsMixWav').href = S.mixWavUrl; $('vsMixWav').download = 'vexelbox-mix.wav';
+      clearMp3(['mix'], ['vsMixMp3']);
+      $('vsMixBox').classList.remove('hide');
+      $('vsCombineBtn').disabled = !(S.blob && S.isVideo);
+      st('vsMixStatus', S.isVideo ? 'Mix ready — preview it, then put it back in the video.' : 'Mix ready — download the WAV/MP3 below.', 'ok');
+    } catch (e) {
+      console.warn(e);
+      st('vsMixStatus', 'Could not build the mix. Try again.', 'err');
+    } finally { $('vsMixBtn').disabled = false; }
+  }
+
+  async function tryFFmpegCombine(videoBlob, videoName, audioBlob) {
+    if (typeof ensureFFmpeg !== 'function') throw new Error('FFmpeg unavailable');
+    const ff = await Promise.race([
+      ensureFFmpeg(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('FFmpeg load timeout')), 9000))
+    ]);
+    const ext = ((videoName.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4');
+    const inName = 'vs-in.' + ext, audName = 'vs-audio.wav', outName = 'vs-out.mp4';
+    await ff.writeFile(inName, new Uint8Array(await videoBlob.arrayBuffer()));
+    await ff.writeFile(audName, new Uint8Array(await audioBlob.arrayBuffer()));
+    try {
+      await ff.exec(['-y', '-i', inName, '-i', audName, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', outName]);
+      const data = await ff.readFile(outName);
+      const blob = new Blob([data.buffer], { type: 'video/mp4' });
+      if (!blob.size) throw new Error('empty output');
+      return { blob, ext: 'mp4', mime: 'video/mp4', method: 'ffmpeg' };
+    } finally {
+      try { await ff.deleteFile(inName); } catch (e) {}
+      try { await ff.deleteFile(audName); } catch (e) {}
+      try { await ff.deleteFile(outName); } catch (e) {}
+    }
+  }
+
+  async function realtimeCombine(videoBlob, mixTracks, onProgress) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!window.MediaRecorder || !window.HTMLMediaElement) throw new Error('Browser video recorder unavailable');
+    const tempV = document.createElement('video');
+    tempV.src = URL.createObjectURL(videoBlob);
+    tempV.muted = true; tempV.playsInline = true; tempV.preload = 'auto';
+    tempV.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.appendChild(tempV);
+    let ac = null, src = null, rec = null, videoStream = null, audioTracks = [];
+    try {
+      await new Promise((res, rej) => {
+        tempV.onloadedmetadata = res;
+        tempV.onerror = () => rej(new Error('video load failed'));
+        setTimeout(() => rej(new Error('video metadata timeout')), 10000);
+      });
+      const dur = isFinite(tempV.duration) && tempV.duration > 0 ? tempV.duration : Math.max(1, mixTracks.left.length / mixTracks.sr);
+      if (typeof tempV.captureStream !== 'function') throw new Error('captureStream unavailable');
+      ac = new AC();
+      try { if (ac.state === 'suspended') await ac.resume(); } catch (e) {}
+      const dest = ac.createMediaStreamDestination();
+      const buf = ac.createBuffer(2, mixTracks.left.length, mixTracks.sr);
+      buf.copyToChannel(mixTracks.left, 0); buf.copyToChannel(mixTracks.right, 1);
+      src = ac.createBufferSource(); src.buffer = buf; src.connect(dest);
+      videoStream = tempV.captureStream();
+      const vtracks = videoStream.getVideoTracks();
+      if (!vtracks.length) throw new Error('No video track');
+      audioTracks = dest.stream.getAudioTracks();
+      const tracks = vtracks.slice();
+      if (audioTracks.length) tracks.push(audioTracks[0]);
+      const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find((x) => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || 'video/webm';
+      rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 3000000, audioBitsPerSecond: 160000 });
+      const chunks = [];
+      let recErr = null;
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onerror = (e) => { recErr = (e && (e.error || e.name)) || new Error('Recorder error'); };
+      const stopped = new Promise((r) => { rec.onstop = r; });
+      const prog = setInterval(() => {
+        if (onProgress) onProgress(Math.min(0.99, (tempV.currentTime || 0) / Math.max(0.1, dur)));
+      }, 250);
+      await tempV.play();
+      src.start(0);
+      rec.start(200);
+      await new Promise((res) => {
+        let done = false;
+        const fin = () => { if (done) return; done = true; res(); };
+        tempV.onended = fin;
+        setTimeout(fin, Math.max(2500, (dur + 2) * 1000));
+      });
+      clearInterval(prog);
+      try { src.stop(); } catch (e) {}
+      try { rec.requestData(); } catch (e) {}
+      await new Promise((r) => setTimeout(r, 150));
+      try { rec.stop(); } catch (e) {}
+      await Promise.race([stopped, new Promise((r) => setTimeout(r, 5000))]);
+      if (onProgress) onProgress(1);
+      try { tempV.pause(); } catch (e) {}
+      if (recErr) throw recErr;
+      const blob = new Blob(chunks, { type: (mime.split(';')[0] || 'video/webm') });
+      if (!blob.size) throw new Error('empty recording');
+      return { blob, ext: 'webm', mime: blob.type, method: 'browser' };
+    } finally {
+      try { if (tempV.pause) tempV.pause(); } catch (e) {}
+      try { if (videoStream) videoStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+      try { if (audioTracks) audioTracks.forEach((t) => t.stop()); } catch (e) {}
+      try { if (ac) await ac.close(); } catch (e) {}
+      revoke(tempV.src);
+      try { tempV.remove(); } catch (e) {}
+    }
+  }
+
+  async function combineVideo() {
+    if (!S.blob || !S.isVideo) { st('vsMixStatus', 'Load a video first. Audio-only files can be downloaded as WAV/MP3.', 'err'); return; }
+    if (!S.mixBlob || !S.mixTracks) { st('vsMixStatus', 'Build a mix first.', 'err'); return; }
+    $('vsCombineBtn').disabled = true;
+    $('vsCombineBar').style.width = '5%';
+    st('vsMixStatus', 'Combining video with new audio...');
+    let result = null;
+    try {
+      st('vsMixStatus', 'Combining video with new audio (plays the clip once)...');
+      result = await realtimeCombine(S.blob, S.mixTracks, (p) => {
+        $('vsCombineBar').style.width = Math.round(5 + p * 90) + '%';
+      });
+      if (!result || !result.blob) throw new Error('empty result');
+      revoke(S.outUrl);
+      S.outUrl = URL.createObjectURL(result.blob);
+      $('vsOutVideo').src = S.outUrl; try { $('vsOutVideo').load(); } catch (e) {}
+      $('vsOutDownload').href = S.outUrl; $('vsOutDownload').download = 'vexelbox-video.' + result.ext;
+      $('vsOutNote').textContent = mb(result.blob.size) + ' · ' + result.ext.toUpperCase() + (result.method === 'ffmpeg' ? ' · original picture kept, audio replaced' : ' · recorded in browser');
+      $('vsCombineBox').classList.remove('hide');
+      $('vsCombineBar').style.width = '100%';
+      st('vsMixStatus', 'Done — new audio is back in the video. Download it below.', 'ok');
+      try { $('vsCombineBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    } catch (e) {
+      console.warn(e);
+      st('vsMixStatus', 'Could not combine this video. Try an MP4 sample or a shorter clip.', 'err');
+      $('vsCombineBar').style.width = '0%';
+    } finally { $('vsCombineBtn').disabled = false; }
+  }
+
+  function initStudio() {
+    renderSamples();
+    const link = $('vsLink'); if (link && !link.value) link.value = SAMPLES[0].url;
+    $('vsDrop').onclick = () => $('vsVideoFile').click();
+    $('vsVideoFile').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) setVideoFromBlob(f, f.name); e.target.value = ''; };
+    ['dragover', 'dragleave', 'drop'].forEach((evt) => {
+      $('vsDrop').addEventListener(evt, (e) => {
+        if (evt === 'dragover') { e.preventDefault(); $('vsDrop').style.background = 'var(--gold)'; }
+        else if (evt === 'dragleave') { $('vsDrop').style.background = ''; }
+        else { e.preventDefault(); $('vsDrop').style.background = ''; const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) setVideoFromBlob(f, f.name); }
+      });
+    });
+    $('vsLoadLink').onclick = () => { const v = (link && link.value || '').trim(); if (!v) { st('vsLoadStatus', 'Paste a video link first.', 'err'); return; } loadFromUrl(v); };
+    if (link) link.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vsLoadLink').click(); } });
+    $('vsClearVideo').onclick = () => { resetStudio(); $('vsInfo').textContent = ''; st('vsLoadStatus', ''); };
+    $('vsExtract').onclick = extractAudio;
+    $('vsSplit').onclick = () => runSplit(false);
+    $('vsSplitStop').onclick = () => { if (!S.splitBusy) return; S.splitToken++; S.splitBusy = false; terminateSplitWorker(); $('vsSplit').disabled = !S.audioBuffer; $('vsSplitStop').disabled = true; $('vsSplitBar').style.width = '0%'; st('vsSplitStatus', 'AI split stopped.', ''); };
+    $('vsVoicePreset').onchange = () => { const v = VOICE_PITCH[$('vsVoicePreset').value] || 0; $('vsPitch').value = v; $('vsPitchOut').textContent = (v > 0 ? '+' : '') + v + ' st'; };
+    $('vsPitch').oninput = () => { const v = Number($('vsPitch').value) || 0; $('vsPitchOut').textContent = (v > 0 ? '+' : '') + v + ' st'; };
+    $('vsApplyVoice').onclick = applyVoice;
+    $('vsUseVocalsVoice').onclick = () => { $('vsVoiceSource').value = S.stems ? 'vocals' : 'orig'; try { $('vsVoiceResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} };
+    $('vsUseMusicMix').onclick = () => { $('vsMixB').value = 'music'; try { $('vsMixBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} };
+    $('vsUseVoiceMix').onclick = () => { $('vsMixA').value = 'voice'; if (S.stems) $('vsMixB').value = 'music'; try { $('vsMixBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} };
+    $('vsMixAVol').oninput = () => { $('vsMixAOut').textContent = $('vsMixAVol').value + '%'; };
+    $('vsMixBVol').oninput = () => { $('vsMixBOut').textContent = $('vsMixBVol').value + '%'; };
+    $('vsMixBtn').onclick = buildMix;
+    $('vsCombineBtn').onclick = combineVideo;
+    $('vsOpenBg').onclick = () => {
+      const wrap = $('vsBgWrap');
+      wrap.classList.toggle('hide');
+      if (!S.bgLoaded && !wrap.classList.contains('hide')) {
+        $('vsBgFrame').src = './remove-background.html#video';
+        S.bgLoaded = true;
+      }
+      if (!wrap.classList.contains('hide')) { try { wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }
+    };
+    bindMp3('vsOrigMp3', 'orig', 'original', () => getTrack('orig'), 'vsExtractStatus');
+    bindMp3('vsVocalsMp3', 'vocals', 'vocals', () => getTrack('vocals'), 'vsSplitStatus');
+    bindMp3('vsMusicMp3', 'music', 'music', () => getTrack('music'), 'vsSplitStatus');
+    bindMp3('vsVoiceMp3', 'voice', 'voice-changed', () => S.voiceTracks, 'vsVoiceStatus');
+    bindMp3('vsMixMp3', 'mix', 'vexelbox-mix', () => S.mixTracks, 'vsMixStatus');
+    setTimeout(() => { try { warmupSplit(); } catch (e) {} }, 500);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initStudio);
+  else initStudio();
+})();
+
+</script>
 </body>
 </html>
