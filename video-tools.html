@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-18-video-tools-6" />
+<meta name="vexelbox-build" content="2026-12-18-video-tools-7" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio: load a video or link, extract voice as WAV/MP3, split vocals and music with AI, change the voice, mix and put audio back into the video, compress or remove the background — all in one page in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -1052,7 +1052,7 @@ $('audioBtn').onclick=async()=>{
   function splitStopWatch() { if (S.splitWatchTimer) { clearInterval(S.splitWatchTimer); S.splitWatchTimer = 0; } }
   function splitStartWatch() { S.splitLastAt = Date.now(); splitStopWatch(); S.splitWatchTimer = setInterval(splitWatchdog, 3000); }
   function splitClearIdle() { if (S.splitIdleTimer) { clearTimeout(S.splitIdleTimer); S.splitIdleTimer = 0; } }
-  function splitScheduleIdle() { splitClearIdle(); S.splitIdleTimer = setTimeout(() => { if (!S.splitBusy && !S.splitWarming) terminateSplitWorker(); }, 180000); }
+  function splitScheduleIdle() { splitClearIdle(); S.splitIdleTimer = setTimeout(() => { if (!S.splitBusy && !S.splitWarming) terminateSplitWorker(); }, 60000); }
   function terminateSplitWorker() {
     splitClearIdle(); splitStopWatch();
     if (S.splitWorker) { try { S.splitWorker.onmessage = null; S.splitWorker.onerror = null; S.splitWorker.terminate(); } catch (e) {} }
@@ -1498,6 +1498,7 @@ $('audioBtn').onclick=async()=>{
     bindMp3('vsVoiceMp3', 'voice', 'voice-changed', () => S.voiceTracks, 'vsVoiceStatus');
     bindMp3('vsMixMp3', 'mix', 'vexelbox-mix', () => S.mixTracks, 'vsMixStatus');
     setTimeout(() => { try { warmupSplit(); } catch (e) {} }, 500);
+    window.addEventListener('pagehide', () => { try { terminateSplitWorker(); } catch (e) {} });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initStudio);

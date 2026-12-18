@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-17-ringtone-21" />
+<meta name="vexelbox-build" content="2026-12-17-ringtone-22" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -830,7 +830,7 @@ function aiConfig(providers){ const gpu=providers.indexOf('webgpu')>=0; return {
 function aiProvidersKey(providers,batch,modelUrl){ return providers.join(',')+'|b'+batch+'|'+modelUrl; }
 function aiStopWatch(){ if(aiWatchTimer){clearInterval(aiWatchTimer);aiWatchTimer=0;} }
 function aiClearIdle(){ if(aiIdleTimer){clearTimeout(aiIdleTimer);aiIdleTimer=0;} }
-function aiScheduleIdle(){ aiClearIdle(); aiIdleTimer=setTimeout(()=>{ if(!aiBusy && !aiWarming) aiTerminateWorker(); },180000); }
+function aiScheduleIdle(){ aiClearIdle(); aiIdleTimer=setTimeout(()=>{ if(!aiBusy && !aiWarming) aiTerminateWorker(); },60000); }
 function aiTerminateWorker(){ aiClearIdle(); if(aiWorker){ try{aiWorker.onmessage=null;aiWorker.onerror=null;aiWorker.terminate();}catch(e){} } aiWorker=null; aiWorkerKey=''; aiWarmKey=''; aiWarming=false; }
 function aiEnsureWorker(key){
   if(aiWorker && aiWorkerKey===key) return aiWorker;
@@ -1111,6 +1111,7 @@ $('aiUseVocals').onclick=()=>useStem('vocals');
 $('aiUseMusic').onclick=()=>useStem('music');
 { const bv=$('aiVocalsMp3'); if(bv) bv.onclick=e=>{ e.preventDefault(); aiDownloadMp3('vocals'); }; const bm=$('aiMusicMp3'); if(bm) bm.onclick=e=>{ e.preventDefault(); aiDownloadMp3('music'); }; }
 
+window.addEventListener('pagehide', ()=>{ try{ aiTerminateWorker(); }catch(e){} });
 window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
 </script>
   <script src="./enhance.js?v=48" defer></script>
