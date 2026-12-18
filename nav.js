@@ -2,6 +2,17 @@
 (function () {
   var root = document.documentElement;
 
+  /* stop any playing preview when a new file is chosen */
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== 'INPUT' || t.type !== 'file') return;
+    try {
+      document.querySelectorAll('audio,video').forEach(function (m) {
+        try { if (!m.paused) m.pause(); } catch (_) {}
+      });
+    } catch (_) {}
+  }, true);
+
   /* theme */
   var saved = null;
   try { saved = localStorage.getItem('jb-theme'); } catch (e) {}

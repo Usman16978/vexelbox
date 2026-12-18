@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-18-video-tools-8" />
+<meta name="vexelbox-build" content="2026-12-18-video-tools-9" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio: load a video or link, extract voice as WAV/MP3, split vocals and music with AI, change the voice, mix and put audio back into the video, compress or remove the background — all in one page in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -21,7 +21,7 @@
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=39">
+<link rel="stylesheet" href="./style.css?v=40">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Video Studio","url":"https://vexelbox.com/video-tools","applicationCategory":"MultimediaApplication","operatingSystem":"Any","featureList":["Any video link download via Video Bot","AI vocal/music split","Voice changer","Mix and combine","MP4 MOV WebM compression","WhatsApp size preset","MP3 audio extraction","WAV fallback","Chaos meme clips","Credits drop","To Be Continued sepia freeze","Bass-boosted shock zoom"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Utilities","item":"https://vexelbox.com/#more"},{"@type":"ListItem","position":3,"name":"Video Studio","item":"https://vexelbox.com/video-tools"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is the video uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Compression and audio extraction run in your browser."}},{"@type":"Question","name":"Which formats are supported?","acceptedAnswer":{"@type":"Answer","text":"MP4, MOV and WebM for compression; audio is exported as MP3 or WAV."}},{"@type":"Question","name":"What is the WhatsApp preset?","acceptedAnswer":{"@type":"Answer","text":"It targets a compact H.264 MP4 with reduced resolution and bitrate for sharing."}},{"@type":"Question","name":"Why is the first run slow?","acceptedAnswer":{"@type":"Answer","text":"The FFmpeg engine downloads once from a CDN, then runs locally."}}]}</script>
@@ -97,8 +97,8 @@
     </div>
 
     <section class="panel" id="studioPanel">
-      <h2 style="margin:0 0 4px;font-size:1.25rem">🎬 Video Studio — one-page flow</h2>
-      <p class="sub" style="margin-top:0">Upload a video or paste any video link (YouTube, video page or direct MP4/WebM) — our Video Bot downloads it, then extract voice, AI vocal/music split, voice changer, mix and put the new audio back into the video, all right here.</p>
+      <h2 style="margin:0 0 4px;font-family:var(--disp);font-weight:400;font-size:20px;line-height:1.2;letter-spacing:.005em">🎬 Video Studio — one-page flow</h2>
+      <p class="sub" style="margin-top:0;font-size:12.5px;line-height:1.55;color:var(--sub)">Upload a video or paste any video link (YouTube, video page or direct MP4/WebM) — our Video Bot downloads it, then extract voice, AI vocal/music split, voice changer, mix and put the new audio back into the video, all right here.</p>
 
       <div class="vs-step">
         <div class="vs-step-h"><span class="vs-badge">1</span><b>Video source</b><span class="note" id="vsInfo"></span></div>
@@ -277,7 +277,7 @@
 <footer><div class="wrap"></div></footer>
 
 <script src="./handoff.js?v=1"></script>
-<script src="./nav.js?v=79"></script>
+<script src="./nav.js?v=80"></script>
 <script src="./footer.js?v=77"></script>
 <script>
 const $ = id => document.getElementById(id);
