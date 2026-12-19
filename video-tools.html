@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-19-video-tools-13" />
+<meta name="vexelbox-build" content="2026-12-20-video-tools-14" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio guided flow: load a video or any link, extract voice as WAV/MP3, clean chunked AI vocal/music split with spectral bleed cleanup, voice changer + fixed music tone presets, in-page background remover & face-tracked character overlay, then mix and export a new video — all in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -76,7 +76,8 @@
 #studioPanel select.vs-quality-select{width:auto;flex:0 0 auto;min-width:152px;max-width:210px;padding:9px 25px 9px 10px;font-size:.76rem;border-radius:10px;background-color:var(--bg);cursor:pointer}
 .vs-res-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:rgba(224,64,42,.10);border:1px solid rgba(224,64,42,.35);color:var(--accent);font-size:.7rem;font-weight:700;letter-spacing:.02em}
 .vs-audio-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--bg2);border:1px dashed var(--border);color:var(--sub);font-size:.68rem;font-weight:600}
-.vs-res-badge.hide,.vs-audio-badge.hide{display:none!important}
+.vs-res-badge.hide,.vs-audio-badge.hide,.vs-source-dl.hide{display:none!important}
+.vs-source-dl{padding:4px 10px;font-size:.68rem;line-height:1.35;font-weight:700;margin-left:auto}
 .vs-preview-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
 .vs-export .vs-grid2{margin-top:8px}
 @media (max-width:520px){#studioPanel select.vs-quality-select{flex:1 1 100%;max-width:none;width:100%!important}}
@@ -201,7 +202,7 @@
       <div class="vs-samples" id="vsSamples"></div>
       <div id="vsVideoBox" class="hide" style="margin-top:10px">
         <video id="vsVideo" controls playsinline preload="metadata"></video>
-        <div class="vs-preview-badges"><span class="vs-res-badge hide" id="vsResBadge"></span><span class="vs-audio-badge hide" id="vsAudioBadge">No audio track in source</span></div>
+        <div class="vs-preview-badges"><span class="vs-res-badge hide" id="vsResBadge"></span><span class="vs-audio-badge hide" id="vsAudioBadge">No audio track in source</span><a class="btn ghost vs-source-dl hide" id="vsSourceDownload" href="#" download="source-video.mp4" title="Download the fetched source video with its audio">⬇ Download source video</a></div>
         <div class="note" id="vsMeta" style="margin-top:6px"></div>
       </div>
     </div>
@@ -1533,7 +1534,27 @@ $('audioBtn').onclick=async()=>{
     S.videoDims = { w: 0, h: 0 }; S.videoDuration = 0;
     const vb = $('vsResBadge'); if (vb) { vb.textContent = ''; vb.classList.add('hide'); }
     const ab = $('vsAudioBadge'); if (ab) ab.classList.add('hide');
+    const sdl = $('vsSourceDownload'); if (sdl) { sdl.classList.add('hide'); sdl.setAttribute('href', '#'); }
     syncMixEnhancements(); syncLaneAvailability(); resetFlow(); resetVisualRuntime(); updateExportQualityNote();
+  }
+
+  function sourceDownloadName() {
+    let n = String(S.name || 'source-video').trim() || 'source-video';
+    if (!/\.[a-z0-9]{2,5}$/i.test(n)) {
+      const ty = String((S.blob && S.blob.type) || '').toLowerCase();
+      const ext = /webm/.test(ty) ? 'webm' : /audio\/wav/.test(ty) ? 'wav' : /audio\/mpeg|mp3/.test(ty) ? 'mp3' : /audio\/mp4|m4a/.test(ty) ? 'm4a' : /^audio\//.test(ty) ? 'audio' : 'mp4';
+      n += '.' + ext;
+    }
+    return n.replace(/[<>:"/\\|?*\x00-\x1f]+/g, '_').slice(0, 140);
+  }
+  function setSourceDownloadButton() {
+    const dl = $('vsSourceDownload'); if (!dl) return;
+    if (!S.blob || !S.videoUrl) { dl.classList.add('hide'); dl.setAttribute('href', '#'); return; }
+    dl.href = S.videoUrl;
+    dl.download = sourceDownloadName();
+    dl.textContent = S.isVideo ? '\u2b07 Download source video' : '\u2b07 Download source audio';
+    dl.title = S.isVideo ? 'Download the fetched source video with its audio' : 'Download the fetched source audio';
+    dl.classList.remove('hide');
   }
 
   function setVideoFromBlob(blob, name, meta) {
@@ -1551,7 +1572,7 @@ $('audioBtn').onclick=async()=>{
     $('vsInfo').textContent = S.name + ' \u00b7 ' + mb(blob.size) + qualityTag + ((meta.muxed && !/native audio/i.test(qualityTag)) ? ' \u00b7 native muxed audio' : '');
     $('vsExtract').disabled = false;
     st('vsLoadStatus', 'Loaded ' + S.name + ' \u00b7 ' + mb(blob.size) + qualityTag + (meta.muxed ? ' \u00b7 video + audio ready' : ''), 'ok');
-    updateSourceBadges();
+    updateSourceBadges(); setSourceDownloadButton();
     if (S.isVideo) {
       $('vsVideoBox').classList.remove('hide');
       const v = $('vsVideo');
