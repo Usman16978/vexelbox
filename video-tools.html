@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-18-video-tools-10" />
+<meta name="vexelbox-build" content="2026-12-19-video-tools-11" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio: load a video or link, extract voice as WAV/MP3, split vocals and music with AI, change the voice, mix and put audio back into the video, compress or remove the background — all in one page in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -53,6 +53,9 @@
 #studioPanel .vid-progress{margin-top:8px}
 @media (max-width:600px){.vs-step{padding:10px}.vs-sample{align-items:flex-start;flex-direction:column}#studioPanel{padding:12px}}
 
+
+.vs-music-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+@media(max-width:760px){.vs-music-opts{grid-template-columns:1fr}}
 </style>
 <script src="./persist.js?v=42"></script>
 </head>
@@ -156,13 +159,17 @@
         </div>
 
         <div class="vs-step">
-          <div class="vs-step-h"><span class="vs-badge">4</span><b>Voice changer</b></div>
+        <div class="vs-step-h"><span class="vs-badge">4</span><b>Voice changer</b></div>
+        <div class="vs-grid2" style="margin-top:0">
+          <div><label class="lbl" for="vsVoiceSource">Source audio</label><select class="field" id="vsVoiceSource"><option value="orig">Original extracted audio</option><option value="vocals">Vocals stem</option><option value="music">Music stem (2 options)</option></select></div>
+        </div>
+
+        <div id="vsVoiceGeneral">
           <div class="vs-grid2">
-            <div><label class="lbl" for="vsVoiceSource">Source audio</label><select class="field" id="vsVoiceSource"><option value="orig">Original extracted audio</option><option value="vocals">Vocals stem</option><option value="music">Music stem</option></select></div>
             <div><label class="lbl" for="vsVoicePreset">Voice preset</label><select class="field" id="vsVoicePreset"><option value="normal">Normal</option><option value="female">🎀 Female voice (natural)</option><option value="female_bright">✨ Female voice (bright · song)</option><option value="male">🎙 Male voice (natural)</option><option value="male_deep">🎙 Male voice (deep)</option><option value="chipmunk">Chipmunk (high +8)</option><option value="deep">Deep bass (low -5)</option><option value="monster">Monster</option><option value="robot">Robot</option><option value="alien">Alien</option><option value="echo">Echo</option><option value="cave">Cave / big hall</option><option value="phone">Telephone</option><option value="radio">Radio</option><option value="megaphone">Megaphone</option><option value="underwater">Underwater</option></select></div>
             <div><label class="lbl" for="vsPitch">Pitch <b id="vsPitchOut">0 st</b></label><input id="vsPitch" type="range" min="-12" max="12" value="0" style="width:100%"></div>
           </div>
-          <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="vsApplyVoice">✨ Apply voice changer</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="vsApplyVoice">🎙 Apply voice changer</button><span class="note">Choose Original or Vocals above — e.g. Female bright for a song-like voice.</span></div>
           <div class="status" id="vsVoiceStatus"></div>
           <div id="vsVoiceResult" class="vs-card hide" style="margin-top:8px">
             <b>🎙 Voice-changed audio</b>
@@ -171,11 +178,47 @@
           </div>
         </div>
 
-        <div class="vs-step">
+        <div id="vsVoiceMusicOptions" class="hide">
+          <div class="vs-music-opts">
+            <div class="vs-card">
+              <b>Option 1 · 🎚 Modify this music</b>
+              <div class="note" style="margin-top:2px">Change the current Music stem tone with music-ready presets — bass, sparkle, club punch, warm vinyl, lo-fi retro, nightcore, slowed + reverb, wide 8D stereo or rock crunch.</div>
+              <div class="vs-grid2" style="margin-top:6px">
+                <div><label class="lbl" for="vsMusicTone">Music tone preset</label><select class="field" id="vsMusicTone"><option value="original">Original music</option><option value="bass">Bass boost</option><option value="treble">Treble sparkle</option><option value="club">Club punch</option><option value="warm">Warm / vinyl</option><option value="lofi">Lo-fi / retro</option><option value="nightcore">Nightcore (+3 st)</option><option value="slowed">Slowed + reverb (-3 st)</option><option value="wide">Wide 8D stereo</option><option value="rock">Rock crunch</option></select></div>
+                <div style="display:flex;align-items:flex-end"><button class="btn pri" type="button" id="vsApplyMusicTone" style="width:100%">🎚 Apply music tone</button></div>
+              </div>
+              <div class="status" id="vsMusicToneStatus"></div>
+              <div id="vsMusicToneResult" class="vs-card hide" style="margin-top:6px;background:var(--bg)">
+                <b>🎚 Modified music ready</b>
+                <audio id="vsMusicToneAudio" controls preload="metadata"></audio>
+                <div class="row" style="margin-top:6px"><a class="btn" id="vsMusicToneWav" href="#" download="music-tone.wav">Download WAV</a><a class="btn" id="vsMusicToneMp3" href="#" download="music-tone.mp3" role="button">Download MP3</a><button class="btn ghost" type="button" id="vsUseMusicToneMix">➕ Use as background in mix</button></div>
+              </div>
+            </div>
+            <div class="vs-card">
+              <b>Option 2 · 🎵 Upload your own voice/song → auto-extract music</b>
+              <div class="note" style="margin-top:2px">Upload your selected voice or song; AI extracts its music automatically and cuts/loops it to the <b>exact same length as your current Music stem</b>, ready to use.</div>
+              <div class="row" style="margin-top:6px">
+                <label class="btn pri" for="vsReplMusicFile" style="position:relative;overflow:hidden;cursor:pointer">⬆ Upload your voice / song<input type="file" id="vsReplMusicFile" accept="audio/*,video/*" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
+                <button class="btn ghost hide" type="button" id="vsReplMusicStop">⏹ Stop</button>
+              </div>
+              <div class="vid-progress" style="margin-top:6px"><i id="vsReplMusicBar"></i></div>
+              <div class="status" id="vsReplMusicStatus"></div>
+              <div id="vsReplMusicResult" class="vs-card hide" style="margin-top:6px;background:var(--bg)">
+                <b>🎵 Extracted music ready</b>
+                <audio id="vsReplMusicAudio" controls preload="metadata"></audio>
+                <div class="note" id="vsReplMusicInfo"></div>
+                <div class="row" style="margin-top:6px"><a class="btn" id="vsReplMusicWav" href="#" download="uploaded-music.wav">Download WAV</a><a class="btn" id="vsReplMusicMp3" href="#" download="uploaded-music.mp3" role="button">Download MP3</a><button class="btn ghost" type="button" id="vsUseReplMusicMix">➕ Use as background in mix</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+<div class="vs-step">
           <div class="vs-step-h"><span class="vs-badge">5</span><b>Mix &amp; put audio back into video</b></div>
           <div class="vs-grid2">
-            <div><label class="lbl" for="vsMixA">Voice / lead track</label><select class="field" id="vsMixA"><option value="orig">Original extracted audio</option><option value="vocals">Vocals stem</option><option value="voice">Voice-changed result</option><option value="music">Music stem</option></select></div>
-            <div><label class="lbl" for="vsMixB">Background music (optional)</label><select class="field" id="vsMixB"><option value="music">Music stem</option><option value="none">None</option><option value="orig">Original extracted audio</option><option value="vocals">Vocals stem</option></select></div>
+            <div><label class="lbl" for="vsMixA">Voice / lead track</label><select class="field" id="vsMixA"><option value="orig">Original extracted audio</option><option value="vocals">Vocals stem</option><option value="voice">Voice-changed result</option><option value="music">Music stem</option><option value="musicTone" disabled>Modified music (tone)</option><option value="replacement" disabled>Uploaded song music (auto)</option></select></div>
+            <div><label class="lbl" for="vsMixB">Background music (optional)</label><select class="field" id="vsMixB"><option value="music">Music stem</option><option value="none">None</option><option value="orig">Original extracted audio</option><option value="vocals">Vocals stem</option><option value="musicTone" disabled>Modified music (tone)</option><option value="replacement" disabled>Uploaded song music (auto)</option></select></div>
             <div><label class="lbl" for="vsMixAVol">Lead volume <b id="vsMixAOut">100%</b></label><input id="vsMixAVol" type="range" min="0" max="200" value="100" style="width:100%"></div>
             <div><label class="lbl" for="vsMixBVol">Music volume <b id="vsMixBOut">100%</b></label><input id="vsMixBVol" type="range" min="0" max="200" value="100" style="width:100%"></div>
           </div>
@@ -738,6 +781,8 @@ $('audioBtn').onclick=async()=>{
     audioBuffer: null, origBlob: null, origWavUrl: '', origName: 'original',
     stems: null, stemUrls: {}, voiceTracks: null, voiceWavUrl: '', voiceName: 'voice-changed',
     mixTracks: null, mixBlob: null, mixWavUrl: '', outUrl: '',
+    musicToneTracks: null, musicToneWavUrl: '', replMusicTracks: null, replMusicWavUrl: '',
+    replWorker: null, replRunId: 0, replAbort: null,
     mp3Cache: {}, mp3Busy: {},
     splitWorker: null, splitWorkerKey: '', splitWarmKey: '', splitWarming: false, splitBusy: false,
     splitToken: 0, splitGpu: false, splitForceCpu: false, splitCpuRetry: false, splitAttemptCpu: false,
@@ -858,6 +903,8 @@ $('audioBtn').onclick=async()=>{
     }
     if (name === 'voice') return S.voiceTracks || null;
     if (name === 'mix') return S.mixTracks || null;
+    if (name === 'musicTone') return S.musicToneTracks || null;
+    if (name === 'replacement') return S.replMusicTracks || null;
     return null;
   }
   async function resampleTo44k(buf) {
@@ -889,9 +936,58 @@ $('audioBtn').onclick=async()=>{
     }catch(e){}
   }
 
+
+  function syncMixEnhancements() {
+    const tone = !!S.musicToneTracks, repl = !!S.replMusicTracks;
+    ['vsMixA', 'vsMixB'].forEach((id) => {
+      const sel = $(id); if (!sel) return;
+      const a = sel.querySelector('option[value="musicTone"]');
+      const b = sel.querySelector('option[value="replacement"]');
+      if (a) a.disabled = !tone;
+      if (b) b.disabled = !repl;
+      if (sel.value === 'musicTone' && !tone) sel.value = id === 'vsMixB' ? 'music' : 'orig';
+      if (sel.value === 'replacement' && !repl) sel.value = id === 'vsMixB' ? 'music' : 'orig';
+    });
+  }
+  function clearMusicToneResult(silent) {
+    if (S.musicToneWavUrl) { revoke(S.musicToneWavUrl); S.musicToneWavUrl = ''; }
+    S.musicToneTracks = null;
+    clearMp3(['musicTone'], ['vsMusicToneMp3']);
+    const a = $('vsMusicToneAudio'); if (a) { try { a.pause(); } catch (e) {} a.removeAttribute('src'); try { a.load(); } catch (e) {} }
+    const w = $('vsMusicToneWav'); if (w) { w.removeAttribute('href'); w.setAttribute('href', '#'); w.download = 'music-tone.wav'; }
+    const r = $('vsMusicToneResult'); if (r) r.classList.add('hide');
+    if (!silent) { const s = $('vsMusicToneStatus'); if (s) { s.textContent = ''; s.className = 'status'; } }
+    syncMixEnhancements();
+  }
+  function clearReplMusicResult(silent) {
+    S.replRunId++;
+    try { if (S.replAbort) S.replAbort(new Error('stopped')); } catch (e) {}
+    S.replAbort = null;
+    if (S.replWorker) { try { S.replWorker.onmessage = null; S.replWorker.onerror = null; S.replWorker.terminate(); } catch (e) {} S.replWorker = null; }
+    if (S.replMusicWavUrl) { revoke(S.replMusicWavUrl); S.replMusicWavUrl = ''; }
+    S.replMusicTracks = null;
+    clearMp3(['replacement'], ['vsReplMusicMp3']);
+    const a = $('vsReplMusicAudio'); if (a) { try { a.pause(); } catch (e) {} a.removeAttribute('src'); try { a.load(); } catch (e) {} }
+    const w = $('vsReplMusicWav'); if (w) { w.removeAttribute('href'); w.setAttribute('href', '#'); w.download = 'uploaded-music.wav'; }
+    const r = $('vsReplMusicResult'); if (r) r.classList.add('hide');
+    const bar = $('vsReplMusicBar'); if (bar) bar.style.width = '0%';
+    const stop = $('vsReplMusicStop'); if (stop) stop.classList.add('hide');
+    const imp = $('vsReplMusicFile'); if (imp) { try { imp.disabled = false; } catch (e) {} }
+    const info = $('vsReplMusicInfo'); if (info) info.textContent = '';
+    if (!silent) { const s = $('vsReplMusicStatus'); if (s) { s.textContent = ''; s.className = 'status'; } }
+    syncMixEnhancements();
+  }
+  function syncVoiceSourceUI() {
+    const music = $('vsVoiceSource') && $('vsVoiceSource').value === 'music';
+    const g = $('vsVoiceGeneral'), m = $('vsVoiceMusicOptions');
+    if (g) g.classList.toggle('hide', music);
+    if (m) m.classList.toggle('hide', !music);
+    if (music) stopStudioMedia();
+  }
   /* ---------- Video source ---------- */
   function resetStudio() {
     S.splitToken++;
+    clearReplMusicResult(true); clearMusicToneResult(true);
     if (S.splitWorker || S.splitBusy || S.splitWarming) terminateSplitWorker();
     S.splitBusy = false; S.splitWarming = false;
     revoke(S.videoUrl); S.videoUrl = '';
@@ -904,9 +1000,9 @@ $('audioBtn').onclick=async()=>{
     Object.keys(S.mp3Cache).forEach((k) => revoke(S.mp3Cache[k]));
     S.mp3Cache = {}; S.mp3Busy = {};
     S.blob = null; S.name = ''; S.isVideo = false; S.videoAudioBlob = null; S.audioBuffer = null; S.origBlob = null;
-    S.stems = null; S.voiceTracks = null; S.mixTracks = null; S.mixBlob = null;
+    S.stems = null; S.voiceTracks = null; S.mixTracks = null; S.mixBlob = null; S.musicToneTracks = null; S.replMusicTracks = null;
     const v = $('vsVideo'); if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} }
-    ['vsOrigAudio', 'vsVocals', 'vsMusic', 'vsVoiceAudio', 'vsMixAudio', 'vsOutVideo', 'vsVideoAudio'].forEach((id) => {
+    ['vsOrigAudio', 'vsVocals', 'vsMusic', 'vsVoiceAudio', 'vsMixAudio', 'vsOutVideo', 'vsVideoAudio', 'vsMusicToneAudio', 'vsReplMusicAudio'].forEach((id) => {
       const e = $(id); if (!e) return;
       try { e.pause(); } catch (x) {}
       e.removeAttribute('src'); try { e.load(); } catch (x) {}
@@ -916,17 +1012,21 @@ $('audioBtn').onclick=async()=>{
     $('vsAudioBox').classList.add('hide');
     $('vsSplitResults').classList.add('hide');
     $('vsVoiceResult').classList.add('hide');
+    $('vsMusicToneResult').classList.add('hide'); $('vsReplMusicResult').classList.add('hide');
     $('vsMixBox').classList.add('hide');
     $('vsCombineBox').classList.add('hide');
     $('vsExtract').disabled = true; $('vsSplit').disabled = true; $('vsSplitStop').disabled = true;
     $('vsCombineBtn').disabled = true; $('vsMixBtn').disabled = false; $('vsApplyVoice').disabled = false;
     $('vsSplitBar').style.width = '0%'; $('vsCombineBar').style.width = '0%';
-    ['vsLoadStatus', 'vsExtractStatus', 'vsSplitStatus', 'vsVoiceStatus', 'vsMixStatus'].forEach((id) => { const e = $(id); if (e) { e.textContent = ''; e.className = 'status'; } });
+    ['vsLoadStatus', 'vsExtractStatus', 'vsSplitStatus', 'vsVoiceStatus', 'vsMixStatus', 'vsMusicToneStatus', 'vsReplMusicStatus'].forEach((id) => { const e = $(id); if (e) { e.textContent = ''; e.className = 'status'; } });
+    $('vsReplMusicBar').style.width = '0%';
     const anchors = [
       ['vsOrigWav', 'original.wav'], ['vsOrigMp3', 'original.mp3'],
       ['vsVocalsWav', 'vocals.wav'], ['vsVocalsMp3', 'vocals.mp3'],
       ['vsMusicWav', 'music.wav'], ['vsMusicMp3', 'music.mp3'],
       ['vsVoiceWav', 'voice-changed.wav'], ['vsVoiceMp3', 'voice-changed.mp3'],
+      ['vsMusicToneWav', 'music-tone.wav'], ['vsMusicToneMp3', 'music-tone.mp3'],
+      ['vsReplMusicWav', 'uploaded-music.wav'], ['vsReplMusicMp3', 'uploaded-music.mp3'],
       ['vsMixWav', 'vexelbox-mix.wav'], ['vsMixMp3', 'vexelbox-mix.mp3']
     ];
     anchors.forEach(([id, dl]) => {
@@ -936,6 +1036,7 @@ $('audioBtn').onclick=async()=>{
     });
     const out = $('vsOutDownload'); if (out) { out.removeAttribute('href'); out.setAttribute('href', '#'); }
     const on = $('vsOutNote'); if (on) on.textContent = '';
+    syncMixEnhancements(); syncVoiceSourceUI();
   }
 
   function setVideoFromBlob(blob, name, audioBlob) {
@@ -1318,6 +1419,7 @@ $('audioBtn').onclick=async()=>{
         const frames = Number(m.frames) || 0;
         if (!frames) throw new Error('Empty audio result.');
         stopStudioMedia();
+        clearMusicToneResult(true); clearReplMusicResult(true);
         const vocals = { left: new Float32Array(m.vocals.left), right: new Float32Array(m.vocals.right) };
         const music = { left: new Float32Array(m.music.left), right: new Float32Array(m.music.right) };
         S.stems = { vocals, music, sr };
@@ -1332,6 +1434,7 @@ $('audioBtn').onclick=async()=>{
         $('vsSplitResults').classList.remove('hide');
         $('vsMixA').value = 'vocals'; $('vsMixB').value = 'music';
         $('vsSplitBar').style.width = '100%';
+        syncMixEnhancements(); syncVoiceSourceUI();
         st('vsSplitStatus', 'Done — Vocals + Music ready.', 'ok');
         S.splitBusy = false; $('vsSplit').disabled = false; $('vsSplitStop').disabled = true; splitStopWatch();
         S.splitWarming = false; S.splitWarmKey = S.splitWorkerKey; splitScheduleIdle();
@@ -1425,6 +1528,189 @@ $('audioBtn').onclick=async()=>{
     for (let i = 0; i < left.length; i++) { const a = Math.abs(left[i]), b = Math.abs(right[i]); if (a > peak) peak = a; if (b > peak) peak = b; }
     if (peak > 0.99) { const g = 0.98 / peak; for (let i = 0; i < left.length; i++) { left[i] *= g; right[i] *= g; } }
     return { left, right, sr };
+  }
+  async function applyMusicToneFx(tracks, tone) {
+    const sr = tracks.sr || 44100;
+    let left = tracks.left.slice(), right = (tracks.right || tracks.left).slice();
+    const specs = {
+      bass: [['lowshelf', 130, 8, null]],
+      treble: [['highshelf', 5500, 7, null], ['peaking', 2500, 2, 1]],
+      club: [['lowshelf', 110, 6, null], ['peaking', 3000, 3, 1], ['highshelf', 6500, 2, null]],
+      warm: [['lowshelf', 160, 3, null], ['highshelf', 4500, -3, null], ['lowpass', 7800, null, 0.7]],
+      lofi: [['highpass', 180, null, 0.7], ['lowpass', 3000, null, 0.8], ['peaking', 1200, 2, 1]],
+      rock: [['lowshelf', 110, 2, null], ['peaking', 1800, 4, 1], ['highshelf', 5000, 2, null]]
+    };
+    const fs = specs[tone];
+    if (fs) {
+      const off = new OfflineAudioContext(2, left.length, sr);
+      const b = off.createBuffer(2, left.length, sr);
+      b.copyToChannel(left, 0); b.copyToChannel(right, 1);
+      const src = off.createBufferSource(); src.buffer = b;
+      let node = src;
+      for (const fspec of fs) {
+        const f = off.createBiquadFilter();
+        f.type = fspec[0]; f.frequency.value = fspec[1];
+        if (fspec[2] != null) f.gain.value = fspec[2];
+        if (fspec[3] != null) f.Q.value = fspec[3];
+        node.connect(f); node = f;
+      }
+      node.connect(off.destination); src.start();
+      const out = await off.startRendering();
+      left = out.getChannelData(0).slice(); right = out.getChannelData(1).slice();
+    }
+    if (tone === 'nightcore') {
+      left = pitchShift(left, sr, 3); right = pitchShift(right, sr, 3);
+    } else if (tone === 'slowed') {
+      left = pitchShift(left, sr, -3); right = pitchShift(right, sr, -3);
+      const d = Math.floor(sr * 0.22), fb = 0.34;
+      for (const arr of [left, right]) for (let i = arr.length - 1; i >= d; i--) arr[i] = Math.max(-1, Math.min(1, arr[i] + arr[i - d] * fb));
+    } else if (tone === 'wide') {
+      for (let i = 0; i < left.length; i++) {
+        const m = (left[i] + right[i]) * 0.5, s = (left[i] - right[i]) * 0.5 * 1.7;
+        left[i] = Math.max(-1, Math.min(1, m + s)); right[i] = Math.max(-1, Math.min(1, m - s));
+      }
+    } else if (tone === 'lofi') {
+      for (let i = 0; i < left.length; i++) { left[i] = Math.round(left[i] * 28) / 28; right[i] = Math.round(right[i] * 28) / 28; }
+    } else if (tone === 'rock') {
+      const k = Math.tanh(2.0);
+      for (let i = 0; i < left.length; i++) { left[i] = Math.tanh(left[i] * 2) / k; right[i] = Math.tanh(right[i] * 2) / k; }
+    }
+    let peak = 0;
+    for (let i = 0; i < left.length; i++) { const a = Math.abs(left[i]), b = Math.abs(right[i]); if (a > peak) peak = a; if (b > peak) peak = b; }
+    if (peak > 0.98) { const g = 0.97 / peak; for (let i = 0; i < left.length; i++) { left[i] *= g; right[i] *= g; } }
+    return { left, right, sr };
+  }
+  async function applyMusicTone() {
+    stopStudioMedia();
+    const base = getTrack('music');
+    if (!base) { st('vsMusicToneStatus', 'Run AI split first so the Music stem exists.', 'err'); return; }
+    const tone = $('vsMusicTone').value;
+    $('vsApplyMusicTone').disabled = true;
+    st('vsMusicToneStatus', 'Shaping music tone...');
+    await nextFrame();
+    try {
+      const res = await applyMusicToneFx(base, tone);
+      stopStudioMedia();
+      S.musicToneTracks = res;
+      revoke(S.musicToneWavUrl);
+      S.musicToneWavUrl = URL.createObjectURL(encodeStereoWav(res.left, res.right, res.sr));
+      $('vsMusicToneAudio').src = S.musicToneWavUrl; try { $('vsMusicToneAudio').load(); } catch (e) {}
+      $('vsMusicToneWav').href = S.musicToneWavUrl; $('vsMusicToneWav').download = 'music-tone.wav';
+      clearMp3(['musicTone'], ['vsMusicToneMp3']);
+      $('vsMusicToneResult').classList.remove('hide');
+      syncMixEnhancements();
+      st('vsMusicToneStatus', 'Music tone applied \u2014 preview below or use it as background in the mix.', 'ok');
+    } catch (e) { console.warn(e); st('vsMusicToneStatus', 'Could not modify this music. Try another tone.', 'err'); }
+    finally { $('vsApplyMusicTone').disabled = false; }
+  }
+  function fitMusicToLength(tracks, targetLen, targetSr) {
+    const srcL = tracks.left, srcR = tracks.right || tracks.left, n = srcL.length;
+    const outL = new Float32Array(targetLen), outR = new Float32Array(targetLen);
+    for (let i = 0; i < targetLen; i++) {
+      const j = n ? (i < n ? i : (i % n)) : 0;
+      outL[i] = srcL[j] || 0; outR[i] = srcR[j] || 0;
+    }
+    return { left: outL, right: outR, sr: targetSr, sourceLength: n, looped: n < targetLen };
+  }
+  async function extractUploadedMusic(file) {
+    if (!file) return;
+    if (S.splitBusy) { st('vsReplMusicStatus', 'Wait for the current AI split to finish, then upload your voice/song.', 'err'); return; }
+    stopStudioMedia();
+    const base = getTrack('music');
+    if (!base) { st('vsReplMusicStatus', 'Run AI split on your video first so I can match the current music length. Then upload your voice/song.', 'err'); return; }
+    clearReplMusicResult(true);
+    const run = ++S.replRunId;
+    const targetLen = base.left.length, targetSr = base.sr || 44100;
+    $('vsReplMusicStop').classList.remove('hide');
+    $('vsReplMusicFile').disabled = true;
+    $('vsReplMusicBar').style.width = '4%';
+    st('vsReplMusicStatus', 'Reading your uploaded voice/song...');
+    let audioBuf;
+    try {
+      const ab = await file.arrayBuffer();
+      const ac = new AC();
+      try { audioBuf = await ac.decodeAudioData(ab.slice(0)); } finally { try { ac.close(); } catch (e) {} }
+    } catch (e) { console.warn(e); $('vsReplMusicFile').disabled = false; $('vsReplMusicStop').classList.add('hide'); if (run === S.replRunId) st('vsReplMusicStatus', 'Could not decode that upload. Try MP3, WAV, M4A or MP4.', 'err'); return; }
+    if (run !== S.replRunId) return;
+    try {
+      st('vsReplMusicStatus', 'Preparing your upload for AI music extraction...');
+      const src44 = await resampleTo44k(audioBuf);
+      if (run !== S.replRunId) return;
+      const L = src44.getChannelData(0), R = src44.numberOfChannels > 1 ? src44.getChannelData(1) : L;
+      const left = new Float32Array(L.length), right = new Float32Array(R.length);
+      left.set(L); right.set(R);
+      terminateSplitWorker(); // free the main model worker so only one GPU session is used
+      const cfg = splitConfig();
+      const w = new Worker(SPLIT_WORKER_URL, { type: 'module' });
+      S.replWorker = w;
+      $('vsReplMusicBar').style.width = '8%';
+      st('vsReplMusicStatus', 'Preparing AI music extraction...');
+      const result = await new Promise((resolve, reject) => {
+        let done = false, lastTick = Date.now();
+        const watchdog = setInterval(() => {
+          if (Date.now() - lastTick > 75000) finish(new Error('music extraction is taking too long'));
+        }, 3000);
+        const finish = (err, val) => {
+          if (done) return; done = true;
+          clearInterval(watchdog);
+          if (S.replAbort === abortFn) S.replAbort = null;
+          try { w.onmessage = null; w.onerror = null; w.terminate(); } catch (e) {}
+          if (S.replWorker === w) S.replWorker = null;
+          err ? reject(err) : resolve(val);
+        };
+        const abortFn = (err) => finish(err || new Error('stopped'));
+        S.replAbort = abortFn;
+        w.onmessage = (ev) => {
+          const m = ev.data || {};
+          if (run !== S.replRunId) { finish(new Error('stopped')); return; }
+          if (m.type === 'progress') {
+            lastTick = Date.now();
+            const pct = Math.max(0, Math.min(100, Math.round((Number(m.fraction) || 0) * 100)));
+            if (m.stage === 'downloading-model') {
+              const dp = Number(m.pct) || pct;
+              st('vsReplMusicStatus', 'Preparing AI model... ' + dp + '%'); $('vsReplMusicBar').style.width = (8 + dp * 0.16) + '%';
+            } else if (m.stage === 'model-cached' || m.stage === 'model-reused' || m.stage === 'preparing-engine' || m.stage === 'starting-engine') {
+              st('vsReplMusicStatus', 'Preparing AI model...'); $('vsReplMusicBar').style.width = '20%';
+            } else if (m.stage === 'demixing-start') {
+              st('vsReplMusicStatus', 'Extracting music from your upload...'); $('vsReplMusicBar').style.width = '25%';
+            } else if (m.stage === 'demixing') {
+              st('vsReplMusicStatus', 'Extracting music from your upload... ' + pct + '%'); $('vsReplMusicBar').style.width = (25 + pct * 0.68) + '%';
+            }
+            return;
+          }
+          if (m.type === 'result') {
+            finish(null, { music: { left: new Float32Array(m.music.left), right: new Float32Array(m.music.right) }, sr: Number(m.sampleRate) || 44100 });
+            return;
+          }
+          if (m.type === 'error') finish(new Error(m.message || 'AI music extraction failed.'));
+        };
+        w.onerror = (ev) => { try { ev.preventDefault(); } catch (e) {} finish(new Error('AI music worker failed.')); };
+        w.postMessage({ type: 'separate', channels: [left, right], modelUrl: cfg.modelUrl, modelName: 'UVR-MDX-NET-Voc_FT', executionProviders: cfg.providers, batchSize: 1, modelBytes: cfg.modelBytes }, [left.buffer, right.buffer]);
+      });
+      if (run !== S.replRunId) return;
+      let musicTracks = result.music;
+      if ((result.sr || 44100) !== targetSr) musicTracks = await resampleTracks(musicTracks, targetSr);
+      const fitted = fitMusicToLength(musicTracks, targetLen, targetSr);
+      stopStudioMedia();
+      S.replMusicTracks = fitted;
+      revoke(S.replMusicWavUrl);
+      S.replMusicWavUrl = URL.createObjectURL(encodeStereoWav(fitted.left, fitted.right, targetSr));
+      $('vsReplMusicAudio').src = S.replMusicWavUrl; try { $('vsReplMusicAudio').load(); } catch (e) {}
+      $('vsReplMusicWav').href = S.replMusicWavUrl; $('vsReplMusicWav').download = 'uploaded-music.wav';
+      clearMp3(['replacement'], ['vsReplMusicMp3']);
+      $('vsReplMusicBar').style.width = '100%';
+      $('vsReplMusicInfo').textContent = 'Extracted from ' + (file.name || 'your upload') + ' \u00b7 ' + (fitted.left.length / targetSr).toFixed(2) + 's exact current-music length' + (fitted.looped ? ' \u00b7 looped to match' : ' \u00b7 trimmed to match');
+      $('vsReplMusicResult').classList.remove('hide');
+      syncMixEnhancements();
+      st('vsReplMusicStatus', 'Music extracted and matched to current music length \u2014 preview it or use it in the mix.', 'ok');
+    } catch (e) {
+      if (run === S.replRunId) {
+        if (/stopped/i.test(String(e.message || ''))) st('vsReplMusicStatus', 'Music extraction stopped.', '');
+        else { console.warn(e); st('vsReplMusicStatus', 'Could not extract music: ' + (e.message || 'try another audio file.'), 'err'); }
+      }
+    } finally {
+      if (run === S.replRunId) { $('vsReplMusicStop').classList.add('hide'); $('vsReplMusicFile').disabled = false; S.replAbort = null; }
+    }
   }
   async function applyVoice() {
     stopStudioMedia();
@@ -1651,10 +1937,16 @@ $('audioBtn').onclick=async()=>{
     $('vsExtract').onclick = extractAudio;
     $('vsSplit').onclick = () => runSplit(false);
     $('vsSplitStop').onclick = () => { if (!S.splitBusy) return; S.splitToken++; S.splitBusy = false; terminateSplitWorker(); $('vsSplit').disabled = !S.audioBuffer; $('vsSplitStop').disabled = true; $('vsSplitBar').style.width = '0%'; st('vsSplitStatus', 'AI split stopped.', ''); };
+    $('vsVoiceSource').onchange = syncVoiceSourceUI;
+    $('vsApplyMusicTone').onclick = applyMusicTone;
+    $('vsReplMusicFile').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) extractUploadedMusic(f); e.target.value = ''; };
+    $('vsReplMusicStop').onclick = () => { S.replRunId++; try { if (S.replAbort) S.replAbort(new Error('stopped')); } catch (e) {} S.replAbort = null; if (S.replWorker) { try { S.replWorker.terminate(); } catch (e) {} S.replWorker = null; } stopStudioMedia(); $('vsReplMusicStop').classList.add('hide'); $('vsReplMusicFile').disabled = false; $('vsReplMusicBar').style.width = '0%'; st('vsReplMusicStatus', 'Music extraction stopped.', ''); };
+    $('vsUseMusicToneMix').onclick = () => { if (!S.musicToneTracks) return; $('vsMixB').value = 'musicTone'; try { $('vsMixBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} };
+    $('vsUseReplMusicMix').onclick = () => { if (!S.replMusicTracks) return; $('vsMixB').value = 'replacement'; try { $('vsMixBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} };
     $('vsVoicePreset').onchange = () => { const v = VOICE_PITCH[$('vsVoicePreset').value] || 0; $('vsPitch').value = v; $('vsPitchOut').textContent = (v > 0 ? '+' : '') + v + ' st'; };
     $('vsPitch').oninput = () => { const v = Number($('vsPitch').value) || 0; $('vsPitchOut').textContent = (v > 0 ? '+' : '') + v + ' st'; };
     $('vsApplyVoice').onclick = applyVoice;
-    $('vsUseVocalsVoice').onclick = () => { $('vsVoiceSource').value = S.stems ? 'vocals' : 'orig'; try { $('vsVoiceResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} };
+    $('vsUseVocalsVoice').onclick = () => { $('vsVoiceSource').value = S.stems ? 'vocals' : 'orig'; syncVoiceSourceUI(); try { $('vsVoiceResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} };
     $('vsUseMusicMix').onclick = () => { $('vsMixB').value = 'music'; try { $('vsMixBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} };
     $('vsUseVoiceMix').onclick = () => { $('vsMixA').value = 'voice'; if (S.stems) $('vsMixB').value = 'music'; try { $('vsMixBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} };
     $('vsMixAVol').oninput = () => { $('vsMixAOut').textContent = $('vsMixAVol').value + '%'; };
@@ -1674,9 +1966,12 @@ $('audioBtn').onclick=async()=>{
     bindMp3('vsVocalsMp3', 'vocals', 'vocals', () => getTrack('vocals'), 'vsSplitStatus');
     bindMp3('vsMusicMp3', 'music', 'music', () => getTrack('music'), 'vsSplitStatus');
     bindMp3('vsVoiceMp3', 'voice', 'voice-changed', () => S.voiceTracks, 'vsVoiceStatus');
+    bindMp3('vsMusicToneMp3', 'musicTone', 'music-tone', () => S.musicToneTracks, 'vsMusicToneStatus');
+    bindMp3('vsReplMusicMp3', 'replacement', 'uploaded-music', () => S.replMusicTracks, 'vsReplMusicStatus');
     bindMp3('vsMixMp3', 'mix', 'vexelbox-mix', () => S.mixTracks, 'vsMixStatus');
+    syncMixEnhancements(); syncVoiceSourceUI();
     setTimeout(() => { try { warmupSplit(); } catch (e) {} }, 500);
-    window.addEventListener('pagehide', () => { try { terminateSplitWorker(); } catch (e) {} });
+    window.addEventListener('pagehide', () => { try { terminateSplitWorker(); clearReplMusicResult(true); } catch (e) {} });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initStudio);
