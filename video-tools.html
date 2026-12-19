@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-19-video-tools-12" />
+<meta name="vexelbox-build" content="2026-12-19-video-tools-13" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio guided flow: load a video or any link, extract voice as WAV/MP3, clean chunked AI vocal/music split with spectral bleed cleanup, voice changer + fixed music tone presets, in-page background remover & face-tracked character overlay, then mix and export a new video — all in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -69,8 +69,17 @@
 .vs-samples-list{display:grid;gap:6px;margin-top:6px}
 .vs-sample{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .vs-sample-url{font-size:.75rem;word-break:break-all;opacity:.78;font-family:ui-monospace,Menlo,Consolas,monospace}
-#vsVideo{width:100%;max-height:42vh;background:#000;border-radius:12px;border:1.5px solid var(--border);display:block}
-#vsOutVideo{width:100%;max-height:42vh;background:#000;border-radius:10px;border:1.5px solid var(--border);display:block;margin-top:6px}
+#vsVideo{width:auto;max-width:100%;max-height:46vh;height:auto;background:#000;border-radius:12px;border:1.5px solid var(--border);display:block;margin:0 auto;object-fit:contain;image-rendering:auto}
+#vsOutVideo{width:auto;max-width:100%;max-height:46vh;height:auto;background:#000;border-radius:10px;border:1.5px solid var(--border);display:block;margin:6px auto 0;object-fit:contain;image-rendering:auto}
+.vs-fetch-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.vs-fetch-row #vsLink{flex:1 1 240px;min-width:180px}
+#studioPanel select.vs-quality-select{width:auto;flex:0 0 auto;min-width:152px;max-width:210px;padding:9px 25px 9px 10px;font-size:.76rem;border-radius:10px;background-color:var(--bg);cursor:pointer}
+.vs-res-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:rgba(224,64,42,.10);border:1px solid rgba(224,64,42,.35);color:var(--accent);font-size:.7rem;font-weight:700;letter-spacing:.02em}
+.vs-audio-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--bg2);border:1px dashed var(--border);color:var(--sub);font-size:.68rem;font-weight:600}
+.vs-res-badge.hide,.vs-audio-badge.hide{display:none!important}
+.vs-preview-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.vs-export .vs-grid2{margin-top:8px}
+@media (max-width:520px){#studioPanel select.vs-quality-select{flex:1 1 100%;max-width:none;width:100%!important}}
 #studioPanel .row{flex-wrap:wrap}
 #studioPanel audio{width:100%;margin-top:6px}
 #studioPanel .field{width:100%}
@@ -175,20 +184,24 @@
       <div class="vs-step-h"><b>Video / audio source</b><span class="note" id="vsInfo"></span></div>
       <div class="vid-drop" id="vsDrop"><div class="big">🎬</div><b>Drop a video here or click to choose</b><small>MP4 / MOV / WebM · also accepts audio files for the audio tools</small></div>
       <input type="file" id="vsVideoFile" accept="video/*,audio/*" hidden>
-      <div class="row" style="margin-top:8px;gap:8px;align-items:center">
-        <input class="field" id="vsLink" type="url" inputmode="url" placeholder="Paste any video link — YouTube, video page, or direct MP4 / WebM" style="flex:1;min-width:210px">
+      <div class="vs-fetch-row">
+        <input class="field" id="vsLink" type="url" inputmode="url" placeholder="Paste any video link — YouTube, video page, or direct MP4 / WebM">
+        <select class="field vs-quality-select" id="vsLinkQuality" aria-label="Fetched video quality" title="Choose fetched video quality">
+          <option value="best" selected>Best Available (1080p)</option>
+          <option value="1080">1080p Full HD</option>
+          <option value="720">720p HD</option>
+          <option value="480">480p</option>
+          <option value="360">360p Data Saver</option>
+        </select>
         <button class="btn pri" type="button" id="vsLoadLink">📥 Get video with Bot</button>
       </div>
-      <div class="note" style="margin-top:5px">Video Bot downloads the link for you (YouTube, direct video links and supported video pages), then everything else stays local in this page.</div>
-      <div class="row" style="margin-top:6px;gap:8px">
-        <button class="btn ghost" type="button" id="vsClearVideo">↺ New video</button>
-      </div>
+      <div class="note" style="margin-top:5px">Video Bot downloads the link for you (YouTube, TikTok, Facebook, Instagram, direct videos and supported pages) at the quality you pick, then everything else stays local in this page.</div>
       <div class="status" id="vsLoadStatus"></div>
       <div id="vsLoadProgWrap" class="hide" style="margin-top:6px"><div class="vid-progress"><i id="vsLoadBar"></i></div></div>
       <div class="vs-samples" id="vsSamples"></div>
       <div id="vsVideoBox" class="hide" style="margin-top:10px">
         <video id="vsVideo" controls playsinline preload="metadata"></video>
-        <audio id="vsVideoAudio" preload="auto" hidden></audio>
+        <div class="vs-preview-badges"><span class="vs-res-badge hide" id="vsResBadge"></span><span class="vs-audio-badge hide" id="vsAudioBadge">No audio track in source</span></div>
         <div class="note" id="vsMeta" style="margin-top:6px"></div>
       </div>
     </div>
@@ -323,7 +336,18 @@
 
     <div class="vs-export" id="vsExportActions">
       <div class="vs-export-h"><span class="vs-badge">5</span><b>Export video with new audio</b></div>
-      <div class="row" style="margin-top:6px"><button class="btn pri" type="button" id="vsCombineBtn" disabled>🎬 Put mix back in video</button><span class="note">Records the video + mixed audio in your browser (WebM). If visuals above are enabled, they are rendered directly into the exported video.</span></div>
+      <div class="vs-grid2">
+        <div><label class="lbl" for="vsExportQuality">Output quality</label>
+          <select class="field" id="vsExportQuality">
+            <option value="original" selected>Original Source Quality (8–12 Mbps)</option>
+            <option value="1080">1080p Full HD (High Bitrate · 10 Mbps)</option>
+            <option value="720">720p HD (Balanced · 5 Mbps)</option>
+            <option value="480">480p (Fast / Compact · 2.2 Mbps)</option>
+          </select>
+        </div>
+        <div class="note" id="vsExportQualityNote" style="align-self:end;padding-bottom:4px">Output: original source resolution · crisp 8–12 Mbps video + 192 kbps audio.</div>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="vsCombineBtn" disabled>🎬 Put mix back in video</button><span class="note">Records the video + mixed audio in your browser (WebM) at the chosen quality. Visuals above are rendered directly into the export when enabled.</span></div>
       <div class="vid-progress"><i id="vsCombineBar"></i></div>
       <div id="vsCombineBox" class="vs-card hide" style="margin-top:8px">
         <b>Video with new audio</b>
@@ -917,10 +941,15 @@ $('audioBtn').onclick=async()=>{
     ['video-sample-5.mp4', 'Sample 5 · center voice tone + stereo music']
   ].map((x) => ({ url: new URL('./samples/' + x[0], location.href).href, name: x[0], label: x[1] }));
   const BOT_BASE = 'https://vexelbox-video-bot.vexelbox-assist.workers.dev';
-  const YT_API_BASES = ['https://yt.chocolatemoo53.com', 'https://inv.nadeko.net', 'https://invidious.nerdvpn.de'];
+  const YT_API_BASES = ['https://yt.chocolatemoo53.com', 'https://inv.nadeko.net', 'https://invidious.nerdvpn.de', 'https://yewtu.be', 'https://invidious.private.coffee', 'https://invidious.reallyaweso.me'];
+  const MP4BOX_URL = 'https://cdn.jsdelivr.net/npm/mp4box@0.5.4/dist/mp4box.all.min.js';
+  const MP4MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/+esm';
+  const MUX = { mp4boxPromise: null, mp4muxerPromise: null };
+  const EXPORT_HEIGHTS = { '1080': 1080, '720': 720, '480': 480 };
 
   const S = {
-    blob: null, name: '', isVideo: false, videoUrl: '', videoAudioBlob: null, videoAudioUrl: '',
+    blob: null, name: '', isVideo: false, videoUrl: '',
+    sourceMeta: null, sourceHasAudio: null, author: '', thumbnail: '', lastActiveMedia: null,
     videoDims: { w: 0, h: 0 }, videoDuration: 0,
     audioBuffer: null, origBlob: null, origWavUrl: '', origName: 'original',
     stems: null, stemUrls: {}, voiceTracks: null, voiceWavUrl: '', voiceName: 'voice-changed',
@@ -1084,7 +1113,7 @@ $('audioBtn').onclick=async()=>{
   function stopStudioMedia(keep){
     try{
       document.querySelectorAll('#studioPanel audio, #studioPanel video').forEach(m=>{
-        if(keep==='preview' && (m.id==='vsVideo' || m.id==='vsVideoAudio')) return;
+        if(keep==='preview' && m.id==='vsVideo') return;
         if(keep && keep!=='preview' && m===keep) return;
         try{ if(!m.paused) m.pause(); }catch(e){}
       });
@@ -1249,6 +1278,150 @@ $('audioBtn').onclick=async()=>{
       }
     }
   }
+  /* ---------- Link fetch + export quality helpers ---------- */
+  function resolutionTier(w, h) {
+    h = Number(h) || 0;
+    if (h >= 2160) return '4K';
+    if (h >= 1440) return '1440p QHD';
+    if (h >= 1080) return 'Full HD';
+    if (h >= 720) return 'HD';
+    if (h >= 480) return 'SD';
+    return h ? ('Compact · ' + h + 'p') : 'Source';
+  }
+  function resolveExportDims(srcW, srcH, qValue) {
+    srcW = Math.max(0, Number(srcW) || 0); srcH = Math.max(0, Number(srcH) || 0);
+    if (qValue === 'original' || !srcW || !srcH) {
+      const bitrate = srcH >= 1080 ? 12000000 : srcH >= 720 ? 9000000 : 8000000;
+      return { width: srcW, height: srcH, bitrate, audioBitrate: 192000, label: 'Original Source Quality', targetHeight: srcH, capped: false };
+    }
+    const target = EXPORT_HEIGHTS[qValue] || 1080;
+    const bitrate = qValue === '1080' ? 10000000 : qValue === '720' ? 5000000 : 2200000;
+    const label = qValue === '1080' ? '1080p Full HD' : qValue === '720' ? '720p HD' : '480p Compact';
+    const useH = Math.min(target, srcH);
+    const sc = useH / srcH;
+    let w = Math.max(2, Math.round(srcW * sc / 2) * 2);
+    let h = Math.max(2, Math.round(useH / 2) * 2);
+    if (Math.abs((w / h) - (srcW / srcH)) > 0.02) w = Math.max(2, Math.round(srcW * (h / srcH) / 2) * 2);
+    return { width: w, height: h, bitrate, audioBitrate: 192000, label, targetHeight: target, capped: target > srcH };
+  }
+  function getExportQualityConfig() {
+    const qValue = $('vsExportQuality') ? $('vsExportQuality').value : 'original';
+    let dims = S.videoDims || { w: 0, h: 0 };
+    if ((!dims.w || !dims.h) && S.isVideo) {
+      const v = $('vsVideo'); if (v && v.videoWidth && v.videoHeight) dims = { w: v.videoWidth, h: v.videoHeight };
+    }
+    const c = resolveExportDims(dims.w, dims.h, qValue);
+    return Object.assign({ value: qValue }, c);
+  }
+  function updateExportQualityNote() {
+    const note = $('vsExportQualityNote'); if (!note) return;
+    const q = $('vsExportQuality') ? $('vsExportQuality').value : 'original';
+    const src = S.videoDims && S.videoDims.w && S.videoDims.h ? S.videoDims : { w: 0, h: 0 };
+    const c = resolveExportDims(src.w, src.h, q);
+    const mbps = (c.bitrate / 1e6).toFixed(1).replace(/\.0$/, '');
+    if (!src.w || !src.h) {
+      note.textContent = q === 'original' ? 'Output: exact source resolution · crisp 8–12 Mbps video + 192 kbps audio.' : ('Output: ' + c.label + ' (never upscales) · ' + mbps + ' Mbps video + 192 kbps audio.');
+      return;
+    }
+    let txt = 'Output: ' + c.width + '×' + c.height + ' · ' + mbps + ' Mbps video + 192 kbps audio';
+    if (q === 'original') txt += ' · exact source';
+    else if (c.capped) txt += ' · source is only ' + src.h + 'p (no upscaling)';
+    note.textContent = txt + '.';
+  }
+  function updateSourceBadges() {
+    const badge = $('vsResBadge'), aud = $('vsAudioBadge');
+    if (badge) {
+      const w = S.videoDims && S.videoDims.w, h = S.videoDims && S.videoDims.h;
+      if (S.isVideo && w && h) {
+        badge.textContent = w + '×' + h + ' · ' + resolutionTier(w, h);
+        badge.classList.remove('hide');
+      } else { badge.textContent = ''; badge.classList.add('hide'); }
+    }
+    if (aud) aud.classList.toggle('hide', !(S.isVideo && S.sourceHasAudio === false));
+  }
+  function detectSourceAudio(v) {
+    if (!v) return null;
+    try {
+      if (typeof v.mozHasAudio === 'boolean') return v.mozHasAudio;
+      if (v.audioTracks && typeof v.audioTracks.length === 'number') return v.audioTracks.length > 0;
+      if (typeof v.captureStream === 'function' && v.readyState >= 1) {
+        const st = v.captureStream();
+        const n = st.getAudioTracks ? st.getAudioTracks().length : 0;
+        try { st.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        return n > 0;
+      }
+      if (typeof v.webkitAudioDecodedByteCount === 'number' && v.webkitAudioDecodedByteCount > 0) return true;
+    } catch (e) {}
+    return null;
+  }
+  function refreshSourceAudioBadge(v) {
+    if (!S.isVideo) return;
+    if (S.sourceMeta && S.sourceMeta.hasAudio === true) { S.sourceHasAudio = true; updateSourceBadges(); return; }
+    if (S.sourceMeta && S.sourceMeta.hasAudio === false) { S.sourceHasAudio = false; updateSourceBadges(); return; }
+    const has = detectSourceAudio(v);
+    if (has !== null) { S.sourceHasAudio = has; updateSourceBadges(); }
+    else if (v && typeof v.webkitAudioDecodedByteCount === 'number' && v.webkitAudioDecodedByteCount > 0) { S.sourceHasAudio = true; updateSourceBadges(); }
+  }
+
+  /* ---------- Media Session (keeps playback + PiP alive across browser tab switches) ---------- */
+  const PREVIEW_TITLES = {
+    vsOrigAudio: 'Original audio preview', vsVocals: 'Vocals stem preview', vsMusic: 'Music stem preview',
+    vsVoiceAudio: 'Voice-changed preview', vsMixAudio: 'Mixed audio preview', vsMusicToneAudio: 'Modified music preview',
+    vsReplMusicAudio: 'Extracted music preview', vsOutVideo: 'Exported video preview'
+  };
+  function mediaTitleFor(el) {
+    if (!el) return 'VexelBox Video Studio';
+    if (el.id === 'vsVideo') return (S.name || 'Source video') + (S.sourceMeta && S.sourceMeta.qualityLabel ? ' · ' + S.sourceMeta.qualityLabel : '');
+    if (el.id === 'vsOutVideo') return 'VexelBox mix · ' + (S.name || 'video');
+    return PREVIEW_TITLES[el.id] || 'VexelBox preview';
+  }
+  function setSessionFor(el, playing) {
+    try {
+      if (!('mediaSession' in navigator)) return;
+      if (playing) {
+        if (typeof MediaMetadata === 'function') {
+          const artwork = S.thumbnail ? [{ src: S.thumbnail, sizes: '480x360', type: 'image/jpeg' }] : [];
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: mediaTitleFor(el),
+            artist: ((el.id === 'vsVideo' || el.id === 'vsOutVideo') && S.author) ? S.author : 'VexelBox',
+            album: 'VexelBox Video Studio',
+            artwork: artwork
+          });
+        }
+        navigator.mediaSession.playbackState = 'playing';
+      } else if (S.lastActiveMedia === el) {
+        navigator.mediaSession.playbackState = el.ended ? 'none' : 'paused';
+      }
+    } catch (e) {}
+  }
+  function setMediaPositionFor(el) {
+    try {
+      if (!('mediaSession' in navigator) || typeof navigator.mediaSession.setPositionState !== 'function') return;
+      if (!el || !isFinite(el.duration) || el.duration <= 0) return;
+      const pos = Math.max(0, Math.min(el.duration, Number(el.currentTime) || 0));
+      navigator.mediaSession.setPositionState({ duration: el.duration, playbackRate: el.playbackRate || 1, position: pos });
+    } catch (e) {}
+  }
+  function initMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    const active = () => {
+      let m = S.lastActiveMedia;
+      if (m && (!m.isConnected || !m.src)) m = null;
+      if (!m) {
+        const out = $('vsOutVideo');
+        if (out && out.src) m = out; else m = $('vsVideo');
+      }
+      return m;
+    };
+    const set = (action, fn) => { try { ms.setActionHandler(action, fn); } catch (e) {} };
+    set('play', () => { const m = active(); if (m && m.src) { try { const p = m.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } });
+    set('pause', () => { const m = active(); if (m) { try { m.pause(); } catch (e) {} } });
+    set('stop', () => { const m = active(); if (m) { try { m.pause(); m.currentTime = 0; } catch (e) {} } });
+    set('seekto', (d) => { const m = active(); if (m && d && d.seekTime != null) { try { m.currentTime = Math.max(0, isFinite(m.duration) ? Math.min(m.duration, d.seekTime) : d.seekTime); } catch (e) {} } });
+    set('seekbackward', (d) => { const m = active(); if (m) { try { m.currentTime = Math.max(0, (m.currentTime || 0) - ((d && d.seekOffset) || 10)); } catch (e) {} } });
+    set('seekforward', (d) => { const m = active(); if (m) { try { const t = (m.currentTime || 0) + ((d && d.seekOffset) || 10); m.currentTime = isFinite(m.duration) ? Math.min(m.duration, t) : t; } catch (e) {} } });
+  }
   function syncMixEnhancements() {
     const tone = !!S.musicToneTracks, repl = !!S.replMusicTracks;
     ['vsMixA', 'vsMixB'].forEach((id) => {
@@ -1308,7 +1481,6 @@ $('audioBtn').onclick=async()=>{
     if (S.splitWorker || S.splitBusy || S.splitWarming) terminateSplitWorker();
     S.splitBusy = false; S.splitWarming = false;
     revoke(S.videoUrl); S.videoUrl = '';
-    revoke(S.videoAudioUrl); S.videoAudioUrl = '';
     revoke(S.origWavUrl); S.origWavUrl = '';
     revoke(S.voiceWavUrl); S.voiceWavUrl = '';
     revoke(S.mixWavUrl); S.mixWavUrl = '';
@@ -1316,11 +1488,12 @@ $('audioBtn').onclick=async()=>{
     ['vocals', 'music'].forEach((k) => { if (S.stemUrls[k]) { revoke(S.stemUrls[k]); delete S.stemUrls[k]; } });
     Object.keys(S.mp3Cache).forEach((k) => revoke(S.mp3Cache[k]));
     S.mp3Cache = {}; S.mp3Busy = {};
-    S.blob = null; S.name = ''; S.isVideo = false; S.videoAudioBlob = null; S.audioBuffer = null; S.origBlob = null;
+    S.blob = null; S.name = ''; S.isVideo = false; S.sourceMeta = null; S.sourceHasAudio = null; S.author = ''; S.thumbnail = ''; S.lastActiveMedia = null;
+    S.audioBuffer = null; S.origBlob = null; S.videoDims = { w: 0, h: 0 }; S.videoDuration = 0;
     S.stems = null; S.voiceTracks = null; S.mixTracks = null; S.mixBlob = null; S.musicToneTracks = null; S.replMusicTracks = null;
     S.voiceLabel = ''; S.musicToneLabel = ''; S.replMusicLabel = ''; S.outNoteShort = '';
     const v = $('vsVideo'); if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} }
-    ['vsOrigAudio', 'vsVocals', 'vsMusic', 'vsVoiceAudio', 'vsMixAudio', 'vsOutVideo', 'vsVideoAudio', 'vsMusicToneAudio', 'vsReplMusicAudio'].forEach((id) => {
+    ['vsOrigAudio', 'vsVocals', 'vsMusic', 'vsVoiceAudio', 'vsMixAudio', 'vsOutVideo', 'vsMusicToneAudio', 'vsReplMusicAudio'].forEach((id) => {
       const e = $(id); if (!e) return;
       try { e.pause(); } catch (x) {}
       e.removeAttribute('src'); try { e.load(); } catch (x) {}
@@ -1357,32 +1530,42 @@ $('audioBtn').onclick=async()=>{
     const n2 = $('vsNext2'); if (n2) n2.disabled = true;
     if ($('vsMixA')) $('vsMixA').value = 'orig';
     if ($('vsMixB')) $('vsMixB').value = 'none';
-    syncMixEnhancements(); syncLaneAvailability(); resetFlow(); resetVisualRuntime();
+    S.videoDims = { w: 0, h: 0 }; S.videoDuration = 0;
+    const vb = $('vsResBadge'); if (vb) { vb.textContent = ''; vb.classList.add('hide'); }
+    const ab = $('vsAudioBadge'); if (ab) ab.classList.add('hide');
+    syncMixEnhancements(); syncLaneAvailability(); resetFlow(); resetVisualRuntime(); updateExportQualityNote();
   }
 
-  function setVideoFromBlob(blob, name, audioBlob) {
+  function setVideoFromBlob(blob, name, meta) {
     resetStudio();
+    meta = (meta && typeof meta === 'object') ? meta : {};
     S.blob = blob; S.name = name || 'video.mp4';
     S.isVideo = /^video\//i.test(blob.type || '') || /\.(mp4|mov|webm|m4v|mkv)$/i.test(S.name);
     S.videoUrl = URL.createObjectURL(blob);
-    S.videoAudioBlob = audioBlob || null;
-    if (S.videoAudioBlob) {
-      S.videoAudioUrl = URL.createObjectURL(S.videoAudioBlob);
-      const va = $('vsVideoAudio');
-      if (va) { va.src = S.videoAudioUrl; try { va.load(); } catch (e) {} }
-    }
+    S.sourceMeta = meta;
+    S.author = meta.author || '';
+    S.thumbnail = meta.thumbnail || '';
+    S.sourceHasAudio = typeof meta.hasAudio === 'boolean' ? meta.hasAudio : null;
+    const qualityTag = meta.qualityLabel ? (' \u00b7 ' + meta.qualityLabel) : '';
     $('vsTools').classList.remove('hide');
-    $('vsInfo').textContent = S.name + ' \u00b7 ' + mb(blob.size) + (audioBlob ? ' \u00b7 audio track' : '');
+    $('vsInfo').textContent = S.name + ' \u00b7 ' + mb(blob.size) + qualityTag + ((meta.muxed && !/native audio/i.test(qualityTag)) ? ' \u00b7 native muxed audio' : '');
     $('vsExtract').disabled = false;
-    st('vsLoadStatus', 'Loaded ' + S.name + ' \u00b7 ' + mb(blob.size) + (audioBlob ? ' (video + audio streams)' : ''), 'ok');
+    st('vsLoadStatus', 'Loaded ' + S.name + ' \u00b7 ' + mb(blob.size) + qualityTag + (meta.muxed ? ' \u00b7 video + audio ready' : ''), 'ok');
+    updateSourceBadges();
     if (S.isVideo) {
       $('vsVideoBox').classList.remove('hide');
       const v = $('vsVideo');
+      v.muted = false; v.volume = 1; v.playsInline = true; v.controls = true; v.preload = 'auto';
       v.onloadedmetadata = () => {
         S.videoDims = { w: v.videoWidth || 0, h: v.videoHeight || 0 };
         S.videoDuration = v.duration || 0;
-        $('vsMeta').textContent = 'Video ' + S.videoDims.w + '\u00d7' + S.videoDims.h + ' \u00b7 duration ' + fmtTime(S.videoDuration) + ' \u00b7 ' + S.name + (S.videoAudioBlob ? ' \u00b7 separate audio track loaded' : '');
+        updateSourceBadges(); updateExportQualityNote();
+        const audioNote = (S.sourceHasAudio === true || meta.muxed || meta.hasAudio === true) && !/native audio/i.test(qualityTag) ? ' \u00b7 native audio track' : '';
+        $('vsMeta').textContent = 'Video ' + S.videoDims.w + '\u00d7' + S.videoDims.h + ' \u00b7 duration ' + fmtTime(S.videoDuration) + ' \u00b7 ' + S.name + qualityTag + audioNote;
       };
+      v.onloadeddata = () => refreshSourceAudioBadge(v);
+      v.oncanplay = () => refreshSourceAudioBadge(v);
+      v.onplaying = () => refreshSourceAudioBadge(v);
       v.onerror = () => { $('vsMeta').textContent = 'Preview not available for this container \u2014 press Extract audio if it contains an audio track.'; };
       v.src = S.videoUrl; try { v.load(); } catch (e) {}
     } else {
@@ -1390,8 +1573,7 @@ $('audioBtn').onclick=async()=>{
     }
     markFlowDone(1); unlockFlowStep(2);
     openFlowStep(2, { scroll: true });
-    syncLaneAvailability();
-    resetVisualRuntime();
+    syncLaneAvailability(); resetVisualRuntime(); updateExportQualityNote();
     setTimeout(warmupSplit, 250);
   }
 
@@ -1423,11 +1605,17 @@ $('audioBtn').onclick=async()=>{
     $('vsLoadProgWrap').classList.remove('hide');
     $('vsLoadBar').style.width = '0%';
     st('vsLoadStatus', label);
-    const resp = await fetch(url, { mode: 'cors', credentials: 'omit' });
+    const resp = await fetch(url, { mode: 'cors', credentials: 'omit', cache: 'no-store' });
+    const respCt = (resp.headers.get('Content-Type') || '').toLowerCase();
+    if (resp.ok && (resp.headers.get('X-VexelBox-Error') === '1' || respCt.indexOf('application/json') === 0)) {
+      let jmsg = 'Video stream temporarily unavailable.';
+      try { const j = await resp.json(); if (j && j.error) jmsg = j.error; } catch (e) {}
+      const jerr = new Error(jmsg); jerr.soft = true; throw jerr;
+    }
     if (!resp.ok) {
       let msg = 'HTTP ' + resp.status;
       try { const txt = await resp.text(); if (txt) { try { const j = JSON.parse(txt); if (j && j.error) msg = j.error; else msg = txt.slice(0, 140); } catch (e) { msg = txt.slice(0, 140); } } } catch (e) {}
-      throw new Error(msg);
+      const err = new Error(msg); err.status = resp.status; throw err;
     }
     let total = Number(resp.headers.get('Content-Length') || 0);
     if (!total) { try { total = Number(new URL(url, location.href).searchParams.get('clen') || 0); } catch (e) {} }
@@ -1455,114 +1643,525 @@ $('audioBtn').onclick=async()=>{
     return blob;
   }
 
-  async function loadYouTubeLink(u, fallbackId) {
-    const id = ytIdFromUrl(u.href) || fallbackId || '';
-    if (!id) throw new Error('Invalid YouTube link.');
-    st('vsLoadStatus', 'Video Bot: reading YouTube link...');
-    let info = null, lastErr = null;
-    for (const base of YT_API_BASES) {
-      const ctl = new AbortController();
-      const to = setTimeout(() => ctl.abort(), 15000);
-      try {
-        const r = await fetch(base + '/api/v1/videos/' + encodeURIComponent(id) + '?fields=title,author,lengthSeconds,adaptiveFormats,formatStreams&local=true', { headers: { Accept: 'application/json' }, signal: ctl.signal });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const j = await r.json();
-        if (j && ((j.adaptiveFormats && j.adaptiveFormats.length) || (j.formatStreams && j.formatStreams.length))) { info = j; break; }
-        lastErr = new Error('No streams found');
-      } catch (e) { lastErr = e; }
-      finally { clearTimeout(to); }
+  /* ---------- In-browser video-only + audio-only mux (mp4box.js + mp4-muxer) ---------- */
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      const existing = Array.from(document.scripts).find((s) => s.src === src);
+      if (existing) {
+        if (existing.dataset.vxLoaded === '1') { resolve(); return; }
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error('Could not load video muxer library.')), { once: true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src; s.async = true; s.dataset.vxDyn = '1';
+      s.onload = () => { s.dataset.vxLoaded = '1'; resolve(); };
+      s.onerror = () => { try { s.remove(); } catch (e) {} reject(new Error('Could not load video muxer library.')); };
+      document.head.appendChild(s);
+    });
+  }
+  async function ensureMp4Box() {
+    if (window.MP4Box) return window.MP4Box;
+    if (!MUX.mp4boxPromise) {
+      MUX.mp4boxPromise = loadScriptOnce(MP4BOX_URL).then(() => {
+        if (!window.MP4Box) throw new Error('MP4 parser unavailable.');
+        return window.MP4Box;
+      }).catch((e) => { MUX.mp4boxPromise = null; throw e; });
     }
-    if (!info) throw new Error('could not fetch this YouTube link right now' + (lastErr && lastErr.message ? ' (' + lastErr.message + ')' : '') + '.');
-    const af = (info.adaptiveFormats || []).filter((f) => f && f.url);
-    const fs = (info.formatStreams || []).filter((f) => f && f.url && String(f.type || '').startsWith('video/'));
-    const title = (info.title || 'youtube-video').replace(/[^\w\u0600-\u06FF .-]+/g, '').trim().slice(0, 70) || 'youtube-video';
-    if (fs.length) {
-      const f = fs[0];
-      const blob = await fetchBlobProgress(f.url, 'Video Bot: downloading video...', Number(f.clen) || 0);
-      const b2 = new Blob([blob], { type: String(f.type || 'video/mp4').split(';')[0] });
-      setVideoFromBlob(b2, title + '.mp4', null);
-      st('vsLoadStatus', 'Loaded from YouTube via Video Bot: ' + title, 'ok');
+    return MUX.mp4boxPromise;
+  }
+  async function ensureMp4Muxer() {
+    if (!MUX.mp4muxerPromise) {
+      MUX.mp4muxerPromise = import(MP4MUXER_URL).catch((e) => { MUX.mp4muxerPromise = null; throw new Error('MP4 muxer unavailable.'); });
+    }
+    return MUX.mp4muxerPromise;
+  }
+  function findEsdsDsi(esd) {
+    let dsi = null;
+    const walk = (d) => {
+      if (!d || dsi) return;
+      for (const x of (d.descs || [])) {
+        if (x.tag === 5 && x.data) { dsi = new Uint8Array(x.data); return; }
+        walk(x);
+        if (dsi) return;
+      }
+    };
+    walk(esd);
+    return dsi;
+  }
+  async function demuxMp4Blob(blob, wantedType) {
+    const MP4Box = await ensureMp4Box();
+    return await new Promise((resolve, reject) => {
+      let file = null, track = null, samples = [], raw = null, finished = false;
+      const fail = (e) => { if (finished) return; finished = true; reject(e instanceof Error ? e : new Error(String(e))); };
+      function finish() {
+        if (finished) return;
+        if (!track || !samples.length) { fail(new Error('No ' + wantedType + ' samples were found in the stream.')); return; }
+        finished = true;
+        try {
+          const trak = file.getTrackById(track.id);
+          const entry = trak.mdia.minf.stbl.stsd.entries[0];
+          const u8 = new Uint8Array(raw);
+          let desc = null;
+          if (wantedType === 'video') {
+            const box = entry.avcC || entry.av1C || entry.hvcC;
+            if (box) desc = u8.slice(box.start + box.hdr_size, box.start + box.size);
+          } else if (entry.esds) {
+            desc = findEsdsDsi(entry.esds.esd);
+            if (!desc) {
+              const box = entry.esds;
+              const bytes = u8.slice(box.start + box.hdr_size, box.start + box.size);
+              for (let i = 0; i < bytes.length - 2; i++) {
+                if (bytes[i] === 0x05) { const len = bytes[i + 1]; if (len > 0 && len < 32 && i + 2 + len <= bytes.length) { desc = bytes.slice(i + 2, i + 2 + len); break; } }
+              }
+            }
+          }
+          if (!desc || !desc.length) throw new Error('Missing codec description in ' + wantedType + ' stream.');
+          resolve({ track, samples, desc });
+        } catch (e) { fail(e); }
+      }
+      try {
+        file = MP4Box.createFile();
+        file.onError = (e) => fail(new Error('Could not parse ' + wantedType + ' stream: ' + String(e)));
+        file.onReady = (info) => {
+          try {
+            const tracks = (info.tracks || []);
+            let tr = tracks.find((x) => x.type === wantedType);
+            if (!tr) { fail(new Error('No ' + wantedType + ' track in this stream.')); return; }
+            track = tr;
+            file.onSamples = (id, user, list) => {
+              if (list && list.length) { for (const s of list) samples.push(s); }
+              if (samples.length >= (track.nb_samples || 1)) finish();
+            };
+            file.setExtractionOptions(track.id, null, { nbSamples: 1000000 });
+            file.start();
+          } catch (e) { fail(e); }
+        };
+        blob.arrayBuffer().then((ab) => {
+          raw = ab; ab.fileStart = 0;
+          try { file.appendBuffer(ab); file.flush(); } catch (e) { fail(e); return; }
+          setTimeout(finish, 1500);
+        }).catch(fail);
+      } catch (e) { fail(e); }
+    });
+  }
+  async function muxSeparateVideoAudio(videoBlob, audioBlob) {
+    if (!videoBlob || !audioBlob) throw new Error('Missing video or audio stream for muxing.');
+    const [v, a, MuxLib] = await Promise.all([demuxMp4Blob(videoBlob, 'video'), demuxMp4Blob(audioBlob, 'audio'), ensureMp4Muxer()]);
+    const vCodec = String(v.track.codec || '').toLowerCase();
+    const aCodec = String(a.track.codec || '').toLowerCase();
+    if (!/^avc|avc1|avc3/.test(vCodec)) throw new Error('This video stream codec cannot be muxed in-browser (' + (vCodec || 'unknown') + ').');
+    if (!/^mp4a|^aac/.test(aCodec)) throw new Error('This audio stream codec cannot be muxed in-browser (' + (aCodec || 'unknown') + ').');
+    const width = Number(v.track.video && v.track.video.width) || Number(v.track.track_width) || 0;
+    const height = Number(v.track.video && v.track.video.height) || Number(v.track.track_height) || 0;
+    if (!width || !height) throw new Error('Video dimensions are missing from the stream.');
+    const Muxer = MuxLib.Muxer, ArrayBufferTarget = MuxLib.ArrayBufferTarget;
+    const target = new ArrayBufferTarget();
+    const muxer = new Muxer({
+      target, fastStart: 'in-memory', firstTimestampBehavior: 'offset',
+      video: { codec: 'avc', width, height },
+      audio: { codec: 'aac', numberOfChannels: (a.track.audio && a.track.audio.channel_count) || 2, sampleRate: (a.track.audio && a.track.audio.sample_rate) || 44100 }
+    });
+    const vts = Number(v.track.timescale) || 90000;
+    const vMeta = { decoderConfig: { codec: v.track.codec, description: v.desc } };
+    let vCount = 0;
+    for (const s of v.samples) {
+      const ts = Math.round((Number(s.cts) || 0) * 1000000 / vts);
+      const dur = Math.max(1, Math.round((Number(s.duration) || 0) * 1000000 / vts));
+      const cto = Math.max(0, Math.round(((Number(s.cts) || 0) - (Number(s.dts) || 0)) * 1000000 / vts));
+      const data = s.data instanceof Uint8Array ? s.data : new Uint8Array(s.data);
+      muxer.addVideoChunkRaw(data, s.is_sync ? 'key' : 'delta', ts, dur, vMeta, cto);
+      vCount++;
+    }
+    const ats = Number(a.track.timescale) || 44100;
+    const aMeta = { decoderConfig: { codec: a.track.codec, description: a.desc } };
+    let aCount = 0;
+    for (const s of a.samples) {
+      const ts = Math.round((Number(s.cts) || 0) * 1000000 / ats);
+      const dur = Math.max(1, Math.round((Number(s.duration) || 0) * 1000000 / ats));
+      const data = s.data instanceof Uint8Array ? s.data : new Uint8Array(s.data);
+      muxer.addAudioChunkRaw(data, 'key', ts, dur, aMeta);
+      aCount++;
+    }
+    if (!vCount || !aCount) throw new Error('Empty video or audio samples.');
+    muxer.finalize();
+    const blob = new Blob([target.buffer], { type: 'video/mp4' });
+    if (!blob.size) throw new Error('Muxed MP4 is empty.');
+    return { blob, width, height, videoCodec: vCodec, audioCodec: aCodec };
+  }
+
+  /* ---------- Fetch helpers, quality selection and fallbacks ---------- */
+  function fetchTimeout(url, opts, ms) {
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), ms || 20000);
+    return fetch(url, Object.assign({}, opts || {}, { signal: ctl.signal })).finally(() => clearTimeout(to));
+  }
+  async function fetchWorkerJson(path) {
+    const r = await fetchTimeout(BOT_BASE + path, { headers: { Accept: 'application/json' }, cache: 'no-store' }, 30000);
+    let data = null;
+    try { data = await r.json(); } catch (e) { throw new Error('Video Bot returned an invalid response.'); }
+    if (!r.ok || !data || !data.ok) throw new Error((data && data.error) || 'Video Bot could not read this link.');
+    return data;
+  }
+  function getLinkQuality() { return $('vsLinkQuality') ? $('vsLinkQuality').value : 'best'; }
+  function targetFetchHeight(q) { return q === '360' ? 360 : q === '480' ? 480 : q === '720' ? 720 : 1080; }
+  function streamHeight(s) {
+    const h = Number(s && s.height) || 0;
+    if (h) return h;
+    const m = String((s && (s.qualityLabel || s.quality)) || '').match(/(\d{3,4})/);
+    return m ? Number(m[1]) : 0;
+  }
+  function selectPair(pairs, q) {
+    const usable = (pairs || []).filter((p) => p && (p.muxed || (p.video && p.audio)));
+    if (!usable.length) return null;
+    const target = targetFetchHeight(q);
+    const sorted = usable.slice().sort((a, b) => (Number(b.height) || 0) - (Number(a.height) || 0));
+    const below = sorted.filter((p) => (Number(p.height) || 0) <= target);
+    return below.length ? below[0] : sorted[sorted.length - 1];
+  }
+  function selectStreamForQuality(streams, q) {
+    const list = (streams || []).filter((s) => s && s.url);
+    if (!list.length) return null;
+    const nonAudio = list.filter((s) => s.kind !== 'audio');
+    const pool = nonAudio.length ? nonAudio : list;
+    const target = targetFetchHeight(q);
+    const rated = pool.map((s, i) => ({ s, h: streamHeight(s), i })).sort((a, b) => (b.h - a.h) || (a.i - b.i));
+    const withH = rated.filter((x) => x.h > 0);
+    if (!withH.length) return rated[0].s;
+    const below = withH.filter((x) => x.h <= target);
+    return (below.length ? below[0] : withH[withH.length - 1]).s;
+  }
+  function isDirectMediaUrl(href) {
+    try {
+      const u = new URL(href, location.href);
+      if (/\.(mp4|m4v|webm|mov|mkv|avi|mp3|m4a|wav|ogg|opus)(?:$|[?#])/i.test(u.pathname)) return true;
+      if (/googlevideo\.com\/videoplayback/i.test(u.hostname + u.pathname)) return true;
+      if (/mime=(?:video|audio)/i.test(u.search)) return true;
+    } catch (e) {}
+    return false;
+  }
+  function extFromStream(s) {
+    const blobType = String((s && s.mime) || '').toLowerCase();
+    const url = String((s && s.url) || '');
+    if (/webm/.test(blobType) || /\.webm(?:$|[?#])/i.test(url)) return 'webm';
+    if (/mp4|m4v/.test(blobType) || /\.(mp4|m4v)(?:$|[?#])/i.test(url)) return 'mp4';
+    if (/audio\/(mpeg|mp3)/.test(blobType) || /\.mp3(?:$|[?#])/i.test(url)) return 'mp3';
+    if (/wav/.test(blobType) || /\.wav(?:$|[?#])/i.test(url)) return 'wav';
+    if (/audio\/mp4|m4a/.test(blobType) || /\.m4a(?:$|[?#])/i.test(url)) return 'm4a';
+    return 'mp4';
+  }
+  function workerStreamUrl(stream, videoId) {
+    const p = new URLSearchParams();
+    p.set('url', stream.url);
+    if (stream.referer) p.set('referer', stream.referer);
+    if (stream.source) p.set('source', stream.source);
+    if (stream.client) p.set('client', stream.client);
+    if (videoId) p.set('id', videoId);
+    if (stream.itag) p.set('itag', String(stream.itag));
+    if (stream.kind) p.set('kind', stream.kind);
+    return BOT_BASE + '/stream?' + p.toString();
+  }
+  async function fetchStreamBlob(stream, label, videoId) {
+    let firstErr = null;
+    if (!stream || !stream.url) throw new Error('Missing video stream URL.');
+    if (stream.via === 'invidious') {
+      try {
+        return await fetchBlobProgress(stream.url, label, Number(stream.contentLength) || 0);
+      } catch (e) { firstErr = e; }
+      try {
+        return await fetchBlobProgress(workerStreamUrl(stream, videoId), label, Number(stream.contentLength) || 0);
+      } catch (e2) { throw firstErr || e2; }
+    }
+    try {
+      return await fetchBlobProgress(workerStreamUrl(stream, videoId), label, Number(stream.contentLength) || 0);
+    } catch (e) {
+      firstErr = e;
+      /* Direct fallback only for same-origin/local streams; remote CDN streams stay behind the Worker proxy. */
+      if (String(stream.url).indexOf(location.origin + '/') === 0) {
+        try { return await fetchBlobProgress(stream.url, label, Number(stream.contentLength) || 0); } catch (e2) { throw firstErr || e2; }
+      }
+      throw firstErr;
+    }
+  }
+  function cleanTitleClient(s, fallback) {
+    return String(s || '').replace(/[^\w\u0600-\u06FF .\-|:&()!?,]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || fallback || 'video';
+  }
+  function friendlyLoadError(err) {
+    let msg = (err && err.message) ? String(err.message) : 'Could not load this link.';
+    msg = msg.replace(/Video Bot:\s*/gi, '')
+      .replace(/\bHTTP\s*403\b/gi, 'temporarily unavailable')
+      .replace(/Forbidden/gi, 'unavailable')
+      .replace(/Failed to fetch/gi, 'connection blocked or offline')
+      .replace(/\s+/g, ' ').trim();
+    if (!msg) msg = 'Could not load this link right now. Please try again.';
+    if (!/[.!]$/.test(msg)) msg += '.';
+    return msg.length > 190 ? msg.slice(0, 187) + '...' : msg;
+  }
+  function buildPairsFromStreams(streams) {
+    const list = (streams || []).filter((s) => s && s.url);
+    const vids = list.filter((s) => s.kind === 'muxed' || s.kind === 'video').slice().sort((a, b) => (Number(b.height) || 0) - (Number(a.height) || 0));
+    const auds = list.filter((s) => s.kind === 'audio');
+    const scoreAudio = (s) => {
+      let v = 0;
+      if (s.container === 'mp4' || /mp4|m4a/i.test(String(s.mime || ''))) v += 600;
+      if (/mp4a|aac/.test(String(s.codec || s.mime || ''))) v += 400;
+      else if (/opus/.test(String(s.codec || s.mime || ''))) v += 150;
+      v += Math.min(250, (Number(s.audioBitrate || s.bitrate) || 0) / 1000);
+      return v;
+    };
+    const bestAudio = auds.slice().sort((a, b) => scoreAudio(b) - scoreAudio(a))[0] || null;
+    if (!vids.length) return [];
+    const heights = Array.from(new Set(vids.map((v) => Number(v.height) || 0).filter((h) => h > 0))).sort((a, b) => b - a);
+    if (!heights.length) {
+      const muxed = vids.find((v) => v.kind === 'muxed') || null;
+      const video = vids.find((v) => v.kind === 'video') || null;
+      return [{
+        quality: 'source', label: 'Available quality', width: (muxed || video || {}).width || 0, height: (muxed || video || {}).height || 0,
+        muxed: muxed ? muxed.url : null, video: video ? video.url : null, audio: video && bestAudio ? bestAudio.url : null,
+        muxedStream: muxed, videoStream: video, audioStream: bestAudio, needsMux: !!(video && bestAudio)
+      }];
+    }
+    return heights.map((h) => {
+      const at = vids.filter((v) => (Number(v.height) || 0) === h);
+      const muxed = at.find((v) => v.kind === 'muxed') || null;
+      const video = at.find((v) => v.kind === 'video') || null;
+      const q = h >= 1080 ? '1080p' : h >= 720 ? '720p' : h >= 480 ? '480p' : h + 'p';
+      const label = h >= 1080 ? '1080p Full HD' : h >= 720 ? '720p HD' : h >= 480 ? '480p' : h + 'p';
+      const vs = video || muxed || {};
+      return {
+        quality: q, label, width: Number(vs.width) || 0, height: h, fps: Number(vs.fps) || 0,
+        muxed: muxed ? muxed.url : null, video: video ? video.url : null, audio: video && bestAudio ? bestAudio.url : null,
+        muxedStream: muxed, videoStream: video, audioStream: bestAudio, needsMux: !!(video && bestAudio), bitrate: Number(vs.bitrate) || 0
+      };
+    });
+  }
+  function normalizeInvidiousData(info, id) {
+    const streams = [];
+    const parseMime = (mime) => {
+      const m = String(mime || '').match(/^(video|audio)\/([^;]+)(?:;\s*codecs\s*=\s*"?([^";]+)"?)?/i);
+      return m ? { media: m[1].toLowerCase(), container: m[2].toLowerCase(), codec: (m[3] || '').toLowerCase() } : { media: 'video', container: 'mp4', codec: '' };
+    };
+    const add = (f, kindHint, section) => {
+      if (!f || !f.url) return;
+      const mi = parseMime(f.type || f.mimeType || '');
+      const isAudio = mi.media === 'audio';
+      const height = Number(f.height) || (f.qualityLabel ? Number(String(f.qualityLabel).replace(/[^\d]/g, '')) : 0) || 0;
+      let kind = isAudio ? 'audio' : (kindHint === 'muxed' ? 'muxed' : 'video');
+      if (isAudio) kind = 'audio';
+      const st = {
+        url: f.url, kind, height, width: Number(f.width) || 0,
+        qualityLabel: isAudio ? (f.audioQuality || 'Audio') : (f.qualityLabel || (height ? height + 'p' : 'Video')),
+        mime: (f.type || f.mimeType || (isAudio ? 'audio/mp4' : 'video/mp4')),
+        container: mi.container === 'webm' ? 'webm' : 'mp4', codec: mi.codec,
+        bitrate: Number(f.bitrate) || 0, audioBitrate: isAudio ? (Number(f.bitrate) || (f.audioQuality === 'AUDIO_QUALITY_MEDIUM' ? 128000 : 0)) : 0,
+        contentLength: Number(f.clen) || null, itag: Number(f.itag) || 0,
+        referer: 'https://www.youtube.com/', source: 'https://www.youtube.com/watch?v=' + id, origin: 'https://www.youtube.com', client: '', via: 'invidious'
+      };
+      streams.push(st);
+    };
+    for (const f of (info.formatStreams || [])) add(f, 'muxed', 'formatStreams');
+    for (const f of (info.adaptiveFormats || [])) {
+      const mi = parseMime(f.type || f.mimeType || '');
+      add(f, mi.media === 'audio' ? 'audio' : 'video', 'adaptiveFormats');
+    }
+    return {
+      ok: true, kind: 'youtube', id, title: info.title || 'youtube-video', author: info.author || '',
+      thumbnail: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg', streams,
+      pairs: buildPairsFromStreams(streams)
+    };
+  }
+  function setLoadedSuccess(sourceLabel, title, extra, statusText) {
+    st('vsLoadStatus', statusText || ('Loaded from ' + sourceLabel + ': ' + title + (extra ? ' \u00b7 ' + extra : '')), 'ok');
+  }
+  async function downloadPairAndLoad(data, pair, title, author, id, sourceLabel) {
+    const qlabel = pair.label || pair.quality || ((pair.height || '') + 'p');
+    const metaBase = { author: author || '', thumbnail: data.thumbnail || '', hasAudio: true, source: sourceLabel };
+    const videoSt = pair.videoStream || (pair.video ? ((data.streams || []).find((s) => s.url === pair.video) || { url: pair.video, kind: 'video', referer: 'https://www.youtube.com/', source: 'https://www.youtube.com/watch?v=' + id }) : null);
+    const audioSt = pair.audioStream || (pair.audio ? ((data.streams || []).find((s) => s.url === pair.audio) || { url: pair.audio, kind: 'audio', referer: 'https://www.youtube.com/', source: 'https://www.youtube.com/watch?v=' + id }) : null);
+    const muxedSt = pair.muxedStream || (pair.muxed ? ((data.streams || []).find((s) => s.url === pair.muxed) || { url: pair.muxed, kind: 'muxed', referer: 'https://www.youtube.com/', source: 'https://www.youtube.com/watch?v=' + id }) : null);
+    const outName = /\.(mp4|webm|mov|mkv|m4v)$/i.test(title) ? title : title + '.mp4';
+    const muxedMeta = (stream) => ({
+      author: metaBase.author, thumbnail: metaBase.thumbnail, hasAudio: true, muxed: true, source: sourceLabel,
+      qualityLabel: qlabel + ((stream && stream.width && stream.height) ? ' \u00b7 ' + stream.width + '\u00d7' + stream.height + ' \u00b7 native audio' : ' \u00b7 native audio'),
+      width: (stream && stream.width) || pair.width || 0, height: (stream && stream.height) || pair.height || 0
+    });
+    if (videoSt && audioSt) {
+      try {
+        const vBlob = await fetchStreamBlob(videoSt, 'Downloading ' + qlabel + ' video', id);
+        const aBlob = await fetchStreamBlob(audioSt, 'Downloading ' + qlabel + ' audio', id);
+        st('vsLoadStatus', 'Muxing ' + qlabel + ' video + audio into one playable MP4...');
+        $('vsLoadProgWrap').classList.remove('hide'); $('vsLoadBar').style.width = '100%';
+        const muxed = await muxSeparateVideoAudio(vBlob, aBlob);
+        const finalLabel = qlabel + ' \u00b7 ' + muxed.width + '\u00d7' + muxed.height + ' \u00b7 native audio';
+        setVideoFromBlob(muxed.blob, outName, {
+          author: metaBase.author, thumbnail: metaBase.thumbnail, hasAudio: true, muxed: true, source: sourceLabel,
+          qualityLabel: finalLabel, width: muxed.width, height: muxed.height
+        });
+        setLoadedSuccess(sourceLabel, title, muxed.width + '\u00d7' + muxed.height + ' \u00b7 ' + qlabel + ' \u00b7 video + audio muxed');
+        return;
+      } catch (muxErr) {
+        if (muxedSt) {
+          const fallback = await fetchStreamBlob(muxedSt, 'Downloading ' + qlabel + ' muxed video', id);
+          setVideoFromBlob(fallback, outName, muxedMeta(muxedSt));
+          setLoadedSuccess(sourceLabel, title, qlabel + ' \u00b7 muxed stream');
+          return;
+        }
+        throw muxErr;
+      }
+    }
+    if (muxedSt) {
+      const blob = await fetchStreamBlob(muxedSt, 'Downloading ' + qlabel + ' video', id);
+      setVideoFromBlob(blob, outName, muxedMeta(muxedSt));
+      setLoadedSuccess(sourceLabel, title, qlabel + ((muxedSt.width && muxedSt.height) ? ' \u00b7 ' + muxedSt.width + '\u00d7' + muxedSt.height : '') + ' \u00b7 muxed video + audio');
       return;
     }
-    const pickVideo = () => {
-      const mp4 = af.filter((f) => String(f.type || '').startsWith('video/mp4'));
-      const pool = mp4.length ? mp4 : af.filter((f) => String(f.type || '').startsWith('video/'));
-      const rank = (f) => {
-        const ty = String(f.type || ''); const q = String(f.qualityLabel || '');
-        return (ty.indexOf('avc1') >= 0 ? 100 : ty.indexOf('av01') >= 0 ? 40 : 60) + (q === '360p' ? 90 : q === '480p' ? 80 : q === '240p' ? 70 : q === '720p' ? 60 : 50);
-      };
-      return pool.sort((a, b) => rank(b) - rank(a))[0] || null;
-    };
-    const pickAudio = () => {
-      const mp4 = af.filter((f) => String(f.type || '').startsWith('audio/mp4'));
-      const pool = mp4.length ? mp4 : af.filter((f) => String(f.type || '').startsWith('audio/'));
-      const rank = (f) => (f.audioQuality === 'AUDIO_QUALITY_MEDIUM' ? 90 : f.audioQuality === 'AUDIO_QUALITY_LOW' ? 60 : 70) + (Number(f.bitrate) || 0) / 1000000;
-      return pool.sort((a, b) => rank(b) - rank(a))[0] || null;
-    };
-    const vf = pickVideo(), auf = pickAudio();
-    if (!vf || !auf) throw new Error('this YouTube video has no downloadable streams.');
-    const vblob = await fetchBlobProgress(vf.url, 'Video Bot: downloading video...', Number(vf.clen) || 0);
-    const ablob = await fetchBlobProgress(auf.url, 'Video Bot: downloading audio...', Number(auf.clen) || 0);
-    const vb = new Blob([vblob], { type: String(vf.type || 'video/mp4').split(';')[0] });
-    const ab = new Blob([ablob], { type: String(auf.type || 'audio/mp4').split(';')[0] });
-    setVideoFromBlob(vb, title + '.mp4', ab);
-    st('vsLoadStatus', 'Loaded from YouTube via Video Bot: ' + title + ' (video + audio)', 'ok');
+    throw new Error('No playable video + audio stream is available for this link.');
   }
-
-  async function loadViaBot(u) {
-    st('vsLoadStatus', 'Video Bot: resolving link...');
-    const rr = await fetch(BOT_BASE + '/resolve?url=' + encodeURIComponent(u.href), { headers: { Accept: 'application/json' } });
-    let data = null;
-    try { data = await rr.json(); } catch (e) { throw new Error('returned an invalid response.'); }
-    if (!data || !data.ok) throw new Error((data && data.error) || 'could not read this link.');
-    if (data.kind === 'youtube') { return await loadYouTubeLink(u, data.id); }
-    const mediaUrl = data.mediaUrl || (data.candidates && data.candidates[0]) || '';
-    if (!mediaUrl) throw new Error('no direct video found on that page.');
-    const title = (data.title || '').replace(/[^\w\u0600-\u06FF .-]+/g, '').trim().slice(0, 70) || 'video';
-    let blob;
+  async function loadYouTubeFromData(data, quality) {
+    const streams = data.streams || [];
+    let pairs = (Array.isArray(data.pairs) && data.pairs.length) ? data.pairs : buildPairsFromStreams(streams);
+    if (!pairs.length) throw new Error('This YouTube link has no downloadable streams.');
+    const pair = selectPair(pairs, quality);
+    if (!pair) throw new Error('No playable video stream was found for this YouTube link.');
+    const title = cleanTitleClient(data.title || 'youtube-video', 'youtube-video');
+    const author = data.author || '';
+    const id = data.id || ytIdFromUrl(data.url || '') || '';
+    let lastErr = null;
     try {
-      blob = await fetchBlobProgress(BOT_BASE + '/stream?url=' + encodeURIComponent(mediaUrl), 'Video Bot: downloading video...', 0);
-    } catch (e) {
-      blob = await fetchBlobProgress(mediaUrl, 'Video Bot: downloading video...', 0);
+      await downloadPairAndLoad(data, pair, title, author, id, 'YouTube');
+      return;
+    } catch (e) { lastErr = e; }
+    const alts = pairs.filter((p) => p !== pair).sort((a, b) => Math.abs((Number(a.height) || 0) - (Number(pair.height) || 0)) - Math.abs((Number(b.height) || 0) - (Number(pair.height) || 0)));
+    for (const alt of alts.slice(0, 2)) {
+      try { await downloadPairAndLoad(data, alt, title, author, id, 'YouTube'); return; } catch (e) { lastErr = e; }
     }
-    let name = title;
-    const clean = mediaUrl.split('?')[0];
-    const extM = clean.match(/\.(mp4|webm|mov|m4v|mkv|mp3|wav|m4a|ogg|opus)$/i);
-    if (!/\.(mp4|webm|mov|m4v|mkv|mp3|wav|m4a|ogg|opus)$/i.test(name)) name += '.' + (extM ? extM[1].toLowerCase() : 'mp4');
-    if (!blob.type || !/^(video|audio)\//i.test(blob.type)) {
-      blob = new Blob([blob], { type: /\.(mp3|wav|m4a|ogg|opus)$/i.test(name) ? 'audio/mpeg' : 'video/mp4' });
-    }
-    setVideoFromBlob(blob, name, null);
-    st('vsLoadStatus', 'Loaded via Video Bot: ' + title + ' \u00b7 ' + mb(blob.size), 'ok');
+    throw lastErr || new Error('Could not load this YouTube link right now.');
   }
-
-  async function loadFromUrl(rawUrl, fallbackName) {
+  async function loadYouTubeLink(u, fallbackId, quality) {
+    const id = ytIdFromUrl(u.href) || fallbackId || '';
+    if (!id) throw new Error('Invalid YouTube link.');
+    let workerErr = null;
+    st('vsLoadStatus', 'Video Bot: resolving YouTube streams...');
+    try {
+      const data = await fetchWorkerJson('/resolve?url=' + encodeURIComponent(u.href));
+      if (data && data.kind === 'youtube' && ((data.pairs && data.pairs.length) || (data.streams && data.streams.length))) {
+        await loadYouTubeFromData(data, quality);
+        return;
+      }
+      workerErr = new Error('Video Bot returned no YouTube streams.');
+    } catch (e) { workerErr = e; }
+    /* Silent fallback: direct Invidious multi-instance API chain. */
+    st('vsLoadStatus', 'Trying backup YouTube mirrors...');
+    let info = null;
+    for (const base of YT_API_BASES) {
+      try {
+        const r = await fetchTimeout(base + '/api/v1/videos/' + encodeURIComponent(id) + '?fields=title,author,lengthSeconds,adaptiveFormats,formatStreams&local=true', { headers: { Accept: 'application/json' }, cache: 'no-store' }, 9000);
+        if (!r.ok) continue;
+        const j = await r.json();
+        if (j && ((j.adaptiveFormats && j.adaptiveFormats.length) || (j.formatStreams && j.formatStreams.length))) { info = j; break; }
+      } catch (e) {}
+    }
+    if (info) {
+      const data2 = normalizeInvidiousData(info, id);
+      await loadYouTubeFromData(data2, quality);
+      return;
+    }
+    throw new Error('Could not load this YouTube link right now. All stream routes were busy \u2014 please try again in a moment.');
+  }
+  async function loadViaBot(u, quality) {
+    st('vsLoadStatus', 'Video Bot: finding the best video stream...');
+    const data = await fetchWorkerJson('/resolve?url=' + encodeURIComponent(u.href));
+    if (data.kind === 'youtube') {
+      if ((data.pairs && data.pairs.length) || (data.streams && data.streams.length)) { await loadYouTubeFromData(data, quality); return; }
+      await loadYouTubeLink(u, data.id || '', quality); return;
+    }
+    let streams = (data.streams || []).filter((s) => s && s.url);
+    if (!streams.length && data.mediaUrl) {
+      streams = [{ url: data.mediaUrl, kind: 'muxed', qualityLabel: 'Source quality', mime: 'video/mp4', source: data.sourceUrl || u.href, referer: data.sourceUrl || u.href, container: 'mp4' }];
+    }
+    if (!streams.length) throw new Error('No direct video was found on that page. Try a direct MP4/WebM link or a YouTube link.');
+    const chosen = selectStreamForQuality(streams, quality);
+    const title = cleanTitleClient(data.title || u.hostname.replace(/^www\./, ''), 'video');
+    const order = [chosen, ...streams.filter((s) => s !== chosen)].filter(Boolean);
+    let lastErr = null;
+    for (const s of order.slice(0, 4)) {
+      try {
+        const label = s.qualityLabel || s.quality || 'video';
+        const blob = await fetchStreamBlob(s, 'Downloading ' + label, data.id || '');
+        const ext = extFromStream(s);
+        let name = title;
+        if (!/\.[a-z0-9]{2,5}$/i.test(name)) name += '.' + ext;
+        const mime = blob.type && /^(video|audio)\//i.test(blob.type) ? blob.type : (s.mime || (ext === 'webm' ? 'video/webm' : 'video/mp4'));
+        const fixed = new Blob([blob], { type: mime });
+        const height = Number(s.height) || streamHeight(s) || 0;
+        const width = Number(s.width) || 0;
+        const qTag = label + (height ? ' \u00b7 ' + (width ? width + '\u00d7' : '') + height : '');
+        setVideoFromBlob(fixed, name, { qualityLabel: qTag, width, height, hasAudio: s.kind !== 'audio' && ext !== 'mp3' && ext !== 'wav' && ext !== 'm4a', muxed: true, author: data.author || '', thumbnail: data.thumbnail || '', source: data.social || data.kind || 'video page' });
+        st('vsLoadStatus', 'Loaded via Video Bot: ' + title + ' \u00b7 ' + qTag, 'ok');
+        return;
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('Could not download this video link right now.');
+  }
+  async function loadDirectMediaLink(u, quality) {
+    let directErr = null;
+    const fallbackName = decodeURIComponent(u.pathname.split('/').pop() || 'video.mp4').replace(/[^\w.\-]+/g, '_').slice(0, 90) || 'video.mp4';
+    try {
+      st('vsLoadStatus', 'Downloading video...');
+      const blob = await fetchBlobProgress(u.href, 'Downloading video', 0);
+      const type = blob.type && /^(video|audio)\//i.test(blob.type) ? blob.type : (/\.webm$/i.test(fallbackName) ? 'video/webm' : 'video/mp4');
+      const fixed = new Blob([blob], { type });
+      const isAudioOnly = /^audio\//i.test(type);
+      setVideoFromBlob(fixed, fallbackName, { qualityLabel: 'Source quality', hasAudio: !isAudioOnly, muxed: !isAudioOnly, source: 'direct link' });
+      st('vsLoadStatus', 'Loaded ' + fallbackName + ' \u00b7 ' + mb(fixed.size), 'ok');
+      return;
+    } catch (e) { directErr = e; }
+    st('vsLoadStatus', 'Trying Video Bot stream route...');
+    let data = null;
+    try { data = await fetchWorkerJson('/resolve?url=' + encodeURIComponent(u.href)); } catch (e) {}
+    let streams = (data && data.streams) ? data.streams.filter((s) => s && s.url) : [];
+    if (!streams.length) streams = [{ url: u.href, kind: 'muxed', qualityLabel: 'Source quality', mime: 'video/mp4', container: 'mp4', referer: u.href, source: u.href }];
+    const chosen = selectStreamForQuality(streams, quality) || streams[0];
+    const label = chosen.qualityLabel || chosen.quality || 'Source quality';
+    const blob = await fetchStreamBlob(chosen, 'Downloading ' + label, (data && data.id) || '');
+    const ext = extFromStream(chosen);
+    let name = fallbackName; if (!/\.[a-z0-9]{2,5}$/i.test(name)) name += '.' + ext;
+    const type = blob.type && /^(video|audio)\//i.test(blob.type) ? blob.type : (chosen.mime || 'video/mp4');
+    const fixed = new Blob([blob], { type });
+    setVideoFromBlob(fixed, name, { qualityLabel: label, hasAudio: !/^audio\//i.test(type), muxed: true, source: 'direct link via Video Bot', width: Number(chosen.width) || 0, height: Number(chosen.height) || 0 });
+    st('vsLoadStatus', 'Loaded ' + name + ' \u00b7 ' + mb(fixed.size), 'ok');
+  }
+  async function loadFromUrl(rawUrl, fallbackName, isSample) {
     let u;
     try { u = new URL(rawUrl, location.href); } catch (e) { st('vsLoadStatus', 'Enter a valid video link.', 'err'); return; }
     if (!/^https?:$/.test(u.protocol)) { st('vsLoadStatus', 'Use an http(s) video link.', 'err'); return; }
+    /* Every new URL / sample input resets the previous video + audio/AI/visual state behind the scenes. */
+    resetStudio();
+    $('vsInfo').textContent = '';
     $('vsLoadProgWrap').classList.remove('hide'); $('vsLoadBar').style.width = '0%';
     $('vsLoadLink').disabled = true;
+    const quality = getLinkQuality();
     try {
       if (u.origin === location.origin) {
-        const blob = await fetchBlobProgress(u.href, 'Loading video...', 0);
+        st('vsLoadStatus', 'Loading video...');
+        const blob = await fetchBlobProgress(u.href, 'Loading video', 0);
         let name = fallbackName || decodeURIComponent(u.pathname.split('/').pop() || 'video.mp4');
         name = name.replace(/[^\w.\-]+/g, '_').slice(0, 90) || 'video.mp4';
-        if (!blob.type || !/^(video|audio)\//i.test(blob.type)) {
-          const ct = /\.webm$/i.test(name) ? 'video/webm' : 'video/mp4';
-          setVideoFromBlob(new Blob([blob], { type: ct }), name, null);
-        } else setVideoFromBlob(blob, name, null);
-        st('vsLoadStatus', 'Loaded ' + name + ' \u00b7 ' + mb(blob.size), 'ok');
+        const type = blob.type && /^(video|audio)\//i.test(blob.type) ? blob.type : (/\.webm$/i.test(name) ? 'video/webm' : 'video/mp4');
+        const fixed = new Blob([blob], { type });
+        const isAudioOnly = /^audio\//i.test(type);
+        setVideoFromBlob(fixed, name, { qualityLabel: 'Source quality', hasAudio: !isAudioOnly, muxed: !isAudioOnly, source: 'local sample' });
+        st('vsLoadStatus', 'Loaded ' + name + ' \u00b7 ' + mb(fixed.size), 'ok');
       } else if (ytIdFromUrl(u.href)) {
-        await loadYouTubeLink(u);
+        await loadYouTubeLink(u, '', quality);
+      } else if (isDirectMediaUrl(u.href)) {
+        await loadDirectMediaLink(u, quality);
       } else {
-        await loadViaBot(u);
+        await loadViaBot(u, quality);
       }
       $('vsLoadBar').style.width = '100%';
     } catch (e) {
-      console.warn(e);
-      let msg = (e && e.message) ? e.message : 'could not fetch this link.';
-      if (msg.indexOf('Video Bot') !== 0) msg = 'Video Bot: ' + msg;
-      st('vsLoadStatus', msg, 'err');
+      st('vsLoadStatus', friendlyLoadError(e), 'err');
     } finally {
       $('vsLoadLink').disabled = false;
       $('vsLoadProgWrap').classList.add('hide');
@@ -1577,7 +2176,7 @@ $('audioBtn').onclick=async()=>{
     $('vsExtract').disabled = true;
     st('vsExtractStatus', 'Extracting audio from video...');
     try {
-      const audioSource = S.videoAudioBlob || S.blob;
+      const audioSource = S.blob;
       const ab = await audioSource.arrayBuffer();
       const ac = new AC();
       let buf;
@@ -2268,7 +2867,7 @@ $('audioBtn').onclick=async()=>{
     }
   }
 
-  async function realtimeCombine(videoBlob, mixTracks, onProgress) {
+  async function realtimeCombine(videoBlob, mixTracks, onProgress, opts) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!window.MediaRecorder || !window.HTMLMediaElement) throw new Error('Browser video recorder unavailable');
     const tempV = document.createElement('video');
@@ -2284,6 +2883,11 @@ $('audioBtn').onclick=async()=>{
         setTimeout(() => rej(new Error('video metadata timeout')), 10000);
       });
       const dur = isFinite(tempV.duration) && tempV.duration > 0 ? tempV.duration : Math.max(1, mixTracks.left.length / mixTracks.sr);
+      let videoBits = Number(opts && opts.bitrate) || 3000000;
+      if (opts && opts.value === 'original' && !(Number(opts.width) && Number(opts.height))) {
+        const h = tempV.videoHeight || 0;
+        videoBits = h >= 1080 ? 12000000 : h >= 720 ? 9000000 : 8000000;
+      }
       if (typeof tempV.captureStream !== 'function') throw new Error('captureStream unavailable');
       ac = new AC();
       try { if (ac.state === 'suspended') await ac.resume(); } catch (e) {}
@@ -2298,7 +2902,7 @@ $('audioBtn').onclick=async()=>{
       const tracks = vtracks.slice();
       if (audioTracks.length) tracks.push(audioTracks[0]);
       const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find((x) => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || 'video/webm';
-      rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 3000000, audioBitsPerSecond: 160000 });
+      rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: videoBits, audioBitsPerSecond: 192000 });
       const chunks = [];
       let recErr = null;
       rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
@@ -2327,7 +2931,7 @@ $('audioBtn').onclick=async()=>{
       if (recErr) throw recErr;
       const blob = new Blob(chunks, { type: (mime.split(';')[0] || 'video/webm') });
       if (!blob.size) throw new Error('empty recording');
-      return { blob, ext: 'webm', mime: blob.type, method: 'browser' };
+      return { blob, ext: 'webm', mime: blob.type, method: 'browser', width: tempV.videoWidth || 0, height: tempV.videoHeight || 0, bitrate: videoBits };
     } finally {
       try { if (tempV.pause) tempV.pause(); } catch (e) {}
       try { if (videoStream) videoStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
@@ -2768,7 +3372,7 @@ $('audioBtn').onclick=async()=>{
   }
   /* Renders video frames + optional background replacement + head-tracked character into a canvas stream,
    * combined with the mixed audio through WebAudio -> MediaRecorder (WebM). */
-  async function visualCombine(videoBlob, mixTracks, onProgress, cfg) {
+  async function visualCombine(videoBlob, mixTracks, onProgress, cfg, quality) {
     if (!window.MediaRecorder || !window.HTMLVideoElement) throw new Error('Browser video recorder unavailable');
     VIS.exportActive = true;
     const tempV = document.createElement('video');
@@ -2784,8 +3388,16 @@ $('audioBtn').onclick=async()=>{
         setTimeout(() => rej(new Error('video metadata timeout')), 10000);
       });
       const vw = tempV.videoWidth || 1280, vh = tempV.videoHeight || 720;
-      const maxDim = 1280, sc = Math.min(1, maxDim / Math.max(vw, vh));
-      const W = Math.max(2, Math.round(vw * sc / 2) * 2), H = Math.max(2, Math.round(vh * sc / 2) * 2);
+      const q = quality && quality.value ? quality : { value: 'original' };
+      let W, H, videoBits;
+      if (q.value === 'original') {
+        W = vw; H = vh;
+        videoBits = vh >= 1080 ? 12000000 : vh >= 720 ? 9000000 : 8000000;
+      } else {
+        const rd = resolveExportDims(vw, vh, q.value);
+        W = rd.width; H = rd.height; videoBits = rd.bitrate;
+      }
+      if (W < 2) W = vw; if (H < 2) H = vh;
       const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
       const ctx = canvas.getContext('2d', { alpha: true });
       await new Promise((res) => {
@@ -2809,7 +3421,7 @@ $('audioBtn').onclick=async()=>{
       audioTracks = dest.stream.getAudioTracks();
       if (audioTracks.length) tracks.push(audioTracks[0]);
       const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find((x) => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || 'video/webm';
-      rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 3000000, audioBitsPerSecond: 160000 });
+      rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: videoBits, audioBitsPerSecond: 192000 });
       const chunks = [];
       let recErr = null;
       rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
@@ -2871,7 +3483,7 @@ $('audioBtn').onclick=async()=>{
       if (visErr) VIS.lastError = String((visErr && visErr.message) || visErr);
       const blob = new Blob(chunks, { type: (mime.split(';')[0] || 'video/webm') });
       if (!blob.size) throw new Error('empty recording');
-      return { blob, ext: 'webm', mime: blob.type, method: 'visuals', visuals: cfgLive };
+      return { blob, ext: 'webm', mime: blob.type, method: cfgLive.active ? 'visuals' : 'quality', visuals: cfgLive, width: W, height: H, bitrate: videoBits };
     } finally {
       VIS.exportActive = false;
       done = true;
@@ -2890,36 +3502,49 @@ $('audioBtn').onclick=async()=>{
     if (!S.blob || !S.isVideo) { st('vsMixStatus', 'Load a video first. Audio-only files can be downloaded as WAV/MP3.', 'err'); return; }
     if (!S.mixBlob || !S.mixTracks) { st('vsMixStatus', 'Build a mix first.', 'err'); return; }
     const vis = getVisualConfig();
+    const q = getExportQualityConfig();
     $('vsCombineBtn').disabled = true;
     $('vsCombineBar').style.width = '5%';
     let result = null;
     try {
+      const mbps = (Number(q.bitrate) / 1e6).toFixed(1).replace(/\.0$/, '');
+      const dimsTxt = q.width && q.height ? (q.width + '\u00d7' + q.height) : 'source resolution';
+      const useCanvasPath = vis.active || q.value !== 'original';
       if (vis.active) {
         if (vis.needBg && !VIS.segmenter) { st('vsMixStatus', 'Loading in-page background model...'); await ensureVisionSegmenter(); }
         if (vis.needChar && !VIS.faceDetector) { st('vsMixStatus', 'Loading in-page face tracker...'); await ensureVisionFace(); }
         const fl = flowVisualSummary();
-        st('vsMixStatus', 'Rendering ' + fl.badge + ' + mixed audio in your browser (plays the clip once)...');
+        st('vsMixStatus', 'Rendering ' + fl.badge + ' + mixed audio (' + dimsTxt + ' \u00b7 ' + mbps + ' Mbps)...');
         result = await visualCombine(S.blob, S.mixTracks, (p) => {
           $('vsCombineBar').style.width = Math.round(5 + p * 90) + '%';
-        }, vis);
+        }, vis, q);
+      } else if (useCanvasPath) {
+        const offCfg = { bgMode: 'off', char: 'none', active: false, needBg: false, needChar: false, color: '#F2EADB', blur: 0, bgImg: null, charScale: 100 };
+        st('vsMixStatus', 'Rendering ' + q.label + ' (' + dimsTxt + ' \u00b7 ' + mbps + ' Mbps) + mixed audio...');
+        result = await visualCombine(S.blob, S.mixTracks, (p) => {
+          $('vsCombineBar').style.width = Math.round(5 + p * 90) + '%';
+        }, offCfg, q);
       } else {
-        st('vsMixStatus', 'Combining video with new audio (plays the clip once)...');
+        st('vsMixStatus', 'Combining video with new audio (' + dimsTxt + ' \u00b7 ' + mbps + ' Mbps)...');
         result = await realtimeCombine(S.blob, S.mixTracks, (p) => {
           $('vsCombineBar').style.width = Math.round(5 + p * 90) + '%';
-        });
+        }, q);
       }
       if (!result || !result.blob) throw new Error('empty result');
       revoke(S.outUrl);
       S.outUrl = URL.createObjectURL(result.blob);
       $('vsOutVideo').src = S.outUrl; try { $('vsOutVideo').load(); } catch (e) {}
       $('vsOutDownload').href = S.outUrl; $('vsOutDownload').download = 'vexelbox-video.' + result.ext;
-      const note = result.method === 'visuals' ? ' \u00b7 visuals rendered in browser' : (result.method === 'ffmpeg' ? ' \u00b7 original picture kept, audio replaced' : ' \u00b7 recorded in browser');
-      $('vsOutNote').textContent = mb(result.blob.size) + ' \u00b7 ' + result.ext.toUpperCase() + note;
-      S.outNoteShort = result.ext.toUpperCase() + (result.method === 'visuals' ? ' + visuals' : '');
+      const hasVis = result.method === 'visuals';
+      const note = hasVis ? ' \u00b7 visuals rendered in browser' : (result.method === 'quality' ? ' \u00b7 rendered at selected quality' : (result.method === 'ffmpeg' ? ' \u00b7 original picture kept, audio replaced' : ' \u00b7 recorded in browser'));
+      const resBits = result.bitrate ? (' \u00b7 ' + (Number(result.bitrate) / 1e6).toFixed(1).replace(/\.0$/, '') + ' Mbps') : '';
+      const resDims = (result.width && result.height) ? (result.width + '\u00d7' + result.height) : dimsTxt;
+      $('vsOutNote').textContent = mb(result.blob.size) + ' \u00b7 ' + result.ext.toUpperCase() + ' \u00b7 ' + resDims + resBits + note;
+      S.outNoteShort = result.ext.toUpperCase() + ' ' + resDims + (hasVis ? ' + visuals' : '');
       $('vsCombineBox').classList.remove('hide');
       $('vsCombineBar').style.width = '100%';
       markFlowDone(5);
-      st('vsMixStatus', 'Done — new audio' + (result.method === 'visuals' ? ' + visuals are' : ' is') + ' back in the video. Download it below.', 'ok');
+      st('vsMixStatus', 'Done \u2014 new audio' + (hasVis ? ' + visuals are' : ' is') + ' back in the video at ' + resDims + '. Download it below.', 'ok');
       refreshFlow();
       try { $('vsCombineBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
     } catch (e) {
@@ -2932,21 +3557,24 @@ $('audioBtn').onclick=async()=>{
   function initStudio() {
     renderSamples();
     const link = $('vsLink');
-    const pv = $('vsVideo'), pa = $('vsVideoAudio');
-    if (pv && pa) {
-      pv.addEventListener('play', () => { if (S.videoAudioUrl) { try { pa.currentTime = pv.currentTime || 0; const pp = pa.play(); if (pp && pp.catch) pp.catch(() => {}); } catch (e) {} } });
-      pv.addEventListener('pause', () => { try { if (!pa.paused) pa.pause(); } catch (e) {} });
-      pv.addEventListener('seeking', () => { if (S.videoAudioUrl) { try { pa.currentTime = pv.currentTime || 0; } catch (e) {} } });
-      pv.addEventListener('timeupdate', () => { if (S.videoAudioUrl && !pa.paused && Math.abs((pa.currentTime || 0) - (pv.currentTime || 0)) > 0.35) { try { pa.currentTime = pv.currentTime || 0; } catch (e) {} } });
-      pv.addEventListener('ratechange', () => { if (S.videoAudioUrl) { try { pa.playbackRate = pv.playbackRate; } catch (e) {} } });
-      pv.addEventListener('ended', () => { if (S.videoAudioUrl) { try { pa.pause(); } catch (e) {} } });
-    }
+    const pv = $('vsVideo');
     document.querySelectorAll('#studioPanel audio, #studioPanel video').forEach((m) => {
       m.addEventListener('play', () => {
-        const keep = (m.id === 'vsVideo' || m.id === 'vsVideoAudio') ? 'preview' : m;
+        const keep = (m.id === 'vsVideo') ? 'preview' : m;
         stopStudioMedia(keep);
+        S.lastActiveMedia = m;
+        setSessionFor(m, true);
       });
+      m.addEventListener('pause', () => { setSessionFor(m, false); });
+      m.addEventListener('ended', () => { setSessionFor(m, false); });
+      m.addEventListener('timeupdate', () => { if (S.lastActiveMedia === m) setMediaPositionFor(m); });
+      m.addEventListener('loadedmetadata', () => { if (S.lastActiveMedia === m) setMediaPositionFor(m); });
     });
+    initMediaSession();
+    const lq = $('vsLinkQuality');
+    if (lq) lq.addEventListener('change', () => { const s = $('vsLoadStatus'); if (s && s.className.indexOf('err') >= 0) { s.textContent = ''; s.className = 'status'; } });
+    const eq = $('vsExportQuality');
+    if (eq) eq.addEventListener('change', () => { updateExportQualityNote(); refreshFlow(); });
     $('vsDrop').onclick = () => $('vsVideoFile').click();
     $('vsVideoFile').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) setVideoFromBlob(f, f.name); e.target.value = ''; };
     ['dragover', 'dragleave', 'drop'].forEach((evt) => {
@@ -2958,7 +3586,6 @@ $('audioBtn').onclick=async()=>{
     });
     $('vsLoadLink').onclick = () => { const v = (link && link.value || '').trim(); if (!v) { st('vsLoadStatus', 'Paste a video link first.', 'err'); return; } loadFromUrl(v); };
     if (link) link.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vsLoadLink').click(); } });
-    $('vsClearVideo').onclick = () => { resetStudio(); $('vsInfo').textContent = ''; st('vsLoadStatus', ''); };
     $('vsExtract').onclick = extractAudio;
     $('vsSplit').onclick = () => runSplit(false);
     $('vsSplitStop').onclick = () => { if (!S.splitBusy) return; S.splitToken++; S.splitBusy = false; terminateSplitWorker(); $('vsSplit').disabled = !S.audioBuffer; $('vsSplitStop').disabled = true; $('vsSplitBar').style.width = '0%'; st('vsSplitStatus', 'AI split stopped.', ''); syncLaneAvailability(); refreshFlow(); };
@@ -3083,7 +3710,7 @@ $('audioBtn').onclick=async()=>{
     bindMp3('vsReplMusicMp3', 'replacement', 'uploaded-music', () => S.replMusicTracks, 'vsReplMusicStatus');
     bindMp3('vsMixMp3', 'mix', 'vexelbox-mix', () => S.mixTracks, 'vsMixStatus');
     syncMixEnhancements(); syncLaneAvailability();
-    resetVisualRuntime(); resetFlow();
+    resetVisualRuntime(); resetFlow(); updateSourceBadges(); updateExportQualityNote();
     setTimeout(() => { try { warmupSplit(); } catch (e) {} }, 500);
     window.addEventListener('pagehide', () => { try { terminateSplitWorker(); clearReplMusicResult(true); } catch (e) {} });
   }
