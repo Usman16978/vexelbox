@@ -296,7 +296,7 @@
 <section id="vsStage4" class="vs-stage hide" data-vstage="4">
   <div class="vs-stage-h"><span class="vs-badge">4</span><b>Visuals (BG &amp; Character)</b><span class="vs-stage-sum" id="vsStageSum4"></span><button type="button" class="vs-editbtn" data-vtoggle="4">Collapse</button></div>
   <div class="vs-stage-b">
-    <div class="note" style="margin-bottom:6px">Optional in-page visual polish before export: replace the background and/or add a head-tracked character overlay. Runs locally with MediaPipe Selfie Multiclass + face tracking.</div>
+    <div class="note" style="margin-bottom:6px">Optional in-page visual polish before export: replace the background and/or add a head-tracked character overlay. Runs locally with MediaPipe Selfie Segmentation + face tracking.</div>
     <div id="vsVisHost4"></div>
   </div>
   <div class="vs-stage-foot"><button class="btn pri" type="button" id="vsNext4">Continue to Mix &amp; Export →</button><span class="note">Visuals are optional — you can keep the original video.</span></div>
@@ -338,7 +338,7 @@
 <details id="vsVisualsDrawer" class="vs-drawer hide">
   <summary>🎭 Video Visuals (Background &amp; Character)<span class="vs-drawer-badge" id="vsVisBadge">Original video</span></summary>
   <div class="vs-drawer-body">
-    <div class="note" style="margin-bottom:8px">Runs in-page with MediaPipe Selfie Multiclass + face tracking, with temporal smoothing for steady edges, then renders directly into the exported video with your mixed audio. Nothing leaves your browser.</div>
+    <div class="note" style="margin-bottom:8px">Runs in-page with MediaPipe Selfie Segmentation + face tracking, with temporal smoothing for steady edges, then renders directly into the exported video with your mixed audio. Nothing leaves your browser.</div>
     <div class="vs-vis-grid">
       <div class="vs-vis-card">
         <h4>🖼 Background remover &amp; replacer</h4>
@@ -899,6 +899,7 @@ $('audioBtn').onclick=async()=>{
   const SPLIT_WORKER_URL = new URL('./ai/vocal-worker-v4.js?v=2', location.href).href;
   const VIS_MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const VIS_MP_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+  const VIS_SEG_SMALL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
   const VIS_SEG_LOCAL = './models/selfie_multiclass_256x256.tflite';
   const VIS_SEG_REMOTE = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
   const VIS_FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite';
@@ -2372,15 +2373,17 @@ $('audioBtn').onclick=async()=>{
       const { mp, fileset } = await loadVisionLib();
       const common = { runningMode: 'VIDEO', outputCategoryMask: false, outputConfidenceMasks: true };
       const tries = [
-        { modelAssetPath: VIS_SEG_LOCAL, delegate: 'CPU' },
-        { modelAssetPath: VIS_SEG_REMOTE, delegate: 'CPU' }
+        { modelAssetPath: VIS_SEG_SMALL, delegate: 'CPU', timeout: 25000 },
+        { modelAssetPath: VIS_SEG_LOCAL, delegate: 'CPU', timeout: 60000 },
+        { modelAssetPath: VIS_SEG_REMOTE, delegate: 'CPU', timeout: 60000 }
       ];
       let seg = null, lastErr = null;
-      for (const baseOptions of tries) {
+      for (const t of tries) {
+        const baseOptions = { modelAssetPath: t.modelAssetPath, delegate: t.delegate };
         try {
           seg = await Promise.race([
             quietVisionLogs(() => mp.ImageSegmenter.createFromOptions(fileset, { baseOptions, ...common })),
-            new Promise((_, rej) => setTimeout(() => rej(new Error('vision model timeout')), 45000))
+            new Promise((_, rej) => setTimeout(() => rej(new Error('vision model timeout')), t.timeout))
           ]);
           if (seg) break;
         } catch (e) { lastErr = e; }
