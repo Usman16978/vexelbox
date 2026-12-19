@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-18-video-tools-9" />
+<meta name="vexelbox-build" content="2026-12-18-video-tools-10" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio: load a video or link, extract voice as WAV/MP3, split vocals and music with AI, change the voice, mix and put audio back into the video, compress or remove the background — all in one page in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -159,7 +159,7 @@
           <div class="vs-step-h"><span class="vs-badge">4</span><b>Voice changer</b></div>
           <div class="vs-grid2">
             <div><label class="lbl" for="vsVoiceSource">Source audio</label><select class="field" id="vsVoiceSource"><option value="orig">Original extracted audio</option><option value="vocals">Vocals stem</option><option value="music">Music stem</option></select></div>
-            <div><label class="lbl" for="vsVoicePreset">Voice preset</label><select class="field" id="vsVoicePreset"><option value="normal">Normal</option><option value="chipmunk">Chipmunk (high)</option><option value="deep">Deep bass (low)</option><option value="monster">Monster</option><option value="robot">Robot</option><option value="echo">Echo</option><option value="phone">Telephone</option><option value="radio">Radio</option></select></div>
+            <div><label class="lbl" for="vsVoicePreset">Voice preset</label><select class="field" id="vsVoicePreset"><option value="normal">Normal</option><option value="female">🎀 Female voice (natural)</option><option value="female_bright">✨ Female voice (bright · song)</option><option value="male">🎙 Male voice (natural)</option><option value="male_deep">🎙 Male voice (deep)</option><option value="chipmunk">Chipmunk (high +8)</option><option value="deep">Deep bass (low -5)</option><option value="monster">Monster</option><option value="robot">Robot</option><option value="alien">Alien</option><option value="echo">Echo</option><option value="cave">Cave / big hall</option><option value="phone">Telephone</option><option value="radio">Radio</option><option value="megaphone">Megaphone</option><option value="underwater">Underwater</option></select></div>
             <div><label class="lbl" for="vsPitch">Pitch <b id="vsPitchOut">0 st</b></label><input id="vsPitch" type="range" min="-12" max="12" value="0" style="width:100%"></div>
           </div>
           <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="vsApplyVoice">✨ Apply voice changer</button></div>
@@ -277,8 +277,8 @@
 <footer><div class="wrap"></div></footer>
 
 <script src="./handoff.js?v=1"></script>
-<script src="./nav.js?v=80"></script>
-<script src="./footer.js?v=77"></script>
+<script src="./nav.js?v=81"></script>
+<script src="./footer.js?v=78"></script>
 <script>
 const $ = id => document.getElementById(id);
 const FFMPEG_ESM='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/+esm';
@@ -721,7 +721,7 @@ $('audioBtn').onclick=async()=>{
   const CPU_MODEL_URL = new URL('./ai/uvr-mdx-net-voc-ft-v1.onnx', location.href).href;
   const GPU_MODEL_BYTES = 33401864;
   const CPU_MODEL_BYTES = 66762490;
-  const VOICE_PITCH = { normal: 0, chipmunk: 8, deep: -5, monster: -8, robot: 0, echo: 0, phone: 0, radio: 0 };
+  const VOICE_PITCH = { normal: 0, female: 4, female_bright: 6, male: -4, male_deep: -6, chipmunk: 8, deep: -5, monster: -8, robot: 0, alien: 3, echo: 0, cave: 0, phone: 0, radio: 0, megaphone: 0, underwater: -2 };
   const SAMPLES = [
     ['video-sample-1.mp4', 'Sample 1 · center voice tone + stereo music'],
     ['video-sample-2.mp4', 'Sample 2 · center voice tone + stereo music'],
@@ -877,6 +877,16 @@ $('audioBtn').onclick=async()=>{
     const s = off.createBufferSource(); s.buffer = b; s.connect(off.destination); s.start();
     const out = await off.startRendering();
     return { left: out.getChannelData(0), right: out.getChannelData(1), sr: targetSr };
+  }
+
+  function stopStudioMedia(keep){
+    try{
+      document.querySelectorAll('#studioPanel audio, #studioPanel video').forEach(m=>{
+        if(keep==='preview' && (m.id==='vsVideo' || m.id==='vsVideoAudio')) return;
+        if(keep && keep!=='preview' && m===keep) return;
+        try{ if(!m.paused) m.pause(); }catch(e){}
+      });
+    }catch(e){}
   }
 
   /* ---------- Video source ---------- */
@@ -1138,6 +1148,7 @@ $('audioBtn').onclick=async()=>{
     /* ---------- Extract audio ---------- */
   async function extractAudio() {
     if (!S.blob) return;
+    stopStudioMedia();
     $('vsExtract').disabled = true;
     st('vsExtractStatus', 'Extracting audio from video...');
     try {
@@ -1242,6 +1253,7 @@ $('audioBtn').onclick=async()=>{
   }
   async function runSplit(isCpuRetry) {
     if (!S.audioBuffer || S.splitBusy) return;
+    stopStudioMedia();
     S.splitBusy = true; const token = ++S.splitToken;
     S.splitAttemptCpu = !!isCpuRetry || S.splitForceCpu;
     $('vsSplit').disabled = true; $('vsSplitStop').disabled = false; $('vsSplitResults').classList.add('hide');
@@ -1305,6 +1317,7 @@ $('audioBtn').onclick=async()=>{
         const sr = Number(m.sampleRate) || 44100;
         const frames = Number(m.frames) || 0;
         if (!frames) throw new Error('Empty audio result.');
+        stopStudioMedia();
         const vocals = { left: new Float32Array(m.vocals.left), right: new Float32Array(m.vocals.right) };
         const music = { left: new Float32Array(m.music.left), right: new Float32Array(m.music.right) };
         S.stems = { vocals, music, sr };
@@ -1357,19 +1370,30 @@ $('audioBtn').onclick=async()=>{
     const sr = tracks.sr || 44100;
     let left = tracks.left.slice();
     let right = (tracks.right || tracks.left).slice();
-    if (preset === 'phone' || preset === 'radio') {
+    const filterSpec = (() => {
+      if (preset === 'phone') return [['bandpass', 1400, null, 0.9]];
+      if (preset === 'radio') return [['bandpass', 1800, null, 0.7], ['highpass', 300, null, 0.7]];
+      if (preset === 'female') return [['highpass', 110, null, 0.7], ['peaking', 2800, 3, 1.0]];
+      if (preset === 'female_bright') return [['highpass', 135, null, 0.7], ['peaking', 3200, 4.2, 1.0], ['highshelf', 6500, 2.6, null]];
+      if (preset === 'male') return [['highpass', 60, null, 0.7], ['lowshelf', 150, 3, null], ['peaking', 2600, 1.5, 1.0]];
+      if (preset === 'male_deep') return [['highpass', 55, null, 0.7], ['lowshelf', 150, 4.5, null]];
+      if (preset === 'megaphone') return [['highpass', 350, null, 0.8], ['peaking', 1700, 5, 0.9]];
+      if (preset === 'cave') return [['lowpass', 5200, null, 0.7]];
+      if (preset === 'underwater') return [['lowpass', 620, null, 0.9]];
+      return [];
+    })();
+    if (filterSpec.length) {
       const off = new OfflineAudioContext(2, left.length, sr);
       const b = off.createBuffer(2, left.length, sr);
       b.copyToChannel(left, 0); b.copyToChannel(right, 1);
       const src = off.createBufferSource(); src.buffer = b;
       let node = src;
-      if (preset === 'phone') {
-        const f = off.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.9;
+      for (const fspec of filterSpec) {
+        const f = off.createBiquadFilter();
+        f.type = fspec[0]; f.frequency.value = fspec[1];
+        if (fspec[2] != null) f.gain.value = fspec[2];
+        if (fspec[3] != null) f.Q.value = fspec[3];
         node.connect(f); node = f;
-      } else {
-        const h = off.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 300; h.Q.value = 0.7;
-        const f = off.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.7;
-        node.connect(h); h.connect(f); node = f;
       }
       node.connect(off.destination); src.start();
       const out = await off.startRendering();
@@ -1381,11 +1405,21 @@ $('audioBtn').onclick=async()=>{
         const m = Math.sin(2 * Math.PI * 32 * i / sr);
         left[i] *= m; right[i] *= m;
       }
-    } else if (preset === 'echo' || preset === 'monster') {
-      const d = Math.floor(sr * 0.18), fb = preset === 'monster' ? 0.42 : 0.32;
+    } else if (preset === 'alien') {
+      for (let i = 0; i < left.length; i++) {
+        const m = 0.6 + 0.4 * Math.sin(2 * Math.PI * 22 * i / sr);
+        left[i] *= m; right[i] *= m;
+      }
+    } else if (preset === 'echo' || preset === 'monster' || preset === 'cave') {
+      const d = Math.floor(sr * (preset === 'cave' ? 0.31 : 0.18));
+      const fb = preset === 'monster' ? 0.42 : (preset === 'cave' ? 0.5 : 0.32);
       for (const arr of [left, right]) {
         for (let i = arr.length - 1; i >= d; i--) arr[i] = Math.max(-1, Math.min(1, arr[i] + arr[i - d] * fb));
       }
+    }
+    if (preset === 'megaphone') {
+      const k = Math.tanh(1.8);
+      for (let i = 0; i < left.length; i++) { left[i] = Math.tanh(left[i] * 1.8) / k; right[i] = Math.tanh(right[i] * 1.8) / k; }
     }
     let peak = 0;
     for (let i = 0; i < left.length; i++) { const a = Math.abs(left[i]), b = Math.abs(right[i]); if (a > peak) peak = a; if (b > peak) peak = b; }
@@ -1393,6 +1427,7 @@ $('audioBtn').onclick=async()=>{
     return { left, right, sr };
   }
   async function applyVoice() {
+    stopStudioMedia();
     const srcName = $('vsVoiceSource').value;
     const tracks = getTrack(srcName);
     if (!tracks) { st('vsVoiceStatus', 'That source is not ready yet. Extract audio or run AI split first.', 'err'); return; }
@@ -1401,6 +1436,7 @@ $('audioBtn').onclick=async()=>{
     await nextFrame();
     try {
       const res = await applyVoiceFx(tracks, $('vsVoicePreset').value, Number($('vsPitch').value) || 0);
+      stopStudioMedia();
       S.voiceTracks = res;
       revoke(S.voiceWavUrl);
       S.voiceWavUrl = URL.createObjectURL(encodeStereoWav(res.left, res.right, res.sr));
@@ -1417,6 +1453,7 @@ $('audioBtn').onclick=async()=>{
 
   /* ---------- Mix and combine ---------- */
   async function buildMix() {
+    stopStudioMedia();
     const aName = $('vsMixA').value, bName = $('vsMixB').value;
     const gA = (Number($('vsMixAVol').value) || 0) / 100;
     const gB = (Number($('vsMixBVol').value) || 0) / 100;
@@ -1441,6 +1478,7 @@ $('audioBtn').onclick=async()=>{
       let peak = 0;
       for (let i = 0; i < len; i++) { const x = Math.abs(left[i]), y = Math.abs(right[i]); if (x > peak) peak = x; if (y > peak) peak = y; }
       if (peak > 0.99) { const g = 0.98 / peak; for (let i = 0; i < len; i++) { left[i] *= g; right[i] *= g; } }
+      stopStudioMedia();
       S.mixTracks = { left, right, sr };
       S.mixBlob = encodeStereoWav(left, right, sr);
       revoke(S.mixWavUrl);
@@ -1551,6 +1589,7 @@ $('audioBtn').onclick=async()=>{
   }
 
   async function combineVideo() {
+    stopStudioMedia();
     if (!S.blob || !S.isVideo) { st('vsMixStatus', 'Load a video first. Audio-only files can be downloaded as WAV/MP3.', 'err'); return; }
     if (!S.mixBlob || !S.mixTracks) { st('vsMixStatus', 'Build a mix first.', 'err'); return; }
     $('vsCombineBtn').disabled = true;
@@ -1591,6 +1630,12 @@ $('audioBtn').onclick=async()=>{
       pv.addEventListener('ratechange', () => { if (S.videoAudioUrl) { try { pa.playbackRate = pv.playbackRate; } catch (e) {} } });
       pv.addEventListener('ended', () => { if (S.videoAudioUrl) { try { pa.pause(); } catch (e) {} } });
     }
+    document.querySelectorAll('#studioPanel audio, #studioPanel video').forEach((m) => {
+      m.addEventListener('play', () => {
+        const keep = (m.id === 'vsVideo' || m.id === 'vsVideoAudio') ? 'preview' : m;
+        stopStudioMedia(keep);
+      });
+    });
     $('vsDrop').onclick = () => $('vsVideoFile').click();
     $('vsVideoFile').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) setVideoFromBlob(f, f.name); e.target.value = ''; };
     ['dragover', 'dragleave', 'drop'].forEach((evt) => {

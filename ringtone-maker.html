@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-17-ringtone-23" />
+<meta name="vexelbox-build" content="2026-12-17-ringtone-24" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -170,15 +170,23 @@
           <div style="flex:1;min-width:160px">
             <label class="lbl" for="voice">Voice preset</label>
             <select class="field" id="voice">
-              <option value="normal">Normal</option>
-              <option value="chipmunk">Chipmunk (high)</option>
-              <option value="deep">Deep bass (low)</option>
-              <option value="monster">Monster</option>
-              <option value="robot">Robot</option>
-              <option value="echo">Echo</option>
-              <option value="phone">Telephone</option>
-              <option value="radio">Radio</option>
-            </select>
+        <option value="normal">Normal</option>
+        <option value="female">🎀 Female voice (natural)</option>
+        <option value="female_bright">✨ Female voice (bright · song)</option>
+        <option value="male">🎙 Male voice (natural)</option>
+        <option value="male_deep">🎙 Male voice (deep)</option>
+        <option value="chipmunk">Chipmunk (high +8)</option>
+        <option value="deep">Deep bass (low -5)</option>
+        <option value="monster">Monster</option>
+        <option value="robot">Robot</option>
+        <option value="alien">Alien</option>
+        <option value="echo">Echo</option>
+        <option value="cave">Cave / big hall</option>
+        <option value="phone">Telephone</option>
+        <option value="radio">Radio</option>
+        <option value="megaphone">Megaphone</option>
+        <option value="underwater">Underwater</option>
+      </select>
           </div>
           <div style="flex:1;min-width:160px">
             <label class="lbl" for="mix">Music / Vocals</label>
@@ -429,8 +437,8 @@
 <footer><div class="wrap"></div></footer>
 
 <script src="./handoff.js?v=1"></script>
-<script src="./nav.js?v=80"></script>
-<script src="./footer.js?v=77"></script>
+<script src="./nav.js?v=81"></script>
+<script src="./footer.js?v=78"></script>
 <script src="./media-permission.js?v=2"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -614,14 +622,22 @@ $('vol').oninput = ()=> $('volV').textContent = $('vol').value + '%';
 $('voice').onchange = ()=>{
   const v = $('voice').value;
   const map = {
-    normal:   {speed:100, pitch:0},
-    chipmunk: {speed:100, pitch:8},
-    deep:     {speed:100, pitch:-5},
-    monster:  {speed:100, pitch:-8},
-    robot:    {speed:100, pitch:0},
-    echo:     {speed:100, pitch:0},
-    phone:    {speed:100, pitch:0},
-    radio:    {speed:100, pitch:0}
+    normal:        {speed:100, pitch:0},
+    female:        {speed:100, pitch:4},
+    female_bright: {speed:100, pitch:6},
+    male:          {speed:100, pitch:-4},
+    male_deep:     {speed:100, pitch:-6},
+    chipmunk:      {speed:100, pitch:8},
+    deep:          {speed:100, pitch:-5},
+    monster:       {speed:100, pitch:-8},
+    robot:         {speed:100, pitch:0},
+    alien:         {speed:100, pitch:3},
+    echo:          {speed:100, pitch:0},
+    cave:          {speed:100, pitch:0},
+    phone:         {speed:100, pitch:0},
+    radio:         {speed:100, pitch:0},
+    megaphone:     {speed:100, pitch:0},
+    underwater:    {speed:100, pitch:-2}
   };
   const m = map[v] || map.normal;
   $('speed').value = m.speed; $('speedV').textContent = (m.speed/100).toFixed(2) + '×';
@@ -670,6 +686,27 @@ async function renderSelection(){
   } else if(voice === 'radio'){
     node = node.connect(makeFilter(ctx, 'bandpass', 1800, null, 0.7));
     node = node.connect(makeFilter(ctx, 'highpass', 300, null, 0.7));
+  } else if(voice === 'female'){
+    node = node.connect(makeFilter(ctx, 'highpass', 110, null, 0.7));
+    node = node.connect(makeFilter(ctx, 'peaking', 2800, 3, 1.0));
+  } else if(voice === 'female_bright'){
+    node = node.connect(makeFilter(ctx, 'highpass', 135, null, 0.7));
+    node = node.connect(makeFilter(ctx, 'peaking', 3200, 4.2, 1.0));
+    node = node.connect(makeFilter(ctx, 'highshelf', 6500, 2.6));
+  } else if(voice === 'male'){
+    node = node.connect(makeFilter(ctx, 'highpass', 60, null, 0.7));
+    node = node.connect(makeFilter(ctx, 'lowshelf', 150, 3));
+    node = node.connect(makeFilter(ctx, 'peaking', 2600, 1.5, 1.0));
+  } else if(voice === 'male_deep'){
+    node = node.connect(makeFilter(ctx, 'highpass', 55, null, 0.7));
+    node = node.connect(makeFilter(ctx, 'lowshelf', 150, 4.5));
+  } else if(voice === 'megaphone'){
+    node = node.connect(makeFilter(ctx, 'highpass', 350, null, 0.8));
+    node = node.connect(makeFilter(ctx, 'peaking', 1700, 5, 0.9));
+  } else if(voice === 'cave'){
+    node = node.connect(makeFilter(ctx, 'lowpass', 5200, null, 0.7));
+  } else if(voice === 'underwater'){
+    node = node.connect(makeFilter(ctx, 'lowpass', 620, null, 0.9));
   }
 
   if(!useMS){
@@ -713,10 +750,18 @@ async function renderSelection(){
     for(let i=0;i<data.length;i++){
       data[i] *= Math.sin(2*Math.PI*32*i/out.sampleRate);
     }
-  } else if(voice === 'echo' || voice === 'monster'){
-    const d = Math.floor(out.sampleRate*0.18);
-    const fb = voice === 'monster' ? 0.42 : 0.32;
+  } else if(voice === 'alien'){
+    for(let i=0;i<data.length;i++){
+      data[i] *= 0.6 + 0.4*Math.sin(2*Math.PI*22*i/out.sampleRate);
+    }
+  } else if(voice === 'echo' || voice === 'monster' || voice === 'cave'){
+    const d = Math.floor(out.sampleRate*(voice === 'cave' ? 0.31 : 0.18));
+    const fb = voice === 'monster' ? 0.42 : (voice === 'cave' ? 0.5 : 0.32);
     for(let i=data.length-1;i>=d;i--) data[i] = Math.max(-1, Math.min(1, data[i] + data[i-d]*fb));
+  }
+  if(voice === 'megaphone'){
+    const k = Math.tanh(1.8);
+    for(let i=0;i<data.length;i++) data[i] = Math.tanh(data[i]*1.8)/k;
   }
 
   return { data, sampleRate: out.sampleRate };
@@ -1006,6 +1051,7 @@ function aiOnWorkerMessage(ev){
       const vocals={left:new Float32Array(m.vocals.left),right:new Float32Array(m.vocals.right)};
       const music={left:new Float32Array(m.music.left),right:new Float32Array(m.music.right)};
       aiStems={vocals,music,sr:m.sampleRate||44100,mode:'uvr'};
+      vxStopAllMedia();
       aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
       aiResetMp3();
       const vUrl=URL.createObjectURL(encodeStereoWav(vocals.left,vocals.right,aiStems.sr));
@@ -1034,6 +1080,7 @@ function aiOnWorkerMessage(ev){
 }
 async function aiSeparate(){
   if(aiBusy) return;
+  vxStopAllMedia();
   if(!buffer){ aiStatus('Choose a song first.','err'); $('aiFile').click(); return; }
   aiClearIdle();
   aiBusy=true; aiRunToken++; aiRunBuffer=buffer; aiAttemptCpu=aiForceCpu;
@@ -1044,6 +1091,7 @@ async function aiSeparate(){
 }
 function aiFastSplit(){
   if(aiBusy) return;
+  vxStopAllMedia();
   if(!buffer){ aiStatus('Choose a song first.','err'); $('aiFile').click(); return; }
   if(buffer.numberOfChannels<2){ aiStatus('This track is mono — basic split needs stereo. Use 🧠 AI Split, which works on mono too.','err'); return; }
   aiClearIdle();
@@ -1169,7 +1217,7 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
   function resample(data,from,to){ if(from===to)return data; const n=Math.max(1,Math.floor(data.length*to/from)),out=new Float32Array(n); for(let i=0;i<n;i++){const p=i*from/to,idx=Math.floor(p),frac=p-idx,a=data[idx]||0,b=data[Math.min(data.length-1,idx+1)]||a;out[i]=a+(b-a)*frac;} return out; }
   function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6000);}
   function setStatus(id,msg,cls){const e=$(id);e.textContent=msg||'';e.className='status'+(cls?' '+cls:'');}
-  function play(id,url){const a=$(id);a.src=url;a.classList.remove('hide');try{a.load();const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+  function play(id,url){const a=$(id);try{vxStopAllMedia();}catch(e){}a.src=url;a.classList.remove('hide');try{a.load();const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
   /* tabs */
   let activeTab='cutter';
   function showPaneTab(name,updateHash){
@@ -1629,7 +1677,7 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     const a=$('rvReversed');
     const wasPlaying=a&&!a.paused&&!a.ended;
     if(autoplay||wasPlaying){ play('rvReversed',rvRevUrl); }
-    else { a.src=rvRevUrl; try{a.load();}catch(e){} }
+    else { try{vxStopAllMedia();}catch(e){} a.src=rvRevUrl; try{a.load();}catch(e){} }
     $('rvReveal').disabled=false; $('rvDownload').classList.remove('hide'); $('rvDownloadOrig').classList.add('hide');
   }
   function rvRenderWord(autoplay){

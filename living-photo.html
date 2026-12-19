@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="vexelbox-build" content="2026-12-19-living-photo-1" />
+<title>4D Living Photo — Tilt, Squish &amp; Sound PNG | VexelBox</title>
+<meta name="description" content="Turn any photo into a 4D Living PNG: tilt parallax with holographic foil sheen, spring-mass elastic squish and ripple poke physics, up to 3 playable sound hotspots, and standard PNG export with embedded depth, hotspots and audio inside a custom vx4D chunk." />
+<link rel="canonical" href="https://vexelbox.com/living-photo" />
+<meta property="og:title" content="4D Living Photo — Tilt, Squish &amp; Sound PNG" />
+<meta property="og:description" content="Create a living 4D PNG with depth parallax, foil sheen, elastic touch physics and sound hotspots — 100% in your browser." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vexelbox.com/living-photo" />
+<meta property="og:image" content="https://vexelbox.com/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://vexelbox.com/og-image.png" />
+<meta name="theme-color" content="#FFFFFF" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=40">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"4D Living Photo","url":"https://vexelbox.com/living-photo","applicationCategory":"MultimediaApplication","operatingSystem":"Any","description":"Create and experience 4D Living PNG photos with 2.5D tilt parallax, holographic sheen, elastic spring-mass touch physics and playable sound hotspots, exported as standard PNG with a custom vx4D chunk.","featureList":["3D tilt parallax","Holographic foil sheen","Spring-mass elastic mesh","Up to 3 sound hotspots","Standard PNG export with vx4D chunk","Local in-browser processing"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Images","item":"https://vexelbox.com/#image"},{"@type":"ListItem","position":3,"name":"4D Living Photo","item":"https://vexelbox.com/living-photo"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is the exported file a real PNG?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is a standard PNG that opens in any gallery or editor. Depth map, hotspot coordinates and audio are stored inside an ancillary vx4D chunk before IEND, which normal viewers ignore."}},{"@type":"Question","name":"Does my photo or audio get uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Photo processing, depth painting, sound recording and PNG packing all run locally in your browser."}},{"@type":"Question","name":"How do touch effects work?","acceptedAnswer":{"@type":"Answer","text":"The image is rendered through a spring-mass elastic mesh. Pressing or dragging pokes the mesh with squish, ripple or peel distortion, then the springs settle back smoothly."}},{"@type":"Question","name":"How many sound hotspots can I add?","acceptedAnswer":{"@type":"Answer","text":"Up to 3 tap hotspots per photo, each with a short recorded or uploaded clip embedded in the PNG."}}]}</script>
+<script src="./persist.js?v=42"></script>
+<style>
+.lp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0}
+.lp-grid{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:16px;align-items:start}
+@media(max-width:860px){.lp-grid{grid-template-columns:1fr}}
+.lp-drop{border:1.5px dashed var(--text);border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;background:var(--bg2);transition:.15s}
+.lp-drop:hover,.lp-drop.drag{background:var(--gold);color:#141110}
+.lp-drop b{display:block;font-size:12px;letter-spacing:.01em}
+.lp-drop small{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--sub);margin-top:3px}
+.lp-drop:hover small,.lp-drop.drag small{color:#141110}
+.lp-card{border:1.5px solid var(--card-border);border-radius:12px;padding:10px;background:var(--bg2);margin-top:10px}
+.lp-card>b{display:block;font-size:11px;margin-bottom:5px}
+.lp-stage{position:relative;border:1.5px solid var(--card-border);border-radius:14px;overflow:hidden;background:#141413;min-height:190px;display:flex;align-items:center;justify-content:center}
+.lp-stage canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+.lp-stage canvas:active{cursor:grabbing}
+.lp-stage-hint{position:absolute;inset:auto 10px 10px 10px;font-size:9px;color:#F2EADB;background:rgba(20,20,19,.62);border-radius:8px;padding:5px 8px;text-align:center;pointer-events:none;line-height:1.4}
+.lp-hot-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid var(--card-border);padding:7px 0;font-size:10px}
+.lp-hot-row:first-child{border-top:0}
+.lp-hot-num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:9px;font-weight:700;flex:none}
+.lp-hot-row input[type=text]{min-width:0;flex:1 1 110px;padding:6px 8px;border:1px solid var(--card-border);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:10px}
+.lp-hot-row .btn{padding:6px 8px;font-size:8.5px;letter-spacing:.04em}
+.lp-hot-row .btn.mini{position:relative;overflow:hidden;cursor:pointer}
+.lp-hot-row .btn.mini input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.lp-hot-info{font-size:8.5px;color:var(--sub);white-space:nowrap}
+.lp-progress{height:6px;border-radius:99px;background:var(--bg2);border:1px solid var(--card-border);overflow:hidden;margin-top:10px}
+.lp-progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.lp-seg{display:flex;gap:4px;flex-wrap:wrap}
+.lp-seg button{border:1px solid var(--card-border);border-radius:8px;background:var(--bg2);color:var(--text);font:inherit;font-size:9px;font-weight:600;padding:6px 9px;cursor:pointer}
+.lp-seg button.on{background:var(--ink,#141413);color:#F2EADB;border-color:var(--ink,#141413)}
+.lp-note{font-size:9px;line-height:1.5;color:var(--sub);margin-top:6px}
+.lp-file-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.lp-file-row .btn{font-size:9px;padding:8px 11px}
+@media(max-width:600px){.lp-hot-row{gap:5px}.lp-hot-row input[type=text]{flex-basis:100%}.lp-stage{min-height:150px}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="./index.html" aria-label="VexelBox Home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+        <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+        <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+      </svg>
+      <span class="brand-text">
+        <b class="brand-name">VEXELBOX</b>
+        <span class="brand-tag">WORK FAST · CREATE FREE · STAY PRIVATE</span>
+      </span>
+    </a>
+  <nav class="nav"></nav>
+</div></header>
+
+<main>
+  <div class="wrap">
+    <div class="toolhead">
+      <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#image">Images</a> / 4D Living Photo</div>
+      <h1>Photos that tilt, squish and sing.</h1>
+      <p class="lead">Turn any photo into a <b>4D Living PNG</b>: move your cursor or tilt your phone for depth parallax and holographic foil sheen, press or drag to squish and ripple the picture with spring-mass physics, add up to 3 tap sounds, and export a standard PNG that reopens with everything inside.</p>
+      <div class="jb-flow" aria-hidden="true">
+        <span class="jb-flow-step">🖼 Photo</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">🎨 Depth + sheen</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">🔊 Hotspots + touch</span><span class="jb-flow-arrow">→</span>
+        <span class="jb-flow-step">⬇ Standard 4D PNG</span>
+      </div>
+    </div>
+
+    <div class="lp-tabs" role="tablist" aria-label="4D Living Photo modes">
+      <button class="btn pri" type="button" id="lpTabCreate" data-lpmode="create" role="tab" aria-selected="true">🎨 Create 4D PNG</button>
+      <button class="btn" type="button" id="lpTabExp" data-lpmode="experience" role="tab" aria-selected="false">✨ Experience / Open 4D PNG</button>
+    </div>
+
+    <section class="panel" id="lpCreatePanel">
+      <div class="lp-grid">
+        <div>
+          <div class="lp-drop" id="lpCreateDrop" role="button" tabindex="0"><b>Drop a photo here or click to choose</b><small>JPG / PNG / WebP · processed locally</small></div>
+          <input type="file" id="lpPhotoFile" accept="image/*" hidden>
+          <div class="lp-file-row">
+            <button class="btn ghost" type="button" id="lpDemo" style="font-size:9px;padding:8px 11px">✨ Use demo photo</button>
+            <button class="btn ghost" type="button" id="lpTiltBtn" style="font-size:9px;padding:8px 11px">📱 Enable phone tilt</button>
+          </div>
+          <div class="lp-card">
+            <b>Depth, sheen &amp; touch</b>
+            <div class="lp-seg" style="margin-top:6px">
+              <button type="button" id="lpBrushBtn">🖌 Paint depth: off</button>
+              <button type="button" id="lpBrushAdd" class="on">＋ Foreground</button>
+              <button type="button" id="lpBrushSub">－ Background</button>
+            </div>
+            <div class="row" style="margin-top:8px;gap:6px">
+              <div style="min-width:120px"><label class="lbl" for="lpDistort">Touch physics</label>
+                <select class="field" id="lpDistort" style="padding:8px 10px;font-size:10px;width:100%">
+                  <option value="squish">Elastic squish</option>
+                  <option value="ripple">Liquid ripple</option>
+                  <option value="peel">Peel distortion</option>
+                </select>
+              </div>
+              <label class="lbl" style="display:flex;align-items:center;gap:6px;margin:12px 0 0;text-transform:none;letter-spacing:0;font-size:10px;cursor:pointer"><input type="checkbox" id="lpSheen" checked style="accent-color:#E0402A"> Holographic foil sheen</label>
+            </div>
+            <div class="lp-note">Auto depth is generated from focus, light and center. Paint depth on the preview to push a subject forward or a background back. Foil sheen and depth stay interactive in Experience mode.</div>
+          </div>
+          <div class="lp-card">
+            <b>Sound hotspots (up to 3)</b>
+            <div class="row" style="margin-top:5px"><button class="btn" type="button" id="lpAddHotspot" disabled style="font-size:9px;padding:8px 11px">+ Add hotspot</button><span class="lp-note" id="lpHotHint" style="margin:0">Add a dot, attach a short clip, place it on the photo.</span></div>
+            <div id="lpHotspots"></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn pri" type="button" id="lpExport" disabled>⬇ Export 4D PNG</button>
+            <button class="btn ghost" type="button" id="lpResetCreate">Reset</button>
+          </div>
+          <div class="lp-progress"><i id="lpBar"></i></div>
+          <div class="status" id="lpStatus"></div>
+        </div>
+        <div>
+          <div class="lp-stage" id="lpCreateStage">
+            <canvas id="lpCanvas" width="900" height="600"></canvas>
+            <div class="lp-stage-hint" id="lpStageHint">Upload a photo or use the demo photo to start</div>
+          </div>
+          <div class="lp-note">Desktop: move cursor for tilt parallax, press/drag for elastic mesh. Mobile: tilt phone and touch the picture. Hotspot markers appear as numbered red dots.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hide" id="lpExperiencePanel">
+      <div class="lp-drop" id="lpOpenDrop" role="button" tabindex="0"><b>Drop your 4D PNG here or click to open</b><small>Restores depth parallax, foil sheen, sound hotspots and elastic touch physics</small></div>
+      <input type="file" id="lpOpenFile" accept="image/png,.png" hidden>
+      <div class="lp-file-row">
+        <button class="btn ghost" type="button" id="lpTiltBtn2" style="font-size:9px;padding:8px 11px">📱 Enable phone tilt</button>
+        <span class="lp-note" style="margin:0">Move cursor / tilt phone / press-drag to poke · tap numbered dots to play sounds</span>
+      </div>
+      <div class="row" style="margin-top:8px"><span class="status" id="lpExpStatus"></span></div>
+      <div class="lp-stage" id="lpExpStage" style="margin-top:8px">
+        <canvas id="lpCanvasExp" width="900" height="600"></canvas>
+        <div class="lp-stage-hint" id="lpExpHint">Open a 4D PNG exported from this page (or any PNG with a vx4D chunk)</div>
+      </div>
+    </section>
+
+    <section class="prose">
+      <h2>How 4D Living Photo works</h2>
+      <p>Every photo is analyzed locally to build a low-resolution depth map. The foreground layer is extracted with that depth mask and moved faster than the blurred background as you tilt, while a moving rainbow foil overlay adds holographic sheen. On top of that, the composed frame is drawn through a spring-mass mesh so pressing or dragging creates elastic squish, liquid ripple or peel distortion that settles naturally.</p>
+      <p><b>Standard PNG, extra 4D data:</b> Export writes a normal PNG image you can open anywhere. Before the final <code>IEND</code> chunk it inserts an ancillary <code>vx4D</code> chunk containing the depth map, hotspot coordinates and sound clips. Image viewers ignore the extra chunk; dropping the PNG back into this page restores the full interactive experience.</p>
+      <div class="faq">
+        <h2>FAQ</h2>
+        <details><summary>Does the PNG still open in normal galleries?</summary><p>Yes. The image itself is a standard PNG. The vx4D chunk is an ancillary chunk placed before IEND, which ordinary viewers skip.</p></details>
+        <details><summary>Where is my photo stored?</summary><p>Nowhere. Photo decoding, depth generation, painting and PNG packing all happen in this browser tab.</p></details>
+        <details><summary>How do sound hotspots work?</summary><p>You can attach up to 3 short clips — upload a sound or record one with your microphone. In Experience mode, tap a numbered dot on the photo to play its sound.</p></details>
+        <details><summary>Why does phone tilt ask for permission?</summary><p>iPhone and some browsers require an explicit tap to allow motion sensors. Press “Enable phone tilt” and allow motion access.</p></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"></div></footer>
+<script src="./handoff.js?v=1"></script>
+<script src="./nav.js?v=81"></script>
+<script src="./footer.js?v=78"></script>
+<script>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const DEPTH_W = 96, DEPTH_H = 64;
+  const clamp = (v,a,b) => v<a?a:v>b?b:v;
+  function lpStatus(msg, cls){ const e=$('lpStatus'); if(!e)return; e.textContent=msg||''; e.className='status'+(cls?' '+cls:''); }
+  function expStatus(msg, cls){ const e=$('lpExpStatus'); if(!e)return; e.textContent=msg||''; e.className='status'+(cls?' '+cls:''); }
+  function bytesToB64(u8){
+    let s=''; const chunk=0x8000;
+    for(let i=0;i<u8.length;i+=chunk){ s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(u8.length, i+chunk))); }
+    return btoa(s);
+  }
+  function b64ToBytes(b64){
+    const bin=atob(b64||''); const out=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
+    return out;
+  }
+  function safeName(n){
+    n=String(n||'photo').replace(/\.[^.]+$/,'').replace(/[^\w\u0600-\u06FF .-]+/g,'_').trim();
+    return n || 'photo';
+  }
+  function triggerDl(blob, name){
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download=name; a.style.display='none';
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ try{a.remove();}catch(e){} try{URL.revokeObjectURL(url);}catch(e){} }, 1500);
+  }
+
+  /* ---------- PNG vx4D chunk ---------- */
+  const CRC_TABLE = (function(){
+    const t=new Uint32Array(256);
+    for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++){ c = (c&1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1); } t[n]=c>>>0; }
+    return t;
+  })();
+  function crc32(u8){
+    let c=0xFFFFFFFF;
+    for(let i=0;i<u8.length;i++) c=CRC_TABLE[(c ^ u8[i]) & 255] ^ (c>>>8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function readU32(b,o){ return ((b[o]<<24)|(b[o+1]<<16)|(b[o+2]<<8)|b[o+3]) >>> 0; }
+  function writeU32(b,o,v){ b[o]=(v>>>24)&255; b[o+1]=(v>>>16)&255; b[o+2]=(v>>>8)&255; b[o+3]=v&255; }
+  function concatU8(parts){
+    let len=0; parts.forEach(p=>len+=p.length);
+    const out=new Uint8Array(len); let off=0;
+    parts.forEach(p=>{ out.set(p,off); off+=p.length; });
+    return out;
+  }
+  function buildPngChunk(type, data){
+    const tb=[type.charCodeAt(0),type.charCodeAt(1),type.charCodeAt(2),type.charCodeAt(3)];
+    const out=new Uint8Array(12+data.length);
+    writeU32(out,0,data.length);
+    out[4]=tb[0]; out[5]=tb[1]; out[6]=tb[2]; out[7]=tb[3];
+    out.set(data,8);
+    const crcBuf=new Uint8Array(4+data.length); crcBuf[0]=tb[0]; crcBuf[1]=tb[1]; crcBuf[2]=tb[2]; crcBuf[3]=tb[3]; crcBuf.set(data,4);
+    writeU32(out,8+data.length,crc32(crcBuf));
+    return out;
+  }
+  function insertVx4D(pngBytes, data){
+    const sig=[137,80,78,71,13,10,26,10];
+    for(let i=0;i<8;i++) if(pngBytes[i]!==sig[i]) throw new Error('Invalid PNG source.');
+    const parts=[pngBytes.subarray(0,8)];
+    let off=8, sawIend=false;
+    while(off+12<=pngBytes.length){
+      const len=readU32(pngBytes,off);
+      const type=String.fromCharCode(pngBytes[off+4],pngBytes[off+5],pngBytes[off+6],pngBytes[off+7]);
+      const total=12+len;
+      if(off+total>pngBytes.length) break;
+      if(type==='vx4D'){ off+=total; continue; }
+      if(type==='IEND'){
+        parts.push(buildPngChunk('vx4D', data));
+        parts.push(pngBytes.subarray(off, off+total));
+        sawIend=true; off+=total; break;
+      }
+      parts.push(pngBytes.subarray(off, off+total));
+      off+=total;
+    }
+    if(!sawIend){
+      parts.push(buildPngChunk('vx4D', data));
+      parts.push(buildPngChunk('IEND', new Uint8Array(0)));
+    }
+    return concatU8(parts);
+  }
+  function readVx4D(pngBytes){
+    const sig=[137,80,78,71,13,10,26,10];
+    for(let i=0;i<8;i++) if(pngBytes[i]!==sig[i]) return null;
+    let off=8, found=null;
+    while(off+12<=pngBytes.length){
+      const len=readU32(pngBytes,off);
+      const type=String.fromCharCode(pngBytes[off+4],pngBytes[off+5],pngBytes[off+6],pngBytes[off+7]);
+      if(off+12+len>pngBytes.length) break;
+      if(type==='vx4D'){ found=pngBytes.slice(off+8, off+8+len); }
+      if(type==='IEND') break;
+      off += 12+len;
+    }
+    return found;
+  }
+
+  /* ---------- Living view engine ---------- */
+  const motion = { x:0, y:0, active:false, bound:false };
+  function markDirty(view){ if(view) view.dirty=true; }
+  function bindMotion(){
+    if(motion.bound) return;
+    motion.bound=true;
+    window.addEventListener('deviceorientation', function(e){
+      if(e.gamma==null && e.beta==null) return;
+      motion.x = clamp((Number(e.gamma)||0)/28, -1, 1);
+      motion.y = clamp(((Number(e.beta)||45)-45)/28, -1, 1);
+      motion.active = true;
+      markDirty(createView); markDirty(expView);
+    }, { passive:true });
+  }
+  async function enableTilt(){
+    try{
+      if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
+        const r=await DeviceOrientationEvent.requestPermission();
+        if(r!=='granted'){ lpStatus('Motion access was not granted — cursor/touch tilt still works.','err'); return; }
+      }
+      bindMotion();
+      lpStatus('Phone tilt enabled — rotate your device to tilt the photo.','ok');
+      expStatus('Phone tilt enabled.','ok');
+    }catch(e){ lpStatus('Tilt sensors are not available in this browser — cursor/touch still works.','err'); }
+  }
+
+  function createLivingView(canvas, kind){
+    const v = {
+      canvas, ctx:canvas.getContext('2d'), kind,
+      srcCanvas:document.createElement('canvas'), fg:document.createElement('canvas'), comp:document.createElement('canvas'),
+      depth:null, hasImage:false, sheen:true, brush:false, brushSign:1, placingId:null,
+      distortMode:'squish', hotspots:[], hotspotSeq:0, lastHotAudio:null,
+      tiltX:0, tiltY:0, pxTilt:0, pyTilt:0, dirty:true, active:false, raf:0,
+      mesh:null, dragging:false, lastPointer:null, downPos:null, moved:0
+    };
+    function initMesh(){
+      const W=v.canvas.width, H=v.canvas.height;
+      const cols=12, rows=Math.max(6, Math.round(cols*H/W));
+      const n=(cols+1)*(rows+1);
+      const restX=new Float32Array(n), restY=new Float32Array(n), x=new Float32Array(n), y=new Float32Array(n), vx=new Float32Array(n), vy=new Float32Array(n);
+      let i=0;
+      for(let r=0;r<=rows;r++) for(let c=0;c<=cols;c++){
+        const rx=c/cols*W, ry=r/rows*H;
+        restX[i]=rx; restY[i]=ry; x[i]=rx; y[i]=ry; i++;
+      }
+      v.mesh={cols,rows,n,restX,restY,x,y,vx,vy};
+    }
+    function depthToBytes(){
+      const out=new Uint8Array(v.depth.length);
+      for(let i=0;i<v.depth.length;i++) out[i]=Math.round(clamp(v.depth[i],0,1)*255);
+      return out;
+    }
+    function bytesToDepth(u8){
+      const out=new Float32Array(u8.length);
+      for(let i=0;i<u8.length;i++) out[i]=u8[i]/255;
+      return out;
+    }
+    function rebuildLayers(){
+      if(!v.hasImage) return;
+      const W=v.canvas.width, H=v.canvas.height;
+      v.fg.width=W; v.fg.height=H;
+      const fc=v.fg.getContext('2d');
+      fc.setTransform(1,0,0,1,0,0);
+      fc.globalCompositeOperation='source-over';
+      fc.clearRect(0,0,W,H);
+      fc.drawImage(v.srcCanvas,0,0,W,H);
+      if(v.depth){
+        const mc=document.createElement('canvas'); mc.width=DEPTH_W; mc.height=DEPTH_H;
+        const mctx=mc.getContext('2d');
+        const id=mctx.createImageData(DEPTH_W,DEPTH_H);
+        for(let i=0;i<DEPTH_W*DEPTH_H;i++){
+          const d=clamp(v.depth[i]||0,0,1);
+          id.data[i*4]=255; id.data[i*4+1]=255; id.data[i*4+2]=255; id.data[i*4+3]=Math.round(d*255);
+        }
+        mctx.putImageData(id,0,0);
+        fc.globalCompositeOperation='destination-in';
+        fc.imageSmoothingEnabled=true;
+        try{ fc.imageSmoothingQuality='high'; }catch(e){}
+        fc.drawImage(mc,0,0,W,H);
+        fc.globalCompositeOperation='source-over';
+      }
+      v.dirty=true;
+    }
+    function autoDepth(){
+      const small=document.createElement('canvas'); small.width=DEPTH_W; small.height=DEPTH_H;
+      const sx=small.getContext('2d',{willReadFrequently:true});
+      sx.drawImage(v.srcCanvas,0,0,DEPTH_W,DEPTH_H);
+      const data=sx.getImageData(0,0,DEPTH_W,DEPTH_H).data;
+      const lum=new Float32Array(DEPTH_W*DEPTH_H);
+      for(let i=0;i<lum.length;i++){
+        const r=data[i*4]/255, g=data[i*4+1]/255, b=data[i*4+2]/255;
+        lum[i]=0.299*r+0.587*g+0.114*b;
+      }
+      const d=new Float32Array(lum.length);
+      let mn=1, mx=0;
+      for(let y=0;y<DEPTH_H;y++) for(let x=0;x<DEPTH_W;x++){
+        const i=y*DEPTH_W+x;
+        const nx=((x+0.5)/DEPTH_W)*2-1, ny=((y+0.5)/DEPTH_H)*2-1;
+        const center=Math.max(0, 1-Math.sqrt(nx*nx*0.9 + ny*ny*0.9));
+        let edge=0;
+        if(x>0 && x<DEPTH_W-1) edge+=Math.abs(lum[i+1]-lum[i-1]);
+        if(y>0 && y<DEPTH_H-1) edge+=Math.abs(lum[i+DEPTH_W]-lum[i-DEPTH_W]);
+        edge=Math.min(1, edge*1.6);
+        const val=clamp(0.16 + 0.5*Math.pow(center,1.35) + 0.26*lum[i] + 0.2*edge, 0, 1);
+        d[i]=val; if(val<mn)mn=val; if(val>mx)mx=val;
+      }
+      const range=Math.max(0.01, mx-mn);
+      for(let i=0;i<d.length;i++) d[i]=clamp((d[i]-mn)/range*0.82+0.12,0,1);
+      // soften
+      const out=new Float32Array(d.length);
+      for(let y=0;y<DEPTH_H;y++) for(let x=0;x<DEPTH_W;x++){
+        let s=0,c=0;
+        for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+          const xx=x+dx, yy=y+dy; if(xx<0||yy<0||xx>=DEPTH_W||yy>=DEPTH_H) continue;
+          s+=d[yy*DEPTH_W+xx]; c++;
+        }
+        out[y*DEPTH_W+x]=s/c;
+      }
+      v.depth=out;
+      rebuildLayers();
+      v.dirty=true;
+    }
+    function paintDepthAt(cx, cy, sign){
+      if(!v.depth) return;
+      const dcx=cx/v.canvas.width*DEPTH_W, dcy=cy/v.canvas.height*DEPTH_H;
+      const rad=5.2;
+      for(let y=Math.floor(dcy-rad); y<=Math.ceil(dcy+rad); y++) for(let x=Math.floor(dcx-rad); x<=Math.ceil(dcx+rad); x++){
+        if(x<0||y<0||x>=DEPTH_W||y>=DEPTH_H) continue;
+        const dist=Math.hypot(x-dcx,y-dcy); if(dist>rad) continue;
+        const w=Math.pow(1-dist/rad,1.2)*0.4;
+        const idx=y*DEPTH_W+x;
+        v.depth[idx]=clamp(v.depth[idx]+sign*w,0,1);
+      }
+      rebuildLayers();
+      v.dirty=true;
+      if(v.active) renderNow();
+    }
+    function compose(){
+      if(!v.hasImage) return;
+      const W=v.canvas.width, H=v.canvas.height, c=v.comp.getContext('2d');
+      v.comp.width=W; v.comp.height=H;
+      c.setTransform(1,0,0,1,0,0);
+      c.clearRect(0,0,W,H);
+      c.fillStyle='#141413'; c.fillRect(0,0,W,H);
+      const tx=v.tiltX, ty=v.tiltY, os=0.075;
+      const dw=W*(1+os*2), dh=H*(1+os*2);
+      c.save();
+      c.filter='blur(2px) brightness(0.6) saturate(0.95)';
+      c.drawImage(v.srcCanvas, -W*os - tx*W*0.016, -H*os - ty*H*0.016, dw, dh);
+      c.restore();
+      c.save();
+      c.drawImage(v.fg, -W*os + tx*W*0.028, -H*os + ty*H*0.026, dw, dh);
+      c.restore();
+      if(v.sheen){
+        c.save();
+        c.globalCompositeOperation='screen';
+        c.globalAlpha=0.2+0.14*Math.min(1,Math.hypot(tx,ty));
+        const g=c.createLinearGradient(W*(0.1+tx*0.14), H*ty*0.12, W*(0.9+tx*0.14), H*(1+ty*0.12));
+        g.addColorStop(0,'rgba(255,95,210,0)');
+        g.addColorStop(0.16,'rgba(255,120,200,0.78)');
+        g.addColorStop(0.36,'rgba(255,225,110,0.82)');
+        g.addColorStop(0.56,'rgba(95,255,205,0.78)');
+        g.addColorStop(0.76,'rgba(110,170,255,0.78)');
+        g.addColorStop(1,'rgba(255,95,210,0)');
+        c.fillStyle=g; c.fillRect(0,0,W,H);
+        const sw=W*0.28, sx=W*(0.5+tx*0.46)-sw/2;
+        const sg=c.createLinearGradient(sx,0,sx+sw,H);
+        sg.addColorStop(0,'rgba(255,255,255,0)');
+        sg.addColorStop(0.5,'rgba(255,255,255,'+(0.1+0.14*Math.abs(tx))+')');
+        sg.addColorStop(1,'rgba(255,255,255,0)');
+        c.fillStyle=sg; c.fillRect(0,0,W,H);
+        c.restore();
+      }
+      const vg=c.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);
+      vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.26)');
+      c.fillStyle=vg; c.fillRect(0,0,W,H);
+    }
+    function drawTriangle(ctx, img, sx0,sy0,sx1,sy1,sx2,sy2, dx0,dy0,dx1,dy1,dx2,dy2){
+      const cx=(dx0+dx1+dx2)/3, cy=(dy0+dy1+dy2)/3, e=0.65;
+      const ox0=dx0+(dx0-cx?0:0), oy0=dy0; // placeholder to keep vars stable
+      const ex0=dx0+(dx0-cx)/Math.max(1,Math.hypot(dx0-cx,dy0-cy))*e;
+      const ey0=dy0+(dy0-cy)/Math.max(1,Math.hypot(dx0-cx,dy0-cy))*e;
+      const ex1=dx1+(dx1-cx)/Math.max(1,Math.hypot(dx1-cx,dy1-cy))*e;
+      const ey1=dy1+(dy1-cy)/Math.max(1,Math.hypot(dx1-cx,dy1-cy))*e;
+      const ex2=dx2+(dx2-cx)/Math.max(1,Math.hypot(dx2-cx,dy2-cy))*e;
+      const ey2=dy2+(dy2-cy)/Math.max(1,Math.hypot(dx2-cx,dy2-cy))*e;
+      const denom=(sx1-sx0)*(sy2-sy0)-(sx2-sx0)*(sy1-sy0);
+      if(Math.abs(denom)<1e-7) return;
+      const a=((ex1-ex0)*(sy2-sy0)-(ex2-ex0)*(sy1-sy0))/denom;
+      const b=((ey1-ey0)*(sy2-sy0)-(ey2-ey0)*(sy1-sy0))/denom;
+      const c=((ex2-ex0)*(sx1-sx0)-(ex1-ex0)*(sx2-sx0))/denom;
+      const d=((ey2-ey0)*(sx1-sx0)-(ey1-ey0)*(sx2-sx0))/denom;
+      const ee=ex0-a*sx0-c*sy0, f=ey0-b*sx0-d*sy0;
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(ex0,ey0); ctx.lineTo(ex1,ey1); ctx.lineTo(ex2,ey2); ctx.closePath(); ctx.clip();
+      ctx.transform(a,b,c,d,ee,f);
+      ctx.drawImage(img,0,0);
+      ctx.restore();
+    }
+    function drawWarp(){
+      const ctx=v.ctx, W=v.canvas.width, H=v.canvas.height;
+      if(!v.hasImage){ ctx.clearRect(0,0,W,H); return; }
+      const m=v.mesh;
+      let displaced=false;
+      if(m){
+        for(let i=0;i<m.n;i++){ if(Math.abs(m.x[i]-m.restX[i])>0.05 || Math.abs(m.y[i]-m.restY[i])>0.05){ displaced=true; break; } }
+      }
+      ctx.setTransform(1,0,0,1,0,0);
+      if(!displaced){
+        ctx.clearRect(0,0,W,H);
+        ctx.drawImage(v.comp,0,0);
+      } else {
+        ctx.clearRect(0,0,W,H);
+        ctx.imageSmoothingEnabled=true;
+        const cols=m.cols, rows=m.rows, idx=(c,r)=>r*(cols+1)+c;
+        for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+          const i00=idx(c,r), i10=idx(c+1,r), i01=idx(c,r+1), i11=idx(c+1,r+1);
+          const sx0=m.restX[i00], sy0=m.restY[i00], sx1=m.restX[i10], sy1=m.restY[i10], sx2=m.restX[i01], sy2=m.restY[i01], sx3=m.restX[i11], sy3=m.restY[i11];
+          const dx0=m.x[i00], dy0=m.y[i00], dx1=m.x[i10], dy1=m.y[i10], dx2=m.x[i01], dy2=m.y[i01], dx3=m.x[i11], dy3=m.y[i11];
+          drawTriangle(ctx, v.comp, sx0,sy0,sx1,sy1,sx2,sy2, dx0,dy0,dx1,dy1,dx2,dy2);
+          drawTriangle(ctx, v.comp, sx1,sy1,sx3,sy3,sx2,sy2, dx1,dy1,dx3,dy3,dx2,dy2);
+        }
+      }
+      // hotspot markers
+      if(v.hotspots && v.hotspots.length){
+        for(let k=0;k<v.hotspots.length;k++){
+          const h=v.hotspots[k];
+          const hx=h.x*W, hy=h.y*H, rad=Math.max(11, Math.min(W,H)*0.022);
+          ctx.save();
+          ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=8;
+          ctx.beginPath(); ctx.arc(hx,hy,rad,0,Math.PI*2);
+          ctx.fillStyle = (v.kind==='experience' ? '#E0402A' : '#E0402A'); ctx.fill();
+          ctx.lineWidth=2; ctx.strokeStyle='#fff'; ctx.stroke();
+          ctx.shadowBlur=0;
+          ctx.fillStyle='#fff'; ctx.font='700 '+Math.round(rad*1.15)+'px "Space Grotesk",sans-serif';
+          ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(k+1), hx, hy+0.5);
+          if(v.kind==='create' && v.placingId===h.id){
+            ctx.beginPath(); ctx.arc(hx,hy,rad+6,0,Math.PI*2); ctx.strokeStyle='#F0B429'; ctx.lineWidth=2; ctx.setLineDash([4,3]); ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+    }
+    function meshStep(){
+      const m=v.mesh; if(!m) return false;
+      let moving=false;
+      const cols=m.cols, rows=m.rows;
+      for(let i=0;i<m.n;i++){
+        const fx=(m.restX[i]-m.x[i])*0.16 - m.vx[i]*0.085;
+        const fy=(m.restY[i]-m.y[i])*0.16 - m.vy[i]*0.085;
+        // gentle neighbor coupling for liquid feel
+        const c=i%(cols+1), r=Math.floor(i/(cols+1));
+        let nx=0, ny=0;
+        if(c>0){ const j=i-1; nx+=m.x[j]-m.x[i]; ny+=m.y[j]-m.y[i]; }
+        if(c<cols){ const j=i+1; nx+=m.x[j]-m.x[i]; ny+=m.y[j]-m.y[i]; }
+        if(r>0){ const j=i-(cols+1); nx+=m.x[j]-m.x[i]; ny+=m.y[j]-m.y[i]; }
+        if(r<rows){ const j=i+(cols+1); nx+=m.x[j]-m.x[i]; ny+=m.y[j]-m.y[i]; }
+        m.vx[i]+=fx+nx*0.022; m.vy[i]+=fy+ny*0.022;
+        m.vx[i]*=0.9; m.vy[i]*=0.9;
+        m.x[i]+=m.vx[i]; m.y[i]+=m.vy[i];
+        if(Math.abs(m.x[i]-m.restX[i])>0.04 || Math.abs(m.y[i]-m.restY[i])>0.04 || Math.abs(m.vx[i])>0.04 || Math.abs(m.vy[i])>0.04) moving=true;
+        else { m.x[i]=m.restX[i]; m.y[i]=m.restY[i]; m.vx[i]=0; m.vy[i]=0; }
+      }
+      return moving;
+    }
+    function frame(){
+      if(!v.active){ v.raf=0; return; }
+      const tX=clamp((motion.active?motion.x:0)+v.pxTilt,-1,1);
+      const tY=clamp((motion.active?motion.y:0)+v.pyTilt,-1,1);
+      let changed=false;
+      const nx=v.tiltX+(tX-v.tiltX)*0.16, ny=v.tiltY+(tY-v.tiltY)*0.16;
+      if(Math.abs(nx-v.tiltX)>0.0006 || Math.abs(ny-v.tiltY)>0.0006){ v.tiltX=nx; v.tiltY=ny; changed=true; }
+      else { if(v.tiltX!==tX || v.tiltY!==tY){ v.tiltX=tX; v.tiltY=tY; changed=true; } }
+      const meshMoving=meshStep();
+      if(changed || meshMoving || v.dirty){
+        if(v.hasImage){
+          compose();
+          drawWarp();
+        }
+        v.dirty=false;
+      }
+      v.raf=requestAnimationFrame(frame);
+    }
+    function renderNow(){
+      if(!v.hasImage) return;
+      compose(); drawWarp(); v.dirty=false;
+    }
+    function setActive(on){
+      v.active=!!on;
+      if(v.active && !v.raf){ v.dirty=true; v.raf=requestAnimationFrame(frame); }
+      if(!v.active && v.raf){ cancelAnimationFrame(v.raf); v.raf=0; }
+      if(v.active && v.hasImage) renderNow();
+    }
+    function setImageFromDrawable(drawable, w, h){
+      const maxDim=1000;
+      const sc=Math.min(1, maxDim/Math.max(w,h));
+      const W=Math.max(2, Math.round(w*sc)), H=Math.max(2, Math.round(h*sc));
+      v.srcCanvas.width=W; v.srcCanvas.height=H;
+      const scx=v.srcCanvas.getContext('2d'); scx.clearRect(0,0,W,H); scx.drawImage(drawable,0,0,W,H);
+      v.canvas.width=W; v.canvas.height=H;
+      v.comp.width=W; v.comp.height=H; v.fg.width=W; v.fg.height=H;
+      v.hasImage=true; v.depth=null; v.hotspots=[];
+      initMesh();
+      autoDepth();
+      v.dirty=true;
+      renderNow();
+    }
+    function setDepthAndHotspots(depthArr, hotspots, sheen){
+      if(depthArr && depthArr.length===DEPTH_W*DEPTH_H){
+        v.depth=depthArr;
+      }
+      if(!v.depth){ autoDepth(); } else { rebuildLayers(); }
+      if(sheen!==undefined) v.sheen=!!sheen;
+      v.hotspots=hotspots||[];
+      v.dirty=true;
+      renderNow();
+    }
+    function poke(px, py, dx, dy){
+      const m=v.mesh; if(!m) return;
+      const W=v.canvas.width, H=v.canvas.height;
+      const R=Math.max(W,H)*0.3, mode=v.distortMode;
+      for(let i=0;i<m.n;i++){
+        const rx=m.restX[i], ry=m.restY[i];
+        const dist=Math.hypot(rx-px, ry-py); if(dist>R) continue;
+        const f=Math.pow(1-dist/R, 2);
+        if(mode==='squish'){
+          m.vx[i]+=dx*f*0.55 - (rx-px)*f*0.02;
+          m.vy[i]+=dy*f*0.55 - (ry-py)*f*0.02;
+        } else if(mode==='ripple'){
+          const ang=Math.atan2(ry-py, rx-px);
+          const wave=Math.sin(dist/R*Math.PI*1.8)*f*0.75;
+          m.vx[i]+=Math.cos(ang)*wave + dx*f*0.12;
+          m.vy[i]+=Math.sin(ang)*wave + dy*f*0.12;
+        } else {
+          const tx=(px-rx), ty=(py-ry);
+          m.vx[i]+=tx*f*0.045 + dx*f*0.36 - ty*f*0.018;
+          m.vy[i]+=ty*f*0.045 + dy*f*0.36 + tx*f*0.018;
+        }
+      }
+      v.dirty=true;
+    }
+    function canvasPoint(e){
+      const r=v.canvas.getBoundingClientRect();
+      return { x:(e.clientX-r.left)*v.canvas.width/Math.max(1,r.width), y:(e.clientY-r.top)*v.canvas.height/Math.max(1,r.height), rect:r };
+    }
+    function playHotspot(h){
+      if(!h || !h.audioUrl) return;
+      try{ if(v.lastHotAudio){ v.lastHotAudio.pause(); } }catch(e){}
+      try{
+        const au=new Audio(h.audioUrl); v.lastHotAudio=au;
+        const p=au.play(); if(p&&p.catch) p.catch(()=>{});
+      }catch(e){}
+    }
+    v.canvas.addEventListener('pointerdown', e=>{
+      if(!v.hasImage) return;
+      try{ v.canvas.setPointerCapture(e.pointerId); }catch(x){}
+      const p=canvasPoint(e);
+      v.dragging=true; v.lastPointer=p; v.downPos=p; v.moved=0;
+      if(v.kind==='create' && v.brush){ paintDepthAt(p.x,p.y,v.brushSign); return; }
+      if(v.kind==='create' && v.placingId){
+        const h=v.hotspots.find(x=>x.id===v.placingId);
+        if(h){ h.x=clamp(p.x/v.canvas.width,0.02,0.98); h.y=clamp(p.y/v.canvas.height,0.02,0.98); v.placingId=null; lpStatus('Hotspot placed — tap Test to preview its sound.','ok'); if(typeof renderHotspots==='function') renderHotspots(); v.dirty=true; v.renderNow && v.renderNow(); }
+        return;
+      }
+      if(v.kind==='create' && !v.brush && !v.placingId){
+        // allow elastic preview and click placement only when selected? placement is via button
+      }
+      poke(p.x,p.y,0,0);
+    });
+    v.canvas.addEventListener('pointermove', e=>{
+      const p=canvasPoint(e);
+      if(v.dragging && v.lastPointer){
+        const dx=p.x-v.lastPointer.x, dy=p.y-v.lastPointer.y;
+        v.moved += Math.hypot(dx,dy);
+        if(v.kind==='create' && v.brush){ paintDepthAt(p.x,p.y,v.brushSign); v.lastPointer=p; return; }
+        if(!(v.kind==='create' && v.placingId)){ poke(p.x,p.y,dx,dy); if(v.kind==='create' && !v.brush) v.renderNow && v.renderNow(); }
+        v.lastPointer=p;
+        return;
+      }
+      if(v.hasImage && !(v.kind==='create' && v.brush)){
+        const r=p.rect;
+        const nx=clamp((e.clientX-r.left)/Math.max(1,r.width)*2-1,-1,1);
+        const ny=clamp((e.clientY-r.top)/Math.max(1,r.height)*2-1,-1,1);
+        v.pxTilt=nx*0.85; v.pyTilt=ny*0.85; v.dirty=true;
+        if(v.kind==='create') v.renderNow && v.renderNow();
+      }
+    });
+    function endPointer(e){
+      if(!v.dragging) return;
+      v.dragging=false;
+      if(v.kind==='experience' && v.moved<12 && v.downPos){
+        const px=v.downPos.x, py=v.downPos.y, W=v.canvas.width, H=v.canvas.height;
+        const rad=Math.max(18, Math.min(W,H)*0.04);
+        let hit=null, best=1e9;
+        for(const h of v.hotspots){
+          const d=Math.hypot(h.x*W-px, h.y*H-py);
+          if(d<rad && d<best){ best=d; hit=h; }
+        }
+        if(hit) playHotspot(hit);
+      }
+      v.downPos=null; v.lastPointer=null;
+    }
+    v.canvas.addEventListener('pointerup', endPointer);
+    v.canvas.addEventListener('pointercancel', endPointer);
+    v.canvas.addEventListener('pointerleave', ()=>{ if(!v.dragging){ v.pxTilt=0; v.pyTilt=0; v.dirty=true; } });
+
+    v.initMesh=initMesh; v.autoDepth=autoDepth; v.rebuildLayers=rebuildLayers; v.compose=compose; v.drawWarp=drawWarp; v.renderNow=renderNow;
+    v.setActive=setActive; v.setImageFromDrawable=setImageFromDrawable; v.setDepthAndHotspots=setDepthAndHotspots;
+    v.depthToBytes=depthToBytes; v.bytesToDepth=bytesToDepth; v.playHotspot=playHotspot; v.paintDepthAt=paintDepthAt;
+    v.canvas.width=900; v.canvas.height=600; v.comp.width=900; v.comp.height=600; v.fg.width=900; v.fg.height=600;
+    initMesh();
+    return v;
+  }
+
+  const createView = createLivingView($('lpCanvas'), 'create');
+  const expView = createLivingView($('lpCanvasExp'), 'experience');
+  let activeMode='create';
+  let createOriginalName='photo', createImgUrl='';
+
+  function showMode(mode){
+    activeMode = mode==='experience' ? 'experience' : 'create';
+    $('lpCreatePanel').classList.toggle('hide', activeMode!=='create');
+    $('lpExperiencePanel').classList.toggle('hide', activeMode!=='experience');
+    $('lpTabCreate').classList.toggle('pri', activeMode==='create');
+    $('lpTabExp').classList.toggle('pri', activeMode==='experience');
+    $('lpTabCreate').setAttribute('aria-selected', activeMode==='create' ? 'true':'false');
+    $('lpTabExp').setAttribute('aria-selected', activeMode==='experience' ? 'true':'false');
+    createView.setActive(activeMode==='create');
+    expView.setActive(activeMode==='experience');
+  }
+  $('lpTabCreate').onclick=()=>showMode('create');
+  $('lpTabExp').onclick=()=>showMode('experience');
+  $('lpTiltBtn').onclick=enableTilt;
+  $('lpTiltBtn2').onclick=enableTilt;
+
+  function loadImageSource(src){
+    return new Promise((resolve,reject)=>{
+      const img=new Image();
+      img.onload=()=>resolve(img);
+      img.onerror=()=>reject(new Error('Could not decode image.'));
+      img.src=src;
+    });
+  }
+  function resetCreateViewUI(){
+    $('lpExport').disabled=true; $('lpAddHotspot').disabled=true; $('lpBrushBtn').disabled=true;
+    $('lpBar').style.width='0%'; $('lpStageHint').textContent='Upload a photo or use the demo photo to start';
+  }
+  async function setCreatePhoto(file){
+    if(!file) return;
+    if(!/^image\//i.test(file.type||'') && !/\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name||'')){ lpStatus('Choose an image file (JPG / PNG / WebP).','err'); return; }
+    try{
+      lpStatus('Reading photo…');
+      $('lpExport').disabled=true;
+      const url=URL.createObjectURL(file);
+      let img;
+      try{ img=await loadImageSource(url); }catch(e){ URL.revokeObjectURL(url); throw e; }
+      if(createImgUrl){ try{URL.revokeObjectURL(createImgUrl);}catch(e){} }
+      createImgUrl=url; createOriginalName=file.name||'photo';
+      createView.hotspots.forEach(h=>{ if(h.audioUrl){try{URL.revokeObjectURL(h.audioUrl);}catch(e){}} });
+      createView.setImageFromDrawable(img, img.naturalWidth||img.width, img.naturalHeight||img.height);
+      createView.hotspots=[]; createView.hotspotSeq=0; createView.placingId=null; createView.brush=false;
+      $('lpBrushBtn').textContent='🖌 Paint depth: off'; $('lpBrushBtn').classList.remove('on');
+      resetCreateViewUI();
+      $('lpStageHint').textContent='Move cursor to tilt · press/drag to squish · paint depth or add hotspots left';
+      $('lpExport').disabled=false; $('lpAddHotspot').disabled=false; $('lpBrushBtn').disabled=false;
+      renderHotspots();
+      lpStatus('Photo loaded — depth & foil sheen generated locally.','ok');
+      createView.dirty=true;
+    }catch(e){ console.warn(e); lpStatus('Could not read that image. Try JPG, PNG or WebP.','err'); }
+  }
+  function makeDemoFile(){
+    const c=document.createElement('canvas'); c.width=1000; c.height=660;
+    const x=c.getContext('2d');
+    const sky=x.createLinearGradient(0,0,0,660);
+    sky.addColorStop(0,'#1c3b6e'); sky.addColorStop(.45,'#e66b4e'); sky.addColorStop(.72,'#f4bd62'); sky.addColorStop(1,'#231a2d');
+    x.fillStyle=sky; x.fillRect(0,0,1000,660);
+    x.fillStyle='rgba(255,245,210,.95)'; x.beginPath(); x.arc(720,230,74,0,7); x.fill();
+    x.fillStyle='rgba(255,205,120,.35)'; x.beginPath(); x.arc(720,230,128,0,7); x.fill();
+    x.fillStyle='rgba(255,120,90,.5)'; x.beginPath(); x.ellipse(250,360,260,34,0,0,7); x.fill();
+    x.fillStyle='rgba(255,230,190,.45)'; x.beginPath(); x.ellipse(690,310,190,22,0,0,7); x.fill();
+    // hills
+    x.fillStyle='#1d2430'; x.beginPath(); x.moveTo(0,560); x.quadraticCurveTo(240,410,520,560); x.lineTo(1000,560); x.lineTo(1000,660); x.lineTo(0,660); x.closePath(); x.fill();
+    x.fillStyle='#111722'; x.beginPath(); x.moveTo(320,660); x.quadraticCurveTo(620,450,1000,610); x.lineTo(1000,660); x.closePath(); x.fill();
+    // center lotus-like subject
+    for(let i=0;i<9;i++){
+      x.save(); x.translate(500,410); x.rotate((i-4)*0.34); x.fillStyle='rgba(255,95,150,'+(0.4+0.06*i)+')';
+      x.beginPath(); x.ellipse(0,-112,33,128,0,0,7); x.fill(); x.restore();
+    }
+    x.fillStyle='#F0B429'; x.beginPath(); x.arc(500,410,52,0,7); x.fill();
+    x.fillStyle='#E0402A'; x.beginPath(); x.arc(500,410,30,0,7); x.fill();
+    return new Promise(res=>c.toBlob(b=>res(new File([b],'vexelbox-demo-photo.png',{type:'image/png'})),'image/png'));
+  }
+  $('lpDemo').onclick=async()=>{ $('lpDemo').disabled=true; try{ const f=await makeDemoFile(); await setCreatePhoto(f); } finally { $('lpDemo').disabled=false; } };
+  const createDrop=$('lpCreateDrop');
+  createDrop.onclick=()=>$('lpPhotoFile').click();
+  createDrop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('lpPhotoFile').click(); } });
+  createDrop.addEventListener('dragover',e=>{ e.preventDefault(); createDrop.classList.add('drag'); });
+  createDrop.addEventListener('dragleave',()=>createDrop.classList.remove('drag'));
+  createDrop.addEventListener('drop',e=>{ e.preventDefault(); createDrop.classList.remove('drag'); const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) setCreatePhoto(f); });
+  $('lpPhotoFile').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) setCreatePhoto(f); e.target.value=''; };
+
+  // depth brush + sheen + distort
+  $('lpBrushBtn').onclick=()=>{
+    createView.brush=!createView.brush; createView.placingId=null;
+    $('lpBrushBtn').textContent='🖌 Paint depth: '+(createView.brush?'on':'off');
+    $('lpBrushBtn').classList.toggle('on', createView.brush);
+    lpStatus(createView.brush?'Depth brush on — drag on the photo to paint foreground or background.':'Depth brush off.', createView.brush?'':'');
+  };
+  $('lpBrushAdd').onclick=()=>{ createView.brushSign=1; $('lpBrushAdd').classList.add('on'); $('lpBrushSub').classList.remove('on'); };
+  $('lpBrushSub').onclick=()=>{ createView.brushSign=-1; $('lpBrushSub').classList.add('on'); $('lpBrushAdd').classList.remove('on'); };
+  $('lpDistort').onchange=()=>{ const m=$('lpDistort').value; createView.distortMode=m; expView.distortMode=m; };
+  $('lpSheen').onchange=()=>{ createView.sheen=$('lpSheen').checked; expView.sheen=$('lpSheen').checked; createView.dirty=true; expView.dirty=true; };
+  $('lpResetCreate').onclick=()=>{
+    if(createView.hasImage){ createView.hotspots.forEach(h=>{ if(h.audioUrl){try{URL.revokeObjectURL(h.audioUrl);}catch(e){}} }); createView.hotspots=[]; createView.hotspotSeq=0; createView.autoDepth(); renderHotspots(); createView.brush=false; createView.placingId=null; $('lpBrushBtn').textContent='🖌 Paint depth: off'; $('lpBrushBtn').classList.remove('on'); lpStatus('Photo reset — auto depth and foil sheen restored.','ok'); }
+  };
+
+  // sound hotspots
+  let createRecorder=null, createRecStream=null, recHotspotId=null, recTimer=0;
+  function fmtSec(n){ return n.toFixed(1)+'s'; }
+  function hotRowInfo(h){
+    let txt='placed at '+Math.round(h.x*100)+'%, '+Math.round(h.y*100)+'%';
+    if(h.audioBlob){ txt+=' · '+Math.max(1, Math.round(h.audioBlob.size/1024))+' KB'; }
+    return txt;
+  }
+  function renderHotspots(){
+    const wrap=$('lpHotspots'); if(!wrap) return;
+    if(!createView.hotspots.length){ wrap.innerHTML='<div class="lp-note" style="margin-top:6px">No hotspots yet. Add up to 3.</div>'; $('lpAddHotspot').disabled=!createView.hasImage || createView.hotspots.length>=3; return; }
+    wrap.innerHTML = createView.hotspots.map((h,idx)=>
+      '<div class="lp-hot-row" data-hid="'+h.id+'">'+
+        '<span class="lp-hot-num">'+(idx+1)+'</span>'+
+        '<input type="text" data-role="name" maxlength="24" value="'+String(h.name||('Hotspot '+(idx+1))).replace(/"/g,'&quot;')+'" aria-label="Hotspot name">'+
+        '<button type="button" class="btn" data-act="place">'+(createView.placingId===h.id?'Click photo…':'📍 Place')+'</button>'+
+        '<label class="btn mini">⬆ Sound<input type="file" accept="audio/*" data-role="file"></label>'+
+        '<button type="button" class="btn" data-act="record">'+(recHotspotId===h.id?'⏹ Stop':'🔴 Rec')+'</button>'+
+        '<button type="button" class="btn" data-act="test"'+(h.audioUrl?'':' disabled')+'>▶ Test</button>'+
+        '<button type="button" class="btn ghost" data-act="remove" aria-label="Remove hotspot">✕</button>'+
+        '<span class="lp-hot-info" data-role="info">'+hotRowInfo(h)+'</span>'+
+      '</div>').join('');
+    $('lpAddHotspot').disabled = !createView.hasImage || createView.hotspots.length>=3;
+    bindHotspotRows();
+  }
+  function bindHotspotRows(){
+    const wrap=$('lpHotspots');
+    wrap.querySelectorAll('.lp-hot-row').forEach(row=>{
+      const id=row.dataset.hid; const h=createView.hotspots.find(x=>x.id===id); if(!h) return;
+      const nameIn=row.querySelector('[data-role="name"]');
+      if(nameIn) nameIn.oninput=()=>{ h.name=nameIn.value.slice(0,24)||'Hotspot'; };
+      const fileIn=row.querySelector('[data-role="file"]');
+      if(fileIn) fileIn.onchange=e=>{
+        const f=e.target.files&&e.target.files[0]; if(!f) return;
+        if(f.size>3*1024*1024){ lpStatus('Sound clip is too large — keep it under 3 MB.','err'); e.target.value=''; return; }
+        setHotspotAudio(h, f);
+        e.target.value='';
+      };
+      row.querySelectorAll('[data-act]').forEach(btn=>{
+        btn.onclick=()=>{
+          const act=btn.dataset.act;
+          if(act==='place'){
+            createView.placingId = createView.placingId===h.id ? null : h.id;
+            createView.brush=false; $('lpBrushBtn').textContent='🖌 Paint depth: off'; $('lpBrushBtn').classList.remove('on');
+            if(createView.placingId) lpStatus('Click / tap the photo to place '+(h.name||'hotspot')+'.','ok');
+            renderHotspots();
+            createView.dirty=true;
+          } else if(act==='test'){ createView.playHotspot(h); }
+          else if(act==='remove'){
+            if(recHotspotId===id) stopHotspotRec();
+            if(h.audioUrl){try{URL.revokeObjectURL(h.audioUrl);}catch(e){}}
+            createView.hotspots=createView.hotspots.filter(x=>x.id!==id);
+            if(createView.placingId===id) createView.placingId=null;
+            renderHotspots(); createView.dirty=true; if(createView.renderNow) createView.renderNow();
+          } else if(act==='record'){
+            if(recHotspotId===id) stopHotspotRec(); else startHotspotRec(id);
+          }
+        };
+      });
+    });
+  }
+  function setHotspotAudio(h, blob){
+    if(!h || !blob) return;
+    if(blob.size>3*1024*1024){ lpStatus('Sound clip is too large — keep it under 3 MB.','err'); return; }
+    if(h.audioUrl){try{URL.revokeObjectURL(h.audioUrl);}catch(e){}}
+    h.audioBlob=blob; h.audioUrl=URL.createObjectURL(blob);
+    renderHotspots(); lpStatus('Sound attached to '+(h.name||'hotspot')+'.','ok'); createView.dirty=true;
+  }
+  $('lpAddHotspot').onclick=()=>{
+    if(!createView.hasImage) return;
+    if(createView.hotspots.length>=3){ lpStatus('Maximum 3 sound hotspots per photo.','err'); return; }
+    createView.hotspotSeq++;
+    const n=createView.hotspots.length;
+    const h={ id:'h'+Date.now()+'_'+createView.hotspotSeq, x:[0.32,0.5,0.68][n]||0.5, y:0.52, name:'Hotspot '+(n+1), audioBlob:null, audioUrl:'' };
+    createView.hotspots.push(h);
+    createView.placingId=h.id; createView.dirty=true;
+    renderHotspots(); if(createView.renderNow) createView.renderNow();
+    lpStatus('Hotspot added — click / tap the photo to place it.','ok');
+  };
+  async function startHotspotRec(id){
+    const h=createView.hotspots.find(x=>x.id===id); if(!h) return;
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){ lpStatus('Microphone recording is not available in this browser — upload an audio clip instead.','err'); return; }
+    if(createRecorder){ stopHotspotRec(); }
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({ audio:true });
+      createRecStream=stream; recHotspotId=id;
+      const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+      const rec=new MediaRecorder(stream, mime?{mimeType:mime}:undefined);
+      createRecorder=rec; const chunks=[]; let stopped=false;
+      rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+      rec.onstop=()=>{
+        if(stopped) return; stopped=true;
+        try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+        if(createRecorder===rec) createRecorder=null; createRecStream=null; recHotspotId=null; clearTimeout(recTimer);
+        const blob=new Blob(chunks,{type: (mime||'audio/webm').split(';')[0]||'audio/webm'});
+        const target=createView.hotspots.find(x=>x.id===id);
+        if(target && blob.size>200) setHotspotAudio(target, blob);
+        else { lpStatus('Recording was empty — try again or upload a sound.','err'); renderHotspots(); }
+      };
+      rec.onerror=()=>{ lpStatus('Microphone recording failed — upload a sound instead.','err'); };
+      rec.start();
+      recTimer=setTimeout(()=>{ stopHotspotRec(); }, 8000);
+      renderHotspots(); lpStatus('Recording sound… press Stop or wait 8s.','ok');
+    }catch(e){ console.warn(e); lpStatus('Microphone permission was blocked — upload an audio clip instead.','err'); recHotspotId=null; renderHotspots(); }
+  }
+  function stopHotspotRec(){
+    clearTimeout(recTimer);
+    try{ if(createRecorder && createRecorder.state!=='inactive') createRecorder.stop(); }catch(e){}
+  }
+
+  // Export 4D PNG
+  $('lpExport').onclick=async()=>{
+    if(!createView.hasImage) return;
+    $('lpExport').disabled=true; $('lpBar').style.width='0%';
+    lpStatus('Packing 4D PNG — depth, hotspots and audio…');
+    try{
+      await new Promise(r=>setTimeout(r,30));
+      $('lpBar').style.width='25%';
+      const depthB64=bytesToB64(createView.depthToBytes());
+      const hotspots=[];
+      for(const h of createView.hotspots){
+        let audio='', type='';
+        if(h.audioBlob){
+          const ab=await h.audioBlob.arrayBuffer();
+          if(ab.byteLength<=3*1024*1024){ audio=bytesToB64(new Uint8Array(ab)); type=h.audioBlob.type||'audio/webm'; }
+        }
+        hotspots.push({ x:Number(h.x.toFixed(4)), y:Number(h.y.toFixed(4)), name:String(h.name||'Hotspot').slice(0,24), type, audio });
+      }
+      $('lpBar').style.width='55%';
+      const payload={ v:1, app:'vexelbox-4d-living-photo', w:createView.canvas.width, h:createView.canvas.height, depthW:DEPTH_W, depthH:DEPTH_H, depth:depthB64, sheen:!!createView.sheen, hotspots };
+      const json=JSON.stringify(payload);
+      let data;
+      try{ data=new TextEncoder().encode(json); }catch(e){ data=Uint8Array.from(unescape(encodeURIComponent(json)), c=>c.charCodeAt(0)); }
+      const pngBlob=await new Promise((res,rej)=>createView.srcCanvas.toBlob(b=>b?res(b):rej(new Error('PNG encode failed')),'image/png'));
+      $('lpBar').style.width='78%';
+      const pngBytes=new Uint8Array(await pngBlob.arrayBuffer());
+      const out=insertVx4D(pngBytes, data);
+      const blob=new Blob([out],{type:'image/png'});
+      triggerDl(blob, safeName(createOriginalName)+'_4D.png');
+      $('lpBar').style.width='100%';
+      lpStatus('4D PNG exported — valid standard PNG with vx4D data inside ('+Math.round(out.length/1024)+' KB).','ok');
+    }catch(e){ console.warn(e); lpStatus('Could not export this 4D PNG. Try a smaller photo.','err'); }
+    finally{ $('lpExport').disabled=false; }
+  };
+
+  // Experience mode open 4D PNG
+  let expImgUrl='';
+  async function open4DPng(file){
+    if(!file) return;
+    try{
+      expStatus('Reading 4D PNG…');
+      const buf=await file.arrayBuffer();
+      const bytes=new Uint8Array(buf);
+      const chunk=readVx4D(bytes);
+      if(!chunk){ expStatus('This PNG has no vx4D chunk. Open it in Create mode or choose a 4D PNG exported here.','err'); return; }
+      let payload;
+      try{ payload=JSON.parse(new TextDecoder().decode(chunk)); }catch(e){ expStatus('The vx4D data in this PNG is unreadable.','err'); return; }
+      if(!payload || payload.app!=='vexelbox-4d-living-photo' && payload.app!=='vexelbox-living-photo'){ /* still accept if structure valid */ }
+      const url=URL.createObjectURL(file);
+      let img;
+      try{ img=await loadImageSource(url); }catch(e){ URL.revokeObjectURL(url); throw e; }
+      if(expImgUrl){try{URL.revokeObjectURL(expImgUrl);}catch(e){}}
+      expImgUrl=url;
+      // clear old hotspots
+      expView.hotspots.forEach(h=>{ if(h.audioUrl){try{URL.revokeObjectURL(h.audioUrl);}catch(e){}} });
+      try{ if(expView.lastHotAudio){ expView.lastHotAudio.pause(); expView.lastHotAudio=null; } }catch(e){}
+      expView.setImageFromDrawable(img, img.naturalWidth||img.width, img.naturalHeight||img.height);
+      let depthArr=null;
+      if(payload.depth){ try{ const d=expView.bytesToDepth(b64ToBytes(payload.depth)); if(d.length===DEPTH_W*DEPTH_H) depthArr=d; }catch(e){} }
+      const hots=[];
+      if(Array.isArray(payload.hotspots)){
+        payload.hotspots.slice(0,3).forEach((ph,idx)=>{
+          const h={ id:'eh'+idx+'_'+Date.now(), x:clamp(Number(ph.x)||0.5,0.02,0.98), y:clamp(Number(ph.y)||0.5,0.02,0.98), name:String(ph.name||('Hotspot '+(idx+1))).slice(0,24), audioBlob:null, audioUrl:'' };
+          if(ph.audio){ try{ const ab=b64ToBytes(ph.audio).buffer; const blob=new Blob([ab],{type:ph.type||'audio/webm'}); h.audioBlob=blob; h.audioUrl=URL.createObjectURL(blob); }catch(e){} }
+          hots.push(h);
+        });
+      }
+      expView.setDepthAndHotspots(depthArr, hots, payload.sheen!==undefined?!!payload.sheen:true);
+      expView.dirty=true;
+      $('lpExpHint').textContent='Move cursor / tilt phone to tilt · press-drag to squish/ripple · tap numbered hotspots to play';
+      expStatus('4D Living Photo restored — depth, foil sheen, '+hots.length+' sound hotspot'+(hots.length===1?'':'s')+' and elastic touch physics ready.','ok');
+    }catch(e){ console.warn(e); expStatus('Could not open that PNG.','err'); }
+  }
+  const openDrop=$('lpOpenDrop');
+  openDrop.onclick=()=>$('lpOpenFile').click();
+  openDrop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('lpOpenFile').click(); } });
+  openDrop.addEventListener('dragover',e=>{ e.preventDefault(); openDrop.classList.add('drag'); });
+  openDrop.addEventListener('dragleave',()=>openDrop.classList.remove('drag'));
+  openDrop.addEventListener('drop',e=>{ e.preventDefault(); openDrop.classList.remove('drag'); const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) open4DPng(f); });
+  $('lpOpenFile').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) open4DPng(f); e.target.value=''; };
+
+  // initial hash / mode
+  expView.sheen=true;
+  showMode(location.hash==='#experience' ? 'experience' : 'create');
+  renderHotspots();
+  window.addEventListener('pagehide',()=>{ try{ createView.setActive(false); expView.setActive(false); if(createRecorder&&createRecorder.state!=='inactive') createRecorder.stop(); if(createRecStream) createRecStream.getTracks().forEach(t=>t.stop()); }catch(e){} });
+})();
+</script>
+</body>
+</html>

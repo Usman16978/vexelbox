@@ -24,7 +24,8 @@
       ['💬','P2P Chat & File Drop','Files, calls & screen share','./secret-chat.html'],
       ['🕵️','Spy Vault','Hidden files in PNG','./spy-vault.html'],
       ['🗂️','ShadowDrive','Portable encrypted drive','./shadowdrive.html'],
-      ['🔳','QR Code','Encrypted QR & links','./qr-code-generator.html'],
+      ['🎙️','EchoPrint','Playable acoustic paper + dual-angle print','./echoprint.html'],
+      ['🖼️','Dual-Angle Print','Perspective-split optical illusion','./echoprint.html#dual'],
       ['🖥️','Device Access','Remote desktop helper','./device-access.html']
     ]},
     { label: 'Image', items: [
@@ -33,7 +34,8 @@
       ['✂️','Remove Background','Photo & video cutout','./remove-background.html'],
       ['🪪','Passport Photo','A4 print sheet','./passport-photo.html'],
       ['🧹','Clean Metadata','Strip EXIF & camera data','./remove-metadata.html'],
-      ['🪄','Image Editor','Blur, crop & elements','./image-editor.html']
+      ['🪄','Image Editor','Blur, crop & elements','./image-editor.html'],
+      ['✨','4D Living Photo','Tilt, squish & sound — standard 4D PNG','./living-photo.html']
     ]},
     { label: 'Music & Video', items: [
       ['🎬','Video Background Remover','Photo & video cutout','./remove-background.html#video'],
@@ -53,7 +55,8 @@
     { label: 'Utilities', items: [
       ['🧩','Sticker Lab','Stickers, memes & roasts','./sticker-lab.html'],
       ['✍️','Virtual Signature','Draw or type e-signatures','./signature-maker.html'],
-      ['🧾','Invoice & Receipt Maker','Instant business PDF invoices','./invoice-generator.html']
+      ['🧾','Invoice & Receipt Maker','Instant business PDF invoices','./invoice-generator.html'],
+      ['🔐','QR Code Generator','Encrypted QR & links','./qr-code-generator.html']
     ]}
   ];
 

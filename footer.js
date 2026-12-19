@@ -63,7 +63,8 @@
         ['P2P Chat & File Drop', './secret-chat.html'],
         ['Spy Vault (Photo)', './spy-vault.html'],
         ['ShadowDrive (Portable .html)', './shadowdrive.html'],
-        ['QR Code', './qr-code-generator.html'],
+        ['EchoPrint (Acoustic Paper)', './echoprint.html'],
+        ['Dual-Angle Print', './echoprint.html#dual'],
         ['Device Access', './device-access.html'],
       ]) +
       col('Image', [
@@ -72,7 +73,8 @@
         ['Remove Background (Photo & Video)', './remove-background.html'],
         ['Passport Photo', './passport-photo.html'],
         ['Clean Metadata', './remove-metadata.html'],
-        ['Image Editor', './image-editor.html']
+        ['Image Editor', './image-editor.html'],
+        ['4D Living Photo', './living-photo.html']
       ]) +
       col('Music & Video', [
         ['Video Background Remover', './remove-background.html#video'],
@@ -94,7 +96,8 @@
       col('Utilities', [
         ['Sticker Lab', './sticker-lab.html'],
         ['Virtual Signature', './signature-maker.html'],
-        ['Invoice Maker', './invoice-generator.html']
+        ['Invoice Maker', './invoice-generator.html'],
+        ['QR Code Generator', './qr-code-generator.html']
       ]) +
     '</div>' +
     '<div class="fbottom"><span>© 2026 VexelBox</span><span>Free · No login · No upload</span></div>';
