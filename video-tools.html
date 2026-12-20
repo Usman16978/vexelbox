@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-20-video-tools-15" />
+<meta name="vexelbox-build" content="2026-12-20-video-tools-16" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio guided flow: load a video or any link, extract voice as WAV/MP3, clean chunked AI vocal/music split with spectral bleed cleanup, voice changer + fixed music tone presets, in-page background remover & face-tracked character overlay, then mix and export a new video — all in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -220,7 +220,20 @@
       </div>
     </div>
     <div class="vs-step" id="vsSplitStep" style="margin-top:10px">
-      <div class="vs-step-h"><b>✨ Clean AI Vocal / Music Split</b><span class="note">UVR-MDX-NET-Voc_FT · 25s chunked windows · 1.5s overlap-add · spectral bleed cleanup</span></div>
+      <div class="vs-step-h"><b>✨ Clean AI Vocal / Music Split</b><span class="note" id="vsSplitEngineHint">UVR MDX-Net or Ultra Clean Demucs HTDemucs · local in-browser</span></div>
+      <div class="vs-grid2" style="margin:2px 0 6px">
+        <div><label class="lbl" for="vsSplitEngine">Split engine</label>
+          <select class="field" id="vsSplitEngine">
+            <option value="uvr" selected>⚡ Fast Clean — UVR MDX-Net (current)</option>
+            <option value="demucs">✨ Ultra Clean — Demucs HTDemucs (download once · cached)</option>
+          </select>
+        </div>
+        <div class="note" id="vsSplitEngineNote" style="align-self:end;padding-bottom:4px">Fast Clean uses UVR MDX-Net on-device: 25s chunked windows, 1.5s overlap-add + spectral bleed cleanup.</div>
+      </div>
+      <div class="row hide" id="vsDemucsModelRow" style="margin:0 0 6px;gap:8px;align-items:center">
+        <label class="btn ghost vs-files" for="vsDemucsModelFile">📁 Use downloaded model (.onnx)<input type="file" id="vsDemucsModelFile" accept=".onnx"></label>
+        <span class="note" id="vsDemucsModelStatus">First Ultra Clean run downloads HTDemucs int8 (~84 MB) once and saves it in this browser's cache; next runs reuse it offline.</span>
+      </div>
       <div class="row"><button class="btn pri" type="button" id="vsSplit" disabled>✨ Split vocals + music</button><button class="btn ghost" type="button" id="vsSplitStop" disabled>⏹ Stop</button></div>
       <div class="vid-progress" style="margin-top:8px"><i id="vsSplitBar"></i></div>
       <div class="status" id="vsSplitStatus"></div>
@@ -903,6 +916,10 @@ $('audioBtn').onclick=async()=>{
   const $ = (id) => document.getElementById(id);
   const AC = window.AudioContext || window.webkitAudioContext;
   const SPLIT_WORKER_URL = new URL('./ai/vocal-worker-v4.js?v=2', location.href).href;
+  const DEMUCS_WORKER_URL = new URL('./ai/demucs-worker-v1.js?v=1', location.href).href;
+  const DEMUCS_MODEL_URL = 'https://huggingface.co/HRSadeghi/demucs-onnx/resolve/9128f6ee0f1b8e333b5b8d12613aefb3bebc249a/htdemucs_int8.onnx';
+  const DEMUCS_MODEL_BYTES = 84108789;
+  const DEMUCS_MODEL_CACHE = 'vx-demucs-model-v1';
   const VIS_MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const VIS_MP_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
   const VIS_SEG_SMALL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
@@ -942,6 +959,7 @@ $('audioBtn').onclick=async()=>{
     splitWorker: null, splitWorkerKey: '', splitWarmKey: '', splitWarming: false, splitBusy: false,
     splitToken: 0, splitGpu: false, splitForceCpu: false, splitCpuRetry: false, splitAttemptCpu: false,
     splitStage: '', splitLastAt: 0, splitWatchTimer: 0, splitIdleTimer: 0,
+    stemEngine: 'uvr', demucsWorker: null, demucsIdleTimer: 0,
     bgLoaded: false, voiceLabel: '', musicToneLabel: '', replMusicLabel: '', outNoteShort: ''
   };
 
@@ -1125,7 +1143,7 @@ $('audioBtn').onclick=async()=>{
     const s = {};
     s[1] = S.blob ? (S.name + ' \u00b7 ' + mb(S.blob.size)) : 'No video yet';
     if (!S.audioBuffer) s[2] = S.blob ? 'Ready to extract audio' : 'Waiting for source';
-    else if (S.stems) s[2] = 'Clean Vocals + Music \u00b7 ' + ((S.stems.vocals.left.length / (S.stems.sr || 44100)).toFixed(1)) + 's';
+    else if (S.stems) s[2] = (S.stemEngine === 'demucs' ? 'Ultra Clean Demucs Vocals + Music' : 'Clean Vocals + Music') + ' \u00b7 ' + ((S.stems.vocals.left.length / (S.stems.sr || 44100)).toFixed(1)) + 's';
     else s[2] = 'Original audio ready \u00b7 split pending';
     if (!S.audioBuffer) s[3] = 'Waiting for audio';
     else {
@@ -1461,7 +1479,7 @@ $('audioBtn').onclick=async()=>{
     S.splitToken++;
     clearReplMusicResult(true); clearMusicToneResult(true);
     if (S.splitWorker || S.splitBusy || S.splitWarming) terminateSplitWorker();
-    S.splitBusy = false; S.splitWarming = false;
+    terminateDemucsWorker(); S.splitBusy = false; S.splitWarming = false; S.stemEngine = 'uvr';
     revoke(S.videoUrl); S.videoUrl = '';
     revoke(S.origWavUrl); S.origWavUrl = '';
     revoke(S.voiceWavUrl); S.voiceWavUrl = '';
@@ -1516,7 +1534,7 @@ $('audioBtn').onclick=async()=>{
     const vb = $('vsResBadge'); if (vb) { vb.textContent = ''; vb.classList.add('hide'); }
     const ab = $('vsAudioBadge'); if (ab) ab.classList.add('hide');
     const sdl = $('vsSourceDownload'); if (sdl) { sdl.classList.add('hide'); sdl.setAttribute('href', '#'); }
-    syncMixEnhancements(); syncLaneAvailability(); resetFlow(); resetVisualRuntime(); updateExportQualityNote();
+    syncMixEnhancements(); syncLaneAvailability(); resetFlow(); resetVisualRuntime(); updateExportQualityNote(); syncSplitEngineUI();
   }
 
   function sourceDownloadName() {
@@ -2252,10 +2270,11 @@ $('audioBtn').onclick=async()=>{
   }
   function splitFail(msg) {
     S.splitBusy = false; S.splitToken++; terminateSplitWorker();
+    const se = $('vsSplitEngine'); if (se) se.disabled = false;
     $('vsSplit').disabled = !S.audioBuffer; $('vsSplitStop').disabled = true;
     $('vsSplitBar').style.width = '0%';
     st('vsSplitStatus', msg || 'AI split failed. Try again.', 'err');
-    syncLaneAvailability(); refreshFlow();
+    syncSplitEngineUI(); syncLaneAvailability(); refreshFlow();
   }
   function splitCrash() {
     const wasBusy = S.splitBusy;
@@ -2289,6 +2308,7 @@ $('audioBtn').onclick=async()=>{
     S.splitAttemptCpu = !!isCpuRetry || S.splitForceCpu;
     if (!isCpuRetry) S.splitProgressMax = 0;
     $('vsSplit').disabled = true; $('vsSplitStop').disabled = false; $('vsSplitResults').classList.add('hide');
+    const seStart = $('vsSplitEngine'); if (seStart) seStart.disabled = true;
     const curBar0 = parseFloat($('vsSplitBar').style.width) || 0;
     $('vsSplitBar').style.width = (isCpuRetry ? Math.max(curBar0, 25) : 2) + '%';
     st('vsSplitStatus', isCpuRetry ? 'Retrying on CPU...' : 'Starting AI split...');
@@ -2362,7 +2382,7 @@ $('audioBtn').onclick=async()=>{
         clearMusicToneResult(true); clearReplMusicResult(true);
         const vocals = { left: new Float32Array(m.vocals.left), right: new Float32Array(m.vocals.right) };
         const music = { left: new Float32Array(m.music.left), right: new Float32Array(m.music.right) };
-        S.stems = { vocals, music, sr };
+        S.stems = { vocals, music, sr }; S.stemEngine = 'uvr';
         ['vocals', 'music'].forEach((k) => { if (S.stemUrls[k]) { revoke(S.stemUrls[k]); delete S.stemUrls[k]; } });
         clearMp3(['vocals', 'music'], ['vsVocalsMp3', 'vsMusicMp3']);
         const vUrl = URL.createObjectURL(encodeStereoWav(vocals.left, vocals.right, sr));
@@ -2375,6 +2395,7 @@ $('audioBtn').onclick=async()=>{
         $('vsMixA').value = 'vocals'; $('vsMixB').value = 'music';
         $('vsSplitBar').style.width = '100%';
         S.splitBusy = false; $('vsSplit').disabled = false; $('vsSplitStop').disabled = true; splitStopWatch();
+        const seDone = $('vsSplitEngine'); if (seDone) seDone.disabled = false;
         S.splitWarming = false; S.splitWarmKey = S.splitWorkerKey; splitScheduleIdle();
         syncMixEnhancements(); syncLaneAvailability();
         markFlowDone(2); unlockFlowStep(3);
@@ -2389,6 +2410,164 @@ $('audioBtn').onclick=async()=>{
       const canCpu = S.splitGpu && !S.splitCpuRetry && !!S.audioBuffer;
       if (canCpu) { retrySplitCpu(); return; }
       splitFail('AI split could not finish on this device. Try again or reload.');
+    }
+  }
+
+  /* ---------- Ultra Clean split (Demucs HTDemucs ONNX, cached in browser) ---------- */
+  function syncSplitEngineUI() {
+    const sel = $('vsSplitEngine'); const eng = sel ? sel.value : 'uvr';
+    const note = $('vsSplitEngineNote'), row = $('vsDemucsModelRow'), btn = $('vsSplit');
+    if (eng === 'demucs') {
+      if (note) note.textContent = 'Ultra Clean runs Demucs HTDemucs int8 (~84 MB) locally in your browser. First run downloads once and saves it in this browser\'s cache; every next run reuses it — no GPU server or quota.';
+      if (row) row.classList.remove('hide');
+      if (btn && !S.splitBusy) btn.textContent = '\u2728 Run Ultra Clean split (Demucs)';
+    } else {
+      if (note) note.textContent = 'Fast Clean uses UVR MDX-Net on-device: 25s chunked windows, 1.5s overlap-add + spectral bleed cleanup.';
+      if (row) row.classList.add('hide');
+      if (btn && !S.splitBusy) btn.textContent = '\u2728 Split vocals + music';
+    }
+  }
+  function terminateDemucsWorker() {
+    clearTimeout(S.demucsIdleTimer); S.demucsIdleTimer = 0;
+    if (S.demucsWorker) {
+      try { S.demucsWorker.onmessage = null; S.demucsWorker.onerror = null; S.demucsWorker.terminate(); } catch (e) {}
+      S.demucsWorker = null;
+    }
+  }
+  function scheduleDemucsIdle() {
+    clearTimeout(S.demucsIdleTimer);
+    S.demucsIdleTimer = setTimeout(() => { if (!S.splitBusy) terminateDemucsWorker(); }, 90000);
+  }
+  function ensureDemucsWorker() {
+    if (S.demucsWorker) return S.demucsWorker;
+    const w = new Worker(DEMUCS_WORKER_URL, { type: 'module' });
+    w.onmessage = (ev) => { if (S.demucsWorker === w) onDemucsMessage(ev); };
+    w.onerror = (ev) => { if (S.demucsWorker !== w) return; try { ev.preventDefault(); } catch (e) {} demucsCrash(); };
+    S.demucsWorker = w;
+    return w;
+  }
+  function demucsFail(msg) {
+    S.splitBusy = false; S.splitToken++; terminateDemucsWorker();
+    const se = $('vsSplitEngine'); if (se) se.disabled = false;
+    $('vsSplit').disabled = !S.audioBuffer; $('vsSplitStop').disabled = true;
+    $('vsSplitBar').style.width = '0%';
+    st('vsSplitStatus', msg || 'Ultra Clean split failed. Try Fast Clean or reload.', 'err');
+    syncSplitEngineUI(); syncLaneAvailability(); refreshFlow();
+  }
+  function demucsCrash() {
+    if (!S.splitBusy) { terminateDemucsWorker(); return; }
+    demucsFail('Ultra Clean worker stopped unexpectedly. Try again or use Fast Clean.');
+  }
+  function onDemucsMessage(ev) {
+    const m = ev.data || {};
+    if (m.type === 'progress') {
+      S.splitLastAt = Date.now(); S.splitStage = m.stage || '';
+      if (!S.splitBusy) return;
+      const curBar = parseFloat($('vsSplitBar').style.width) || 0;
+      const setBar = (w) => { $('vsSplitBar').style.width = Math.max(curBar, Math.min(100, w)) + '%'; };
+      if (m.stage === 'model-download') {
+        const pct = Math.max(0, Math.min(100, Number(m.pct) || Math.round((Number(m.fraction) || 0) * 100)));
+        const rec = Number(m.received) || 0, total = Number(m.total) || DEMUCS_MODEL_BYTES;
+        st('vsSplitStatus', 'Downloading Ultra Clean model once (saved for reuse)... ' + pct + '% \u00b7 ' + (rec / 1048576).toFixed(1) + ' / ' + (total / 1048576).toFixed(1) + ' MB');
+        setBar(4 + pct * 0.34);
+      } else if (m.stage === 'model-cached') {
+        st('vsSplitStatus', 'Ultra Clean model found in browser cache \u2014 reusing it (no download).'); setBar(40);
+      } else if (m.stage === 'model-reused') {
+        st('vsSplitStatus', 'Reusing Ultra Clean model already loaded in memory.'); setBar(40);
+      } else if (m.stage === 'loading-model') {
+        st('vsSplitStatus', m.device === 'wasm' ? 'Loading Ultra Clean model (CPU / WASM)...' : 'Loading Ultra Clean model (WebGPU)...'); setBar(44);
+      } else if (m.stage === 'fallback-cpu') {
+        st('vsSplitStatus', m.message || 'WebGPU unavailable \u2014 using CPU for Ultra Clean...');
+      } else if (m.stage === 'model-ready') {
+        st('vsSplitStatus', m.device === 'wasm' ? 'Ultra Clean model ready on CPU (WASM)...' : 'Ultra Clean model ready on WebGPU...'); setBar(49);
+      } else if (m.stage === 'separating') {
+        const raw = Math.max(0, Math.min(100, Math.round((Number(m.fraction) || 0) * 100)));
+        const pct = Math.max(Number(S.splitProgressMax) || 0, raw);
+        S.splitProgressMax = pct;
+        st('vsSplitStatus', 'Separating with Demucs Ultra Clean... ' + pct + '%');
+        setBar(50 + pct * 0.46);
+      } else if (m.stage === 'done') {
+        setBar(98);
+      }
+      return;
+    }
+    if (m.type === 'result') {
+      if (!S.splitBusy) return;
+      try {
+        const sr = Number(m.sampleRate) || 44100;
+        const frames = Number(m.frames) || 0;
+        if (!frames) throw new Error('Empty audio result.');
+        stopStudioMedia();
+        clearMusicToneResult(true); clearReplMusicResult(true);
+        const vocals = { left: new Float32Array(m.vocals.left), right: new Float32Array(m.vocals.right) };
+        const music = { left: new Float32Array(m.music.left), right: new Float32Array(m.music.right) };
+        S.stems = { vocals, music, sr }; S.stemEngine = 'demucs';
+        ['vocals', 'music'].forEach((k) => { if (S.stemUrls[k]) { revoke(S.stemUrls[k]); delete S.stemUrls[k]; } });
+        clearMp3(['vocals', 'music'], ['vsVocalsMp3', 'vsMusicMp3']);
+        const vUrl = URL.createObjectURL(encodeStereoWav(vocals.left, vocals.right, sr));
+        const mUrl = URL.createObjectURL(encodeStereoWav(music.left, music.right, sr));
+        S.stemUrls.vocals = vUrl; S.stemUrls.music = mUrl;
+        $('vsVocals').src = vUrl; $('vsMusic').src = mUrl;
+        $('vsVocalsWav').href = vUrl; $('vsVocalsWav').download = 'vocals.wav';
+        $('vsMusicWav').href = mUrl; $('vsMusicWav').download = 'music.wav';
+        $('vsSplitResults').classList.remove('hide');
+        $('vsMixA').value = 'vocals'; $('vsMixB').value = 'music';
+        $('vsSplitBar').style.width = '100%';
+        S.splitBusy = false; S.splitProgressMax = 100;
+        const se = $('vsSplitEngine'); if (se) se.disabled = false;
+        $('vsSplit').disabled = false; $('vsSplitStop').disabled = true;
+        syncSplitEngineUI(); syncMixEnhancements(); syncLaneAvailability();
+        markFlowDone(2); unlockFlowStep(3);
+        const devTxt = m.device === 'webgpu' ? 'WebGPU' : 'CPU';
+        st('vsSplitStatus', 'Done \u2014 Ultra Clean Demucs Vocals + Music ready (' + devTxt + ').', 'ok');
+        scheduleDemucsIdle(); refreshFlow();
+        setTimeout(() => { try { if (S.stems && FLOW.open === 2) openFlowStep(3, { scroll: true }); } catch (e) {} }, 220);
+      } catch (e) { console.warn(e); demucsFail('Could not build stem files.'); }
+      return;
+    }
+    if (m.type === 'error') {
+      if (!S.splitBusy) return;
+      const rawMsg = String(m.message || '').replace(/^Error:\s*/i, '');
+      demucsFail(rawMsg ? ('Ultra Clean: ' + rawMsg) : 'Ultra Clean split could not finish. Try again or use Fast Clean.');
+    }
+  }
+  async function runDemucsSplit() {
+    if (!S.audioBuffer || S.splitBusy) return;
+    stopStudioMedia();
+    S.splitBusy = true; const token = ++S.splitToken;
+    S.splitAttemptCpu = false; S.splitGpu = false; S.splitCpuRetry = true; S.splitProgressMax = 0;
+    const se = $('vsSplitEngine'); if (se) se.disabled = true;
+    $('vsSplit').disabled = true; $('vsSplitStop').disabled = false; $('vsSplitResults').classList.add('hide');
+    $('vsSplitBar').style.width = '2%';
+    st('vsSplitStatus', 'Starting Ultra Clean split (Demucs HTDemucs)...');
+    try {
+      const src = await resampleTo44k(S.audioBuffer);
+      if (token !== S.splitToken) return;
+      const L = src.getChannelData(0), R = src.numberOfChannels > 1 ? src.getChannelData(1) : L;
+      const left = new Float32Array(L.length), right = new Float32Array(R.length);
+      left.set(L); right.set(R);
+      if (token !== S.splitToken) return;
+      $('vsSplitBar').style.width = '6%';
+      const w = ensureDemucsWorker();
+      w.postMessage({ type: 'separate', channels: [left, right], modelUrl: DEMUCS_MODEL_URL, modelBytes: DEMUCS_MODEL_BYTES }, [left.buffer, right.buffer]);
+    } catch (e) {
+      console.warn(e);
+      demucsFail('Could not prepare audio for Ultra Clean split.');
+    }
+  }
+  async function handleDemucsModelFile(file) {
+    if (!file) return;
+    if (!/\.onnx$/i.test(file.name || '')) { st('vsDemucsModelStatus', 'Choose an HTDemucs .onnx model file (htdemucs_int8.onnx).', 'err'); return; }
+    if (file.size < 20 * 1024 * 1024) { st('vsDemucsModelStatus', 'That .onnx file is too small for HTDemucs (expected ~84 MB).', 'err'); return; }
+    try {
+      if (typeof caches === 'undefined') throw new Error('Cache Storage unavailable');
+      const c = await caches.open(DEMUCS_MODEL_CACHE);
+      await c.put(DEMUCS_MODEL_URL, new Response(file, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(file.size) } }));
+      terminateDemucsWorker();
+      st('vsDemucsModelStatus', 'Local model saved in browser cache (' + mb(file.size) + ') \u2014 Ultra Clean will reuse it offline (no download).', 'ok');
+    } catch (e) {
+      console.warn(e);
+      st('vsDemucsModelStatus', 'Could not save that model in this browser. The automatic download will be used instead.', 'err');
     }
   }
 
@@ -3604,8 +3783,20 @@ $('audioBtn').onclick=async()=>{
     $('vsLoadLink').onclick = () => { const v = (link && link.value || '').trim(); if (!v) { st('vsLoadStatus', 'Paste a video link first.', 'err'); return; } loadFromUrl(v); };
     if (link) link.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vsLoadLink').click(); } });
     $('vsExtract').onclick = extractAudio;
-    $('vsSplit').onclick = () => runSplit(false);
-    $('vsSplitStop').onclick = () => { if (!S.splitBusy) return; S.splitToken++; S.splitBusy = false; terminateSplitWorker(); $('vsSplit').disabled = !S.audioBuffer; $('vsSplitStop').disabled = true; $('vsSplitBar').style.width = '0%'; st('vsSplitStatus', 'AI split stopped.', ''); syncLaneAvailability(); refreshFlow(); };
+    const splitEngineSel = $('vsSplitEngine');
+    if (splitEngineSel) splitEngineSel.onchange = () => { if (!S.splitBusy) syncSplitEngineUI(); };
+    const demucsModelInp = $('vsDemucsModelFile');
+    if (demucsModelInp) demucsModelInp.onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) handleDemucsModelFile(f); e.target.value = ''; };
+    $('vsSplit').onclick = () => { const eng = $('vsSplitEngine') ? $('vsSplitEngine').value : 'uvr'; if (eng === 'demucs') runDemucsSplit(); else runSplit(false); };
+    $('vsSplitStop').onclick = () => {
+      if (!S.splitBusy) return;
+      S.splitToken++; S.splitBusy = false;
+      terminateSplitWorker(); terminateDemucsWorker();
+      const se = $('vsSplitEngine'); if (se) se.disabled = false;
+      $('vsSplit').disabled = !S.audioBuffer; $('vsSplitStop').disabled = true; $('vsSplitBar').style.width = '0%';
+      st('vsSplitStatus', 'Split stopped.', '');
+      syncSplitEngineUI(); syncLaneAvailability(); refreshFlow();
+    };
     /* guided stepper + edit toggles */
     document.querySelectorAll('#vsStepper [data-vstep]').forEach((b) => {
       b.addEventListener('click', () => toggleFlowStep(Number(b.dataset.vstep)));
@@ -3727,9 +3918,9 @@ $('audioBtn').onclick=async()=>{
     bindMp3('vsReplMusicMp3', 'replacement', 'uploaded-music', () => S.replMusicTracks, 'vsReplMusicStatus');
     bindMp3('vsMixMp3', 'mix', 'vexelbox-mix', () => S.mixTracks, 'vsMixStatus');
     syncMixEnhancements(); syncLaneAvailability();
-    resetVisualRuntime(); resetFlow(); updateSourceBadges(); updateExportQualityNote();
+    resetVisualRuntime(); resetFlow(); updateSourceBadges(); updateExportQualityNote(); syncSplitEngineUI();
     setTimeout(() => { try { warmupSplit(); } catch (e) {} }, 500);
-    window.addEventListener('pagehide', () => { try { terminateSplitWorker(); clearReplMusicResult(true); } catch (e) {} });
+    window.addEventListener('pagehide', () => { try { terminateSplitWorker(); terminateDemucsWorker(); clearReplMusicResult(true); } catch (e) {} });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initStudio);
