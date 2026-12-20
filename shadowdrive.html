@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-21-shadowdrive-2" />
+<meta name="vexelbox-build" content="2026-12-21-shadowdrive-3" />
 <title>ShadowDrive — Portable Encrypted Virtual Drive (.html) | VexelBox</title>
 <meta name="description" content="Turn any folder into one encrypted portable .html virtual drive. AES-256-GCM, built-in offline explorer, inline previews, Download All and Lock Drive. Nothing is uploaded." />
 <link rel="canonical" href="https://vexelbox.com/shadowdrive" />
@@ -303,18 +303,19 @@
 <!-- Raw template blocks used to generate the self-contained portable .html drive -->
 <script type="text/plain" id="sdViewerCss">
 :root{
-  --bg:#FFFFFF;--bg2:#F8FAFC;--panel:#FFFFFF;--border:#E2E8F0;--card-border:#E2E8F0;
-  --text:#0F172A;--sub:#64748B;--accent:#2563EB;--teal:#059669;--shadow:rgba(15,23,42,.08);
-  --disp:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-  --sans:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --bg:#FFFFFF;--bg2:#F7F7F5;--panel:#FFFFFF;--panel2:#F1F1EE;--border:#E2E0DA;
+  --text:#141413;--sub:#6B6862;--accent:#E0402A;--gold:#F0B429;--teal:#1F7A6B;
+  --shadow:rgba(20,17,16,.12);--card-border:rgba(20,20,19,.12);--dot:rgba(20,17,16,.05);
+  --disp:'Anton',Impact,'Arial Narrow',sans-serif;
+  --sans:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
 }
 *{box-sizing:border-box}
 html{height:100%;scroll-behavior:smooth}
 body{margin:0;padding:0;min-height:100vh;background:#FFFFFF;color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden;display:flex;flex-direction:column}
 button,input{font-family:inherit}
 .hide{display:none!important}
-/* Clean-white calculator cover */
-.calc-view{flex:1;width:100%;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px 14px;background:#FFFFFF}
+/* Standalone clean-white calculator cover */
+.calc-view{flex:1;width:100%;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px 14px;background:#FFFFFF;color:#0F172A;line-height:1.5}
 .calc-shell{width:100%;max-width:var(--calc-width,380px);margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:var(--calc-radius,22px);box-shadow:var(--calc-shadow,0 18px 45px rgba(15,23,42,.10));padding:var(--calc-pad,18px);min-width:0}
 .calc-shell[data-variant="3"]{border-color:transparent;box-shadow:none}
 .calc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 10px}
@@ -349,69 +350,104 @@ button,input{font-family:inherit}
 .calc-grid.abc-grid .calc-key{height:44px;font-size:16px;font-weight:600;border-radius:10px}
 .calc-grid.abc-grid .calc-key.fn,.calc-grid.abc-grid .calc-key.mode-toggle{font-size:11px;font-weight:800}
 .calc-grid.abc-grid .calc-key.eq{font-size:18px}
-/* Unlocked workspace — crisp white VexelBox UI */
-.ws-wrap{flex:1;display:flex;flex-direction:column;min-height:100vh;background:#FFFFFF}
-.ws-head{width:100%;max-width:1040px;margin:0 auto;padding:18px 16px 10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.pv-brand{display:flex;align-items:center;gap:10px;min-width:0}
-.pv-mark{width:36px;height:36px;border-radius:11px;background:var(--accent);color:#fff;display:grid;place-items:center;font:800 16px var(--sans);letter-spacing:.02em;flex:none}
-.pv-brand b{display:block;font-size:15px;font-weight:800;letter-spacing:.02em;line-height:1.1;color:#0F172A}
-.pv-brand span{display:block;font-size:8px;letter-spacing:.14em;font-weight:700;color:#94A3B8;margin-top:3px}
-.pv-pill{font-size:9px;letter-spacing:.08em;font-weight:700;text-transform:uppercase;border:1px solid #E2E8F0;border-radius:999px;padding:6px 10px;background:#F8FAFC;color:#475569;white-space:nowrap}
-.pv-main{width:100%;max-width:1040px;margin:0 auto;padding:10px 16px 26px;flex:1}
-.pv-card{border:1px solid #E2E8F0;border-radius:20px;background:#FFFFFF;padding:18px;box-shadow:0 12px 32px rgba(15,23,42,.06);min-width:0}
-.pv-foot{text-align:center;font-size:10px;color:#94A3B8;padding:10px 16px 18px;line-height:1.5}
-.sd-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #E2E8F0;border-radius:10px;background:#FFFFFF;color:#0F172A;font:700 9px var(--sans);padding:8px 11px;cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.2}
-.sd-btn:hover{border-color:var(--accent);color:var(--accent)}
-.sd-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
-.sd-btn.pri:hover{color:#fff;filter:brightness(.95)}
-.sd-btn.ghost{background:#F8FAFC}
-.sd-btn:disabled{opacity:.55;cursor:not-allowed}
+/* Unlocked workspace — proper VexelBox design system (same as site style.css + ShadowDrive page) */
+.ws-wrap{flex:1;display:flex;flex-direction:column;min-height:100vh;background:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:16px 16px;color:var(--text);font-family:var(--sans);line-height:1.6}
+.ws-wrap a{color:inherit;text-decoration:none}
+.ws-wrap button,.ws-wrap input{font-family:inherit}
+.ws-wrap ::selection{background:var(--accent);color:#fff}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px;width:100%}
+.top{position:sticky;top:0;z-index:60;background:var(--bg);border-bottom:3px solid var(--text)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:66px;gap:14px}
+.brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:var(--text);flex-shrink:0;min-width:0}
+.brand-mark{width:40px;height:40px;flex:none;color:var(--text)}
+.brand-text{display:flex;flex-direction:column;line-height:1;min-width:0}
+.brand-name{font-family:var(--disp);font-weight:400;font-size:26px;letter-spacing:.03em;color:var(--text);text-transform:uppercase;line-height:1}
+.brand-tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;font-weight:700;letter-spacing:.12em;color:var(--text);margin-top:3px;opacity:.85;white-space:nowrap;line-height:1}
+.ws-nav{display:flex;align-items:center;gap:8px}
+.ws-nav-pill{font-size:9px;line-height:1;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border:2px solid var(--text);border-radius:999px;padding:8px 11px;background:var(--panel);color:var(--text);white-space:nowrap}
+.ws-nav .cta{background:var(--accent);color:#fff;padding:9px 14px;border-radius:999px;border:2px solid var(--text);font-size:12px;font-weight:700;white-space:nowrap;text-decoration:none;line-height:1.1}
+.ws-nav .cta:hover{background:var(--text);color:var(--bg)}
+.ws-main{flex:1}
+.toolhead{padding:34px 0 12px}
+.crumb{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--sub);display:flex;gap:8px;flex-wrap:wrap}
+.crumb a:hover{color:var(--accent)}
+.toolhead h1{font-family:var(--disp);font-weight:400;font-size:clamp(26px,3.1vw,36px);line-height:1.08;letter-spacing:.005em;margin-top:8px;max-width:34ch;overflow-wrap:anywhere}
+.toolhead .lead{margin-top:8px;color:var(--sub);font-size:13.5px;line-height:1.55;max-width:72ch}
+.sd-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.sd-badges span{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:4px 8px;background:var(--bg2);color:var(--sub)}
+.panel{margin:20px 0;background:var(--panel);border:1.5px solid var(--card-border);border-radius:16px;padding:22px;box-shadow:0 8px 24px rgba(0,0,0,.04);transition:border-color .2s,box-shadow .2s}
+.ws-panel.sd-panel{border:1.5px solid var(--card-border);border-radius:18px;background:var(--panel);padding:16px;box-shadow:0 14px 40px var(--shadow)}
+.sd-workspace{max-width:860px;margin:0 auto;min-width:0}
+.sd-modebar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.sd-modeswitch{display:inline-flex;gap:4px;padding:4px;border:1.5px solid var(--card-border);border-radius:999px;background:var(--bg2)}
+.sd-modeswitch span.on{background:var(--accent);color:#fff;font:700 11px var(--sans);padding:8px 15px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 0 rgba(20,20,19,.15)}
+.sd-brandline{font-size:8px;letter-spacing:.12em;font-weight:700;color:var(--sub);text-transform:uppercase}
+/* Explorer — identical to the main ShadowDrive page */
 .ex-wrap{display:flex;flex-direction:column;gap:12px;min-width:0}
 .ex-top{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .ex-summary{font-size:11px;font-weight:700;color:var(--text);overflow-wrap:anywhere;min-width:0}
 .ex-actions{display:flex;gap:6px;flex-wrap:wrap}
+.sd-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--panel);color:var(--text);font:700 9px var(--sans);padding:8px 11px;cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.2}
+.sd-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sd-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.sd-btn.pri:hover{color:#fff;filter:brightness(.95)}
+.sd-btn.ghost{background:var(--bg2)}
+.sd-btn:disabled{opacity:.55;cursor:not-allowed}
 .ex-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0}
 .ex-controls .sd-input{flex:1;min-width:180px;height:38px}
-.sd-input{width:100%;min-width:0;box-sizing:border-box;height:42px;padding:0 12px;border:1px solid #E2E8F0;border-radius:10px;background:#FFFFFF;color:var(--text);font:500 12px var(--sans);outline:none}
-.sd-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
-.sd-input::placeholder{color:#94A3B8;opacity:.85;font-size:11px}
-.ex-crumb{font-size:9.5px;font-weight:700;border:1px solid #E2E8F0;border-radius:999px;padding:7px 11px;background:#F8FAFC;max-width:100%;overflow-wrap:anywhere;min-width:0}
+.sd-input{width:100%;min-width:0;box-sizing:border-box;height:42px;padding:0 12px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg);color:var(--text);font:500 12px var(--sans);outline:none}
+.sd-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,64,42,.12)}
+.sd-input::placeholder{color:var(--sub);opacity:.8;font-size:11px}
+.ex-crumb{font-size:9.5px;font-weight:700;border:1px solid var(--card-border);border-radius:999px;padding:7px 11px;background:var(--bg2);max-width:100%;overflow-wrap:anywhere;min-width:0}
 .ex-layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;align-items:start;min-width:0}
-.ex-tree{border:1px solid #E2E8F0;border-radius:12px;background:#F8FAFC;padding:6px;max-height:470px;overflow:auto;min-width:0}
+.ex-tree{border:1px solid var(--card-border);border-radius:12px;background:var(--bg2);padding:6px;max-height:470px;overflow:auto;min-width:0}
 .ex-tree button{display:flex;width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:600 10px var(--sans);padding:6px 7px;border-radius:7px;cursor:pointer;gap:5px;align-items:center;min-width:0}
-.ex-tree button:hover{background:#F1F5F9}
 .ex-tree button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .ex-tree button.on{background:var(--accent);color:#fff}
 .ex-main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
-.ex-files{border:1px solid #E2E8F0;border-radius:12px;overflow-y:auto;overflow-x:hidden;max-height:280px;background:#F8FAFC;min-width:0}
-.ex-file{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #E2E8F0;min-width:0;cursor:pointer}
-.ex-file:hover{background:#F1F5F9}
+.ex-files{border:1px solid var(--card-border);border-radius:12px;overflow-y:auto;overflow-x:hidden;max-height:280px;background:var(--bg2);min-width:0}
+.ex-file{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--card-border);min-width:0;cursor:pointer}
 .ex-file:last-child{border-bottom:0}
-.ex-file.on{background:#F1F5F9}
-.ex-ico{width:28px;height:28px;border-radius:8px;background:#FFFFFF;border:1px solid #E2E8F0;display:grid;place-items:center;flex:none;font-size:14px}
+.ex-file.on{background:rgba(224,64,42,.08)}
+.ex-ico{width:28px;height:28px;border-radius:8px;background:var(--panel);border:1px solid var(--card-border);display:grid;place-items:center;flex:none;font-size:14px}
 .ex-info{flex:1;min-width:0}
 .ex-info b{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ex-info small{display:block;font-size:8px;color:var(--sub);overflow-wrap:anywhere;word-break:break-word;line-height:1.35;margin-top:1px}
 .ex-btns{display:flex;gap:4px;flex:none}
-.ex-btns button{border:1px solid #E2E8F0;background:#FFFFFF;color:var(--text);font:700 8px var(--sans);border-radius:6px;padding:5px 7px;cursor:pointer;white-space:nowrap}
+.ex-btns button{border:1px solid var(--card-border);background:var(--panel);color:var(--text);font:700 8px var(--sans);border-radius:6px;padding:5px 7px;cursor:pointer;white-space:nowrap}
 .ex-btns button:hover{background:var(--accent);border-color:var(--accent);color:#fff}
-.ex-preview{border:1px solid #E2E8F0;border-radius:12px;background:#FFFFFF;padding:10px;min-width:0;min-height:120px}
+.ex-preview{border:1px solid var(--card-border);border-radius:12px;background:var(--panel);padding:10px;min-width:0;min-height:120px}
 .ex-pv-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:8px;min-width:0}
 .ex-pv-head .ex-pv-meta{min-width:0;flex:1}
 .ex-pv-head b{font-size:10px;overflow-wrap:anywhere;display:block;line-height:1.4}
 .ex-pv-head small{font-size:8px;color:var(--sub);overflow-wrap:anywhere;display:block;margin-top:2px}
-.ex-pv-body{min-width:0;max-height:360px;overflow:auto;border-radius:8px;background:#F8FAFC;border:1px solid #E2E8F0}
+.ex-pv-body{min-width:0;max-height:360px;overflow:auto;border-radius:8px;background:var(--bg2);border:1px solid var(--card-border)}
 .ex-pv-body img,.ex-pv-body video{max-width:100%;max-height:340px;display:block;margin:0 auto;object-fit:contain}
 .ex-pv-body audio{width:100%;display:block;padding:10px}
 .ex-pv-body iframe{width:100%;height:340px;border:0;display:block;background:#fff}
 .ex-pv-body pre{margin:0;padding:10px;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
 .ex-pv-empty{padding:18px;text-align:center;font-size:10px;color:var(--sub);line-height:1.5}
 .ex-status{font-size:10px;min-height:16px;line-height:1.45;overflow-wrap:anywhere}
-.ex-status.ok{color:var(--teal)}.ex-status.err{color:#DC2626}
+.ex-status.ok{color:var(--teal)}.ex-status.err{color:var(--accent)}
+/* VexelBox footer */
+.ws-footer{border-top:3px solid var(--text);background:var(--bg2);padding:40px 0 26px;margin-top:36px;font-family:var(--sans)}
+.ws-footer .wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.fgrid{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:22px}
+.fcol h5{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--sub);margin:0 0 12px;font-weight:700}
+.ws-footer a{display:block;font-size:12.5px;margin-bottom:7px;color:var(--sub);text-decoration:none}
+.ws-footer a:hover{color:var(--accent)}
+.ws-footer a.brand{display:inline-flex;align-items:center;margin:0;color:var(--text)}
+.fbrand p{font-size:12px;line-height:1.6;color:var(--sub);margin:8px 0 0;max-width:34ch}
+.footer-brand{margin-bottom:4px}
+.footer-brand .brand-mark{width:36px;height:36px}
+.footer-brand .brand-name{font-size:22px}
+.footer-brand .brand-tag{font-size:8px}
+.fbottom{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:28px;padding-top:16px;border-top:2px solid var(--border);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}
+@media(min-width:1101px){.fgrid{grid-template-columns:1.45fr repeat(5,1fr);gap:15px}}
+@media(max-width:980px){.fgrid{grid-template-columns:1fr 1fr}.fbrand{grid-column:1/-1}}
 @media(max-width:760px){
-  .pv-card{padding:13px}
-  .ws-head{padding:14px 12px 8px}
-  .pv-main{padding:8px 12px 22px}
+  .ws-panel.sd-panel{padding:12px}
+  .sd-modebar{align-items:flex-start}
   .ex-layout{grid-template-columns:1fr}
   .ex-tree{max-height:150px;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}
   .ex-tree button{width:auto;max-width:100%}
@@ -419,12 +455,37 @@ button,input{font-family:inherit}
   .ex-pv-body iframe{height:260px}
   .calc-view{padding:16px 12px}
 }
+@media(max-width:640px){
+  .wrap,.ws-footer .wrap{padding:0 16px}
+  .toolhead{padding:24px 0 8px}
+  .panel{margin:14px 0;padding:16px 14px;border-radius:14px}
+  .ws-panel.sd-panel{padding:16px 14px}
+}
+@media(max-width:600px){
+  .ws-nav-pill{display:none}
+  .ws-footer{padding:22px 0 14px;margin-top:24px}
+  .fgrid{gap:14px 12px}
+  .fbrand p{display:none}
+  .ws-footer a{font-size:11px;margin-bottom:4px;line-height:1.35}
+  .fbottom{margin-top:16px;padding-top:10px;font-size:9px}
+}
+@media(max-width:560px){
+  .brand{gap:8px}
+  .brand-mark{width:34px;height:34px}
+  .brand-name{font-size:20px}
+  .brand-tag{font-size:7px;letter-spacing:.08em;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+  .top .wrap{height:60px}
+  .ws-nav .cta{font-size:10px;padding:7px 10px}
+}
 @media(max-width:420px){
   .ex-controls .sd-input{min-width:100%}
   .ex-top{align-items:flex-start}
   .calc-shell{padding:14px}
   .calc-key{height:48px}
   .calc-grid.abc-grid .calc-key{height:42px}
+}
+@media(max-width:380px){
+  .brand-tag{display:none}
 }
 </script>
 <script type="text/plain" id="sdViewerBody">
@@ -478,17 +539,98 @@ button,input{font-family:inherit}
   </div>
 </div>
 <div class="ws-wrap hide" id="pvWorkspace">
-  <header class="ws-head">
-    <div class="pv-brand">
-      <div class="pv-mark" aria-hidden="true">V</div>
-      <div><b>VEXELBOX</b><span>SHADOWDRIVE &middot; UNLOCKED</span></div>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="https://vexelbox.com/" aria-label="VexelBox Home">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+          <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+          <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+          <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+          <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+          <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+        </svg>
+        <span class="brand-text"><b class="brand-name">VEXELBOX</b><span class="brand-tag">WORK FAST &middot; CREATE FREE &middot; STAY PRIVATE</span></span>
+      </a>
+      <div class="ws-nav">
+        <span class="ws-nav-pill">&#128275; Unlocked Drive</span>
+        <a class="cta" href="https://vexelbox.com/">VexelBox.com</a>
+      </div>
     </div>
-    <div class="pv-pill">Encrypted workspace</div>
   </header>
-  <main class="pv-main">
-    <section class="pv-card" id="pvExplorer">__SD_EXPLORER__</section>
+  <main class="ws-main">
+    <div class="wrap">
+      <div class="toolhead">
+        <div class="crumb"><a href="https://vexelbox.com/">Home</a> / <a href="https://vexelbox.com/shadowdrive">ShadowDrive</a> / Unlocked</div>
+        <h1 id="pvDriveHeading">Unlocked drive.</h1>
+        <p class="lead">Your portable drive is decrypted locally on this device. Search, preview and download files below &mdash; press Lock when you are done to clear everything from memory and return to the calculator.</p>
+        <div class="sd-badges"><span>AES-256-GCM</span><span>PBKDF2-SHA256</span><span>Offline Explorer</span><span>Inline Preview</span><span>No Upload</span></div>
+      </div>
+      <section class="panel ws-panel sd-panel" aria-label="Unlocked ShadowDrive workspace">
+        <div class="sd-workspace">
+          <div class="sd-modebar">
+            <div class="sd-modeswitch"><span class="on">&#128275; Unlocked Drive</span></div>
+            <div class="sd-brandline">ShadowDrive &middot; encrypted portable .html</div>
+          </div>
+          <div id="pvExplorer">__SD_EXPLORER__</div>
+        </div>
+      </section>
+    </div>
   </main>
-  <footer class="pv-foot">VexelBox &middot; ShadowDrive &middot; AES-256-GCM &middot; works offline</footer>
+  <footer class="ws-footer">
+    <div class="wrap">
+      <div class="fgrid">
+        <div class="fbrand">
+          <a class="brand footer-brand" href="https://vexelbox.com/" aria-label="VexelBox Home">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true" class="brand-mark">
+          <polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/>
+          <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+          <polyline points="6,12 20,20 34,12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
+          <line x1="20" y1="20" x2="20" y2="36" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+          <polyline points="20,4 20,16 27,24 34,12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+        </svg>
+            <span class="brand-text"><b class="brand-name">VEXELBOX</b><span class="brand-tag">WORK FAST &middot; CREATE FREE &middot; STAY PRIVATE</span></span>
+          </a>
+          <p>Private tools for images, video, music, PDFs, P2P files, device access and invoices. Work fast &middot; create free &middot; stay private.</p>
+        </div>
+        <div class="fcol"><h5>Create & Share</h5>
+          <a href="https://vexelbox.com/airdrop">AirDrop Radar</a>
+          <a href="https://vexelbox.com/secret-chat">P2P Chat &amp; File Drop</a>
+          <a href="https://vexelbox.com/spy-vault">Spy Vault (Photo)</a>
+          <a href="https://vexelbox.com/shadowdrive">ShadowDrive (Portable .html)</a>
+          <a href="https://vexelbox.com/device-access">Device Access</a>
+        </div>
+        <div class="fcol"><h5>Image</h5>
+          <a href="https://vexelbox.com/compress-image">Compress Image</a>
+          <a href="https://vexelbox.com/convert-image">Convert Image</a>
+          <a href="https://vexelbox.com/remove-background">Remove Background (Photo &amp; Video)</a>
+          <a href="https://vexelbox.com/passport-photo">Passport Photo</a>
+          <a href="https://vexelbox.com/remove-metadata">Clean Metadata</a>
+          <a href="https://vexelbox.com/image-editor">Image Editor</a>
+          <a href="https://vexelbox.com/living-photo">4D Living Photo</a>
+        </div>
+        <div class="fcol"><h5>Music & Video</h5>
+          <a href="https://vexelbox.com/remove-backgroundvideo#video">Video Background Remover</a>
+          <a href="https://vexelbox.com/video-tools">Video Studio</a>
+          <a href="https://vexelbox.com/screen-recorder">Video Editor &amp; Recorder</a>
+          <a href="https://vexelbox.com/ringtone-maker">Music &amp; Ringtone Studio</a>
+          <a href="https://vexelbox.com/ringtone-makerai#ai">Vocal / Music Split</a>
+        </div>
+        <div class="fcol"><h5>PDF Tools</h5>
+          <a href="https://vexelbox.com/pdf-editor">PDF Editor</a>
+          <a href="https://vexelbox.com/pdf-studio">All-in-One PDF Studio</a>
+          <a href="https://vexelbox.com/merge-split-pdf">Merge, Split &amp; Protected PDF</a>
+          <a href="https://vexelbox.com/compress-pdf">Compress PDF</a>
+        </div>
+        <div class="fcol"><h5>Utilities</h5>
+          <a href="https://vexelbox.com/sticker-lab">Sticker Lab</a>
+          <a href="https://vexelbox.com/signature-maker">Virtual Signature</a>
+          <a href="https://vexelbox.com/invoice-generator">Invoice Maker</a>
+          <a href="https://vexelbox.com/qr-code-generator">QR Code Generator</a>
+        </div>
+      </div>
+      <div class="fbottom"><span>&copy; 2026 VexelBox</span><span>Free &middot; No login &middot; No upload</span></div>
+    </div>
+  </footer>
 </div>
 </script>
 
@@ -825,7 +967,7 @@ function portableBoot(){
   const explorerCard=document.getElementById('pvExplorer');
   const display=document.getElementById('pvCalcDisplay'), exprEl=document.getElementById('pvCalcExpr');
   const keysWrap=document.getElementById('pvCalcKeys'), numGrid=document.getElementById('pvNumGrid'), abcGrid=document.getElementById('pvAbcGrid');
-  const titleEl=document.getElementById('pvCalcTitle');
+  const titleEl=document.getElementById('pvCalcTitle'), headingEl=document.getElementById('pvDriveHeading');
   const calcTitle=(titleEl&&titleEl.textContent?titleEl.textContent.trim():'')||'Calculator';
   let meta=null;
   try{ meta=JSON.parse(metaEl?metaEl.textContent:'null'); }catch(e){ meta=null; }
@@ -956,6 +1098,7 @@ function portableBoot(){
       if(!explorerCard) return false;
       explorerCard.innerHTML=shellHtml; explorerCard.classList.remove('hide');
       const lockBtn=explorerCard.querySelector('#sdExLock'); if(lockBtn) lockBtn.textContent='🔒 Lock';
+      if(headingEl) headingEl.textContent=driveName;
       calcView.classList.add('hide');
       if(workspace) workspace.classList.remove('hide');
       clearAll();
@@ -968,6 +1111,7 @@ function portableBoot(){
         payloadCache=null;
         if(calcView) calcView.classList.remove('hide');
         setMode('num'); clearAll();
+        if(headingEl) headingEl.textContent='Unlocked drive.';
         document.title=calcTitle;
         try{ if(display&&window.matchMedia&&window.matchMedia('(pointer:fine)').matches) display.focus({preventScroll:true}); }catch(e){}
       }});
@@ -1236,7 +1380,7 @@ function portableBoot(){
       let viewerBody=$('sdViewerBody').textContent.replace('__SD_EXPLORER__',$('sdExplorerTpl').innerHTML);
       viewerBody=viewerBody.replace(/__CALC_TITLE__/g,esc(cv.title)).replace(/__CALC_VARIANT__/g,cv.id).replace('__CALC_STYLE__',calcStyle);
       const viewerJs=viewerRuntime();
-      const head='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="vexelbox-shadowdrive" content="portable-html"><meta name="theme-color" content="#FFFFFF"><title>'+esc(cv.title)+'</title><style>'+viewerCss+'</style></head><body>'+viewerBody+'<script type="application/json" id="sd-meta">'+metaJson+'</'+'script><script type="application/octet-stream" id="sd-payload">';
+      const head='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="vexelbox-shadowdrive" content="portable-html"><meta name="theme-color" content="#FFFFFF"><title>'+esc(cv.title)+'</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"><style>'+viewerCss+'</style></head><body>'+viewerBody+'<script type="application/json" id="sd-meta">'+metaJson+'</'+'script><script type="application/octet-stream" id="sd-payload">';
       const tail='</'+'script><script>'+viewerJs+'</'+'script></body></html>';
       const b64parts=b64stream.finish();
       const blob=new Blob([head,...b64parts,tail],{type:'text/html'});
