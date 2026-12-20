@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-15-shadowdrive-1" />
+<meta name="vexelbox-build" content="2026-12-21-shadowdrive-2" />
 <title>ShadowDrive — Portable Encrypted Virtual Drive (.html) | VexelBox</title>
 <meta name="description" content="Turn any folder into one encrypted portable .html virtual drive. AES-256-GCM, built-in offline explorer, inline previews, Download All and Lock Drive. Nothing is uploaded." />
 <link rel="canonical" href="https://vexelbox.com/shadowdrive" />
@@ -72,6 +72,7 @@
 .sd-result b{display:block;font-size:11px}.sd-result p{font-size:9px;color:var(--sub);margin-top:3px;line-height:1.5}
 .sd-result .sd-row{margin-top:8px}
 .sd-result .btn{padding:8px 11px;font-size:9px;box-shadow:none}
+.sd-calc-note{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:11px;padding:10px 12px;margin-top:9px;color:#0F172A;font-size:9.5px;line-height:1.55;text-align:left;box-shadow:0 4px 14px rgba(15,23,42,.05)}
 .hide{display:none!important}
 /* Explorer (shown in Open Existing and inside every portable drive) */
 .ex-wrap{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -301,43 +302,69 @@
 
 <!-- Raw template blocks used to generate the self-contained portable .html drive -->
 <script type="text/plain" id="sdViewerCss">
-:root{--bg:#F2EADB;--bg2:#FBF6EC;--panel:#FFFDF8;--border:rgba(20,20,19,.14);--text:#141413;--sub:#6B6862;--accent:#E0402A;--teal:#1F7A6B;--card-border:rgba(20,20,19,.14);--shadow:rgba(20,17,16,.12);--disp:'Anton',Impact,'Arial Narrow',sans-serif;--sans:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth}
-body{background:var(--bg);background-image:radial-gradient(rgba(20,20,19,.055) 1px,transparent 1px);background-size:16px 16px;color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.55;overflow-x:hidden;min-height:100vh;display:flex;flex-direction:column}
+:root{
+  --bg:#FFFFFF;--bg2:#F8FAFC;--panel:#FFFFFF;--border:#E2E8F0;--card-border:#E2E8F0;
+  --text:#0F172A;--sub:#64748B;--accent:#2563EB;--teal:#059669;--shadow:rgba(15,23,42,.08);
+  --disp:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{height:100%;scroll-behavior:smooth}
+body{margin:0;padding:0;min-height:100vh;background:#FFFFFF;color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden;display:flex;flex-direction:column}
 button,input{font-family:inherit}
 .hide{display:none!important}
-.pv-head{width:100%;max-width:1040px;margin:0 auto;padding:18px 16px 8px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+/* Clean-white calculator cover */
+.calc-view{flex:1;width:100%;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px 14px;background:#FFFFFF}
+.calc-shell{width:100%;max-width:var(--calc-width,380px);margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:var(--calc-radius,22px);box-shadow:var(--calc-shadow,0 18px 45px rgba(15,23,42,.10));padding:var(--calc-pad,18px);min-width:0}
+.calc-shell[data-variant="3"]{border-color:transparent;box-shadow:none}
+.calc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 10px}
+.calc-title{font-size:15px;font-weight:700;letter-spacing:-.01em;color:#0F172A;margin:0;line-height:1.2}
+.calc-chip{font-size:11px;font-weight:700;letter-spacing:.08em;color:#94A3B8;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:999px;padding:3px 8px;line-height:1.2;white-space:nowrap}
+.calc-screen{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:var(--calc-key-radius,16px);padding:10px 12px 8px;margin-bottom:10px;min-width:0}
+.calc-screen:focus-within{border-color:var(--calc-accent,#2563EB)}
+.calc-expr{min-height:13px;font-size:10px;font-weight:500;color:#94A3B8;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.3;direction:ltr}
+.calc-display{display:block;width:100%;min-width:0;border:0;outline:0;background:transparent;color:#0F172A;font-size:clamp(24px,7vw,32px);font-weight:600;letter-spacing:-.02em;line-height:1.25;text-align:right;padding:0;margin:0;caret-color:var(--calc-accent,#2563EB);font-variant-numeric:tabular-nums}
+.calc-display::placeholder{color:#CBD5E1;font-weight:500}
+.calc-display.calc-err{color:#DC2626}
+.calc-keys{display:flex;flex-direction:column;gap:7px;min-width:0}
+.calc-grid{display:grid;gap:7px;min-width:0}
+.calc-grid.num-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.calc-grid.abc-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.calc-key{appearance:none;-webkit-appearance:none;margin:0;border:1px solid #E2E8F0;background:#FFFFFF;color:#0F172A;border-radius:var(--calc-key-radius,16px);height:52px;padding:0;font-size:19px;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .12s ease,transform .06s ease,box-shadow .12s ease,color .12s ease}
+.calc-key:hover{background:#F8FAFC}
+.calc-key:active{transform:scale(.96);background:#F1F5F9}
+.calc-key:focus-visible{outline:2px solid var(--calc-accent,#2563EB);outline-offset:2px}
+.calc-shell[data-variant="3"] .calc-key{border-color:transparent;background:#F8FAFC}
+.calc-shell[data-variant="3"] .calc-key:hover{background:#F1F5F9}
+.calc-key.fn{background:#F8FAFC;color:#475569;font-size:14px;font-weight:700}
+.calc-key.fn:hover{background:#F1F5F9}
+.calc-key.op,.calc-key.eq{background:var(--calc-accent,#2563EB);border-color:var(--calc-accent,#2563EB);color:#FFFFFF}
+.calc-key.op:hover,.calc-key.eq:hover{background:var(--calc-accent,#2563EB);filter:brightness(.93)}
+.calc-key.op:active,.calc-key.eq:active{background:var(--calc-accent,#2563EB);filter:brightness(.88)}
+.calc-key.eq{font-weight:700;box-shadow:0 4px 12px rgba(15,23,42,.14)}
+.calc-key.mode-toggle{background:#F1F5F9;color:#0F172A;font-size:12px;font-weight:800;letter-spacing:.03em}
+.calc-key.mode-toggle:hover{background:#E2E8F0}
+.calc-key.shift-on{background:var(--calc-accent,#2563EB);border-color:var(--calc-accent,#2563EB);color:#FFFFFF}
+.calc-key.shift-on:hover{background:var(--calc-accent,#2563EB);filter:brightness(.93)}
+.calc-grid.abc-grid .calc-key{height:44px;font-size:16px;font-weight:600;border-radius:10px}
+.calc-grid.abc-grid .calc-key.fn,.calc-grid.abc-grid .calc-key.mode-toggle{font-size:11px;font-weight:800}
+.calc-grid.abc-grid .calc-key.eq{font-size:18px}
+/* Unlocked workspace — crisp white VexelBox UI */
+.ws-wrap{flex:1;display:flex;flex-direction:column;min-height:100vh;background:#FFFFFF}
+.ws-head{width:100%;max-width:1040px;margin:0 auto;padding:18px 16px 10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .pv-brand{display:flex;align-items:center;gap:10px;min-width:0}
-.pv-mark{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font:400 22px var(--disp);flex:none}
-.pv-brand b{display:block;font:400 22px var(--disp);letter-spacing:.02em;line-height:1}
-.pv-brand span{display:block;font-size:7.5px;letter-spacing:.14em;font-weight:700;color:var(--sub);margin-top:3px}
-.pv-pill{font-size:8px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:5px 9px;background:var(--panel);color:var(--sub);white-space:nowrap}
-.pv-main{width:100%;max-width:1040px;margin:0 auto;padding:12px 16px 26px;flex:1}
-.pv-card{border:1.5px solid var(--card-border);border-radius:18px;background:var(--panel);padding:18px;box-shadow:0 14px 40px var(--shadow);min-width:0}
-.pv-unlock{max-width:470px;margin:24px auto 0;text-align:center}
-.pv-lockicon{width:52px;height:52px;border-radius:16px;background:var(--bg2);border:1.5px solid var(--card-border);display:grid;place-items:center;font-size:24px;margin:0 auto 10px}
-.pv-unlock h1{font:400 26px var(--disp);line-height:1.1;overflow-wrap:anywhere}
-.pv-unlock .pv-sub{font-size:10px;color:var(--sub);line-height:1.55;margin:7px auto 14px;max-width:380px}
-.pv-lbl{display:block;text-align:left;font-size:8px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--sub);margin-bottom:4px}
-.pv-passrow{display:flex;gap:6px;align-items:center;min-width:0}
-.pv-input{width:100%;min-width:0;height:42px;padding:0 12px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2);color:var(--text);font:500 12px var(--sans);outline:none}
-.pv-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,64,42,.12)}
-.pv-input::placeholder{color:var(--sub);opacity:.8;font-size:11px}
-.pv-passrow .pv-input{flex:1}
-.pv-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--panel);color:var(--text);font:700 9px var(--sans);padding:9px 12px;cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.2}
-.pv-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
-.pv-btn.ghost{background:var(--bg2)}
-.pv-btn:disabled{opacity:.55;cursor:not-allowed}
-.pv-unlock .pv-btn.pri{width:100%;margin-top:10px;height:42px;font-size:10px}
-.pv-status{font-size:10px;min-height:18px;margin-top:9px;line-height:1.45;overflow-wrap:anywhere}
-.pv-status.ok{color:var(--teal)}.pv-status.err{color:var(--accent)}
-.pv-foot{text-align:center;font-size:8.5px;color:var(--sub);padding:10px 16px 18px;line-height:1.5}
-.sd-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--panel);color:var(--text);font:700 9px var(--sans);padding:8px 11px;cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.2}
+.pv-mark{width:36px;height:36px;border-radius:11px;background:var(--accent);color:#fff;display:grid;place-items:center;font:800 16px var(--sans);letter-spacing:.02em;flex:none}
+.pv-brand b{display:block;font-size:15px;font-weight:800;letter-spacing:.02em;line-height:1.1;color:#0F172A}
+.pv-brand span{display:block;font-size:8px;letter-spacing:.14em;font-weight:700;color:#94A3B8;margin-top:3px}
+.pv-pill{font-size:9px;letter-spacing:.08em;font-weight:700;text-transform:uppercase;border:1px solid #E2E8F0;border-radius:999px;padding:6px 10px;background:#F8FAFC;color:#475569;white-space:nowrap}
+.pv-main{width:100%;max-width:1040px;margin:0 auto;padding:10px 16px 26px;flex:1}
+.pv-card{border:1px solid #E2E8F0;border-radius:20px;background:#FFFFFF;padding:18px;box-shadow:0 12px 32px rgba(15,23,42,.06);min-width:0}
+.pv-foot{text-align:center;font-size:10px;color:#94A3B8;padding:10px 16px 18px;line-height:1.5}
+.sd-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #E2E8F0;border-radius:10px;background:#FFFFFF;color:#0F172A;font:700 9px var(--sans);padding:8px 11px;cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.2}
 .sd-btn:hover{border-color:var(--accent);color:var(--accent)}
 .sd-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 .sd-btn.pri:hover{color:#fff;filter:brightness(.95)}
-.sd-btn.ghost{background:var(--bg2)}
+.sd-btn.ghost{background:#F8FAFC}
 .sd-btn:disabled{opacity:.55;cursor:not-allowed}
 .ex-wrap{display:flex;flex-direction:column;gap:12px;min-width:0}
 .ex-top{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
@@ -345,67 +372,124 @@ button,input{font-family:inherit}
 .ex-actions{display:flex;gap:6px;flex-wrap:wrap}
 .ex-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0}
 .ex-controls .sd-input{flex:1;min-width:180px;height:38px}
-.sd-input{width:100%;min-width:0;box-sizing:border-box;height:42px;padding:0 12px;border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2);color:var(--text);font:500 12px var(--sans);outline:none}
-.sd-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,64,42,.12)}
-.sd-input::placeholder{color:var(--sub);opacity:.8;font-size:11px}
-.ex-crumb{font-size:9.5px;font-weight:700;border:1px solid var(--card-border);border-radius:999px;padding:7px 11px;background:var(--bg2);max-width:100%;overflow-wrap:anywhere;min-width:0}
+.sd-input{width:100%;min-width:0;box-sizing:border-box;height:42px;padding:0 12px;border:1px solid #E2E8F0;border-radius:10px;background:#FFFFFF;color:var(--text);font:500 12px var(--sans);outline:none}
+.sd-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.sd-input::placeholder{color:#94A3B8;opacity:.85;font-size:11px}
+.ex-crumb{font-size:9.5px;font-weight:700;border:1px solid #E2E8F0;border-radius:999px;padding:7px 11px;background:#F8FAFC;max-width:100%;overflow-wrap:anywhere;min-width:0}
 .ex-layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;align-items:start;min-width:0}
-.ex-tree{border:1px solid var(--card-border);border-radius:12px;background:var(--bg2);padding:6px;max-height:470px;overflow:auto;min-width:0}
+.ex-tree{border:1px solid #E2E8F0;border-radius:12px;background:#F8FAFC;padding:6px;max-height:470px;overflow:auto;min-width:0}
 .ex-tree button{display:flex;width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:600 10px var(--sans);padding:6px 7px;border-radius:7px;cursor:pointer;gap:5px;align-items:center;min-width:0}
+.ex-tree button:hover{background:#F1F5F9}
 .ex-tree button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .ex-tree button.on{background:var(--accent);color:#fff}
 .ex-main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
-.ex-files{border:1px solid var(--card-border);border-radius:12px;overflow-y:auto;overflow-x:hidden;max-height:280px;background:var(--bg2);min-width:0}
-.ex-file{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--card-border);min-width:0;cursor:pointer}
+.ex-files{border:1px solid #E2E8F0;border-radius:12px;overflow-y:auto;overflow-x:hidden;max-height:280px;background:#F8FAFC;min-width:0}
+.ex-file{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #E2E8F0;min-width:0;cursor:pointer}
+.ex-file:hover{background:#F1F5F9}
 .ex-file:last-child{border-bottom:0}
-.ex-file.on{background:rgba(224,64,42,.08)}
-.ex-ico{width:28px;height:28px;border-radius:8px;background:var(--panel);border:1px solid var(--card-border);display:grid;place-items:center;flex:none;font-size:14px}
+.ex-file.on{background:#F1F5F9}
+.ex-ico{width:28px;height:28px;border-radius:8px;background:#FFFFFF;border:1px solid #E2E8F0;display:grid;place-items:center;flex:none;font-size:14px}
 .ex-info{flex:1;min-width:0}
 .ex-info b{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ex-info small{display:block;font-size:8px;color:var(--sub);overflow-wrap:anywhere;word-break:break-word;line-height:1.35;margin-top:1px}
 .ex-btns{display:flex;gap:4px;flex:none}
-.ex-btns button{border:1px solid var(--card-border);background:var(--panel);color:var(--text);font:700 8px var(--sans);border-radius:6px;padding:5px 7px;cursor:pointer;white-space:nowrap}
+.ex-btns button{border:1px solid #E2E8F0;background:#FFFFFF;color:var(--text);font:700 8px var(--sans);border-radius:6px;padding:5px 7px;cursor:pointer;white-space:nowrap}
 .ex-btns button:hover{background:var(--accent);border-color:var(--accent);color:#fff}
-.ex-preview{border:1px solid var(--card-border);border-radius:12px;background:var(--panel);padding:10px;min-width:0;min-height:120px}
+.ex-preview{border:1px solid #E2E8F0;border-radius:12px;background:#FFFFFF;padding:10px;min-width:0;min-height:120px}
 .ex-pv-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:8px;min-width:0}
 .ex-pv-head .ex-pv-meta{min-width:0;flex:1}
 .ex-pv-head b{font-size:10px;overflow-wrap:anywhere;display:block;line-height:1.4}
 .ex-pv-head small{font-size:8px;color:var(--sub);overflow-wrap:anywhere;display:block;margin-top:2px}
-.ex-pv-body{min-width:0;max-height:360px;overflow:auto;border-radius:8px;background:var(--bg2);border:1px solid var(--card-border)}
+.ex-pv-body{min-width:0;max-height:360px;overflow:auto;border-radius:8px;background:#F8FAFC;border:1px solid #E2E8F0}
 .ex-pv-body img,.ex-pv-body video{max-width:100%;max-height:340px;display:block;margin:0 auto;object-fit:contain}
 .ex-pv-body audio{width:100%;display:block;padding:10px}
 .ex-pv-body iframe{width:100%;height:340px;border:0;display:block;background:#fff}
 .ex-pv-body pre{margin:0;padding:10px;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
 .ex-pv-empty{padding:18px;text-align:center;font-size:10px;color:var(--sub);line-height:1.5}
 .ex-status{font-size:10px;min-height:16px;line-height:1.45;overflow-wrap:anywhere}
-.ex-status.ok{color:var(--teal)}.ex-status.err{color:var(--accent)}
-@media(max-width:760px){.pv-card{padding:13px}.pv-head{padding:14px 12px 6px}.pv-main{padding:10px 12px 22px}.ex-layout{grid-template-columns:1fr}.ex-tree{max-height:150px;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}.ex-tree button{width:auto;max-width:100%}.ex-btns{flex-direction:column}.ex-pv-body iframe{height:260px}}
-@media(max-width:420px){.pv-passrow{flex-wrap:wrap}.pv-passrow .pv-input{flex:1 1 100%}.ex-controls .sd-input{min-width:100%}.ex-top{align-items:flex-start}}
+.ex-status.ok{color:var(--teal)}.ex-status.err{color:#DC2626}
+@media(max-width:760px){
+  .pv-card{padding:13px}
+  .ws-head{padding:14px 12px 8px}
+  .pv-main{padding:8px 12px 22px}
+  .ex-layout{grid-template-columns:1fr}
+  .ex-tree{max-height:150px;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}
+  .ex-tree button{width:auto;max-width:100%}
+  .ex-btns{flex-direction:column}
+  .ex-pv-body iframe{height:260px}
+  .calc-view{padding:16px 12px}
+}
+@media(max-width:420px){
+  .ex-controls .sd-input{min-width:100%}
+  .ex-top{align-items:flex-start}
+  .calc-shell{padding:14px}
+  .calc-key{height:48px}
+  .calc-grid.abc-grid .calc-key{height:42px}
+}
 </script>
 <script type="text/plain" id="sdViewerBody">
-<header class="pv-head">
-  <div class="pv-brand">
-    <div class="pv-mark" aria-hidden="true">V</div>
-    <div><b>VEXELBOX</b><span>WORK FAST · CREATE FREE · STAY PRIVATE</span></div>
-  </div>
-  <div class="pv-pill">ShadowDrive · offline virtual drive</div>
-</header>
-<main class="pv-main">
-  <section class="pv-card pv-unlock" id="pvUnlock">
-    <div class="pv-lockicon" aria-hidden="true">🔒</div>
-    <h1 id="pvDriveName">ShadowDrive</h1>
-    <p class="pv-sub">This portable drive is encrypted. Enter its passphrase to unlock files on this device — nothing is uploaded.</p>
-    <label class="pv-lbl" for="pvPass">Passphrase</label>
-    <div class="pv-passrow">
-      <input class="pv-input" id="pvPass" type="password" placeholder="Enter drive passphrase" autocomplete="current-password" spellcheck="false">
-      <button class="pv-btn ghost" type="button" id="pvShow">Show</button>
+<div class="calc-view" id="pvCalc">
+  <div class="calc-shell" id="pvCalcShell" data-variant="__CALC_VARIANT__" style="__CALC_STYLE__">
+    <div class="calc-head">
+      <h1 class="calc-title" id="pvCalcTitle">__CALC_TITLE__</h1>
+      <span class="calc-chip" aria-hidden="true">&bull; &bull; &bull;</span>
     </div>
-    <button class="pv-btn pri" type="button" id="pvUnlockBtn">Unlock Drive</button>
-    <div class="pv-status" id="pvStatus" role="status" aria-live="polite"></div>
-  </section>
-  <section class="pv-card pv-explorer hide" id="pvExplorer">__SD_EXPLORER__</section>
-</main>
-<footer class="pv-foot">VexelBox · ShadowDrive portable encrypted virtual drive · AES-256-GCM · works offline</footer>
+    <div class="calc-screen">
+      <div class="calc-expr" id="pvCalcExpr" aria-hidden="true"></div>
+      <input class="calc-display" id="pvCalcDisplay" type="text" inputmode="text" placeholder="0" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Calculator display">
+    </div>
+    <div class="calc-keys" id="pvCalcKeys" data-mode="num">
+      <div class="calc-grid num-grid" id="pvNumGrid">
+        <button class="calc-key fn" type="button" data-act="clear">AC</button>
+        <button class="calc-key fn" type="button" data-act="back" aria-label="Backspace">&#9003;</button>
+        <button class="calc-key op" type="button" data-k="%">%</button>
+        <button class="calc-key op" type="button" data-k="/">&divide;</button>
+        <button class="calc-key" type="button" data-k="7">7</button>
+        <button class="calc-key" type="button" data-k="8">8</button>
+        <button class="calc-key" type="button" data-k="9">9</button>
+        <button class="calc-key op" type="button" data-k="*">&times;</button>
+        <button class="calc-key" type="button" data-k="4">4</button>
+        <button class="calc-key" type="button" data-k="5">5</button>
+        <button class="calc-key" type="button" data-k="6">6</button>
+        <button class="calc-key op" type="button" data-k="-">&minus;</button>
+        <button class="calc-key" type="button" data-k="1">1</button>
+        <button class="calc-key" type="button" data-k="2">2</button>
+        <button class="calc-key" type="button" data-k="3">3</button>
+        <button class="calc-key op" type="button" data-k="+">+</button>
+        <button class="calc-key mode-toggle" type="button" data-act="mode" aria-pressed="false">ABC</button>
+        <button class="calc-key" type="button" data-k="0">0</button>
+        <button class="calc-key" type="button" data-k=".">.</button>
+        <button class="calc-key eq" type="button" data-act="equals">=</button>
+      </div>
+      <div class="calc-grid abc-grid hide" id="pvAbcGrid">
+        <button class="calc-key" type="button" data-letter="a">A</button><button class="calc-key" type="button" data-letter="b">B</button><button class="calc-key" type="button" data-letter="c">C</button><button class="calc-key" type="button" data-letter="d">D</button><button class="calc-key" type="button" data-letter="e">E</button><button class="calc-key" type="button" data-letter="f">F</button>
+        <button class="calc-key" type="button" data-letter="g">G</button><button class="calc-key" type="button" data-letter="h">H</button><button class="calc-key" type="button" data-letter="i">I</button><button class="calc-key" type="button" data-letter="j">J</button><button class="calc-key" type="button" data-letter="k">K</button><button class="calc-key" type="button" data-letter="l">L</button>
+        <button class="calc-key" type="button" data-letter="m">M</button><button class="calc-key" type="button" data-letter="n">N</button><button class="calc-key" type="button" data-letter="o">O</button><button class="calc-key" type="button" data-letter="p">P</button><button class="calc-key" type="button" data-letter="q">Q</button><button class="calc-key" type="button" data-letter="r">R</button>
+        <button class="calc-key" type="button" data-letter="s">S</button><button class="calc-key" type="button" data-letter="t">T</button><button class="calc-key" type="button" data-letter="u">U</button><button class="calc-key" type="button" data-letter="v">V</button><button class="calc-key" type="button" data-letter="w">W</button><button class="calc-key" type="button" data-letter="x">X</button>
+        <button class="calc-key" type="button" data-letter="y">Y</button><button class="calc-key" type="button" data-letter="z">Z</button><button class="calc-key" type="button" data-k="@">@</button><button class="calc-key" type="button" data-k="#">#</button><button class="calc-key" type="button" data-k="_">_</button><button class="calc-key" type="button" data-k="-">-</button>
+        <button class="calc-key mode-toggle" type="button" data-act="mode" aria-pressed="true">123</button>
+        <button class="calc-key fn shift-on" type="button" data-act="shift" aria-label="Toggle letter case" aria-pressed="true">&#8679;</button>
+        <button class="calc-key" type="button" data-k=".">.</button>
+        <button class="calc-key fn" type="button" data-act="back" aria-label="Backspace">&#9003;</button>
+        <button class="calc-key fn" type="button" data-act="clear">AC</button>
+        <button class="calc-key eq" type="button" data-act="equals">=</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="ws-wrap hide" id="pvWorkspace">
+  <header class="ws-head">
+    <div class="pv-brand">
+      <div class="pv-mark" aria-hidden="true">V</div>
+      <div><b>VEXELBOX</b><span>SHADOWDRIVE &middot; UNLOCKED</span></div>
+    </div>
+    <div class="pv-pill">Encrypted workspace</div>
+  </header>
+  <main class="pv-main">
+    <section class="pv-card" id="pvExplorer">__SD_EXPLORER__</section>
+  </main>
+  <footer class="pv-foot">VexelBox &middot; ShadowDrive &middot; AES-256-GCM &middot; works offline</footer>
+</div>
 </script>
 
 <script>
@@ -737,47 +821,237 @@ class DriveExplorer {
 /* ================= Standalone viewer boot (serialized into every exported .html) ================= */
 function portableBoot(){
   const metaEl=document.getElementById('sd-meta'), payEl=document.getElementById('sd-payload');
-  const unlockCard=document.getElementById('pvUnlock'), explorerCard=document.getElementById('pvExplorer');
-  const passEl=document.getElementById('pvPass'), showEl=document.getElementById('pvShow'), btnEl=document.getElementById('pvUnlockBtn');
-  const nameEl=document.getElementById('pvDriveName'), statusEl=document.getElementById('pvStatus');
-  function st(msg,cls){ if(!statusEl)return; statusEl.textContent=msg||''; statusEl.className='pv-status'+(cls?' '+cls:''); }
+  const calcView=document.getElementById('pvCalc'), workspace=document.getElementById('pvWorkspace');
+  const explorerCard=document.getElementById('pvExplorer');
+  const display=document.getElementById('pvCalcDisplay'), exprEl=document.getElementById('pvCalcExpr');
+  const keysWrap=document.getElementById('pvCalcKeys'), numGrid=document.getElementById('pvNumGrid'), abcGrid=document.getElementById('pvAbcGrid');
+  const titleEl=document.getElementById('pvCalcTitle');
+  const calcTitle=(titleEl&&titleEl.textContent?titleEl.textContent.trim():'')||'Calculator';
   let meta=null;
-  try{ meta=JSON.parse(metaEl.textContent); }catch(e){ meta=null; }
-  if(!meta||meta.format!=='shadowdrive-html'){
-    if(btnEl) btnEl.disabled=true; st('This ShadowDrive file is damaged or incomplete.','err'); return;
-  }
-  const driveName=meta.name||'ShadowDrive';
-  document.title=driveName+' — ShadowDrive';
-  if(nameEl) nameEl.textContent=driveName;
+  try{ meta=JSON.parse(metaEl?metaEl.textContent:'null'); }catch(e){ meta=null; }
+  document.title=calcTitle;
+  const driveName=(meta&&meta.name)||'ShadowDrive';
   const shellHtml=explorerCard?explorerCard.innerHTML:'';
-  let payloadCache=null, explorer=null, busy=false;
-  if(showEl) showEl.onclick=()=>{ const isPw=passEl.type==='password'; passEl.type=isPw?'text':'password'; showEl.textContent=isPw?'Hide':'Show'; };
-  if(passEl) passEl.addEventListener('keydown',e=>{ if(e.key==='Enter') unlock(); });
-  if(btnEl) btnEl.onclick=unlock;
-  async function unlock(){
-    if(busy) return; const pass=passEl?passEl.value:'';
-    if(!pass){ st('Enter the drive passphrase.','err'); if(passEl)passEl.focus(); return; }
-    busy=true; if(btnEl) btnEl.disabled=true; st('Unlocking drive…');
+  let payloadCache=null, explorer=null, unlocking=false, unlockQueue=[], errorTimer=0;
+  let mode='num', shift=true, lastStart=null, lastEnd=null, justEvaluated=false, eqSeq=0;
+
+  function calcActive(){ return !!(calcView&&!calcView.classList.contains('hide')); }
+  function clearErr(){ if(errorTimer){clearTimeout(errorTimer);errorTimer=0;} if(display) display.classList.remove('calc-err'); }
+  function setVal(v){ if(!display) return; display.value=v; lastStart=lastEnd=v.length; }
+  function rememberSel(){ if(!display) return; try{ lastStart=display.selectionStart; lastEnd=display.selectionEnd; }catch(e){} }
+  function insertText(txt){
+    if(!display||!txt||!calcActive()) return;
+    if(display.classList.contains('calc-err')){ clearErr(); display.value=''; lastStart=lastEnd=0; }
+    else clearErr();
+    let v=display.value;
+    if(justEvaluated){
+      if(/^[0-9.]$/.test(txt)){ v=''; lastStart=0; lastEnd=0; }
+      justEvaluated=false;
+    }
+    let s=(lastStart==null?v.length:Math.min(lastStart,v.length));
+    let e=(lastEnd==null?s:Math.min(lastEnd,v.length));
+    if(document.activeElement===display){ try{ s=display.selectionStart; e=display.selectionEnd; }catch(_){} }
+    if(e<s) e=s;
+    display.value=v.slice(0,s)+txt+v.slice(e);
+    const pos=s+txt.length; lastStart=lastEnd=pos;
+    if(document.activeElement===display){ try{ display.setSelectionRange(pos,pos); }catch(_){} }
+    if(exprEl) exprEl.textContent='';
+  }
+  function backspace(){
+    if(!display||!calcActive()) return;
+    clearErr(); justEvaluated=false;
+    const v=display.value; if(!v) return;
+    let s=lastStart, e=lastEnd;
+    if(document.activeElement===display){ try{ s=display.selectionStart; e=display.selectionEnd; }catch(_){} }
+    if(s==null||s>v.length) s=v.length; if(e==null||e>v.length) e=v.length; if(e<s) e=s;
+    if(s===e&&s>0) s--;
+    display.value=v.slice(0,s)+v.slice(e); lastStart=lastEnd=s;
+    if(document.activeElement===display){ try{ display.setSelectionRange(s,s); }catch(_){} }
+    if(exprEl) exprEl.textContent='';
+  }
+  function clearAll(){
+    if(!display) return;
+    clearErr(); setVal(''); justEvaluated=false;
+    if(exprEl) exprEl.textContent='';
+  }
+  function setMode(m){
+    mode=m==='abc'?'abc':'num';
+    if(numGrid) numGrid.classList.toggle('hide',mode!=='num');
+    if(abcGrid) abcGrid.classList.toggle('hide',mode!=='abc');
+    if(keysWrap) keysWrap.dataset.mode=mode;
+    if(mode==='abc') applyShift();
+  }
+  function applyShift(){
+    if(!abcGrid) return;
+    abcGrid.querySelectorAll('button[data-letter]').forEach(function(b){
+      const ch=b.dataset.letter||''; b.textContent=shift?ch.toUpperCase():ch.toLowerCase();
+    });
+    const sb=abcGrid.querySelector('button[data-act="shift"]');
+    if(sb){ sb.classList.toggle('shift-on',shift); sb.setAttribute('aria-pressed',shift?'true':'false'); }
+  }
+  function evalMath(raw){
+    const s=String(raw==null?'':raw).trim();
+    if(!s) return null;
+    if(!/^[0-9+\-*/().%\s]+$/.test(s)) return null;
+    let i=0; const n=s.length;
+    function ws(){ while(i<n&&/\s/.test(s[i])) i++; }
+    function primary(){
+      ws(); if(i>=n) return null;
+      const c=s[i];
+      if(c==='('){ i++; const v=expr(); if(v===null) return null; ws(); if(s[i]!==')') return null; i++; return v; }
+      if(!/[0-9.]/.test(c)) return null;
+      const st=i; let dots=0;
+      while(i<n&&/[0-9.]/.test(s[i])){ if(s[i]==='.'){ dots++; if(dots>1) return null; } i++; }
+      let v=Number(s.slice(st,i)); if(!isFinite(v)) return null;
+      if(s[i]==='%'){ i++; v=v/100; }
+      return v;
+    }
+    function unary(){
+      ws(); const c=s[i];
+      if(c==='+'){ i++; return unary(); }
+      if(c==='-'){ i++; const v=unary(); return v===null?null:-v; }
+      return primary();
+    }
+    function term(){
+      let v=unary(); if(v===null) return null;
+      for(;;){ ws(); const c=s[i]; if(c!=='*'&&c!=='/') break; i++; const r=unary(); if(r===null) return null; if(c==='/'){ if(r===0) return null; v/=r; } else v*=r; }
+      return v;
+    }
+    function expr(){
+      let v=term(); if(v===null) return null;
+      for(;;){ ws(); const c=s[i]; if(c!=='+'&&c!=='-') break; i++; const r=term(); if(r===null) return null; v=c==='+'?v+r:v-r; }
+      return v;
+    }
+    const val=expr(); ws(); if(i!==n||val===null||!isFinite(val)) return null;
+    let out=Math.abs(val)<1e-12?0:parseFloat(val.toPrecision(12));
+    if(Math.abs(out)>=1e15||(out!==0&&Math.abs(out)<1e-9)) out=Number(out.toExponential(8));
+    return String(out);
+  }
+  function requestUnlock(pass){
+    return new Promise(function(resolve){
+      unlockQueue.push({pass:pass,resolve:resolve});
+      pumpUnlock();
+    });
+  }
+  async function pumpUnlock(){
+    if(unlocking) return;
+    const job=unlockQueue.shift(); if(!job) return;
+    if(!calcActive()){ job.resolve(false); while(unlockQueue.length) unlockQueue.shift().resolve(false); return; }
+    unlocking=true;
+    let ok=false;
+    try{ ok=await tryUnlock(job.pass); }catch(e){ ok=false; }
+    unlocking=false;
+    job.resolve(ok);
+    if(unlockQueue.length) pumpUnlock();
+  }
+  async function tryUnlock(pass){
+    if(!meta||meta.format!=='shadowdrive-html') return false;
     try{
       const salt=unb64(meta.salt), key=await deriveKey(pass,salt,meta.iter||310000);
       const headerPlain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(meta.headerIV),additionalData:SD_AAD},key,unb64(meta.header));
       const header=JSON.parse(new TextDecoder().decode(headerPlain));
-      if(!header||!Array.isArray(header.files)) throw new Error('bad header');
+      if(!header||!Array.isArray(header.files)) return false;
       let payload=payloadCache;
       if(!payload){ payload=unb64(payEl.textContent); payloadCache=payload; }
-      explorerCard.innerHTML=shellHtml; explorerCard.classList.remove('hide'); unlockCard.classList.add('hide');
+      if(!explorerCard) return false;
+      explorerCard.innerHTML=shellHtml; explorerCard.classList.remove('hide');
+      const lockBtn=explorerCard.querySelector('#sdExLock'); if(lockBtn) lockBtn.textContent='🔒 Lock';
+      calcView.classList.add('hide');
+      if(workspace) workspace.classList.remove('hide');
+      clearAll();
+      if(display) display.blur();
       const drive={key:key,header:header,payload:payload,meta:meta,name:driveName};
       explorer=new DriveExplorer(explorerCard,drive,{onLock:function(){
-        explorerCard.classList.add('hide'); unlockCard.classList.remove('hide'); unlockCard.classList.remove('hide');
-        if(passEl) passEl.value=''; if(showEl){showEl.textContent='Show';} if(passEl)passEl.type='password';
-        payloadCache=null; explorer=null; st('Drive locked. Decrypted data cleared from memory.','ok');
+        if(explorer){ try{ explorer.drive=null; }catch(e){} explorer=null; }
+        explorerCard.innerHTML='';
+        if(workspace) workspace.classList.add('hide');
+        payloadCache=null;
+        if(calcView) calcView.classList.remove('hide');
+        setMode('num'); clearAll();
+        document.title=calcTitle;
+        try{ if(display&&window.matchMedia&&window.matchMedia('(pointer:fine)').matches) display.focus({preventScroll:true}); }catch(e){}
       }});
-      st('');
-    }catch(e){
-      st('Incorrect passphrase or damaged drive.','err');
-      if(explorerCard) explorerCard.classList.add('hide'); if(unlockCard) unlockCard.classList.remove('hide');
-    }finally{ busy=false; if(btnEl) btnEl.disabled=false; }
+      document.title=driveName+' — ShadowDrive';
+      return true;
+    }catch(e){ return false; }
   }
+  async function handleEquals(){
+    if(!display||!calcActive()) return;
+    const raw=display.value;
+    if(!raw){ clearErr(); if(exprEl) exprEl.textContent=''; setVal('0'); justEvaluated=true; return; }
+    clearErr();
+    const seq=++eqSeq;
+    const math=evalMath(raw);
+    if(math!==null){ if(exprEl) exprEl.textContent=raw+' ='; setVal(math); justEvaluated=true; }
+    const ok=await requestUnlock(raw);
+    if(ok) return;
+    if(seq!==eqSeq||!calcActive()) return;
+    if(math===null){
+      if(display.value!==raw) return;
+      justEvaluated=false;
+      if(exprEl) exprEl.textContent='';
+      clearErr(); display.classList.add('calc-err'); display.value='Error'; lastStart=lastEnd=5;
+      errorTimer=setTimeout(function(){
+        errorTimer=0; if(!display) return; display.classList.remove('calc-err');
+        if(!calcActive()) return;
+        if(display.value==='Error'){ display.value=raw; lastStart=lastEnd=raw.length; justEvaluated=false; }
+      },650);
+    }
+  }
+
+  if(keysWrap){
+    keysWrap.addEventListener('click',function(e){
+      const btn=e.target&&e.target.closest?e.target.closest('button'):null;
+      if(!btn||!keysWrap.contains(btn)||!calcActive()) return;
+      const act=btn.dataset.act;
+      if(act==='clear'){ clearAll(); return; }
+      if(act==='back'){ backspace(); return; }
+      if(act==='equals'){ handleEquals(); return; }
+      if(act==='mode'){ setMode(mode==='num'?'abc':'num'); return; }
+      if(act==='shift'){ shift=!shift; applyShift(); return; }
+      if(btn.dataset.letter){ insertText(shift?btn.dataset.letter.toUpperCase():btn.dataset.letter.toLowerCase()); return; }
+      if(btn.dataset.k!==undefined){ insertText(btn.dataset.k); }
+    });
+    keysWrap.addEventListener('pointerdown',function(e){
+      if(e.pointerType==='mouse'&&e.target&&e.target.closest&&e.target.closest('button')) e.preventDefault();
+    });
+  }
+  if(display){
+    display.addEventListener('input',function(){ clearErr(); justEvaluated=false; rememberSel(); if(exprEl) exprEl.textContent=''; });
+    ['keyup','click','select','focus'].forEach(function(ev){ display.addEventListener(ev,rememberSel); });
+    display.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){ e.preventDefault(); handleEquals(); }
+      else if(e.key==='Escape'){ e.preventDefault(); clearAll(); }
+    });
+    display.addEventListener('paste',function(){ clearErr(); justEvaluated=false; setTimeout(rememberSel,0); });
+  }
+  document.addEventListener('keydown',function(e){
+    if(!calcActive()||e.defaultPrevented||e.altKey) return;
+    const tgt=e.target;
+    if(tgt===display) return;
+    if(e.ctrlKey||e.metaKey){
+      if((e.key==='v'||e.key==='V')&&display){
+        try{ display.focus({preventScroll:true}); }catch(_){ display.focus(); }
+      }
+      return;
+    }
+    if(tgt&&tgt.closest&&tgt.closest('button,a,input,textarea,select')) return;
+    if(e.key==='Enter'){ e.preventDefault(); handleEquals(); return; }
+    if(e.key==='Backspace'){ e.preventDefault(); backspace(); return; }
+    if(e.key==='Escape'){ e.preventDefault(); clearAll(); return; }
+    if(e.key.length===1){
+      e.preventDefault();
+      if(display){ try{ display.focus({preventScroll:true}); }catch(_){ display.focus(); } }
+      insertText(e.key);
+    }
+  });
+  setMode('num');
+  applyShift();
+  try{
+    if(display&&window.matchMedia&&window.matchMedia('(pointer:fine)').matches){
+      setTimeout(function(){ if(calcActive()){ try{ display.focus({preventScroll:true}); }catch(_){ display.focus(); } } },80);
+    }
+  }catch(e){}
 }
 
 /* ================= Main ShadowDrive app ================= */
@@ -913,6 +1187,16 @@ function portableBoot(){
     return 'const SD_ITER=310000;\nconst SD_AAD=new TextEncoder().encode("ShadowDrive-Header-v1");\n'+fns.map(f=>f.toString()).join('\n\n')+'\nportableBoot();\n';
   }
 
+  /* Five distinct clean-white calculator looks — one is baked randomly into every exported drive */
+  const SD_CALC_VARIANTS=[
+    {id:'0',title:'Calculator',accent:'#2563EB',width:380,radius:22,keyRadius:16,pad:18,shadow:'0 18px 45px rgba(15,23,42,.10)'},
+    {id:'1',title:'Standard Calc',accent:'#0F172A',width:320,radius:18,keyRadius:14,pad:14,shadow:'0 10px 28px rgba(15,23,42,.08)'},
+    {id:'2',title:'QuickCalc',accent:'#059669',width:420,radius:20,keyRadius:18,pad:20,shadow:'0 14px 38px rgba(5,150,105,.12)'},
+    {id:'3',title:'MathPad',accent:'#4F46E5',width:360,radius:14,keyRadius:10,pad:16,shadow:'none'},
+    {id:'4',title:'Desktop Calculator',accent:'#0D9488',width:460,radius:26,keyRadius:20,pad:22,shadow:'0 22px 55px rgba(13,148,136,.14)'}
+  ];
+  function pickCalcVariant(){ const a=new Uint32Array(1); crypto.getRandomValues(a); return SD_CALC_VARIANTS[a[0]%SD_CALC_VARIANTS.length]; }
+
   async function buildDrive(){
     if(busy) return;
     const pass=$('sdPass').value||'';
@@ -946,10 +1230,13 @@ function portableBoot(){
       const headerCipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:headerIV,additionalData:SD_AAD},key,headerBytes));
       const meta={format:'shadowdrive-html',v:1,iter:SD_ITER,kdf:'PBKDF2-SHA256',cipher:'AES-256-GCM',salt:bytesToB64(salt),headerIV:bytesToB64(headerIV),header:bytesToB64(headerCipher),name:base,createdAt:header.createdAt};
       const metaJson=JSON.stringify(meta).replace(/</g,'\\u003c');
+      const cv=pickCalcVariant();
+      const calcStyle='--calc-accent:'+cv.accent+';--calc-width:'+cv.width+'px;--calc-radius:'+cv.radius+'px;--calc-shadow:'+cv.shadow+';--calc-pad:'+cv.pad+'px;--calc-key-radius:'+cv.keyRadius+'px;';
       const viewerCss=$('sdViewerCss').textContent;
-      const viewerBody=$('sdViewerBody').textContent.replace('__SD_EXPLORER__',$('sdExplorerTpl').innerHTML);
+      let viewerBody=$('sdViewerBody').textContent.replace('__SD_EXPLORER__',$('sdExplorerTpl').innerHTML);
+      viewerBody=viewerBody.replace(/__CALC_TITLE__/g,esc(cv.title)).replace(/__CALC_VARIANT__/g,cv.id).replace('__CALC_STYLE__',calcStyle);
       const viewerJs=viewerRuntime();
-      const head='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="vexelbox-shadowdrive" content="portable-html"><title>'+esc(base)+' — ShadowDrive</title><style>'+viewerCss+'</style></head><body>'+viewerBody+'<script type="application/json" id="sd-meta">'+metaJson+'</'+'script><script type="application/octet-stream" id="sd-payload">';
+      const head='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="vexelbox-shadowdrive" content="portable-html"><meta name="theme-color" content="#FFFFFF"><title>'+esc(cv.title)+'</title><style>'+viewerCss+'</style></head><body>'+viewerBody+'<script type="application/json" id="sd-meta">'+metaJson+'</'+'script><script type="application/octet-stream" id="sd-payload">';
       const tail='</'+'script><script>'+viewerJs+'</'+'script></body></html>';
       const b64parts=b64stream.finish();
       const blob=new Blob([head,...b64parts,tail],{type:'text/html'});
@@ -957,7 +1244,7 @@ function portableBoot(){
       if(window.__sdBuiltUrl){try{URL.revokeObjectURL(window.__sdBuiltUrl)}catch(e){}}
       window.__sdBuiltUrl=URL.createObjectURL(blob);
       setProg(100,true);
-      $('sdResult').innerHTML='<div class="sd-result"><b>✅ Portable drive built: '+esc(builtName)+'</b><p>'+entries.length+' file'+(entries.length===1?'':'s')+' · '+humanSize(blob.size)+' · AES-256-GCM · offline-ready single .html file</p><div class="sd-row"><a class="btn pri" id="sdDownloadBuilt" href="'+window.__sdBuiltUrl+'" download="'+esc(builtName)+'">⬇ Download '+esc(builtName)+'</a><button class="btn" type="button" id="sdOpenBuilt">Open this drive</button></div></div>';
+      $('sdResult').innerHTML='<div class="sd-result"><b>✅ Portable drive built: '+esc(builtName)+'</b><p>'+entries.length+' file'+(entries.length===1?'':'s')+' · '+humanSize(blob.size)+' · AES-256-GCM · offline-ready single .html file</p><div class="sd-calc-note">Your file is disguised as a Calculator. Type, paste, or use the &#39;ABC&#39; button on the keypad to enter your password/PIN and press &#39;=&#39; to unlock.</div><div class="sd-row"><a class="btn pri" id="sdDownloadBuilt" href="'+window.__sdBuiltUrl+'" download="'+esc(builtName)+'">⬇ Download '+esc(builtName)+'</a><button class="btn" type="button" id="sdOpenBuilt">Open this drive</button></div></div>';
       $('sdOpenBuilt').onclick=async()=>{ if(!builtBlob)return; const f=new File([builtBlob],builtName,{type:'text/html'}); setMode('open'); await loadOpenFile(f); };
       triggerDownload(blob,builtName);
       setCreateStatus('Built and downloaded '+builtName+' ('+humanSize(blob.size)+'). Keep it anywhere — it opens offline.','ok');
