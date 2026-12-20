@@ -16,6 +16,7 @@ let activeKey = '';
 let chain = Promise.resolve();
 let currentWindow = 0;
 let totalWindows = 1;
+let lastProgressFraction = 0;
 
 function post(msg, transfer) {
   if (transfer && transfer.length) self.postMessage(msg, transfer);
@@ -130,7 +131,8 @@ async function getSeparator(opts) {
         onProgress: function (p) {
           if (p && p.stage === 'demixing') {
             const inner = Math.max(0, Math.min(1, Number(p.fraction) || 0));
-            const overall = totalWindows > 1 ? Math.min(1, (currentWindow + inner) / totalWindows) : inner;
+            let overall = totalWindows > 1 ? Math.min(1, (currentWindow + inner) / totalWindows) : inner;
+            if (overall < lastProgressFraction) overall = lastProgressFraction; else lastProgressFraction = overall;
             post({
               type: 'progress', stage: 'demixing',
               fraction: overall,
@@ -273,6 +275,11 @@ function highpass80(input, sr, fc) {
  * computed in Mid/Side so stereo-residual suppression can tame wide instrument bleed in Vocals.
  * The mask is applied to the original mixture's complex STFT; Music is the complementary residual
  * (mix - clean vocals) so there is no double-talk / ghost vocal echo left behind. */
+/* Soft time-frequency ratio mask in Mid/Side:
+ *   mask = |V|^2 / (|V|^2 + |M|^2 + eps)
+ * Vocals: gentle mask + stereo-residual suppression + 80 Hz high-pass.
+ * Music: aggressive instrumental over-subtraction (power mask + spectral/temporal dilation) so vocal bleed,
+ * harmonic leakage and reverb tails are removed from the Music stem while untouched music bins stay intact. */
 function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
   const n = mixL.length;
   if (!(n > FFT_N)) return null;
@@ -284,10 +291,16 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
   const mixRRe = new Float32Array(N), mixRIm = new Float32Array(N);
   const vLRe = new Float32Array(N), vLIm = new Float32Array(N);
   const vRRe = new Float32Array(N), vRIm = new Float32Array(N);
-  const outLRe = new Float32Array(N), outLIm = new Float32Array(N);
-  const outRRe = new Float32Array(N), outRIm = new Float32Array(N);
+  const outVLRe = new Float32Array(N), outVLIm = new Float32Array(N);
+  const outVRRe = new Float32Array(N), outVRIm = new Float32Array(N);
+  const outMLRe = new Float32Array(N), outMLIm = new Float32Array(N);
+  const outMRRe = new Float32Array(N), outMRIm = new Float32Array(N);
   const norm = new Float32Array(total);
   const outVL = new Float32Array(total), outVR = new Float32Array(total);
+  const outML = new Float32Array(total), outMR = new Float32Array(total);
+  const maskMidRaw = new Float32Array(N), maskSideRaw = new Float32Array(N);
+  const prevMid = new Float32Array(N), prevSide = new Float32Array(N);
+  let hasPrev = false;
   const compScale = Number(comp) || 1;
   const EPS = 1e-8;
   for (let f = 0; f < frames; f++) {
@@ -313,10 +326,8 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
     for (let k = 0; k < N; k++) {
       const mixL_r = mixLRe[k], mixL_i = mixLIm[k], mixR_r = mixRRe[k], mixR_i = mixRIm[k];
       const vModelL_r = vLRe[k], vModelL_i = vLIm[k], vModelR_r = vRRe[k], vModelR_i = vRIm[k];
-      /* model music = mixture - compensate * model vocals */
       const musL_r = mixL_r - compScale * vModelL_r, musL_i = mixL_i - compScale * vModelL_i;
       const musR_r = mixR_r - compScale * vModelR_r, musR_i = mixR_i - compScale * vModelR_i;
-      /* Mid/Side decomposition */
       const mixM_r = 0.5 * (mixL_r + mixR_r), mixM_i = 0.5 * (mixL_i + mixR_i);
       const mixS_r = 0.5 * (mixL_r - mixR_r), mixS_i = 0.5 * (mixL_i - mixR_i);
       const vM_r = 0.5 * (vModelL_r + vModelR_r), vM_i = 0.5 * (vModelL_i + vModelR_i);
@@ -331,44 +342,74 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
       if (maskMid > 1) maskMid = 1; else if (maskMid < 0) maskMid = 0;
       let maskSide = vSP / (vSP + mSP + EPS);
       if (maskSide > 1) maskSide = 1; else if (maskSide < 0) maskSide = 0;
-      /* Stereo-residual suppression: vocals are mostly centered; suppress side energy when
-       * the model's vocal side is weak compared with its mid. */
+      maskMidRaw[k] = maskMid; maskSideRaw[k] = maskSide;
+      /* Vocal stem: soft mask + stereo-residual suppression (stays clean but natural). */
       const sideConf = vMP / (vMP + 3.2 * vSP + EPS);
-      maskSide *= (0.22 + 0.78 * sideConf);
-      if (maskSide > maskMid * 1.15) maskSide = maskMid * 1.15;
-      /* apply soft masks to the original mixture's complex Mid/Side */
+      let gSideV = maskSide * (0.22 + 0.78 * sideConf);
+      if (gSideV > maskMid * 1.15) gSideV = maskMid * 1.15;
       const outVM_r = mixM_r * maskMid, outVM_i = mixM_i * maskMid;
-      const outVS_r = mixS_r * maskSide, outVS_i = mixS_i * maskSide;
-      outLRe[k] = outVM_r + outVS_r; outLIm[k] = outVM_i + outVS_i;
-      outRRe[k] = outVM_r - outVS_r; outRIm[k] = outVM_i - outVS_i;
+      const outVS_r = mixS_r * gSideV, outVS_i = mixS_i * gSideV;
+      outVLRe[k] = outVM_r + outVS_r; outVLIm[k] = outVM_i + outVS_i;
+      outVRRe[k] = outVM_r - outVS_r; outVRIm[k] = outVM_i - outVS_i;
     }
-    fftComplex(outLRe, outLIm, true);
-    fftComplex(outRRe, outRIm, true);
+    for (let k = 0; k < N; k++) {
+      /* Spectral + temporal dilation catches neighbouring harmonics and short gaps. */
+      let mm = maskMidRaw[k];
+      if (k > 0) mm = Math.max(mm, 0.62 * maskMidRaw[k - 1]);
+      if (k > 1) mm = Math.max(mm, 0.36 * maskMidRaw[k - 2]);
+      if (k < N - 1) mm = Math.max(mm, 0.62 * maskMidRaw[k + 1]);
+      if (k < N - 2) mm = Math.max(mm, 0.36 * maskMidRaw[k + 2]);
+      if (hasPrev) mm = Math.max(mm, 0.52 * prevMid[k]);
+      let ms = maskSideRaw[k];
+      if (k > 0) ms = Math.max(ms, 0.58 * maskSideRaw[k - 1]);
+      if (k > 1) ms = Math.max(ms, 0.32 * maskSideRaw[k - 2]);
+      if (k < N - 1) ms = Math.max(ms, 0.58 * maskSideRaw[k + 1]);
+      if (k < N - 2) ms = Math.max(ms, 0.32 * maskSideRaw[k + 2]);
+      if (hasPrev) ms = Math.max(ms, 0.48 * prevSide[k]);
+      const hz = k * SR / N;
+      let gInstMid, gInstSide;
+      if (hz < 85 || hz > 13000) {
+        /* Protect bass / air outside the vocal band; only gentle gating there. */
+        gInstMid = Math.pow(Math.max(0, 1 - 0.65 * mm), 1.15);
+        gInstSide = Math.pow(Math.max(0, 1 - 0.65 * ms), 1.10);
+      } else {
+        /* Aggressive vocal-band instrumental masks: power over-subtraction kills bleed + ghost echoes. */
+        gInstMid = Math.pow(Math.max(0, 1 - 1.08 * mm), 2.05);
+        gInstSide = Math.pow(Math.max(0, 1 - 1.06 * ms), 1.65);
+        if (mm > 0.16) {
+          /* Extra center-vocal suppression where the vocal model is confident. */
+          const cut = 1 - 0.34 * Math.min(1, (mm - 0.16) / 0.55);
+          gInstMid *= Math.max(0.38, cut);
+        }
+      }
+      const mixM_r = 0.5 * (mixLRe[k] + mixRRe[k]), mixM_i = 0.5 * (mixLIm[k] + mixRIm[k]);
+      const mixS_r = 0.5 * (mixLRe[k] - mixRRe[k]), mixS_i = 0.5 * (mixLIm[k] - mixRIm[k]);
+      const outMM_r = mixM_r * gInstMid, outMM_i = mixM_i * gInstMid;
+      const outMS_r = mixS_r * gInstSide, outMS_i = mixS_i * gInstSide;
+      outMLRe[k] = outMM_r + outMS_r; outMLIm[k] = outMM_i + outMS_i;
+      outMRRe[k] = outMM_r - outMS_r; outMRIm[k] = outMM_i - outMS_i;
+    }
+    fftComplex(outVLRe, outVLIm, true);
+    fftComplex(outVRRe, outVRIm, true);
+    fftComplex(outMLRe, outMLIm, true);
+    fftComplex(outMRRe, outMRIm, true);
     for (let i = 0; i < N; i++) {
-      const oi = start + i;
-      outVL[oi] += outLRe[i] * HANN[i];
-      outVR[oi] += outRRe[i] * HANN[i];
+      const oi = start + i, h = HANN[i];
+      outVL[oi] += outVLRe[i] * h; outVR[oi] += outVRRe[i] * h;
+      outML[oi] += outMLRe[i] * h; outMR[oi] += outMRRe[i] * h;
     }
+    prevMid.set(maskMidRaw); prevSide.set(maskSideRaw); hasPrev = true;
   }
-  const vL = new Float32Array(n), vR = new Float32Array(n);
+  const vL = new Float32Array(n), vR = new Float32Array(n), mL = new Float32Array(n), mR = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    const oi = i + pad;
-    const nv = norm[oi];
+    const oi = i + pad, nv = norm[oi];
     if (nv > 1e-6) {
-      vL[i] = outVL[oi] / nv;
-      vR[i] = outVR[oi] / nv;
+      vL[i] = outVL[oi] / nv; vR[i] = outVR[oi] / nv;
+      mL[i] = outML[oi] / nv; mR[i] = outMR[oi] / nv;
     }
   }
-  /* 80 Hz high-pass vocal cleanup (removes low-frequency instrumental rumble / bass bleed) */
   const vLh = highpass80(vL, SR, 80);
   const vRh = highpass80(vR, SR, 80);
-  /* Complementary music residual — prevents ghostly vocal echo in the Music stem */
-  const mL = new Float32Array(n), mR = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const r = i < mixR.length ? mixR[i] : mixL[i];
-    mL[i] = mixL[i] - vLh[i];
-    mR[i] = r - vRh[i];
-  }
   return { vocals: [vLh, vRh], music: [mL, mR] };
 }
 
@@ -427,13 +468,14 @@ async function handleSeparate(msg) {
     let music = [new Float32Array(n), new Float32Array(n)];
     let totalW = winCount;
     totalWindows = totalW;
+    lastProgressFraction = 0;
     for (let wi = 0; wi < winCount; wi++) {
       const st = starts[wi].start, len = starts[wi].len;
       currentWindow = wi;
       const chunkMix = [new Float32Array(len), new Float32Array(len)];
       chunkMix[0].set(mix[0].subarray(st, st + len));
       chunkMix[1].set(mix[1].subarray(st, st + len));
-      post({ type: 'progress', stage: 'demixing-start', fraction: 0, window: wi + 1, totalWindows: winCount });
+      if (wi === 0) post({ type: 'progress', stage: 'demixing-start', fraction: 0, window: 1, totalWindows: winCount });
       const raw = await separator.demix(chunkMix);
       if (!raw || raw.length < 2) throw new Error('AI model did not return both stems.');
       const vL = new Float32Array(len), vR = new Float32Array(len);
