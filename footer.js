@@ -63,8 +63,6 @@
         ['P2P Chat & File Drop', './secret-chat.html'],
         ['Spy Vault (Photo)', './spy-vault.html'],
         ['ShadowDrive (Portable .html)', './shadowdrive.html'],
-        ['EchoPrint (Acoustic Paper)', './echoprint.html'],
-        ['Dual-Angle Print', './echoprint.html#dual'],
         ['Device Access', './device-access.html'],
       ]) +
       col('Image', [

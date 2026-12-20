@@ -24,8 +24,6 @@
       ['💬','P2P Chat & File Drop','Files, calls & screen share','./secret-chat.html'],
       ['🕵️','Spy Vault','Hidden files in PNG','./spy-vault.html'],
       ['🗂️','ShadowDrive','Portable encrypted drive','./shadowdrive.html'],
-      ['🎙️','EchoPrint','Playable acoustic paper + dual-angle print','./echoprint.html'],
-      ['🖼️','Dual-Angle Print','Perspective-split optical illusion','./echoprint.html#dual'],
       ['🖥️','Device Access','Remote desktop helper','./device-access.html']
     ]},
     { label: 'Image', items: [
