@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-21-ringtone-27" />
+<meta name="vexelbox-build" content="2026-12-22-ringtone-28" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -836,11 +836,15 @@ const AI_MODEL_CPU_URL=new URL('./ai/uvr-mdx-net-voc-ft-v1.onnx', location.href)
 const AI_MODEL_GPU_BYTES=33401864;
 const AI_MODEL_CPU_BYTES=66762490;
 const AI_UVR_MODEL='UVR-MDX-NET-Voc_FT';
+const AI_DEMUCS_WORKER_URL=new URL('./ai/demucs-worker-v1.js?v=2', location.href).href;
+const AI_DEMUCS_MODEL_URL='https://huggingface.co/HRSadeghi/demucs-onnx/resolve/9128f6ee0f1b8e333b5b8d12613aefb3bebc249a/htdemucs_int8.onnx';
+const AI_DEMUCS_MODEL_BYTES=84108789;
 let aiBusy=false, aiStems=null, aiUrls=[];
 let aiWorker=null, aiWorkerGpu=false, aiWorkerKey='', aiWarmKey='', aiWarming=false, aiForceCpu=false;
 let aiRunToken=0, aiRunBuffer=null, aiAttemptCpu=false, aiIdleTimer=0, aiProgressMax=0;
 let aiWatchTimer=0, aiLastProgressAt=0, aiLastStage='';
 let aiOrigUrl='', aiMp3Urls={}, aiMp3Loading={};
+let aiDemucsWorker=null, aiDemucsIdle=0;
 function aiStatus(msg,cls){ const e=$('aiStatus'); e.textContent=msg||''; e.className='status'+(cls?' '+cls:''); }
 function aiBar(v){ const b=$('aiBar'); if(b) b.style.width=Math.max(0,Math.min(100,v))+'%'; }
 function aiNorm(arr){
@@ -875,7 +879,7 @@ async function aiHandleFile(f){
       $('aiOrigBox').classList.remove('hide');
       aiResetMp3();
     }catch(e){}
-    aiStatus('Song loaded \u2014 press AI Split.','ok'); aiWarmup();
+    aiStatus('Song loaded \u2014 press AI Split.','ok');
   }
   else aiStatus('Could not decode that audio. Try MP3, WAV or M4A.','err');
 }
@@ -939,7 +943,7 @@ function aiEnsureWorker(key){
   return worker;
 }
 function aiResetBusy(){ aiBusy=false; aiRunBuffer=null; aiStopWatch(); $('aiRun').disabled=false; $('aiFast').disabled=false; $('aiStop').disabled=true; }
-function aiFail(msg){ aiStopWatch(); aiTerminateWorker(); aiResetBusy(); aiStatus(msg||'AI split failed. Try ⚡ Basic stereo split.','err'); }
+function aiFail(msg){ aiStopWatch(); aiTerminateWorker(); aiTerminateDemucsWorker(); aiResetBusy(); aiStatus(msg||'AI split failed. Try the Basic stereo split.','err'); }
 async function aiWarmup(){
   if(aiBusy||aiWarming) return;
   const providers=await aiPickProviders();
@@ -967,19 +971,12 @@ function aiOnWorkerCrash(msg){
   }
 }
 function aiWatchdog(){
-  if(!aiBusy && !aiWarming) return;
+  if(!aiBusy) return;
   const idle=Date.now()-aiLastProgressAt, stage=aiLastStage||'';
-  if(stage==='downloading-model') return;
-  const starting=(stage==='preparing-engine'||stage==='starting-engine'||stage==='model-cached');
-  const limit=starting?90000:(aiWorkerGpu?90000:300000);
+  const limit=(stage==='model-download')?240000:(stage==='loading-model'||stage==='fallback-cpu')?240000:600000;
   if(idle>limit){
-    const wasGpu=aiWorkerGpu;
-    const canCpu=aiBusy&&wasGpu&&!aiAttemptCpu&&!!aiRunBuffer;
-    aiStopWatch(); aiTerminateWorker();
-    if(aiBusy){
-      if(canCpu){ aiAttemptCpu=true; aiForceCpu=true; aiStatus('Retrying...'); aiBar(8); aiStartWorkerRun(['wasm']); }
-      else aiFail('AI split stopped — taking too long.');
-    }else if(aiWarming){ aiWarming=false; }
+    aiStopWatch(); aiTerminateDemucsWorker();
+    aiFail('AI split stopped \u2014 taking too long.');
   }
 }
 function aiStartWatch(){ aiLastProgressAt=Date.now(); aiStopWatch(); aiWatchTimer=setInterval(aiWatchdog,3000); }
@@ -1097,16 +1094,100 @@ function aiOnWorkerMessage(ev){
     aiFail('AI split could not finish on this device. Try again or use Basic stereo split.');
   }
 }
+function aiTerminateDemucsWorker(){
+  if(aiDemucsIdle){ clearTimeout(aiDemucsIdle); aiDemucsIdle=0; }
+  if(aiDemucsWorker){ try{ aiDemucsWorker.onmessage=null; aiDemucsWorker.onerror=null; aiDemucsWorker.terminate(); }catch(e){} }
+  aiDemucsWorker=null;
+}
+function aiScheduleDemucsIdle(){
+  if(aiDemucsIdle){ clearTimeout(aiDemucsIdle); aiDemucsIdle=0; }
+  aiDemucsIdle=setTimeout(function(){ aiDemucsIdle=0; if(!aiBusy) aiTerminateDemucsWorker(); },90000);
+}
+function aiEnsureDemucsWorker(){
+  if(aiDemucsIdle){ clearTimeout(aiDemucsIdle); aiDemucsIdle=0; }
+  if(aiDemucsWorker) return aiDemucsWorker;
+  const w=new Worker(AI_DEMUCS_WORKER_URL,{type:'module'});
+  aiDemucsWorker=w;
+  w.onmessage=function(ev){ if(aiDemucsWorker===w) aiOnDemucsMessage(ev); };
+  w.onerror=function(ev){ if(aiDemucsWorker!==w) return; try{ev.preventDefault();}catch(e){} aiDemucsCrash(); };
+  return w;
+}
+function aiDemucsCrash(){
+  if(!aiBusy){ aiTerminateDemucsWorker(); return; }
+  aiFail('AI split could not finish on this device. Try again or use the Basic stereo split.');
+}
+function aiOnDemucsMessage(ev){
+  const m=ev.data||{};
+  if(m.type==='progress'){
+    aiLastProgressAt=Date.now(); aiLastStage=m.stage||'';
+    if(!aiBusy) return;
+    const raw=Math.max(0,Math.min(100,Math.round((Number(m.fraction)||0)*100)));
+    const cur=function(){ return parseFloat($('aiBar').style.width)||0; };
+    const setBar=function(w){ aiBar(Math.max(cur(),Math.min(100,w))); };
+    if(m.stage==='model-download'){
+      const pct=Math.max(0,Math.min(100,Number.isFinite(Number(m.pct))?Number(m.pct):raw));
+      aiStatus('Preparing... '+pct+'%'); setBar(3+pct*0.34);
+    }else if(m.stage==='model-cached'||m.stage==='model-reused'){
+      aiStatus('Preparing...'); setBar(40);
+    }else if(m.stage==='loading-model'||m.stage==='fallback-cpu'){
+      aiStatus('Preparing...'); setBar(44);
+    }else if(m.stage==='model-ready'){
+      aiStatus('Separating vocals & music...'); setBar(50);
+    }else if(m.stage==='separating'){
+      const pct=Math.max(Number(aiProgressMax)||0,raw); aiProgressMax=pct;
+      aiStatus('Separating vocals & music... '+pct+'%'); setBar(50+pct*0.45);
+    }else if(m.stage==='done'){ setBar(98); }
+    return;
+  }
+  if(m.type==='result'){
+    if(!aiBusy) return;
+    try{
+      const len=Number(m.frames)||0;
+      if(!len) throw new Error('Empty audio result.');
+      const vocals={left:new Float32Array(m.vocals.left),right:new Float32Array(m.vocals.right)};
+      const music={left:new Float32Array(m.music.left),right:new Float32Array(m.music.right)};
+      aiStems={vocals,music,sr:Number(m.sampleRate)||44100,mode:'uvr'};
+      vxStopAllMedia();
+      aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
+      aiResetMp3();
+      const vUrl=URL.createObjectURL(encodeStereoWav(vocals.left,vocals.right,aiStems.sr));
+      const mUrl=URL.createObjectURL(encodeStereoWav(music.left,music.right,aiStems.sr));
+      aiUrls=[vUrl,mUrl];
+      $('aiVocals').src=vUrl; $('aiMusic').src=mUrl;
+      $('aiVocalsDl').href=vUrl; $('aiMusicDl').href=mUrl;
+      $('aiVocalsDl').download='vocals.wav'; $('aiMusicDl').download='music.wav';
+      aiBar(100); aiShowStems('uvr');
+      aiStatus('Done \u2014 clean Vocals + Music ready.','ok');
+      aiResetBusy(); aiScheduleDemucsIdle();
+    }catch(e){
+      aiFail('Could not build the stem files.');
+    }
+    return;
+  }
+  if(m.type==='error'){
+    if(!aiBusy) return;
+    console.warn('AI split error:', m.message||'');
+    aiFail('AI split could not finish on this device. Try again or use the Basic stereo split.');
+  }
+}
 async function aiSeparate(){
   if(aiBusy) return;
   vxStopAllMedia();
   if(!buffer){ aiStatus('Choose a song first.','err'); $('aiFile').click(); return; }
-  aiClearIdle();
-  aiBusy=true; aiRunToken++; aiRunBuffer=buffer; aiAttemptCpu=aiForceCpu; aiProgressMax=0;
+  aiBusy=true; aiRunToken++; aiRunBuffer=buffer; aiProgressMax=0; aiStopWatch();
   $('aiRun').disabled=true; $('aiFast').disabled=true; $('aiStop').disabled=false;
-  $('aiResults').classList.add('hide'); aiBar(2);
-  aiStatus('Preparing...');
-  await aiStartWorkerRun();
+  $('aiResults').classList.add('hide'); aiBar(2); aiStatus('Preparing...');
+  const token=aiRunToken;
+  try{
+    const channels=await aiPrepareChannels(buffer);
+    if(token!==aiRunToken||!aiBusy) return;
+    const w=aiEnsureDemucsWorker();
+    aiLastProgressAt=Date.now(); aiLastStage='model-download'; aiStartWatch();
+    aiStatus('Preparing...'); aiBar(6);
+    w.postMessage({type:'separate',channels,modelUrl:AI_DEMUCS_MODEL_URL,modelBytes:AI_DEMUCS_MODEL_BYTES},[channels[0].buffer,channels[1].buffer]);
+  }catch(e){
+    aiFail('Could not prepare the audio for AI split.');
+  }
 }
 function aiFastSplit(){
   if(aiBusy) return;
@@ -1145,11 +1226,11 @@ $('aiRun').onclick=aiSeparate;
 $('aiFast').onclick=aiFastSplit;
 $('aiStop').onclick=()=>{
   if(!aiBusy) return;
-  aiRunToken++; aiStopWatch(); aiTerminateWorker(); aiResetBusy();
+  aiRunToken++; aiStopWatch(); aiTerminateWorker(); aiTerminateDemucsWorker(); aiResetBusy();
   aiBar(0); aiStatus('AI split stopped.','');
 };
 $('aiClear').onclick=()=>{
-  if(aiBusy){ aiRunToken++; aiStopWatch(); aiTerminateWorker(); aiResetBusy(); }
+  if(aiBusy){ aiRunToken++; aiStopWatch(); aiTerminateWorker(); aiTerminateDemucsWorker(); aiResetBusy(); }
   aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}}); aiUrls=[]; aiStems=null; aiResetMp3();
   vxStopAllMedia();
   $('aiVocals').removeAttribute('src'); $('aiMusic').removeAttribute('src');
@@ -1244,7 +1325,6 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     activeTab=name;
     document.querySelectorAll('[data-rtab]').forEach(x=>x.classList.toggle('on',x===b));
     ['cutter','ai','secret','reverse','dj'].forEach(n=>{const p=$('rtPane'+n[0].toUpperCase()+n.slice(1));if(p)p.classList.toggle('on',n===name);});
-    if(name==='ai' && typeof aiWarmup==='function') aiWarmup();
     if(updateHash){ try{ history.replaceState(null,'','#'+name); }catch(e){} }
   }
   document.querySelectorAll('[data-rtab]').forEach(b=>b.onclick=()=>showPaneTab(b.dataset.rtab,true));

@@ -186,6 +186,8 @@ async function getSeparator(modelUrl, modelBytes) {
   return activeSeparator;
 }
 function cleanStemPair(left, right) {
+  /* Clean non-finite values and peak-normalize the stereo stem to -1 dBFS. */
+  const target = Math.pow(10, -1 / 20);
   let peak = 0;
   for (let i = 0; i < left.length; i++) {
     let a = left[i], b = right[i];
@@ -194,11 +196,17 @@ function cleanStemPair(left, right) {
     const av = Math.abs(a), bv = Math.abs(b);
     if (av > peak) peak = av; if (bv > peak) peak = bv;
   }
-  if (peak > 0.97) {
-    const g = 0.95 / peak;
-    for (let i = 0; i < left.length; i++) { left[i] *= g; right[i] *= g; }
+  if (peak > 1e-5) {
+    const g = target / peak;
+    for (let i = 0; i < left.length; i++) {
+      let a = left[i] * g, b = right[i] * g;
+      if (a > target) a = target; else if (a < -target) a = -target;
+      if (b > target) b = target; else if (b < -target) b = -target;
+      left[i] = a; right[i] = b;
+    }
   }
 }
+
 async function runSeparator(separator, left, right, frames) {
   const mix = new Float32Array(frames * 2);
   mix.set(left.subarray(0, frames), 0);
