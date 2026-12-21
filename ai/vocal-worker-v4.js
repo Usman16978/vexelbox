@@ -1,4 +1,4 @@
-/* VexelBox AI Vocal / Music Split worker (UVR-MDX-NET-Voc_FT) — v2 clean pipeline.
+/* VexelBox AI Vocal / Music Split worker (UVR-MDX-NET-Voc_FT) — v3 clean music pipeline (75% overlap STFT, sharper band-limited music mask, adaptive Mid vocal-bleed cleaner, -1 dBFS normalization).
  * - Keeps the lightweight UVR MDX-Net ONNX model (fp16 WebGPU / fp32 WASM) so browser memory stays safe.
  * - Processes 25s windows with 1.5s overlap-add (equal-power crossfade) for long videos/songs.
  * - Post-split Demucs-style spectral bleed cleanup: soft time-frequency ratio masks
@@ -174,7 +174,7 @@ function peakOf(channels) {
 }
 
 function cleanAndNormalize(channels, peakTarget) {
-  const target = Number(peakTarget) > 0 ? Number(peakTarget) : 0.95;
+  const target = Number(peakTarget) > 0 ? Number(peakTarget) : TARGET_PEAK;
   let peak = 0;
   for (let c = 0; c < channels.length; c++) {
     const a = channels[c];
@@ -186,19 +186,24 @@ function cleanAndNormalize(channels, peakTarget) {
       if (av > peak) peak = av;
     }
   }
-  if (peak > target) {
+  if (peak > 1e-5) {
     const g = target / peak;
     for (let c = 0; c < channels.length; c++) {
       const a = channels[c];
-      for (let i = 0; i < a.length; i++) a[i] *= g;
+      for (let i = 0; i < a.length; i++) {
+        let v = a[i] * g;
+        if (v > target) v = target; else if (v < -target) v = -target;
+        a[i] = v;
+      }
     }
   }
   return channels;
 }
 
-/* ---------- Demucs-style post-split spectral bleed cleanup ---------- */
+/* ---------- High-overlap spectral bleed cleanup + adaptive center-vocal music cleaner ---------- */
 const FFT_N = 2048;
-const FFT_HOP = 1024;
+const FFT_HOP = 512; /* 75% overlap with Hann analysis/synthesis windows (anti-smear / anti-ghost) */
+const TARGET_PEAK = Math.pow(10, -1 / 20); /* -1 dBFS clean peak normalization for both stems */
 const FFT_REV = new Uint16Array(FFT_N);
 const TW_COS = new Float32Array(FFT_N / 2);
 const TW_SIN = new Float32Array(FFT_N / 2);
@@ -248,6 +253,29 @@ function fftComplex(re, im, inverse) {
   }
 }
 
+/* Two real signals packed into one complex FFT (halves FFT cost so 75% overlap stays fast). */
+function fftTwoReal(a, b, ar, ai, br, bi, workRe, workIm) {
+  const n = FFT_N;
+  for (let i = 0; i < n; i++) { workRe[i] = a[i]; workIm[i] = b[i]; }
+  fftComplex(workRe, workIm, false);
+  for (let k = 0; k < n; k++) {
+    const nk = (n - k) & (n - 1);
+    const zr = workRe[k], zi = workIm[k], cr = workRe[nk], ci = -workIm[nk];
+    ar[k] = 0.5 * (zr + cr); ai[k] = 0.5 * (zi + ci);
+    br[k] = 0.5 * (zi - ci); bi[k] = -0.5 * (zr - cr);
+  }
+}
+/* Two Hermitian spectra packed into one inverse complex FFT. */
+function ifftTwoReal(ar, ai, br, bi, outA, outB, workRe, workIm) {
+  const n = FFT_N;
+  for (let k = 0; k < n; k++) {
+    workRe[k] = ar[k] - bi[k];
+    workIm[k] = ai[k] + br[k];
+  }
+  fftComplex(workRe, workIm, true);
+  for (let i = 0; i < n; i++) { outA[i] = workRe[i]; outB[i] = workIm[i]; }
+}
+
 function highpass80(input, sr, fc) {
   const freq = Number(fc) || 80;
   const w0 = 2 * Math.PI * Math.max(10, Math.min(sr * 0.45, freq)) / sr;
@@ -270,136 +298,185 @@ function highpass80(input, sr, fc) {
   return out;
 }
 
-/* Soft time-frequency ratio mask:
- *   mask = |V|^2 / (|V|^2 + |M|^2 + eps)
- * computed in Mid/Side so stereo-residual suppression can tame wide instrument bleed in Vocals.
- * The mask is applied to the original mixture's complex STFT; Music is the complementary residual
- * (mix - clean vocals) so there is no double-talk / ghost vocal echo left behind. */
-/* Soft time-frequency ratio mask in Mid/Side:
- *   mask = |V|^2 / (|V|^2 + |M|^2 + eps)
- * Vocals: gentle mask + stereo-residual suppression + 80 Hz high-pass.
- * Music: aggressive instrumental over-subtraction (power mask + spectral/temporal dilation) so vocal bleed,
- * harmonic leakage and reverb tails are removed from the Music stem while untouched music bins stay intact. */
 function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
   const n = mixL.length;
   if (!(n > FFT_N)) return null;
-  const N = FFT_N, HOP = FFT_HOP, pad = N / 2;
+  const N = FFT_N, HOP = FFT_HOP, pad = N / 2, half = N / 2;
   const total = n + 2 * pad;
   const frames = Math.floor((total - N) / HOP) + 1;
   if (!(frames > 0)) return null;
-  const mixLRe = new Float32Array(N), mixLIm = new Float32Array(N);
-  const mixRRe = new Float32Array(N), mixRIm = new Float32Array(N);
-  const vLRe = new Float32Array(N), vLIm = new Float32Array(N);
-  const vRRe = new Float32Array(N), vRIm = new Float32Array(N);
-  const outVLRe = new Float32Array(N), outVLIm = new Float32Array(N);
-  const outVRRe = new Float32Array(N), outVRIm = new Float32Array(N);
-  const outMLRe = new Float32Array(N), outMLIm = new Float32Array(N);
-  const outMRRe = new Float32Array(N), outMRIm = new Float32Array(N);
-  const norm = new Float32Array(total);
-  const outVL = new Float32Array(total), outVR = new Float32Array(total);
-  const outML = new Float32Array(total), outMR = new Float32Array(total);
-  const maskMidRaw = new Float32Array(N), maskSideRaw = new Float32Array(N);
-  const prevMid = new Float32Array(N), prevSide = new Float32Array(N);
-  let hasPrev = false;
   const compScale = Number(comp) || 1;
   const EPS = 1e-8;
+
+  const aInL = new Float32Array(N), aInR = new Float32Array(N);
+  const vInL = new Float32Array(N), vInR = new Float32Array(N);
+  const mixLRe = new Float32Array(N), mixLIm = new Float32Array(N);
+  const mixRRe = new Float32Array(N), mixRIm = new Float32Array(N);
+  const vocLRe = new Float32Array(N), vocLIm = new Float32Array(N);
+  const vocRRe = new Float32Array(N), vocRIm = new Float32Array(N);
+  const ovLRe = new Float32Array(N), ovLIm = new Float32Array(N);
+  const ovRRe = new Float32Array(N), ovRIm = new Float32Array(N);
+  const omLRe = new Float32Array(N), omLIm = new Float32Array(N);
+  const omRRe = new Float32Array(N), omRIm = new Float32Array(N);
+  const workRe = new Float32Array(N), workIm = new Float32Array(N);
+  const tA = new Float32Array(N), tB = new Float32Array(N), tC = new Float32Array(N), tD = new Float32Array(N);
+
+  const rawMid = new Float32Array(half + 1), rawSide = new Float32Array(half + 1);
+  const rawPres = new Float32Array(half + 1);
+  const prevMid = new Float32Array(half + 1), prevSide = new Float32Array(half + 1);
+  const prevPres = new Float32Array(half + 1);
+
+  const outVL = new Float32Array(total), outVR = new Float32Array(total);
+  const outML = new Float32Array(total), outMR = new Float32Array(total);
+  const norm = new Float32Array(total);
+
   for (let f = 0; f < frames; f++) {
     const start = f * HOP;
     for (let i = 0; i < N; i++) {
       const si = start + i - pad;
       let l = 0, r = 0, vl = 0, vr = 0;
       if (si >= 0 && si < n) {
-        l = mixL[si]; r = si < mixR.length ? mixR[si] : l;
-        vl = vocL[si]; vr = si < vocR.length ? vocR[si] : vl;
+        l = mixL[si];
+        r = si < mixR.length ? mixR[si] : l;
+        vl = vocL[si];
+        vr = si < vocR.length ? vocR[si] : vl;
       }
       const w = HANN[i];
-      mixLRe[i] = l * w; mixLIm[i] = 0;
-      mixRRe[i] = r * w; mixRIm[i] = 0;
-      vLRe[i] = vl * w; vLIm[i] = 0;
-      vRRe[i] = vr * w; vRIm[i] = 0;
+      aInL[i] = l * w; aInR[i] = r * w;
+      vInL[i] = vl * w; vInR[i] = vr * w;
       norm[start + i] += w * w;
     }
-    fftComplex(mixLRe, mixLIm, false);
-    fftComplex(mixRRe, mixRIm, false);
-    fftComplex(vLRe, vLIm, false);
-    fftComplex(vRRe, vRIm, false);
-    for (let k = 0; k < N; k++) {
+    fftTwoReal(aInL, aInR, mixLRe, mixLIm, mixRRe, mixRIm, workRe, workIm);
+    fftTwoReal(vInL, vInR, vocLRe, vocLIm, vocRRe, vocRIm, workRe, workIm);
+
+    /* Pass 1: raw center/side vocal-dominance masks + vocal-center presence for adaptive mid cleanup. */
+    for (let k = 0; k <= half; k++) {
       const mixL_r = mixLRe[k], mixL_i = mixLIm[k], mixR_r = mixRRe[k], mixR_i = mixRIm[k];
-      const vModelL_r = vLRe[k], vModelL_i = vLIm[k], vModelR_r = vRRe[k], vModelR_i = vRIm[k];
-      const musL_r = mixL_r - compScale * vModelL_r, musL_i = mixL_i - compScale * vModelL_i;
-      const musR_r = mixR_r - compScale * vModelR_r, musR_i = mixR_i - compScale * vModelR_i;
+      const vL_r = vocLRe[k], vL_i = vocLIm[k], vR_r = vocRRe[k], vR_i = vocRIm[k];
       const mixM_r = 0.5 * (mixL_r + mixR_r), mixM_i = 0.5 * (mixL_i + mixR_i);
       const mixS_r = 0.5 * (mixL_r - mixR_r), mixS_i = 0.5 * (mixL_i - mixR_i);
-      const vM_r = 0.5 * (vModelL_r + vModelR_r), vM_i = 0.5 * (vModelL_i + vModelR_i);
-      const vS_r = 0.5 * (vModelL_r - vModelR_r), vS_i = 0.5 * (vModelL_i - vModelR_i);
+      const vM_r = 0.5 * (vL_r + vR_r), vM_i = 0.5 * (vL_i + vR_i);
+      const vS_r = 0.5 * (vL_r - vR_r), vS_i = 0.5 * (vL_i - vR_i);
+      const musL_r = mixL_r - compScale * vL_r, musL_i = mixL_i - compScale * vL_i;
+      const musR_r = mixR_r - compScale * vR_r, musR_i = mixR_i - compScale * vR_i;
       const mM_r = 0.5 * (musL_r + musR_r), mM_i = 0.5 * (musL_i + musR_i);
       const mS_r = 0.5 * (musL_r - musR_r), mS_i = 0.5 * (musL_i - musR_i);
       const vMP = vM_r * vM_r + vM_i * vM_i;
       const vSP = vS_r * vS_r + vS_i * vS_i;
       const mMP = mM_r * mM_r + mM_i * mM_i;
       const mSP = mS_r * mS_r + mS_i * mS_i;
+      const mixMP = mixM_r * mixM_r + mixM_i * mixM_i;
       let maskMid = vMP / (vMP + mMP + EPS);
       if (maskMid > 1) maskMid = 1; else if (maskMid < 0) maskMid = 0;
       let maskSide = vSP / (vSP + mSP + EPS);
       if (maskSide > 1) maskSide = 1; else if (maskSide < 0) maskSide = 0;
-      maskMidRaw[k] = maskMid; maskSideRaw[k] = maskSide;
-      /* Vocal stem: soft mask + stereo-residual suppression (stays clean but natural). */
-      const sideConf = vMP / (vMP + 3.2 * vSP + EPS);
-      let gSideV = maskSide * (0.22 + 0.78 * sideConf);
-      if (gSideV > maskMid * 1.15) gSideV = maskMid * 1.15;
-      const outVM_r = mixM_r * maskMid, outVM_i = mixM_i * maskMid;
-      const outVS_r = mixS_r * gSideV, outVS_i = mixS_i * gSideV;
-      outVLRe[k] = outVM_r + outVS_r; outVLIm[k] = outVM_i + outVS_i;
-      outVRRe[k] = outVM_r - outVS_r; outVRIm[k] = outVM_i - outVS_i;
+      rawMid[k] = maskMid; rawSide[k] = maskSide;
+      /* How dominant is the extracted center vocal over the original center? Drives adaptive Mid bleed cleaner. */
+      const centerRatio = Math.sqrt(vMP / (mixMP + 1e-12));
+      let pr = (centerRatio - 0.015) / 0.24;
+      if (pr < 0) pr = 0; else if (pr > 1) pr = 1;
+      rawPres[k] = pr;
     }
-    for (let k = 0; k < N; k++) {
-      /* Spectral + temporal dilation catches neighbouring harmonics and short gaps. */
-      let mm = maskMidRaw[k];
-      if (k > 0) mm = Math.max(mm, 0.62 * maskMidRaw[k - 1]);
-      if (k > 1) mm = Math.max(mm, 0.36 * maskMidRaw[k - 2]);
-      if (k < N - 1) mm = Math.max(mm, 0.62 * maskMidRaw[k + 1]);
-      if (k < N - 2) mm = Math.max(mm, 0.36 * maskMidRaw[k + 2]);
-      if (hasPrev) mm = Math.max(mm, 0.52 * prevMid[k]);
-      let ms = maskSideRaw[k];
-      if (k > 0) ms = Math.max(ms, 0.58 * maskSideRaw[k - 1]);
-      if (k > 1) ms = Math.max(ms, 0.32 * maskSideRaw[k - 2]);
-      if (k < N - 1) ms = Math.max(ms, 0.58 * maskSideRaw[k + 1]);
-      if (k < N - 2) ms = Math.max(ms, 0.32 * maskSideRaw[k + 2]);
-      if (hasPrev) ms = Math.max(ms, 0.48 * prevSide[k]);
+
+    /* Pass 2: band-limited sharp music rejection + adaptive center vocal bleed clean + synthesis spectra. */
+    for (let k = 0; k <= half; k++) {
+      const k1 = k > 0 ? k - 1 : 0, k2 = k > 1 ? k - 2 : 0;
+      const k3 = k < half ? k + 1 : half, k4 = k < half - 1 ? k + 2 : half;
+      let mm = rawMid[k];
+      let ms = rawSide[k];
+      let pr = rawPres[k];
+      /* Frequency/time dilation catches vocal harmonics and short reverb tails. */
+      mm = Math.max(mm, 0.62 * rawMid[k1], 0.36 * rawMid[k2], 0.62 * rawMid[k3], 0.36 * rawMid[k4], 0.52 * prevMid[k]);
+      ms = Math.max(ms, 0.58 * rawSide[k1], 0.32 * rawSide[k2], 0.58 * rawSide[k3], 0.32 * rawSide[k4], 0.48 * prevSide[k]);
+      pr = Math.max(pr, 0.80 * rawPres[k1], 0.62 * rawPres[k2], 0.80 * rawPres[k3], 0.62 * rawPres[k4], 0.62 * prevPres[k]);
+      if (pr > 1) pr = 1;
+      const presence = pr * pr * (3 - 2 * pr);
       const hz = k * SR / N;
-      let gInstMid, gInstSide;
-      if (hz < 85 || hz > 13000) {
-        /* Protect bass / air outside the vocal band; only gentle gating there. */
-        gInstMid = Math.pow(Math.max(0, 1 - 0.65 * mm), 1.15);
-        gInstSide = Math.pow(Math.max(0, 1 - 0.65 * ms), 1.10);
-      } else {
-        /* Aggressive vocal-band instrumental masks: power over-subtraction kills bleed + ghost echoes. */
-        gInstMid = Math.pow(Math.max(0, 1 - 1.08 * mm), 2.05);
-        gInstSide = Math.pow(Math.max(0, 1 - 1.06 * ms), 1.65);
-        if (mm > 0.16) {
-          /* Extra center-vocal suppression where the vocal model is confident. */
-          const cut = 1 - 0.34 * Math.min(1, (mm - 0.16) / 0.55);
-          gInstMid *= Math.max(0.38, cut);
-        }
+
+      /* Music stem mask: strong sharp rejection in 150Hz–6kHz, transparent bass (<150Hz) and air/cymbals (>7kHz). */
+      let band = 0;
+      if (hz > 150 && hz < 7000) {
+        if (hz < 210) band = (hz - 150) / 60;
+        else if (hz <= 6000) band = 1;
+        else band = (7000 - hz) / 1000;
+        band = band * band * (3 - 2 * band);
       }
-      const mixM_r = 0.5 * (mixLRe[k] + mixRRe[k]), mixM_i = 0.5 * (mixLIm[k] + mixRIm[k]);
-      const mixS_r = 0.5 * (mixLRe[k] - mixRRe[k]), mixS_i = 0.5 * (mixLIm[k] - mixRIm[k]);
-      const outMM_r = mixM_r * gInstMid, outMM_i = mixM_i * gInstMid;
-      const outMS_r = mixS_r * gInstSide, outMS_i = mixS_i * gInstSide;
-      outMLRe[k] = outMM_r + outMS_r; outMLIm[k] = outMM_i + outMS_i;
-      outMRRe[k] = outMM_r - outMS_r; outMRIm[k] = outMM_i - outMS_i;
+      const rejM = Math.max(0, 1 - 1.40 * mm);
+      const rejS = Math.max(0, 1 - 1.35 * ms);
+      let sharpM = Math.pow(rejM, 2.7);
+      const sharpS = Math.pow(rejS, 2.2);
+      if (mm > 0.08) sharpM *= 1 - 0.42 * Math.min(1, (mm - 0.08) / 0.50);
+      if (sharpM < 0) sharpM = 0; else if (sharpM > 1) sharpM = 1;
+      const gMid = 1 - band * (1 - sharpM);
+      const gSide = 1 - band * (1 - sharpS);
+
+      /* Adaptive mid-channel vocal bleed cleaner: 200Hz–4kHz center attenuation only where vocal stem is hot.
+       * Side channel is left completely untouched to preserve full stereo width. */
+      let midBand = 0;
+      if (hz > 200 && hz < 4000) {
+        if (hz < 320) midBand = (hz - 200) / 120;
+        else if (hz <= 3450) midBand = 1;
+        else midBand = (4000 - hz) / 550;
+        midBand = midBand * midBand * (3 - 2 * midBand);
+      }
+      const midBleedGain = 1 - midBand * 0.90 * presence;
+
+      const mixL_r = mixLRe[k], mixL_i = mixLIm[k], mixR_r = mixRRe[k], mixR_i = mixRIm[k];
+      const vL_r = vocLRe[k], vL_i = vocLIm[k], vR_r = vocRRe[k], vR_i = vocRIm[k];
+      const mixM_r = 0.5 * (mixL_r + mixR_r), mixM_i = 0.5 * (mixL_i + mixR_i);
+      const mixS_r = 0.5 * (mixL_r - mixR_r), mixS_i = 0.5 * (mixL_i - mixR_i);
+      const vM_r = 0.5 * (vL_r + vR_r), vM_i = 0.5 * (vL_i + vR_i);
+      const vS_r = 0.5 * (vL_r - vR_r), vS_i = 0.5 * (vL_i - vR_i);
+      const musL_r = mixL_r - compScale * vL_r, musL_i = mixL_i - compScale * vL_i;
+      const musR_r = mixR_r - compScale * vR_r, musR_i = mixR_i - compScale * vR_i;
+      const mM_r = 0.5 * (musL_r + musR_r), mM_i = 0.5 * (musL_i + musR_i);
+      const mS_r = 0.5 * (musL_r - musR_r), mS_i = 0.5 * (musL_i - musR_i);
+      const vMP = vM_r * vM_r + vM_i * vM_i;
+      const vSP = vS_r * vS_r + vS_i * vS_i;
+
+      /* Vocals: use the RAW (undilated) vocal masks so instruments next to vocal harmonics cannot leak in.
+       * Sharpen contrast + smooth low-confidence gate + center-focused side suppression removes music bleed. */
+      const vMaskMid = rawMid[k], vMaskSide = rawSide[k];
+      const vGT = (vMaskMid - 0.03) / 0.15;
+      const vGate = vGT <= 0 ? 0 : vGT >= 1 ? 1 : vGT * vGT * (3 - 2 * vGT);
+      const vGainMid = Math.pow(vMaskMid, 1.22) * vGate;
+      const sideConf = vMP / (vMP + 3.2 * vSP + EPS);
+      let gSideV = vMaskSide * (0.10 + 0.34 * sideConf) * vGate;
+      if (gSideV > vGainMid * 0.55) gSideV = vGainMid * 0.55;
+      const outVM_r = mixM_r * vGainMid, outVM_i = mixM_i * vGainMid;
+      const outVS_r = mixS_r * gSideV, outVS_i = mixS_i * gSideV;
+      let outVL_r = outVM_r + outVS_r, outVL_i = outVM_i + outVS_i;
+      let outVR_r = outVM_r - outVS_r, outVR_i = outVM_i - outVS_i;
+
+      /* Music: spectral mask + adaptive center bleed attenuation on Mid only (Side preserved). */
+      const outMM_r = mixM_r * gMid * midBleedGain;
+      const outMM_i = mixM_i * gMid * midBleedGain;
+      const outMS_r = mixS_r * gSide, outMS_i = mixS_i * gSide;
+      let outML_r = outMM_r + outMS_r, outML_i = outMM_i + outMS_i;
+      let outMR_r = outMM_r - outMS_r, outMR_i = outMM_i - outMS_i;
+
+      if (k === 0 || k === half) { outVL_i = 0; outVR_i = 0; outML_i = 0; outMR_i = 0; }
+      const nk = (N - k) & (N - 1);
+      ovLRe[k] = outVL_r; ovLIm[k] = outVL_i; ovRRe[k] = outVR_r; ovRIm[k] = outVR_i;
+      omLRe[k] = outML_r; omLIm[k] = outML_i; omRRe[k] = outMR_r; omRIm[k] = outMR_i;
+      if (nk !== k) {
+        ovLRe[nk] = outVL_r; ovLIm[nk] = -outVL_i;
+        ovRRe[nk] = outVR_r; ovRIm[nk] = -outVR_i;
+        omLRe[nk] = outML_r; omLIm[nk] = -outML_i;
+        omRRe[nk] = outMR_r; omRIm[nk] = -outMR_i;
+      }
     }
-    fftComplex(outVLRe, outVLIm, true);
-    fftComplex(outVRRe, outVRIm, true);
-    fftComplex(outMLRe, outMLIm, true);
-    fftComplex(outMRRe, outMRIm, true);
+    prevMid.set(rawMid); prevSide.set(rawSide); prevPres.set(rawPres);
+
+    ifftTwoReal(ovLRe, ovLIm, omLRe, omLIm, tA, tB, workRe, workIm);
+    ifftTwoReal(ovRRe, ovRIm, omRRe, omRIm, tC, tD, workRe, workIm);
     for (let i = 0; i < N; i++) {
       const oi = start + i, h = HANN[i];
-      outVL[oi] += outVLRe[i] * h; outVR[oi] += outVRRe[i] * h;
-      outML[oi] += outMLRe[i] * h; outMR[oi] += outMRRe[i] * h;
+      outVL[oi] += tA[i] * h; outVR[oi] += tC[i] * h;
+      outML[oi] += tB[i] * h; outMR[oi] += tD[i] * h;
     }
-    prevMid.set(maskMidRaw); prevSide.set(maskSideRaw); hasPrev = true;
   }
+
   const vL = new Float32Array(n), vR = new Float32Array(n), mL = new Float32Array(n), mR = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const oi = i + pad, nv = norm[oi];
@@ -408,8 +485,9 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
       mL[i] = outML[oi] / nv; mR[i] = outMR[oi] / nv;
     }
   }
-  const vLh = highpass80(vL, SR, 80);
-  const vRh = highpass80(vR, SR, 80);
+  /* 4th-order 95Hz high-pass strips bass/rumble bleed from the vocal stem without dulling the voice. */
+  const vLh = highpass80(highpass80(vL, SR, 95), SR, 95);
+  const vRh = highpass80(highpass80(vR, SR, 95), SR, 95);
   return { vocals: [vLh, vRh], music: [mL, mR] };
 }
 
@@ -515,8 +593,8 @@ async function handleSeparate(msg) {
       vocals = cleaned.vocals;
       music = cleaned.music;
     }
-    cleanAndNormalize(vocals, 0.95);
-    cleanAndNormalize(music, 0.95);
+    cleanAndNormalize(vocals, TARGET_PEAK);
+    cleanAndNormalize(music, TARGET_PEAK);
 
     const transfer = [vocals[0].buffer, vocals[1].buffer, music[0].buffer, music[1].buffer];
     post({
