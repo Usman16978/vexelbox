@@ -325,6 +325,8 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
   const rawPres = new Float32Array(half + 1);
   const prevMid = new Float32Array(half + 1), prevSide = new Float32Array(half + 1);
   const prevPres = new Float32Array(half + 1);
+  const holdMid = new Float32Array(half + 1), holdSide = new Float32Array(half + 1);
+  const holdPres = new Float32Array(half + 1);
 
   const outVL = new Float32Array(total), outVR = new Float32Array(total);
   const outML = new Float32Array(total), outMR = new Float32Array(total);
@@ -373,7 +375,7 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
       rawMid[k] = maskMid; rawSide[k] = maskSide;
       /* How dominant is the extracted center vocal over the original center? Drives adaptive Mid bleed cleaner. */
       const centerRatio = Math.sqrt(vMP / (mixMP + 1e-12));
-      let pr = (centerRatio - 0.015) / 0.24;
+      let pr = (centerRatio - 0.008) / 0.16;
       if (pr < 0) pr = 0; else if (pr > 1) pr = 1;
       rawPres[k] = pr;
     }
@@ -385,11 +387,13 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
       let mm = rawMid[k];
       let ms = rawSide[k];
       let pr = rawPres[k];
-      /* Frequency/time dilation catches vocal harmonics and short reverb tails. */
-      mm = Math.max(mm, 0.62 * rawMid[k1], 0.36 * rawMid[k2], 0.62 * rawMid[k3], 0.36 * rawMid[k4], 0.52 * prevMid[k]);
-      ms = Math.max(ms, 0.58 * rawSide[k1], 0.32 * rawSide[k2], 0.58 * rawSide[k3], 0.32 * rawSide[k4], 0.48 * prevSide[k]);
-      pr = Math.max(pr, 0.80 * rawPres[k1], 0.62 * rawPres[k2], 0.80 * rawPres[k3], 0.62 * rawPres[k4], 0.62 * prevPres[k]);
+      const hMid = holdMid[k] * 0.86, hSide = holdSide[k] * 0.86, hPres = holdPres[k] * 0.82;
+      /* Frequency/time dilation + decaying temporal hold catches vocal harmonics, reverb tails and slowed echo ghosts. */
+      mm = Math.max(mm, 0.70 * rawMid[k1], 0.46 * rawMid[k2], 0.70 * rawMid[k3], 0.46 * rawMid[k4], 0.56 * prevMid[k], hMid);
+      ms = Math.max(ms, 0.66 * rawSide[k1], 0.42 * rawSide[k2], 0.66 * rawSide[k3], 0.42 * rawSide[k4], 0.52 * prevSide[k], hSide);
+      pr = Math.max(pr, 0.86 * rawPres[k1], 0.70 * rawPres[k2], 0.86 * rawPres[k3], 0.70 * rawPres[k4], 0.70 * prevPres[k], hPres);
       if (pr > 1) pr = 1;
+      holdMid[k] = mm; holdSide[k] = ms; holdPres[k] = pr;
       const presence = pr * pr * (3 - 2 * pr);
       const hz = k * SR / N;
 
@@ -397,15 +401,15 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
       let band = 0;
       if (hz > 150 && hz < 7000) {
         if (hz < 210) band = (hz - 150) / 60;
-        else if (hz <= 6000) band = 1;
-        else band = (7000 - hz) / 1000;
+        else if (hz <= 6500) band = 1;
+        else band = (7000 - hz) / 500;
         band = band * band * (3 - 2 * band);
       }
-      const rejM = Math.max(0, 1 - 1.40 * mm);
-      const rejS = Math.max(0, 1 - 1.35 * ms);
-      let sharpM = Math.pow(rejM, 2.7);
-      const sharpS = Math.pow(rejS, 2.2);
-      if (mm > 0.08) sharpM *= 1 - 0.42 * Math.min(1, (mm - 0.08) / 0.50);
+      const rejM = Math.max(0, 1 - 1.55 * mm);
+      const rejS = Math.max(0, 1 - 1.45 * ms);
+      let sharpM = Math.pow(rejM, 3.0);
+      const sharpS = Math.pow(rejS, 2.4);
+      if (mm > 0.06) sharpM *= 1 - 0.50 * Math.min(1, (mm - 0.06) / 0.45);
       if (sharpM < 0) sharpM = 0; else if (sharpM > 1) sharpM = 1;
       const gMid = 1 - band * (1 - sharpM);
       const gSide = 1 - band * (1 - sharpS);
@@ -419,7 +423,7 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
         else midBand = (4000 - hz) / 550;
         midBand = midBand * midBand * (3 - 2 * midBand);
       }
-      const midBleedGain = 1 - midBand * 0.90 * presence;
+      const midBleedGain = 1 - midBand * 0.95 * presence;
 
       const mixL_r = mixLRe[k], mixL_i = mixLIm[k], mixR_r = mixRRe[k], mixR_i = mixRIm[k];
       const vL_r = vocLRe[k], vL_i = vocLIm[k], vR_r = vocRRe[k], vR_i = vocRIm[k];
