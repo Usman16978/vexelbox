@@ -17,7 +17,6 @@ let chain = Promise.resolve();
 let currentWindow = 0;
 let totalWindows = 1;
 let lastProgressFraction = 0;
-let warmingUp = false;
 
 function post(msg, transfer) {
   if (transfer && transfer.length) self.postMessage(msg, transfer);
@@ -130,7 +129,7 @@ async function getSeparator(opts) {
         amplificationThreshold: 0,
         modelUrl: modelUrl,
         onProgress: function (p) {
-          if (!warmingUp && p && p.stage === 'demixing') {
+          if (p && p.stage === 'demixing') {
             const inner = Math.max(0, Math.min(1, Number(p.fraction) || 0));
             let overall = totalWindows > 1 ? Math.min(1, (currentWindow + inner) / totalWindows) : inner;
             if (overall < lastProgressFraction) overall = lastProgressFraction; else lastProgressFraction = overall;
@@ -203,7 +202,7 @@ function cleanAndNormalize(channels, peakTarget) {
 
 /* ---------- High-overlap spectral bleed cleanup + adaptive center-vocal music cleaner ---------- */
 const FFT_N = 2048;
-const FFT_HOP = 512; /* 75% overlap with Hann analysis/synthesis windows (anti-smear / anti-ghost) */
+const FFT_HOP = 1024; /* 50% overlap Hann analysis/synthesis, packed FFT - fast clean music, no long cleanup stalls */
 const TARGET_PEAK = Math.pow(10, -1 / 20); /* -1 dBFS clean peak normalization for both stems */
 const FFT_REV = new Uint16Array(FFT_N);
 const TW_COS = new Float32Array(FFT_N / 2);
@@ -515,24 +514,9 @@ function buildWindows(n) {
 
 async function handleWarmup(msg) {
   try {
-    const sep = await getSeparator(msg);
-    /* Compile WebGPU shaders / warm the full model pipeline once BEFORE the user's split,
-     * so the first visible 'Separating' chunk does not stall for 30s or freeze the browser. */
-    warmingUp = true;
-    try {
-      const wn = Math.round(SR * 0.25);
-      const wl = new Float32Array(wn), wr = new Float32Array(wn);
-      for (let i = 0; i < wn; i++) {
-        const v = 0.0008 * Math.sin(2 * Math.PI * 440 * i / SR);
-        wl[i] = v; wr[i] = v;
-      }
-      await sep.demix([wl, wr]);
-    } finally {
-      warmingUp = false;
-    }
+    await getSeparator(msg);
     post({ type: 'warmup-done' });
   } catch (err) {
-    warmingUp = false;
     post({ type: 'warmup-error', message: (err && err.message) ? err.message : String(err) });
   }
 }
@@ -558,51 +542,21 @@ async function handleSeparate(msg) {
     }
 
     const comp = Number(separator.compensate) || 1;
-    const plan = buildWindows(n);
-    const starts = plan.starts;
-    const winCount = starts.length;
-    /* 25s windows with 1.5s equal-power-overlap crossfade; each demix call only allocates one window. */
+    /* Single full-track demix call (same fast path as the original UVR worker): the bundled separator
+     * handles its own internal chunking/overlap; no outer 25s window re-padding or duplicate work. */
+    totalWindows = 1; currentWindow = 0; lastProgressFraction = 0;
+    post({ type: 'progress', stage: 'demixing-start', fraction: 0, window: 1, totalWindows: 1 });
+    const raw = await separator.demix(mix);
+    if (!raw || raw.length < 2) throw new Error('AI model did not return both stems.');
     let vocals = [new Float32Array(n), new Float32Array(n)];
+    if (raw[0]) vocals[0].set(raw[0].subarray(0, Math.min(n, raw[0].length)));
+    if (raw[1]) vocals[1].set(raw[1].subarray(0, Math.min(n, raw[1].length)));
     let music = [new Float32Array(n), new Float32Array(n)];
-    let totalW = winCount;
-    totalWindows = totalW;
-    lastProgressFraction = 0;
-    for (let wi = 0; wi < winCount; wi++) {
-      const st = starts[wi].start, len = starts[wi].len;
-      currentWindow = wi;
-      const chunkMix = [new Float32Array(len), new Float32Array(len)];
-      chunkMix[0].set(mix[0].subarray(st, st + len));
-      chunkMix[1].set(mix[1].subarray(st, st + len));
-      if (wi === 0) post({ type: 'progress', stage: 'demixing-start', fraction: 0, window: 1, totalWindows: winCount });
-      const raw = await separator.demix(chunkMix);
-      if (!raw || raw.length < 2) throw new Error('AI model did not return both stems.');
-      const vL = new Float32Array(len), vR = new Float32Array(len);
-      if (raw[0]) vL.set(raw[0].subarray(0, Math.min(len, raw[0].length)));
-      if (raw[1]) vR.set(raw[1].subarray(0, Math.min(len, raw[1].length)));
-      const mL = new Float32Array(len), mR = new Float32Array(len);
-      for (let i = 0; i < len; i++) {
-        mL[i] = chunkMix[0][i] - vL[i] * comp;
-        mR[i] = chunkMix[1][i] - vR[i] * comp;
-      }
-      const prevOv = wi > 0 ? Math.max(0, starts[wi - 1].start + starts[wi - 1].len - st) : 0;
-      const nextOv = wi < winCount - 1 ? Math.max(0, st + len - starts[wi + 1].start) : 0;
-      for (let i = 0; i < len; i++) {
-        let w = 1;
-        if (prevOv > 0 && i < prevOv) {
-          const p = 0.5 - 0.5 * Math.cos(Math.PI * ((i + 0.5) / prevOv));
-          w *= p;
-        }
-        if (nextOv > 0 && i >= len - nextOv) {
-          const p = 0.5 - 0.5 * Math.cos(Math.PI * ((i - (len - nextOv) + 0.5) / nextOv));
-          w *= (1 - p);
-        }
-        const idx = st + i;
-        vocals[0][idx] += vL[i] * w; vocals[1][idx] += vR[i] * w;
-        music[0][idx] += mL[i] * w; music[1][idx] += mR[i] * w;
-      }
-      post({ type: 'progress', stage: 'demixing', fraction: (wi + 1) / winCount, window: wi + 1, totalWindows: winCount });
+    for (let i = 0; i < n; i++) {
+      music[0][i] = mix[0][i] - vocals[0][i] * comp;
+      music[1][i] = mix[1][i] - vocals[1][i] * comp;
     }
-    post({ type: 'progress', stage: 'cleanup', fraction: 1, window: winCount, totalWindows: winCount });
+    post({ type: 'progress', stage: 'cleanup', fraction: 1, window: 1, totalWindows: 1 });
     /* Small yield so the cleanup progress message paints before the synchronous STFT cleanup. */
     await new Promise((r) => setTimeout(r, 20));
     let cleaned = null;
@@ -621,7 +575,7 @@ async function handleSeparate(msg) {
       type: 'result',
       sampleRate: SR,
       frames: n,
-      windows: winCount,
+      windows: 1,
       cleaned: !!cleaned,
       vocals: { left: vocals[0].buffer, right: vocals[1].buffer },
       music: { left: music[0].buffer, right: music[1].buffer }
