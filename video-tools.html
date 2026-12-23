@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-22-video-tools-22" />
+<meta name="vexelbox-build" content="2026-12-23-video-tools-23" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio guided flow: load a video or any link, extract voice as WAV/MP3, run Fast Clean or Ultra Clean AI vocal/music split, change the voice, shape music, add in-page background/character visuals, then mix and export a new video — all in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -910,7 +910,7 @@ $('audioBtn').onclick=async()=>{
 (function () {
   const $ = (id) => document.getElementById(id);
   const AC = window.AudioContext || window.webkitAudioContext;
-  const SPLIT_WORKER_URL = new URL('./ai/vocal-worker-v4.js?v=6', location.href).href;
+  const SPLIT_WORKER_URL = new URL('./ai/quick-split-worker-v1.js?v=1', location.href).href;
   const DEMUCS_WORKER_URL = new URL('./ai/demucs-worker-v1.js?v=1', location.href).href;
   const DEMUCS_MODEL_URL = 'https://huggingface.co/HRSadeghi/demucs-onnx/resolve/9128f6ee0f1b8e333b5b8d12613aefb3bebc249a/htdemucs_int8.onnx';
   const DEMUCS_MODEL_BYTES = 84108789;
@@ -2219,15 +2219,11 @@ $('audioBtn').onclick=async()=>{
   }
 
   /* ---------- Inline AI Vocal / Music split (UVR MDX-Net worker) ---------- */
-  let splitGpuAdapterOk = false;
-  async function resolveSplitProviders() {
+  function splitLabelNow() { const sel = $('vsSplitEngine'); return sel && sel.value === 'demucs' ? 'Ultra Clean' : 'Fast Clean'; }
+  function resolveSplitProviders() {
     if (S.splitForceCpu || S.splitAttemptCpu) return ['wasm'];
     if (typeof navigator === 'undefined' || !navigator.gpu) return ['wasm'];
-    if (splitGpuAdapterOk) return ['webgpu'];
-    let ok = false;
-    try { ok = !!(await navigator.gpu.requestAdapter()); } catch (e) { ok = false; }
-    if (ok) splitGpuAdapterOk = true;
-    return ok ? ['webgpu'] : ['wasm'];
+    return ['webgpu'];
   }
   function splitConfig(providers) {
     const list = providers || ((!S.splitForceCpu && typeof navigator !== 'undefined' && !!navigator.gpu) ? ['webgpu'] : ['wasm']);
@@ -2319,7 +2315,7 @@ $('audioBtn').onclick=async()=>{
     const seStart = $('vsSplitEngine'); if (seStart) seStart.disabled = true;
     const curBar0 = parseFloat($('vsSplitBar').style.width) || 0;
     $('vsSplitBar').style.width = (isCpuRetry ? Math.max(curBar0, 25) : 2) + '%';
-    st('vsSplitStatus', 'Preparing Fast Clean...');
+    st('vsSplitStatus', 'Preparing ' + splitLabelNow() + '...');
     try {
       const src = await resampleTo44k(S.audioBuffer);
       if (token !== S.splitToken) return;
@@ -2339,7 +2335,7 @@ $('audioBtn').onclick=async()=>{
       }, [left.buffer, right.buffer]);
     } catch (e) {
       console.warn(e);
-      splitFail('Could not prepare audio for Fast Clean.');
+      splitFail('Could not prepare audio for ' + splitLabelNow() + '.');
     }
   }
   function onSplitMessage(ev) {
@@ -2356,15 +2352,15 @@ $('audioBtn').onclick=async()=>{
         } else if (m.stage === 'model-cached' || m.stage === 'model-reused' || m.stage === 'preparing-engine' || m.stage === 'starting-engine') {
           st('vsSplitStatus', 'Preparing Fast Clean...'); setBar(20);
         } else if (m.stage === 'demixing-start') {
-          if (!(Number(S.splitProgressMax) > 0)) { st('vsSplitStatus', 'Running Fast Clean...'); setBar(25); }
+          if (!(Number(S.splitProgressMax) > 0)) { st('vsSplitStatus', 'Running ' + splitLabelNow() + '...'); setBar(25); }
         } else if (m.stage === 'demixing') {
           const pct = Math.max(Number(S.splitProgressMax) || 0, rawPct);
           S.splitProgressMax = pct;
-          st('vsSplitStatus', 'Running Fast Clean... ' + pct + '%');
+          st('vsSplitStatus', 'Running ' + splitLabelNow() + '... ' + pct + '%');
           setBar(25 + pct * 0.62);
         } else if (m.stage === 'cleanup') {
           S.splitProgressMax = Math.max(Number(S.splitProgressMax) || 0, 95);
-          st('vsSplitStatus', 'Finishing Fast Clean...'); setBar(93);
+          st('vsSplitStatus', 'Finishing ' + splitLabelNow() + '...'); setBar(93);
         } else if (m.stage === 'done') { setBar(100); }
       }
       return;
@@ -2409,7 +2405,7 @@ $('audioBtn').onclick=async()=>{
         S.splitWarming = false; S.splitWarmKey = S.splitWorkerKey; splitScheduleIdle();
         syncMixEnhancements(); syncLaneAvailability();
         markFlowDone(2); unlockFlowStep(3);
-        st('vsSplitStatus', 'Done — Fast Clean ready.', 'ok');
+        st('vsSplitStatus', 'Done — ' + splitLabelNow() + ' ready.', 'ok');
         refreshFlow();
         setTimeout(() => { try { if (S.stems && FLOW.open === 2) openFlowStep(3, { scroll: true }); } catch (e) {} }, 220);
       } catch (e) { console.warn(e); splitFail('Could not build stem files.'); }
@@ -3770,7 +3766,7 @@ $('audioBtn').onclick=async()=>{
     $('vsExtract').onclick = extractAudio;
     const splitEngineSel = $('vsSplitEngine');
     if (splitEngineSel) splitEngineSel.onchange = () => { if (!S.splitBusy) syncSplitEngineUI(); };
-    $('vsSplit').onclick = () => { const eng = $('vsSplitEngine') ? $('vsSplitEngine').value : 'uvr'; if (eng === 'demucs') runDemucsSplit(); else runSplit(false); };
+    $('vsSplit').onclick = () => runSplit(false);
     $('vsSplitStop').onclick = () => {
       if (!S.splitBusy) return;
       S.splitToken++; S.splitBusy = false;
