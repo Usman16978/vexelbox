@@ -830,7 +830,7 @@ function encodeWAV(data, sampleRate){
 }
 
 /* ---------- AI vocal / music split (UVR MDX-Net model, background worker, safe one-chunk GPU) ---------- */
-const AI_WORKER_URL=new URL('./ai/vocal-worker-v4.js?v=5', location.href).href;
+const AI_WORKER_URL=new URL('./ai/vocal-worker-v4.js?v=6', location.href).href;
 const AI_MODEL_GPU_URL=new URL('./ai/uvr-mdx-net-voc-ft-v1-fp16.onnx', location.href).href;
 const AI_MODEL_CPU_URL=new URL('./ai/uvr-mdx-net-voc-ft-v1.onnx', location.href).href;
 const AI_MODEL_GPU_BYTES=33401864;

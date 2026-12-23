@@ -910,7 +910,7 @@ $('audioBtn').onclick=async()=>{
 (function () {
   const $ = (id) => document.getElementById(id);
   const AC = window.AudioContext || window.webkitAudioContext;
-  const SPLIT_WORKER_URL = new URL('./ai/vocal-worker-v4.js?v=5', location.href).href;
+  const SPLIT_WORKER_URL = new URL('./ai/vocal-worker-v4.js?v=6', location.href).href;
   const DEMUCS_WORKER_URL = new URL('./ai/demucs-worker-v1.js?v=1', location.href).href;
   const DEMUCS_MODEL_URL = 'https://huggingface.co/HRSadeghi/demucs-onnx/resolve/9128f6ee0f1b8e333b5b8d12613aefb3bebc249a/htdemucs_int8.onnx';
   const DEMUCS_MODEL_BYTES = 84108789;

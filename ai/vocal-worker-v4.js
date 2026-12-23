@@ -17,6 +17,7 @@ let chain = Promise.resolve();
 let currentWindow = 0;
 let totalWindows = 1;
 let lastProgressFraction = 0;
+let warmingUp = false;
 
 function post(msg, transfer) {
   if (transfer && transfer.length) self.postMessage(msg, transfer);
@@ -129,7 +130,7 @@ async function getSeparator(opts) {
         amplificationThreshold: 0,
         modelUrl: modelUrl,
         onProgress: function (p) {
-          if (p && p.stage === 'demixing') {
+          if (!warmingUp && p && p.stage === 'demixing') {
             const inner = Math.max(0, Math.min(1, Number(p.fraction) || 0));
             let overall = totalWindows > 1 ? Math.min(1, (currentWindow + inner) / totalWindows) : inner;
             if (overall < lastProgressFraction) overall = lastProgressFraction; else lastProgressFraction = overall;
@@ -202,7 +203,7 @@ function cleanAndNormalize(channels, peakTarget) {
 
 /* ---------- High-overlap spectral bleed cleanup + adaptive center-vocal music cleaner ---------- */
 const FFT_N = 2048;
-const FFT_HOP = 512; /* 75% overlap with Hann analysis/synthesis windows (anti-smear / anti-ghost) */
+const FFT_HOP = 1024; /* 50% overlap Hann analysis/synthesis with packed FFT: same music cleanup, half the cleanup time */
 const TARGET_PEAK = Math.pow(10, -1 / 20); /* -1 dBFS clean peak normalization for both stems */
 const FFT_REV = new Uint16Array(FFT_N);
 const TW_COS = new Float32Array(FFT_N / 2);
@@ -510,9 +511,24 @@ function buildWindows(n) {
 
 async function handleWarmup(msg) {
   try {
-    await getSeparator(msg);
+    const sep = await getSeparator(msg);
+    /* Background warm inference: compiles WebGPU shaders before the user starts a split so
+     * Separating progress begins immediately instead of stalling on the first chunk.
+     * Dummy inference errors are ignored here; the real split keeps normal GPU->CPU fallback. */
+    warmingUp = true;
+    try {
+      const wn = Math.round(SR * 0.25);
+      const wl = new Float32Array(wn), wr = new Float32Array(wn);
+      for (let i = 0; i < wn; i++) {
+        const v = 0.001 * Math.sin(2 * Math.PI * 440 * i / SR);
+        wl[i] = v; wr[i] = v;
+      }
+      await sep.demix([wl, wr]);
+    } catch (e) {}
+    finally { warmingUp = false; }
     post({ type: 'warmup-done' });
   } catch (err) {
+    warmingUp = false;
     post({ type: 'warmup-error', message: (err && err.message) ? err.message : String(err) });
   }
 }
