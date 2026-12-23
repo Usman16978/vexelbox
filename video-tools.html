@@ -2219,15 +2219,10 @@ $('audioBtn').onclick=async()=>{
   }
 
   /* ---------- Inline AI Vocal / Music split (UVR MDX-Net worker) ---------- */
-  let splitGpuAdapterOk = false;
-  async function resolveSplitProviders() {
+  function resolveSplitProviders() {
     if (S.splitForceCpu || S.splitAttemptCpu) return ['wasm'];
     if (typeof navigator === 'undefined' || !navigator.gpu) return ['wasm'];
-    if (splitGpuAdapterOk) return ['webgpu'];
-    let ok = false;
-    try { ok = !!(await navigator.gpu.requestAdapter()); } catch (e) { ok = false; }
-    if (ok) splitGpuAdapterOk = true;
-    return ok ? ['webgpu'] : ['wasm'];
+    return ['webgpu'];
   }
   function splitConfig(providers) {
     const list = providers || ((!S.splitForceCpu && typeof navigator !== 'undefined' && !!navigator.gpu) ? ['webgpu'] : ['wasm']);
