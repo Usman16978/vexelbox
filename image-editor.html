@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-13-canva-editor-7" />
+<meta name="vexelbox-build" content="2026-12-23-canva-editor-8" />
 <title>Image Editor — Canva-style Elements, Blur &amp; Smart Crop | VexelBox</title>
 <meta name="description" content="A Canva-style image editor in your browser: upload a photo, add shapes, stickers, text and uploaded elements, remove an element's background, blur areas, smart-crop and export. No upload." />
 <link rel="canonical" href="https://vexelbox.com/image-editor" />
@@ -19,7 +19,7 @@
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=40">
+<link rel="stylesheet" href="./style.css?v=41">
 <style>
 .ed-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .ed-tool{border:1.5px solid var(--card-border);border-radius:9px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:9px;font-weight:700;padding:8px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
@@ -54,8 +54,29 @@
 .ed-ctx #edCtxType{font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);margin-right:2px}
 .ed-ctx .ed-tool{font-size:8px;padding:6px 8px}
 .ed-ctx .ed-color{width:30px;height:30px}
-.ed-work{display:grid;grid-template-columns:248px minmax(0,1fr);gap:12px;align-items:start}
-.ed-main{min-width:0}
+.ed-work{display:block}
+.ed-work.has-side{display:grid;grid-template-columns:248px minmax(0,1fr);gap:12px;align-items:start}
+.ed-main{min-width:0;position:relative}
+.ed-quick{position:sticky;top:70px;z-index:48;display:flex;flex-direction:column;gap:7px;margin:0 0 9px;padding:9px 10px;border:1.5px solid var(--card-border);border-radius:12px;background:var(--bg);box-shadow:0 6px 18px rgba(20,20,19,.09)}
+.ed-quick-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ed-qsel{border:1.5px solid var(--card-border);border-radius:9px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:11px;font-weight:700;padding:8px 9px;min-height:38px;max-width:100%}
+.ed-qbtn{flex:none;border:1.5px solid var(--card-border);border-radius:999px;background:var(--panel);color:var(--text);font-family:var(--sans);font-size:11px;font-weight:700;padding:8px 12px;min-height:38px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;line-height:1}
+.ed-qbtn:hover{border-color:var(--accent);color:var(--accent)}
+.ed-qbtn.on{background:var(--text);border-color:var(--text);color:var(--bg)}
+.ed-qbtn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.ed-quick-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.ed-sheet{margin-top:2px;padding:10px;border:1.5px solid var(--card-border);border-radius:11px;background:var(--panel)}
+.ed-sheet.hide{display:none}
+.ed-sheet h5{margin:0 0 8px;font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--sub);text-transform:uppercase}
+.ed-sheet .ed-shapes{grid-template-columns:repeat(6,1fr);gap:6px}
+.ed-sheet .ed-shapes button{height:40px;font-size:18px}
+.ed-sheet .ed-emojis{grid-template-columns:repeat(6,1fr);gap:6px;margin-top:0}
+.ed-sheet .ed-emojis button{height:40px;font-size:19px}
+.ed-sheet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.ed-sheet-grid .ed-tool{width:100%;justify-content:center;margin:0;font-size:11.5px;padding:10px 8px;min-height:42px;text-align:center}
+.ed-sheet-note{font-size:11px;line-height:1.45;color:var(--sub);margin:0 0 8px}
+.ed-sheet-range{display:flex;align-items:center;gap:8px;margin:9px 0 0;font-size:11px;font-weight:700;color:var(--sub)}
+.ed-sheet-range input{flex:1;min-width:0;accent-color:var(--accent)}
 .ed-side{display:flex;flex-direction:column;gap:9px;position:sticky;top:82px;max-height:calc(100vh - 96px);overflow-y:auto;padding-right:4px;scrollbar-width:thin}
 .ed-sec{border:1.5px solid var(--card-border);border-radius:10px;background:var(--bg2);padding:9px}
 .ed-sec h4{font-size:8px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--sub);margin:0 0 7px}
@@ -75,21 +96,23 @@
 .ed-cutbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding:8px 10px;border:1.5px solid var(--accent);border-radius:9px;background:rgba(224,64,42,.06)}
 .ed-cutbar .note{font-size:8px;color:var(--sub);line-height:1.4}
 @media(max-width:900px){
- .ed-work{display:flex;flex-direction:column;gap:10px}
+ .ed-work,.ed-work.has-side{display:flex;flex-direction:column;gap:8px}
  .ed-main{order:1;width:100%}
- .ed-side{order:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;position:static;max-height:none;overflow:visible;padding-right:0}
- .ed-sec{padding:8px}
- .ed-side .ed-tool{margin-bottom:3px}
- .ed-shapes button{height:31px}
- .ed-emojis{grid-template-columns:repeat(6,1fr)}
+ .ed-side{display:none!important}
+ .ed-quick{top:70px;padding:8px;margin-bottom:8px}
+ .ed-qsel{flex:1 1 128px;min-width:0;min-height:42px;font-size:12px}
+ .ed-qbtn{min-height:42px;font-size:12px;padding:9px 13px}
+ .ed-quick-row .ed-qbtn.pri{margin-left:auto}
+ .ed-shapes button{height:38px}
+ .ed-bar{gap:5px}
+ .ed-bar .ed-tool{font-size:11px;padding:9px 10px}
 }
 @media(max-width:600px){
- .ed-bar{gap:5px}
- .ed-tool{font-size:8px;padding:7px 8px}
- .ed-size{width:60px}
  .ed-stage{min-height:180px}
- .ed-bgbar .ed-tool{font-size:8px}
- .ed-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ed-sheet-grid{grid-template-columns:1fr}
+ .ed-tool{font-size:9px;padding:8px 9px}
+ .ed-size{width:64px}
+ .ed-bgbar .ed-tool{font-size:10px}
 }
 </style>
 </head>
@@ -213,7 +236,38 @@
         </aside>
 
         <div class="ed-main">
-          <div class="ed-drop" id="edDrop"><b>Drop an image here</b><small>JPG, PNG, WebP · click to choose</small></div>
+          <div class="ed-quick" id="edQuick" aria-label="Page, canvas and quick add tools">
+            <div class="ed-quick-row">
+              <select class="ed-qsel" id="edPageSize" aria-label="Page size">
+                <option value="original">Page: Original</option>
+                <option value="1:1">Page: Square 1:1</option>
+                <option value="4:5">Page: Portrait 4:5</option>
+                <option value="9:16">Page: Story 9:16</option>
+                <option value="16:9">Page: Landscape 16:9</option>
+                <option value="a4p">Page: A4 portrait</option>
+                <option value="a4l">Page: A4 landscape</option>
+              </select>
+              <button class="ed-qbtn" type="button" id="edCanvasWhite" title="Make the canvas background white">⬜ White canvas</button>
+              <button class="ed-qbtn" type="button" id="edBlankWhite" title="Start a new blank white page">✨ Blank page</button>
+              <select class="ed-qsel" id="edQuickFormat" aria-label="Export format">
+                <option value="image/png">PNG</option>
+                <option value="image/jpeg">JPG</option>
+                <option value="image/webp">WebP</option>
+              </select>
+              <button class="ed-qbtn pri" type="button" id="edQuickSave">⬇ Save</button>
+            </div>
+            <div class="ed-quick-scroll" role="group" aria-label="Add elements above the canvas">
+              <button class="ed-qbtn" type="button" data-qact="shapes">🔷 Shapes</button>
+              <button class="ed-qbtn" type="button" data-qact="stickers">⭐ Stickers</button>
+              <button class="ed-qbtn" type="button" data-qact="elements">⬆ Elements</button>
+              <button class="ed-qbtn" type="button" data-qact="text">T Text</button>
+              <button class="ed-qbtn" type="button" data-qact="diagram">🔗 Diagram</button>
+              <button class="ed-qbtn" type="button" data-qact="photo">🖼 Photo / BG</button>
+              <button class="ed-qbtn" type="button" data-qact="tools">✂ Blur / Crop</button>
+            </div>
+            <div class="ed-sheet hide" id="edSheet" aria-live="polite"></div>
+          </div>
+          <div class="ed-drop" id="edDrop"><b>Drop an image here or start a blank white page</b><small>JPG, PNG, WebP · click to choose — or use the page tools above</small></div>
           <input type="file" id="edInput" accept="image/*" hidden>
 
           <div class="ed-ctx hide" id="edCtx">
@@ -1092,6 +1146,8 @@ function loadFile(file){
     $('edBgNote').textContent='';
     $('edDrop').classList.add('hide'); $('edStage').classList.remove('hide');
     $('edSide').classList.remove('hide');
+    document.querySelector('.ed-work').classList.add('has-side');
+    $('edPageSize').value='original';
     exitCrop(); CROP.rect=null; cancelCutout();
     const dims=fitDisplay();
     $('edHolder').style.width=dims.w+'px';
@@ -1267,6 +1323,197 @@ $('edDownload').onclick=async()=>{
     status('Edited image downloaded.','ok');
   }catch(e){ status('Could not export this image.','err'); }
 };
+
+/* ---------------- page size, white canvas & sticky quick-add bar above the canvas ---------------- */
+function edHasCanvas(){ return !!(baseCanvas && fc); }
+function pageDims(mode){
+  const map={'1:1':[1400,1400],'4:5':[1200,1500],'9:16':[1080,1920],'16:9':[1600,900],'a4p':[1240,1754],'a4l':[1754,1240]};
+  if(mode==='original'){ return origCanvas ? [origCanvas.width, origCanvas.height] : [1200,900]; }
+  return map[mode] || [1200,900];
+}
+function flattenArtwork(){
+  if(!edHasCanvas()) return null;
+  const out=document.createElement('canvas'); out.width=W; out.height=H;
+  const c=out.getContext('2d'); c.drawImage(baseCanvas,0,0,W,H);
+  try{ const mult=W/fc.getWidth(); const ov=fc.toCanvasElement(mult); c.drawImage(ov,0,0,W,H); }catch(e){}
+  return out;
+}
+function revealEditor(){
+  $('edDrop').classList.add('hide'); $('edStage').classList.remove('hide');
+  $('edSide').classList.remove('hide');
+  document.querySelector('.ed-work').classList.add('has-side');
+  $('edExportBar').classList.remove('hide'); $('edBgBar').classList.remove('hide');
+}
+function startPage(mode, blank){
+  if(loading) return;
+  cancelCutout(); exitCrop(); CROP.rect=null; connectors.length=0; connectFrom=null;
+  const [tw,th]=pageDims(mode);
+  const hadCanvas=edHasCanvas();
+  const art=(!blank && hadCanvas) ? flattenArtwork() : null;
+  const page=document.createElement('canvas'); page.width=tw; page.height=th;
+  const c=page.getContext('2d');
+  c.fillStyle='#ffffff'; c.fillRect(0,0,tw,th);
+  if(art){
+    const s=Math.min(1, tw/art.width, th/art.height);
+    const dw=Math.max(1,Math.round(art.width*s)), dh=Math.max(1,Math.round(art.height*s));
+    c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high';
+    c.drawImage(art, Math.round((tw-dw)/2), Math.round((th-dh)/2), dw, dh);
+  }
+  revealEditor();
+  $('edBgColor').value='#FFFFFF';
+  $('edBgNote').textContent='';
+  $('edBgTransparent').classList.remove('on');
+  $('edPageSize').value=mode;
+  if(blank || !hadCanvas){
+    installBase(page, true);
+  } else {
+    const hadOrig=!!origCanvas;
+    installBase(page, false);
+    if(!hadOrig){
+      origCanvas=document.createElement('canvas'); origCanvas.width=tw; origCanvas.height=th;
+      origCanvas.getContext('2d').drawImage(page,0,0);
+    }
+  }
+  subjectCanvas=null; bgTransparent=false;
+  updateSel();
+  status((blank?'Blank white page':'Page size applied')+' · '+tw+'×'+th+' px. Add shapes, text, elements or upload a photo.','ok');
+}
+$('edPageSize').onchange=()=>{ startPage($('edPageSize').value, false); };
+$('edBlankWhite').onclick=()=>{ startPage($('edPageSize').value, true); };
+$('edCanvasWhite').onclick=()=>{
+  if(!edHasCanvas()){ startPage($('edPageSize').value, true); return; }
+  cancelCutout(); exitCrop(); CROP.rect=null;
+  const art=flattenArtwork();
+  const ow=W, oh=H;
+  const page=document.createElement('canvas'); page.width=ow; page.height=oh;
+  const c=page.getContext('2d'); c.fillStyle='#ffffff'; c.fillRect(0,0,ow,oh); c.drawImage(art,0,0);
+  const hadOrig=!!origCanvas;
+  installBase(page, false);
+  if(!hadOrig){
+    origCanvas=document.createElement('canvas'); origCanvas.width=ow; origCanvas.height=oh;
+    origCanvas.getContext('2d').drawImage(page,0,0);
+  }
+  subjectCanvas=null; bgTransparent=false;
+  updateSel();
+  status('White canvas background applied.','ok');
+};
+$('edQuickFormat').onchange=()=>{
+  $('edFormat').value=$('edQuickFormat').value;
+  $('edFormat').dispatchEvent(new Event('change'));
+};
+$('edFormat').addEventListener('change',()=>{ $('edQuickFormat').value=$('edFormat').value; });
+$('edQuickSave').onclick=()=>{
+  if(!edHasCanvas()){ status('Upload a photo or start a blank white page first.','ok'); return; }
+  $('edDownload').click();
+};
+function edCloseSheet(){
+  const box=$('edSheet'); if(!box) return;
+  box.classList.add('hide'); box.innerHTML=''; box.dataset.kind='';
+  document.querySelectorAll('[data-qact]').forEach(b=>b.classList.remove('on'));
+}
+function edSheetOpen(){ return !$('edSheet').classList.contains('hide'); }
+function edNeedCanvas(){
+  if(edHasCanvas()) return true;
+  status('Upload a photo or tap Blank page / choose a Page size first.','ok');
+  return false;
+}
+function edBuildSheet(kind){
+  const box=$('edSheet');
+  box.innerHTML='';
+  const h=document.createElement('h5');
+  box.appendChild(h);
+  const mkGrid=(cls)=>{ const g=document.createElement('div'); g.className=cls; box.appendChild(g); return g; };
+  const mkBtn=(label,fn)=>{ const b=document.createElement('button'); b.type='button'; b.className='ed-tool'; b.textContent=label; b.onclick=fn; return b; };
+  const mkNote=(text)=>{ const p=document.createElement('p'); p.className='ed-sheet-note'; p.textContent=text; box.appendChild(p); };
+  if(kind==='shapes'){
+    h.textContent='Add a shape';
+    const g=mkGrid('ed-shapes');
+    document.querySelectorAll('.ed-side .ed-shapes button').forEach(src=>{
+      const b=document.createElement('button'); b.type='button'; b.textContent=src.textContent; b.title=src.title;
+      b.onclick=()=>{ edCloseSheet(); addShape(src.dataset.shape); };
+      g.appendChild(b);
+    });
+  } else if(kind==='stickers'){
+    h.textContent='Add a sticker';
+    const g=mkGrid('ed-emojis');
+    document.querySelectorAll('.ed-side .ed-emojis button').forEach(src=>{
+      const b=document.createElement('button'); b.type='button'; b.textContent=src.textContent;
+      b.onclick=()=>{ edCloseSheet(); addEmoji(src.dataset.emoji); };
+      g.appendChild(b);
+    });
+  } else if(kind==='text'){
+    h.textContent='Add text';
+    const g=mkGrid('ed-sheet-grid');
+    document.querySelectorAll('.ed-side [data-text]').forEach(src=>{
+      g.appendChild(mkBtn(src.textContent, ()=>{ edCloseSheet(); addPresetText(src.dataset.text); }));
+    });
+  } else if(kind==='elements'){
+    h.textContent='Elements & photos';
+    mkNote('Upload your own PNG/JPG elements, then select one and remove its background — or replace the photo.');
+    const g=mkGrid('ed-sheet-grid');
+    g.appendChild(mkBtn('⬆ Upload element (PNG / JPG)', ()=>{ edCloseSheet(); $('edElemBtn').click(); }));
+    g.appendChild(mkBtn('🖼 Upload / replace photo', ()=>{ edCloseSheet(); $('edInput').click(); }));
+    g.appendChild(mkBtn('✂ Remove selected element BG', ()=>{ edCloseSheet(); $('edRemoveBg').click(); }));
+    g.appendChild(mkBtn('✨ Remove photo background', ()=>{ edCloseSheet(); $('edRemoveBg').click(); }));
+  } else if(kind==='diagram'){
+    h.textContent='Diagram blocks & connectors';
+    mkNote('Add blocks, then tap Connector and click two blocks to link them.');
+    const g1=mkGrid('ed-shapes');
+    [['round','◻','Rounded box'],['rect','▭','Box'],['circle','○','Circle'],['diamond','◇','Decision'],['hex','⬡','Hexagon'],['arrow','➜','Arrow']].forEach(([k,ic,tt])=>{
+      const b=document.createElement('button'); b.type='button'; b.textContent=ic; b.title=tt;
+      b.onclick=()=>{ edCloseSheet(); addShape(k); };
+      g1.appendChild(b);
+    });
+    const g2=mkGrid('ed-sheet-grid');
+    g2.appendChild(mkBtn('🔗 Connector — click two blocks', ()=>{ edCloseSheet(); tool='connect'; applyTool(); }));
+    g2.appendChild(mkBtn('T Add label text', ()=>{ edCloseSheet(); addPresetText('body'); }));
+  } else if(kind==='photo'){
+    h.textContent='Photo & background';
+    mkNote('Replace the photo or remove the person background, then pick a fill colour or white.');
+    const g=mkGrid('ed-sheet-grid');
+    g.appendChild(mkBtn('🖼 Upload / replace photo', ()=>{ edCloseSheet(); $('edInput').click(); }));
+    g.appendChild(mkBtn('✨ Remove photo background', ()=>{ edCloseSheet(); $('edRemoveBg').click(); }));
+    g.appendChild(mkBtn('⬜ White background behind cutout', ()=>{
+      edCloseSheet();
+      $('edBgBar').classList.remove('hide');
+      $('edBgColor').value='#FFFFFF';
+      $('edBgTransparent').classList.remove('on'); bgTransparent=false;
+      if(subjectCanvas){ applyBg(); status('White background applied.','ok'); }
+      else status('Select an element or press Remove photo background first.','ok');
+    }));
+    g.appendChild(mkBtn('▭ Fill colour (opens picker)', ()=>{ edCloseSheet(); $('edBgColor').focus(); $('edBgColor').click(); }));
+  } else if(kind==='tools'){
+    h.textContent='Blur, erase, crop & background';
+    const g=mkGrid('ed-sheet-grid');
+    g.appendChild(mkBtn('💨 Blur an area', ()=>{ edCloseSheet(); tool='blur'; applyTool(); }));
+    g.appendChild(mkBtn('🧽 Eraser (removes pixels)', ()=>{ edCloseSheet(); tool='erase'; applyTool(); }));
+    g.appendChild(mkBtn('🖌 Paint brush', ()=>{ edCloseSheet(); tool='paint'; applyTool(); }));
+    g.appendChild(mkBtn('✂ Remove background', ()=>{ edCloseSheet(); $('edRemoveBg').click(); }));
+    g.appendChild(mkBtn('📐 Crop / smart crop', ()=>{ edCloseSheet(); $('edCropStart').click(); }));
+    g.appendChild(mkBtn('↶ Undo last step', ()=>{ edCloseSheet(); $('edUndo').click(); }));
+    const range=document.createElement('label'); range.className='ed-sheet-range';
+    const lab=document.createElement('span'); lab.textContent='Blur strength'; range.appendChild(lab);
+    const r=document.createElement('input'); r.type='range'; r.min=8; r.max=70; r.value=$('edBlurRange').value;
+    r.oninput=()=>{ $('edBlurRange').value=r.value; $('edBlurRange').dispatchEvent(new Event('input')); };
+    range.appendChild(r); box.appendChild(range);
+  }
+}
+const ED_NEEDS_CANVAS={shapes:1,stickers:1,text:1,diagram:1,tools:1};
+document.querySelectorAll('[data-qact]').forEach(btn=>{
+  btn.onclick=()=>{
+    const kind=btn.dataset.qact;
+    const box=$('edSheet');
+    const same=edSheetOpen() && box.dataset.kind===kind;
+    if(same){ edCloseSheet(); return; }
+    document.querySelectorAll('[data-qact]').forEach(b=>b.classList.remove('on'));
+    if(ED_NEEDS_CANVAS[kind] && !edNeedCanvas()){ edCloseSheet(); return; }
+    box.dataset.kind=kind;
+    edBuildSheet(kind);
+    box.classList.remove('hide');
+    btn.classList.add('on');
+  };
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && edSheetOpen()) edCloseSheet(); });
 </script>
 </body>
 </html>

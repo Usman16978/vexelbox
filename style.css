@@ -447,3 +447,8 @@ html{scroll-behavior:smooth}
 @keyframes jbPillMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(max-width:560px){.jb-pill{font-size:9.5px;padding:8px 12px}.jb-pill-strip{margin-top:12px}}
 @media(max-width:600px){.mega a{padding:7px 8px}.mega b{font-size:12px}.mega .mdesc{font-size:10px;line-height:1.3}}
+
+/* ---------- tool feature chips (shared) ---------- */
+.spy-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.spy-badges span{display:inline-flex;align-items:center;gap:6px;max-width:100%;font-family:var(--sans);font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.25;border:1.5px solid var(--card-border);border-radius:999px;background:var(--panel);color:var(--text);padding:6px 10px}
+.spy-badges span::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:var(--teal)}

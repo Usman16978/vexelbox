@@ -21,7 +21,7 @@
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=38">
+<link rel="stylesheet" href="./style.css?v=41">
 <script src="./state.js"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Background Remover — Photo & Video","url":"https://vexelbox.com/remove-background","applicationCategory":"MultimediaApplication","operatingSystem":"Any","featureList":["Human face and body segmentation for photos and video","Full-resolution photo compositing","Video background replacement with WebM recording","Plain white background default","Passport blue and gray swatches","Transparent PNG and WebM export"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://vexelbox.com/"},{"@type":"ListItem","position":2,"name":"Image","item":"https://vexelbox.com/#image"},{"@type":"ListItem","position":3,"name":"Remove Background","item":"https://vexelbox.com/remove-background"}]}</script>
@@ -42,11 +42,42 @@
 .vb-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .vb-preview{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:9px;color:var(--sub)}
 .vb-preview img{width:46px;height:46px;object-fit:cover;border-radius:7px;border:1px solid var(--card-border)}
+.vb-controlgrid{display:grid;grid-template-columns:1.4fr .7fr 1.2fr auto 1fr 1fr;gap:8px;align-items:end;margin-top:10px}
+.vb-controlgrid4{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;margin-top:0}
+.vb-ctl{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:8.5px;color:var(--sub)}
+.vb-ctl>span{font-weight:700;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb-ctl .field{width:100%;min-width:0}
+.vb-ctl input[type=range]{width:100%;accent-color:var(--accent)}
+.vb-ctl input[type=color]{width:100%;height:38px;padding:3px}
+.vb-det{border:1px solid var(--card-border);border-radius:11px;background:var(--bg2);margin-top:9px;overflow:hidden}
+.vb-det summary{cursor:pointer;padding:9px 11px;font-size:9px;font-weight:700;color:var(--text);list-style:none}
+.vb-det summary::-webkit-details-marker{display:none}
+.vb-det[open] summary{border-bottom:1px solid var(--card-border)}
+.vb-det .vb-controlgrid4{padding:9px 11px 11px}
+.vb-live{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:9px;font-weight:700;color:var(--sub)}
+.vb-live .btn{padding:5px 8px;font-size:8px;box-shadow:none}
+.vb-split{position:relative;margin:8px auto 0;width:100%;max-height:60vh;aspect-ratio:16/9;background-color:#c9c2b6;background-image:linear-gradient(45deg,#efe8da 25%,transparent 25%,transparent 75%,#efe8da 75%),linear-gradient(45deg,#efe8da 25%,#fff 25%,#fff 75%,#efe8da 75%);background-size:18px 18px;background-position:0 0,9px 9px;border-radius:10px;overflow:hidden;border:1px solid var(--card-border)}
+.vb-split video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}
+#vCompareAfter{clip-path:inset(0 0 0 50%)}
+.vb-split-tag{position:absolute;top:7px;font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:3px 7px;z-index:3}
+.vb-split-tag.before{left:7px}.vb-split-tag.after{right:7px}
+.vb-split-line{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);z-index:2;pointer-events:none}
+.vb-split-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:8.5px;color:var(--sub)}
+.vb-split-controls label{display:flex;align-items:center;gap:6px;font-weight:700;min-width:180px;flex:1}
+.vb-split-controls input[type=range]{flex:1;min-width:80px;accent-color:var(--accent)}
+.vb-split-controls .btn{padding:7px 10px;font-size:9px;box-shadow:none}
+@media(max-width:900px){.vb-controlgrid{grid-template-columns:1fr 1fr}.vb-controlgrid4{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){
   .media-toggle{width:100%}
   .media-toggle button{flex:1;padding:9px 8px}
   #vCanvas{max-height:52vh}
+  .vb-controlgrid,.vb-controlgrid4{grid-template-columns:1fr}
+  .vb-split{max-height:52vh}
+  .vb-split-controls label{min-width:100%}
 }
+.vb-colorwrap{display:flex;gap:5px;align-items:center;min-width:0}
+.vb-colorwrap input[type=color]{flex:1;min-width:0}
+.vb-colorwrap .btn{padding:5px 7px;font-size:10px;line-height:1;box-shadow:none;flex:none}
 </style>
 <script src="./persist.js?v=42"></script>
 </head>
@@ -115,6 +146,7 @@
             <button class="bg-swatch" type="button" data-bg="#FFFFFF" style="background:#FFFFFF" title="Plain white"></button>
             <button class="bg-swatch" type="button" data-bg="#1E62D0" style="background:#1E62D0" title="Passport blue"></button>
             <button class="bg-swatch" type="button" data-bg="#F3F4F6" style="background:#F3F4F6" title="Soft gray"></button>
+            <button class="bg-swatch" type="button" data-bg="#00B140" style="background:#00B140" title="Green screen"></button>
             <input type="color" id="customBg" value="#FFFFFF" class="field" style="width:44px;height:38px;padding:3px" title="Custom colour">
           </div>
         </div>
@@ -144,24 +176,48 @@
         <div id="vEditor" class="hide">
           <div class="vb-stage"><canvas id="vCanvas" width="640" height="360"></canvas></div>
           <div class="vb-prog hide" id="vbProgWrap"><i id="vbProg"></i></div>
+          <div class="vb-controlgrid">
+            <label class="vb-ctl"><span>Background</span><select class="field" id="vBgMode"><option value="solid">Solid colour</option><option value="transparent">Transparent (WebM VP9 alpha)</option><option value="blur">Blurred original</option><option value="image">Custom image</option></select></label>
+            <label class="vb-ctl"><span>Colour · quick green</span><span class="vb-colorwrap"><input type="color" id="vBgColor" value="#F2EADB" class="field" title="Background colour"><button class="btn ghost" type="button" id="vBgGreen" title="Green screen (#00B140)">🟩</button></span></label>
+            <label class="vb-ctl"><span>Blur: <b id="vBgBlurOut">12px</b></span><input type="range" id="vBgBlur" min="0" max="24" step="1" value="12"></label>
+            <label class="vb-ctl"><span>&nbsp;</span><button class="btn ghost" type="button" id="vBgPick" style="padding:7px 10px;font-size:9px;box-shadow:none">🖼️ Background image</button><input type="file" id="vBgInput" accept="image/*" hidden></label>
+            <label class="vb-ctl"><span>Output FPS</span><select class="field" id="vFps"><option value="15">15 fps</option><option value="24">24 fps</option><option value="30" selected>30 fps</option></select></label>
+            <label class="vb-ctl"><span>Resolution cap</span><select class="field" id="vRes"><option value="720" selected>720p</option><option value="1080">1080p</option><option value="original">Original</option></select></label>
+          </div>
+          <details class="vb-det" open>
+            <summary>Mask smoothing, edges &amp; fringe cleanup</summary>
+            <div class="vb-controlgrid vb-controlgrid4">
+              <label class="vb-ctl"><span>Temporal smoothing: <b id="vTemporalOut">28%</b></span><input type="range" id="vTemporal" min="0" max="60" step="1" value="28"></label>
+              <label class="vb-ctl"><span>Edge threshold: <b id="vEdgeOut">15%</b></span><input type="range" id="vEdge" min="0" max="100" step="1" value="15"></label>
+              <label class="vb-ctl"><span>Feather: <b id="vFeatherOut">1.5 px</b></span><input type="range" id="vFeather" min="0" max="6" step="0.5" value="1.5"></label>
+              <label class="vb-ctl"><span>Spill / fringe: <b id="vSpillOut">32%</b></span><input type="range" id="vSpill" min="0" max="100" step="1" value="32"></label>
+            </div>
+          </details>
           <div class="row" style="margin-top:10px;align-items:center">
-            <span class="lbl" style="margin:0">Background</span>
-            <input type="color" id="vBgColor" value="#F2EADB" class="field" style="width:44px;height:38px;padding:3px" title="Background colour">
-            <button class="btn ghost" type="button" id="vBgPick" style="padding:7px 10px;font-size:9px;box-shadow:none">🖼️ Background image</button>
-            <input type="file" id="vBgInput" accept="image/*" hidden>
-            <button class="btn pri" type="button" id="vStart">▶ Start &amp; record</button>
-            <button class="btn ghost" type="button" id="vProcess">⚡ Process full video</button>
+            <button class="btn pri" type="button" id="vProcess">⚡ Process full video</button>
+            <button class="btn ghost" type="button" id="vStart">▶ Start &amp; record (live)</button>
             <button class="btn ghost" type="button" id="vStop" disabled>⏹ Stop</button>
-            <button class="btn" type="button" id="vDownload" disabled>⬇ Download WebM</button>
+            <button class="btn" type="button" id="vDownload" disabled>⬇ Download video</button>
             <button class="btn ghost" type="button" id="vChange">🎬 Another video</button>
           </div>
           <div class="vb-preview hide" id="vBgPreview"><img alt=""><span></span><button class="btn ghost" type="button" id="vBgClear" style="padding:5px 8px;font-size:8px;box-shadow:none">✕ Remove</button></div>
+          <div class="vb-live hide" id="vLive"><span id="vFrameInfo">Frame 0 / 0</span><span id="vEtaInfo">ETA —</span><button class="btn ghost" type="button" id="vCancel">✕ Cancel</button></div>
           <div class="note" id="vInfo" style="margin-top:8px"></div>
-          <div class="note" style="margin-top:6px"><b>⚡ Process full video</b> runs every frame through the 6-class person model (hair, face, skin, clothes) and encodes a new WebM with the original audio — no dropped frames. <b>Start &amp; record</b> is the faster live preview. Keep clips short and 720p or lower.</div>
+          <div class="note" style="margin-top:6px"><b>⚡ Process full video</b> decodes every frame in order, segments frames in parallel workers, applies temporal anti-flicker + edge/fringe cleanup and re-binds the original audio. Green screen is one click in Colour (🟩). <b>Start &amp; record</b> is the faster real-time preview. Transparent export uses the browser's VP9 alpha encoder.</div>
           <div id="vResultWrap" class="hide" style="margin-top:12px">
-            <div class="note"><b>✅ Processed preview</b> — check the cutout and background, then download.</div>
-            <video id="vResult" controls playsinline style="width:100%;max-height:60vh;display:block;margin:8px auto;border-radius:10px;background:#000"></video>
-            <div class="row" style="margin-top:8px"><a class="btn pri" id="vResultDl" download="no-bg.webm">⬇ Download processed WebM</a></div>
+            <div class="note"><b>✅ Processed preview</b> — drag the split slider to compare before / after, scrub the timeline, then download.</div>
+            <div class="vb-split" id="vSplitStage">
+              <video id="vCompareBefore" playsinline muted loop></video>
+              <video id="vCompareAfter" playsinline muted loop></video>
+              <span class="vb-split-tag before">Before</span><span class="vb-split-tag after">After</span>
+              <i class="vb-split-line" id="vSplitLine"></i>
+            </div>
+            <div class="vb-split-controls">
+              <label>Split <input type="range" id="vSplitRange" min="0" max="100" step="1" value="50"></label>
+              <label>Scrub <input type="range" id="vScrubRange" min="0" max="1000" step="1" value="0"></label>
+              <button class="btn ghost" type="button" id="vComparePlay">▶ Play preview</button>
+              <a class="btn pri" id="vResultDl" download="no-bg.webm">⬇ Download processed video</a>
+            </div>
           </div>
         </div>
       </div>
@@ -177,7 +233,7 @@
       <h2>Limits</h2>
       <p>Selfie segmentation is strongest on people. Very dark hair on a dark background, heavy motion blur or a person mostly outside the frame can leave rough edges. Fast mode only works well with a uniform wall. For video, keep clips short and 720p or lower — phones can get warm while the model runs.</p>
       <div class="faq"><h2>FAQ</h2>
-        <details><summary>Does it work on video as well as photos?</summary><p>Yes. Open the Video tab, upload a clip, choose a background and press Start &amp; record. The processed clip downloads as WebM.</p></details>
+        <details><summary>Does it work on video as well as photos?</summary><p>Yes. Open the Video tab, upload a clip, choose a background (green screen is one click with ??) and press <b>Process full video</b> to decode every frame, segment frames in parallel workers and download a WebM with the original audio. <b>Start &amp; record</b> gives a faster live preview.</p></details>
         <details><summary>Does it remove only people?</summary><p>Yes. Human mode keeps faces and bodies and ignores background objects.</p></details>
         <details><summary>Is the photo resolution reduced?</summary><p>No. Compositing happens on the original-resolution image.</p></details>
         <details><summary>What background is default?</summary><p>Photos open on transparent. White, blue, gray and custom colours are one click away. Videos start on a warm neutral colour.</p></details>
@@ -189,8 +245,8 @@
 
 <footer><div class="wrap"></div></footer>
 
-<script src="./nav.js?v=75"></script>
-<script src="./footer.js?v=75"></script>
+<script src="./nav.js?v=77"></script>
+<script src="./footer.js?v=76"></script>
 <script>
 const $ = id => document.getElementById(id);
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -491,16 +547,93 @@ document.addEventListener('DOMContentLoaded',()=>{ const b=document.getElementBy
 
 /* ================= Photo / Video mode inside one tool ================= */
 let media = 'image';
-const vCanvas = $('vCanvas'), vCtx = vCanvas.getContext('2d');
-const vPersonCanvas = document.createElement('canvas'), vPersonCtx = vPersonCanvas.getContext('2d');
+const vCanvas = $('vCanvas');
+const vCtx = vCanvas.getContext('2d', { alpha: true });
+const vPersonCanvas = document.createElement('canvas');
+const vPersonCtx = vPersonCanvas.getContext('2d', { alpha: true });
+const vSpillCanvas = document.createElement('canvas');
+const vSpillCtx = vSpillCanvas.getContext('2d', { alpha: true });
+const vFrameCanvas = document.createElement('canvas');
+const vFrameCtx = vFrameCanvas.getContext('2d', { alpha: false });
 let vMaskCanvas = null, vMaskCtx = null, vMaskData = null, vMaskW = 0, vMaskH = 0;
+let vEdgeMaskCanvas = null, vEdgeMaskCtx = null, vEdgeMaskData = null;
 const vState = {
-  video: null, seg: null, segPromise: null, running: false, busy: false,
+  video: null, seg: null, segPromise: null, running: false, busy: false, processing: false, cancel: false,
   recorder: null, chunks: [], url: '', timer: 0, lastTs: 0,
-  bgImage: null, audioCtx: null, audioSrc: null, audioDest: null, elementStream: null, name: 'video', file: null
+  bgImage: null, bgObjectUrl: '', audioCtx: null, audioSrc: null, audioDest: null, elementStream: null,
+  name: 'video', file: null, fileUrl: '', sourceW: 640, sourceH: 360, outW: 640, outH: 360,
+  prevMask: null, prevW: 0, prevH: 0, resultName: 'no-bg.webm', fullDuration: 0,
+  compareReady: false, comparePlaying: false,
+  forceCPU: false, segDelegate: '', _segSwitching: false, _segTimer: 0, _segScale: null
 };
 
 function vst(msg, cls){ const e = $('vStatus'); e.textContent = msg || ''; e.className = 'status' + (cls ? ' ' + cls : ''); }
+function vFmtBytes(n){
+  n = Number(n) || 0;
+  if(n < 1024) return n + ' B';
+  if(n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  return (n/1048576).toFixed(1) + ' MB';
+}
+function vEven(n){ return Math.max(2, Math.round(n/2)*2); }
+function vDuration(){ const d = vState.fullDuration; return Number.isFinite(d) && d > 0 ? d : (vState.video && Number.isFinite(vState.video.duration) ? vState.video.duration : 0); }
+function vFps(){ return Math.max(15, Math.min(30, parseInt($('vFps').value || '30', 10) || 30)); }
+function vResCap(){ const r = $('vRes').value; return r === '720' ? 720 : r === '1080' ? 1080 : 0; }
+function vTargetDims(sw, sh){
+  const cap = vResCap();
+  const scale = cap && sh > cap ? cap / sh : 1;
+  return { w: vEven(sw * scale), h: vEven(sh * scale) };
+}
+function vApplyTargetSize(){
+  const dims = vTargetDims(vState.sourceW || 640, vState.sourceH || 360);
+  vState.outW = dims.w; vState.outH = dims.h;
+  [vCanvas, vPersonCanvas, vSpillCanvas].forEach(c => { if(c.width !== dims.w) c.width = dims.w; if(c.height !== dims.h) c.height = dims.h; });
+  vState.prevMask = null; vState.prevW = 0; vState.prevH = 0;
+  vInfoText();
+  if(!vState.running && vState.video && vState.video.readyState >= 2) vDrawFrame(vState.video, null);
+}
+function vInfoText(){
+  if(!vState.sourceW) return;
+  const dur = vDuration() || 0;
+  $('vInfo').textContent = vState.sourceW + '×' + vState.sourceH + ' source · ' + vState.outW + '×' + vState.outH + ' output · ' + vFps() + ' fps · ' + (dur ? dur.toFixed(1) + 's' : 'duration loading') + ' · original audio re-bound';
+}
+function vSetProgress(p){
+  const bar = $('vbProg'); if(bar) bar.style.width = Math.max(0, Math.min(100, p)) + '%';
+}
+function vSetLive(show, frame, total, start){
+  const live = $('vLive'); if(live) live.classList.toggle('hide', !show);
+  $('vCancel').disabled = !show;
+  if(!show) return;
+  frame = Math.max(0, frame || 0); total = Math.max(0, total || 0);
+  $('vFrameInfo').textContent = 'Frame ' + frame + ' / ' + total;
+  if(start && frame > 2){
+    const elapsed = Math.max(0.001, (performance.now() - start) / 1000);
+    const per = elapsed / frame;
+    const remain = Math.max(0, total - frame) * per;
+    $('vEtaInfo').textContent = 'ETA ~ ' + (remain < 60 ? Math.ceil(remain) + 's' : Math.ceil(remain/60) + 'm ' + Math.ceil(remain%60) + 's');
+  } else $('vEtaInfo').textContent = 'ETA —';
+}
+function vSyncLabels(){
+  $('vTemporalOut').textContent = $('vTemporal').value + '%';
+  $('vEdgeOut').textContent = $('vEdge').value + '%';
+  $('vFeatherOut').textContent = Number($('vFeather').value).toFixed(1) + ' px';
+  $('vSpillOut').textContent = $('vSpill').value + '%';
+  $('vBgBlurOut').textContent = $('vBgBlur').value + 'px';
+}
+function vSyncBgMode(){
+  const m = $('vBgMode').value;
+  $('vBgColor').closest('.vb-ctl')?.classList.toggle('hide', m !== 'solid');
+  $('vBgBlur').closest('.vb-ctl')?.classList.toggle('hide', m !== 'blur');
+  $('vBgPick').closest('.vb-ctl')?.classList.toggle('hide', m !== 'image');
+  $('vBgPreview').classList.toggle('hide', m !== 'image' || !vState.bgImage);
+  if(!vState.running) vDrawFrame(vState.video, null);
+}
+['vTemporal','vEdge','vFeather','vSpill','vBgBlur'].forEach(id => $(id).addEventListener('input', () => { vSyncLabels(); if(!vState.running) vDrawFrame(vState.video, null); }));
+$('vBgMode').addEventListener('change', vSyncBgMode);
+$('vBgColor').addEventListener('input', () => { $('vBgMode').value = 'solid'; vSyncBgMode(); });
+$('vBgGreen').onclick = () => { $('vBgColor').value = '#00B140'; $('vBgMode').value = 'solid'; vSyncBgMode(); if (!vState.running) vDrawFrame(vState.video, null); vst('Green screen background selected.', 'ok'); };
+$('vFps').addEventListener('change', vInfoText);
+$('vRes').addEventListener('change', vApplyTargetSize);
+
 function setMedia(m){
   if (m !== 'video' && vState.running) vStopRec();
   media = m;
@@ -522,6 +655,107 @@ $('vFile').onchange = e => { const f = e.target.files[0]; if (f) vLoad(f); e.tar
 ['dragleave', 'drop'].forEach(ev => $('vDrop').addEventListener(ev, e => { e.preventDefault(); $('vDrop').classList.remove('over'); }));
 $('vDrop').addEventListener('drop', e => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) vLoad(f); });
 
+/* ---------- parallel segmentation worker pool (full video processing) ---------- */
+const vPool = { workers: [], initPromise: null, nextId: 1, rr: 0, pending: new Map() };
+
+async function vPoolInit(){
+  if (vPool.workers.length) return vPool.workers;
+  if (vPool.initPromise) return vPool.initPromise;
+  vPool.initPromise = (async () => {
+    if (typeof Worker === 'undefined') throw new Error('Workers unavailable');
+    const cores = Math.max(2, Math.min(3, (navigator.hardwareConcurrency || 4) - 1));
+    const url = new URL('./bg-worker.js?v=4', location.href).href;
+    const model = new URL('./models/selfie_multiclass_256x256.tflite', location.href).href;
+    const make = () => new Promise((resolve, reject) => {
+      let w;
+      try { w = new Worker(url); } catch (e) { reject(e); return; }
+      let done = false;
+      const timer = setTimeout(() => { try { w.terminate(); } catch (e) {} reject(new Error('worker init timeout')); }, 90000);
+      w.onmessage = (ev) => {
+        const d = ev.data || {};
+        if (d.type === 'ready') { clearTimeout(timer); done = true; resolve(w); }
+        else if (d.type === 'mask') {
+          const job = vPool.pending.get(d.id);
+          if (job) { vPool.pending.delete(d.id); job.resolve({ w: d.w, h: d.h, mask: new Uint8Array(d.mask) }); }
+        } else if (d.type === 'error') {
+          const job = vPool.pending.get(d.id);
+          if (job) { vPool.pending.delete(d.id); job.reject(new Error(d.message || 'worker frame failed')); }
+          else if (!done) { clearTimeout(timer); try { w.terminate(); } catch (e) {} reject(new Error(d.message || 'worker init failed')); }
+        }
+      };
+      w.onerror = (ev) => {
+        if (done) return;
+        clearTimeout(timer);
+        try { w.terminate(); } catch (e) {}
+        reject(new Error((ev && ev.message) || 'worker failed to load'));
+      };
+      w.postMessage({ type: 'init', model, delegate: 'GPU' });
+    });
+    const results = await Promise.allSettled(Array.from({ length: cores }, make));
+    const list = [];
+    results.forEach(r => { if (r.status === 'fulfilled') list.push(r.value); });
+    if (!list.length) {
+      const bad = results.find(r => r.status === 'rejected');
+      throw new Error((bad && bad.reason && bad.reason.message) || 'worker init failed');
+    }
+    vPool.workers = list;
+    // Warm each worker with a tiny frame so shader/model warmup happens while the user picks settings.
+    try {
+      const wc = new OffscreenCanvas(64, 64);
+      const wg = wc.getContext('2d'); wg.fillStyle = '#00B140'; wg.fillRect(0, 0, 64, 64);
+      list.forEach((w, idx) => {
+        createImageBitmap(wc).then(b => {
+          try { w.postMessage({ type: 'frame', id: -1 - idx, bitmap: b }, [b]); } catch (e) {}
+        }).catch(() => {});
+      });
+    } catch (e) {}
+    return list;
+  })();
+  vPool.initPromise.catch(() => { vPool.initPromise = null; });
+  return vPool.initPromise;
+}
+
+function vPoolSegment(bitmap){
+  return new Promise((resolve, reject) => {
+    if (!vPool.workers.length) { try { bitmap.close && bitmap.close(); } catch (e) {} reject(new Error('pool not ready')); return; }
+    const w = vPool.workers[vPool.rr % vPool.workers.length]; vPool.rr++;
+    const id = vPool.nextId++;
+    let timer = 0;
+    const job = {
+      resolve: (val) => { clearTimeout(timer); resolve(val); },
+      reject: (err) => { clearTimeout(timer); reject(err); },
+    };
+    timer = setTimeout(() => {
+      if (vPool.pending.get(id) === job) { vPool.pending.delete(id); reject(new Error('worker frame timeout')); }
+    }, 40000);
+    vPool.pending.set(id, job);
+    try { w.postMessage({ type: 'frame', id, bitmap }, [bitmap]); }
+    catch (e) { clearTimeout(timer); vPool.pending.delete(id); try { bitmap.close && bitmap.close(); } catch (_) {} reject(e); }
+  });
+}
+
+function vSegSize(sw, sh){
+  const m = Math.max(sw, sh);
+  if (m <= 480) return { w: Math.max(2, sw), h: Math.max(2, sh) };
+  const s = 480 / m;
+  return { w: Math.max(2, Math.round(sw * s)), h: Math.max(2, Math.round(sh * s)) };
+}
+
+async function vMakeSegBitmap(comp){
+  const sw = comp.width || comp.videoWidth || vState.sourceW || 640;
+  const sh = comp.height || comp.videoHeight || vState.sourceH || 360;
+  const sz = vSegSize(sw, sh);
+  if (sz.w === sw && sz.h === sh) return await createImageBitmap(comp);
+  try { return await createImageBitmap(comp, { resizeWidth: sz.w, resizeHeight: sz.h, resizeQuality: 'medium' }); }
+  catch (e) {
+    if (!vState._segScale) vState._segScale = document.createElement('canvas');
+    const c = vState._segScale;
+    if (c.width !== sz.w || c.height !== sz.h) { c.width = sz.w; c.height = sz.h; }
+    c.getContext('2d').drawImage(comp, 0, 0, sz.w, sz.h);
+    return await createImageBitmap(c);
+  }
+}
+
 async function ensureVideoSegmenter(){
   if (vState.seg) return vState.seg;
   if (vState.segPromise) return vState.segPromise;
@@ -531,21 +765,24 @@ async function ensureVideoSegmenter(){
       if (!mp.ImageSegmenter) throw new Error('model');
       const fileset = await quietTensorLogs(() => mp.FilesetResolver.forVisionTasks(MP_WASM));
       const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('model timeout')), ms))]);
-      try {
-        vState.seg = await quietTensorLogs(() => withTimeout(mp.ImageSegmenter.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: './models/selfie_multiclass_256x256.tflite', delegate: 'GPU' },
-          runningMode: 'VIDEO',
-          outputCategoryMask: true,
-          outputConfidenceMasks: false
-        }), 35000));
-      } catch (errGpu) {
-        vState.seg = await quietTensorLogs(() => withTimeout(mp.ImageSegmenter.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' },
-          runningMode: 'VIDEO',
-          outputCategoryMask: false,
-          outputConfidenceMasks: true
-        }), 35000));
+      const common = { runningMode: 'VIDEO', outputCategoryMask: false, outputConfidenceMasks: true };
+      const make = (delegate, model) => quietTensorLogs(() => withTimeout(mp.ImageSegmenter.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: model, delegate },
+        ...common
+      }), 35000));
+      const order = vState.forceCPU
+        ? [['CPU', './models/selfie_multiclass_256x256.tflite'], ['CPU', MODEL]]
+        : [['GPU', './models/selfie_multiclass_256x256.tflite'], ['CPU', './models/selfie_multiclass_256x256.tflite'], ['CPU', MODEL]];
+      let lastErr = null;
+      for (const [delegate, model] of order) {
+        try {
+          vState.seg = await make(delegate, model);
+          vState.segDelegate = delegate;
+          lastErr = null;
+          break;
+        } catch (e) { lastErr = e; vState.seg = null; }
       }
+      if (lastErr || !vState.seg) throw lastErr || new Error('model');
       return vState.seg;
     } catch (e) {
       vState.segPromise = null;
@@ -557,88 +794,132 @@ async function ensureVideoSegmenter(){
   return vState.segPromise;
 }
 
-function vMaskFrom(result){
-  if (!result) return null;
-  let mw = 0, mh = 0, data = null, useCat = false;
-  if (result.categoryMask) {
-    const m = result.categoryMask;
-    mw = m.width; mh = m.height; data = m.getAsUint8Array(); useCat = true;
-  } else if (result.confidenceMasks && result.confidenceMasks.length) {
-    const m = result.confidenceMasks[result.confidenceMasks.length - 1];
-    mw = m.width; mh = m.height; data = m.getAsFloat32Array();
-  }
-  if (!mw || !mh || !data) return null;
+function vMaskApplyRaw(raw, mw, mh){
+  if (!raw || !mw || !mh) return null;
   if (!vMaskCanvas || vMaskW !== mw || vMaskH !== mh) {
-    vMaskCanvas = document.createElement('canvas');
-    vMaskCanvas.width = mw; vMaskCanvas.height = mh;
+    vMaskCanvas = document.createElement('canvas'); vMaskCanvas.width = mw; vMaskCanvas.height = mh;
     vMaskCtx = vMaskCanvas.getContext('2d');
     vMaskData = vMaskCtx.createImageData(mw, mh);
-    vMaskW = mw; vMaskH = mh;
+    vEdgeMaskCanvas = document.createElement('canvas'); vEdgeMaskCanvas.width = mw; vEdgeMaskCanvas.height = mh;
+    vEdgeMaskCtx = vEdgeMaskCanvas.getContext('2d');
+    vEdgeMaskData = vEdgeMaskCtx.createImageData(mw, mh);
+    vMaskW = mw; vMaskH = mh; vState.prevMask = null;
   }
-  const d = vMaskData.data;
-  let kept = 0;
-  for (let i = 0; i < mw * mh; i++) {
-    let a;
-    if (useCat) a = data[i] > 0 ? 255 : 0; /* 0 = background; 1..5 = hair/skin/face/clothes/other */
-    else a = Math.max(0, Math.min(1, data[i])) * 255;
-    if (a > 32) kept++;
+  const n = mw * mh;
+  const tw = Math.max(0, Math.min(0.6, (parseInt($('vTemporal').value, 10) || 0) / 100));
+  if (!vState.prevMask || vState.prevMask.length !== n) vState.prevMask = new Float32Array(n);
+  const edge = Math.max(0, Math.min(100, parseInt($('vEdge').value, 10) || 0)) / 100;
+  const low = edge * 0.55, high = Math.min(0.985, low + 0.22);
+  const spill = Math.max(0, Math.min(1, (parseInt($('vSpill').value, 10) || 0) / 100));
+  const md = vMaskData.data, ed = vEdgeMaskData.data;
+  const prev = vState.prevMask;
+  for (let i = 0; i < n; i++) {
+    let a = raw[i];
+    if (a < 0) a = 0; else if (a > 1) a = 1;
+    if (tw > 0) a = (1 - tw) * a + tw * prev[i];
+    prev[i] = a;
+    if (a <= low) a = 0; else if (a >= high) a = 1; else { a = (a - low) / (high - low); a = a * a * (3 - 2 * a); }
     const j = i * 4;
-    d[j] = 255; d[j + 1] = 255; d[j + 2] = 255; d[j + 3] = a;
+    md[j] = 255; md[j+1] = 255; md[j+2] = 255; md[j+3] = Math.round(a * 255);
+    ed[j] = 255; ed[j+1] = 255; ed[j+2] = 255; ed[j+3] = Math.round(Math.min(1, 4 * a * (1 - a)) * spill * 255);
   }
-  if (!useCat && kept > mw * mh * 0.92) for (let i = 0; i < mw * mh; i++) d[i * 4 + 3] = 255 - d[i * 4 + 3];
   vMaskCtx.putImageData(vMaskData, 0, 0);
+  vEdgeMaskCtx.putImageData(vEdgeMaskData, 0, 0);
   return vMaskCanvas;
 }
 
-function vDrawBg(){
+function vMaskFrom(result){
+  if (!result) return null;
+  let mw = 0, mh = 0, raw = null;
+  if (result.confidenceMasks && result.confidenceMasks.length) {
+    const masks = result.confidenceMasks;
+    const m0 = masks[0];
+    mw = m0.width; mh = m0.height;
+    if (masks.length === 1) {
+      raw = m0.getAsFloat32Array();
+    } else {
+      // Selfie multiclass: class 0 is background; 1 - background = soft person confidence.
+      const bg = m0.getAsFloat32Array();
+      raw = new Float32Array(bg.length);
+      for (let i = 0; i < bg.length; i++) raw[i] = Math.max(0, Math.min(1, 1 - bg[i]));
+    }
+  } else if (result.categoryMask) {
+    const m = result.categoryMask; mw = m.width; mh = m.height;
+    const d = m.getAsUint8Array();
+    raw = new Float32Array(d.length);
+    for (let i = 0; i < d.length; i++) raw[i] = d[i] > 0 ? 1 : 0;
+  }
+  return vMaskApplyRaw(raw, mw, mh);
+}
+
+function vDrawBg(source, sw, sh){
   const w = vCanvas.width, h = vCanvas.height;
-  if (vState.bgImage) {
+  vCtx.save();
+  vCtx.globalCompositeOperation = 'source-over';
+  vCtx.filter = 'none';
+  vCtx.clearRect(0, 0, w, h);
+  if (vState.bgMode === 'transparent') { vCtx.restore(); return; }
+  if (vState.bgMode === 'blur' && source) {
+    const blur = Math.max(0, Math.min(24, parseInt($('vBgBlur').value, 10) || 0));
+    const scale = Math.max(w / Math.max(1, sw), h / Math.max(1, sh)) * 1.05;
+    const dw = sw * scale, dh = sh * scale;
+    vCtx.filter = 'blur(' + blur + 'px)';
+    vCtx.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    vCtx.filter = 'none';
+  } else if (vState.bgMode === 'image' && vState.bgImage) {
     const img = vState.bgImage;
-    const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-    const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
     vCtx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
   } else {
     vCtx.fillStyle = $('vBgColor').value || '#F2EADB';
     vCtx.fillRect(0, 0, w, h);
   }
+  vCtx.restore();
 }
 
 function vDrawFrame(source, mask){
-  const w = vCanvas.width, h = vCanvas.height;
   if (!source) return;
+  const w = vCanvas.width, h = vCanvas.height;
+  const sw = source.videoWidth || source.displayWidth || source.codedWidth || source.width || vState.sourceW || w;
+  const sh = source.videoHeight || source.displayHeight || source.codedHeight || source.height || vState.sourceH || h;
   if (mask) {
-    if (vPersonCanvas.width !== w || vPersonCanvas.height !== h) { vPersonCanvas.width = w; vPersonCanvas.height = h; }
+    if (vPersonCanvas.width !== w) vPersonCanvas.width = w;
+    if (vPersonCanvas.height !== h) vPersonCanvas.height = h;
     vPersonCtx.clearRect(0, 0, w, h);
     vPersonCtx.globalCompositeOperation = 'source-over';
+    vPersonCtx.filter = 'none';
     vPersonCtx.drawImage(source, 0, 0, w, h);
     vPersonCtx.globalCompositeOperation = 'destination-in';
+    const feather = Math.max(0, Math.min(6, Number($('vFeather').value) || 0));
+    vPersonCtx.filter = feather ? 'blur(' + feather + 'px)' : 'none';
     vPersonCtx.imageSmoothingEnabled = true;
     vPersonCtx.imageSmoothingQuality = 'high';
-    vPersonCtx.filter = 'blur(0.8px)';
     vPersonCtx.drawImage(mask, 0, 0, w, h);
     vPersonCtx.filter = 'none';
+    if (parseInt($('vSpill').value, 10) > 0 && vEdgeMaskCanvas) {
+      if (vSpillCanvas.width !== w) vSpillCanvas.width = w;
+      if (vSpillCanvas.height !== h) vSpillCanvas.height = h;
+      vSpillCtx.clearRect(0, 0, w, h);
+      vSpillCtx.globalCompositeOperation = 'source-over';
+      const sat = Math.max(0.35, 1 - (parseInt($('vSpill').value, 10) / 100) * 0.55);
+      vSpillCtx.filter = 'saturate(' + sat + ')';
+      vSpillCtx.drawImage(vPersonCanvas, 0, 0);
+      vSpillCtx.filter = 'none';
+      vSpillCtx.globalCompositeOperation = 'destination-in';
+      vSpillCtx.drawImage(vEdgeMaskCanvas, 0, 0, w, h);
+      vSpillCtx.globalCompositeOperation = 'source-over';
+      vPersonCtx.globalCompositeOperation = 'source-over';
+      vPersonCtx.drawImage(vSpillCanvas, 0, 0);
+    }
     vPersonCtx.globalCompositeOperation = 'source-over';
   }
-  vCtx.clearRect(0, 0, w, h);
-  vDrawBg();
+  vDrawBg(source, sw, sh);
+  vCtx.save(); vCtx.globalCompositeOperation = 'source-over';
   vCtx.drawImage(mask ? vPersonCanvas : source, 0, 0, w, h);
+  vCtx.restore();
 }
 function vDrawBase(){ if (vState.video && vState.video.readyState >= 2) vDrawFrame(vState.video, null); }
-function vShowResult(url, name){
-  const wrap=$('vResultWrap'), rv=$('vResult'), dl=$('vResultDl');
-  if(!wrap||!rv) return;
-  rv.src=url; try{ rv.load(); }catch(e){}
-  const fname=(name||vState.name||'video')+'-no-bg.webm';
-  if(dl){ dl.href=url; dl.download=fname; }
-  wrap.classList.remove('hide');
-  try{ wrap.scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){}
-}
-function vHideResult(){
-  const wrap=$('vResultWrap'), rv=$('vResult');
-  if(!wrap||!rv) return;
-  try{ rv.pause(); }catch(e){}
-  rv.removeAttribute('src'); wrap.classList.add('hide');
-}
 
 function vLoop(){
   if (!vState.running) return;
@@ -647,11 +928,9 @@ function vLoop(){
     try {
       const t = Math.max(vState.lastTs + 1, Math.round((vState.video.currentTime || 0) * 1000));
       vState.lastTs = t;
-      const res = vState.seg.segmentForVideo(vState.video, t);
-      const mask = vMaskFrom(res);
+      const mask = vMaskForSource(vState.video, t, true);
       if (mask) vDrawFrame(vState.video, mask);
-      if (res && res.close) res.close();
-    } catch (e) { /* a dropped frame is fine */ }
+    } catch (e) {}
     vState.busy = false;
   }
   vState.timer = setTimeout(vLoop, 33);
@@ -665,8 +944,6 @@ function vHasAudio(v){
   } catch (e) {}
   return true;
 }
-
-/* Prefer the element's own audio capture (real audio, no silent WebAudio track). */
 function vElementAudio(v){
   try {
     const cs = v.captureStream || v.mozCaptureStream;
@@ -677,7 +954,6 @@ function vElementAudio(v){
     return st.getAudioTracks();
   } catch (e) { return null; }
 }
-
 function vSetupAudio(){
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -694,37 +970,38 @@ function vSetupAudio(){
 }
 
 function vLoad(file){
-  if (!(/^video\//.test(file.type || '') || /\.(mp4|mov|webm|m4v|mkv)$/i.test(file.name || ''))) { vst('Choose a video file (MP4, WebM or MOV).', 'err'); return; }
+  const videoLike = /^video\//.test(file.type || '') || /\.(mp4|mov|webm|m4v|mkv)$/i.test(file.name || '');
+  if (!videoLike) { vst('Choose a video file (MP4, WebM or MOV).', 'err'); return; }
   if (vState.running) vStopRec();
   if (vState.elementStream) { try { vState.elementStream.getTracks().forEach(t => t.stop()); } catch (e) {} vState.elementStream = null; }
   if (vState.audioSrc) { try { vState.audioSrc.disconnect(); } catch (e) {} vState.audioSrc = null; vState.audioDest = null; }
-  if (vState.video) { try { vState.video.pause(); } catch (e) {} URL.revokeObjectURL(vState.video.src); vState.video.remove(); }
+  if (vState.video) { try { vState.video.pause(); } catch (e) {} if (vState.fileUrl) URL.revokeObjectURL(vState.fileUrl); vState.video.remove(); }
   const v = document.createElement('video');
   v.playsInline = true; v.muted = false; v.loop = false; v.preload = 'auto';
-  v.src = URL.createObjectURL(file);
+  vState.fileUrl = URL.createObjectURL(file);
+  v.src = vState.fileUrl;
   v.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
   document.body.appendChild(v);
-  vState.video = v;
+  vState.video = v; vState.file = file;
   vState.name = (file.name || 'video').replace(/\.[^.]+$/, '') || 'video';
-  vState.file = file;
+  vState.url = ''; vState.resultName = vState.name + '-no-bg.webm';
   vHideResult();
-  if (vState.url) { try { URL.revokeObjectURL(vState.url); } catch (e) {} vState.url = ''; }
   v.onloadedmetadata = () => {
-    const vw = v.videoWidth || 640, vh = v.videoHeight || 360;
-    const scale = Math.min(1, 960 / vw);
-    vCanvas.width = Math.max(2, Math.round(vw * scale));
-    vCanvas.height = Math.max(2, Math.round(vh * scale));
+    vState.sourceW = v.videoWidth || 640; vState.sourceH = v.videoHeight || 360;
+    vState.fullDuration = Number.isFinite(v.duration) ? v.duration : 0;
+    vApplyTargetSize();
     $('vDrop').classList.add('hide');
     $('vEditor').classList.remove('hide');
-    $('vStart').disabled = false; $('vStop').disabled = true; $('vDownload').disabled = true;
-    $('vInfo').textContent = vw + '×' + vh + ' source · output ' + vCanvas.width + '×' + vCanvas.height;
-    vst('Video loaded — choose a background, then Start & record.', 'ok');
-    setTimeout(() => { ensureVideoSegmenter().catch(() => {}); }, 400);
+    $('vStart').disabled = false; $('vStop').disabled = true; $('vDownload').disabled = true; $('vProcess').disabled = false;
+    vInfoText();
+    vst('Video loaded — choose background, FPS and resolution, then Process full video.', 'ok');
+    vSyncBgMode();
     try { v.currentTime = 0.05; } catch (e) {}
     v.onseeked = () => { vDrawBase(); v.onseeked = null; };
+    setTimeout(() => { vPoolInit().catch(() => {}); }, 200);
   };
   v.onerror = () => vst('Could not read that video format. Try MP4 or WebM.', 'err');
-  v.ondurationchange = () => { if (isFinite(v.duration) && v.duration > 0) $('vInfo').textContent = (v.videoWidth || 0) + '×' + (v.videoHeight || 0) + ' source · ' + Math.round(v.duration) + 's · output ' + vCanvas.width + '×' + vCanvas.height; };
+  v.ondurationchange = () => { if (Number.isFinite(v.duration) && v.duration > 0) { vState.fullDuration = v.duration; vInfoText(); } };
 }
 
 $('vBgPick').onclick = () => $('vBgInput').click();
@@ -733,21 +1010,24 @@ $('vBgInput').onchange = e => {
   if (!f) return;
   const img = new Image();
   img.onload = () => {
-    vState.bgImage = img;
+    if (vState.bgObjectUrl) URL.revokeObjectURL(vState.bgObjectUrl);
+    vState.bgImage = img; vState.bgObjectUrl = img.src;
+    $('vBgMode').value = 'image';
     $('vBgPreview').classList.remove('hide');
     $('vBgPreview img').src = img.src;
     $('vBgPreview span').textContent = f.name;
+    vSyncBgMode();
     if (!vState.running) vDrawBase();
     vst('Background image ready.', 'ok');
   };
   img.onerror = () => vst('Could not read that background image.', 'err');
   img.src = URL.createObjectURL(f);
 };
-$('vBgClear').onclick = () => { vState.bgImage = null; $('vBgPreview').classList.add('hide'); if (!vState.running) vDrawBase(); };
-$('vBgColor').oninput = () => { if (!vState.running) vDrawBase(); };
+$('vBgClear').onclick = () => { vState.bgImage = null; $('vBgPreview').classList.add('hide'); $('vBgMode').value = 'solid'; vSyncBgMode(); if (!vState.running) vDrawBase(); };
 $('vChange').onclick = () => $('vFile').click();
 
 function vStopRec(){
+  if (!vState.running) return;
   vState.running = false;
   clearTimeout(vState.timer);
   try { if (vState.video) vState.video.pause(); } catch (e) {}
@@ -760,8 +1040,8 @@ $('vStart').onclick = async () => {
   if (!vState.video) return;
   if (!window.MediaRecorder) { vst('This browser cannot record video. Try Chrome or Edge.', 'err'); return; }
   $('vStart').disabled = true; $('vStop').disabled = false; $('vDownload').disabled = true;
-  vHideResult();
-  vst('Loading the AI person model (first time can take 20–40 seconds)…');
+  vState.cancel = false;
+  vst('Loading the AI model…');
   try {
     await ensureVideoSegmenter();
     let audioTracks = vElementAudio(vState.video);
@@ -772,149 +1052,675 @@ $('vStart').onclick = async () => {
         if (vState.audioDest) audioTracks = vState.audioDest.stream.getAudioTracks();
       }
     }
-    const stream = vCanvas.captureStream(30);
+    const stream = vCanvas.captureStream(vFps());
     audioTracks.forEach(t => { try { stream.addTrack(t); } catch (e) {} });
     let mime = 'video/webm;codecs=vp9,opus';
     if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm;codecs=vp8,opus';
     if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm';
     vState.chunks = [];
-    vState.recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3500000 });
+    vState.recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4500000 });
     vState.recorder.ondataavailable = e => { if (e.data && e.data.size) vState.chunks.push(e.data); };
     vState.recorder.onstop = () => {
-      vState.running = false;
+      vState.running = false; vState.processing = false;
       const blob = new Blob(vState.chunks, { type: mime.split(';')[0] || 'video/webm' });
-      if (vState.url) URL.revokeObjectURL(vState.url);
       vState.url = URL.createObjectURL(blob);
+      vState.resultName = vState.name + '-no-bg.webm';
+      vShowResult(vState.url, vState.resultName, vState.fullDuration);
       $('vDownload').disabled = false; $('vStop').disabled = true; $('vStart').disabled = false;
-      vShowResult(vState.url, vState.name);
-      vst('Recording ready · ' + Math.round(blob.size / 1024) + ' KB · ' + vCanvas.width + '×' + vCanvas.height + '. Preview below, then download.', 'ok');
+      vSetLive(false); vSetProgress(100);
+      vst('Live recording ready · ' + vFmtBytes(blob.size) + '. Compare below, then download.', 'ok');
     };
     vState.running = true; vState.lastTs = 0;
     vState.video.currentTime = 0;
     await vState.video.play();
     vState.recorder.start(1000);
     vLoop();
-    vst('Recording with the AI background… playback is live above.', 'ok');
+    vst('Recording with the AI background — live preview above.', 'ok');
     vState.video.onended = () => { if (vState.running) vStopRec(); };
   } catch (e) {
-    console.warn(e);
-    vState.running = false;
-    vst(e && e.message === 'model'
-      ? 'The AI model could not load. Check the connection and refresh.'
-      : 'Could not start video background removal for this clip.', 'err');
+    console.warn(e); vState.running = false;
+    vst(e && e.message === 'model' ? 'The AI model could not load. Check the connection and refresh.' : 'Could not start live background removal for this clip.', 'err');
     $('vStart').disabled = false; $('vStop').disabled = true;
   }
 };
 
-function vProgress(p){ const b=$('vbProg'); if(b) b.style.width=Math.max(0,Math.min(100,p))+'%'; }
-async function seekVideo(v,t){
-  return new Promise(res=>{
-    let done=false;
-    const finish=()=>{ if(done)return; done=true; v.removeEventListener('seeked',finish); res(); };
-    v.addEventListener('seeked',finish,{once:true});
-    try{ v.currentTime=t; }catch(e){ finish(); }
-    setTimeout(finish,1500);
+async function seekVideo(v, t){
+  return new Promise(res => {
+    let done = false;
+    const fin = () => { if(done)return; done = true; v.removeEventListener('seeked',fin); res(); };
+    v.addEventListener('seeked', fin, { once: true });
+    try { v.currentTime = t; } catch (e) { fin(); }
+    setTimeout(fin, 1800);
   });
 }
 async function getVideoDuration(v){
-  if(isFinite(v.duration)&&v.duration>0) return v.duration;
-  return await new Promise(res=>{
-    let done=false;
-    const finish=()=>{ if(done)return; done=true; v.removeEventListener('durationchange',on); res(isFinite(v.duration)&&v.duration>0?v.duration:0); };
-    const on=()=>{ if(isFinite(v.duration)&&v.duration>0) finish(); };
-    v.addEventListener('durationchange',on);
-    try{ v.currentTime=1e101; }catch(e){ finish(); }
-    setTimeout(finish,2200);
+  if (Number.isFinite(v.duration) && v.duration > 0) return v.duration;
+  return await new Promise(res => {
+    let done = false;
+    const finish = () => { if(done)return; done = true; v.removeEventListener('durationchange', on); res(Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0); };
+    const on = () => { if(Number.isFinite(v.duration) && v.duration > 0) finish(); };
+    v.addEventListener('durationchange', on);
+    try { v.currentTime = 1e7; } catch (e) { finish(); }
+    setTimeout(finish, 2400);
   });
 }
-async function vProcessFull(){
-  if(!vState.video||!vState.file) return;
-  if(!window.VideoEncoder||!window.VideoFrame){ vst('This browser cannot encode video. Use Start & record instead.','err'); return; }
-  if(vState.running) vStopRec();
-  $('vProcess').disabled=true; $('vStart').disabled=true; $('vStop').disabled=true; $('vDownload').disabled=true;
-  vHideResult();
-  $('vbProgWrap').classList.remove('hide'); vProgress(2);
-  vst('Preparing full-frame processing…');
-  const vid=vState.video;
-  try{
-    vid.pause(); vid.muted=true;
-    vst('Loading the AI person model (first time can take 20–40 seconds)…');
-    await ensureVideoSegmenter();
-    let audio=null;
-    try{
-      const AC=window.AudioContext||window.webkitAudioContext;
-      const ac=new AC({sampleRate:48000});
-      audio=await ac.decodeAudioData(await vState.file.arrayBuffer());
+
+function vAudioDecode(file){
+  return new Promise(async (resolve) => {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ac = new AC({ sampleRate: 48000 });
+      const audio = await ac.decodeAudioData(await file.arrayBuffer());
       ac.close();
-    }catch(e){ audio=null; }
-    let dur=await getVideoDuration(vid);
-    if(!dur||!isFinite(dur)) throw new Error('Could not read the video duration. Use Start & record, or an MP4 file.');
-    const w=vCanvas.width, h=vCanvas.height, fps=30;
-    const frames=Math.max(1,Math.min(1800,Math.round(dur*fps)));
-    const {Muxer,ArrayBufferTarget}=await import('https://cdn.jsdelivr.net/npm/webm-muxer@5.1.4/+esm');
-    const target=new ArrayBufferTarget();
-    const muxer=new Muxer({target,video:{codec:'V_VP9',width:w,height:h,frameRate:fps},...(audio?{audio:{codec:'A_OPUS',sampleRate:48000,numberOfChannels:2}}:{})});
-    let encErr=null;
-    const venc=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{encErr=e;}});
-    let cfg={codec:'vp09.00.10.08',width:w,height:h,bitrate:4500000,framerate:fps};
-    let sup=await VideoEncoder.isConfigSupported(cfg);
-    if(!sup.supported){ cfg={codec:'vp8',width:w,height:h,bitrate:3500000,framerate:fps}; sup=await VideoEncoder.isConfigSupported(cfg); }
-    if(!sup.supported) throw new Error('This browser cannot encode VP9/VP8.');
-    venc.configure(cfg);
-    if(audio){
-      const aenc=new AudioEncoder({output:(chunk,meta)=>muxer.addAudioChunk(chunk,meta),error:e=>{encErr=e;}});
-      aenc.configure({codec:'opus',sampleRate:48000,numberOfChannels:2,bitrate:128000});
-      const L=audio.getChannelData(0), R=audio.numberOfChannels>1?audio.getChannelData(1):L;
-      const total=Math.min(L.length,Math.ceil(dur*48000)), chunk=960;
-      for(let off=0;off<total;off+=chunk){
-        const n=Math.min(chunk,total-off), data=new Float32Array(n*2);
-        for(let i=0;i<n;i++){ data[i]=L[off+i]||0; data[n+i]=R[off+i]||0; }
-        const ad=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(off/48000*1e6),data});
-        aenc.encode(ad); ad.close();
-        if(aenc.encodeQueueSize>8) await new Promise(r=>setTimeout(r,0));
-      }
-      await aenc.flush();
+      resolve(audio);
+    } catch (e) { resolve(null); }
+  });
+}
+async function vCreateOutput(file, outW, outH, fps, audio, signal){
+  const { Muxer, ArrayBufferTarget } = await import('https://cdn.jsdelivr.net/npm/webm-muxer@5.1.4/+esm');
+  const target = new ArrayBufferTarget();
+  const muxer = new Muxer({ target, video: { codec: 'V_VP9', width: outW, height: outH, frameRate: fps }, ...(audio ? { audio: { codec: 'A_OPUS', sampleRate: 48000, numberOfChannels: 2 } } : {}) });
+  let encErr = null;
+  const venc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { encErr = e; } });
+  let cfg = { codec: 'vp09.00.10.08', width: outW, height: outH, bitrate: 4500000, framerate: fps };
+  let sup = await VideoEncoder.isConfigSupported(cfg);
+  if (!sup.supported) { cfg = { codec: 'vp8', width: outW, height: outH, bitrate: 3500000, framerate: fps }; sup = await VideoEncoder.isConfigSupported(cfg); }
+  if (!sup.supported) throw new Error('This browser cannot encode VP9/VP8.');
+  venc.configure(cfg);
+  const dur = await getVideoDuration(vState.video).catch(() => vState.fullDuration);
+  if (audio) {
+    const aenc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: e => { encErr = e; } });
+    aenc.configure({ codec: 'opus', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 });
+    const L = audio.getChannelData(0), R = audio.numberOfChannels > 1 ? audio.getChannelData(1) : L;
+    const total = Math.min(L.length, Math.ceil(dur * 48000)), chunk = 960;
+    for (let off = 0; off < total; off += chunk) {
+      if (signal && signal.cancelled) throw new Error('Cancelled');
+      const n = Math.min(chunk, total - off), data = new Float32Array(n * 2);
+      for (let i = 0; i < n; i++) { data[i] = L[off+i] || 0; data[n+i] = R[off+i] || 0; }
+      const ad = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(off/48000*1e6), data });
+      aenc.encode(ad); ad.close();
+      if (aenc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 0));
     }
-    vst('Processing every frame with the 6-class person model…');
-    for(let i=0;i<frames;i++){
-      if(encErr) throw encErr;
-      await seekVideo(vid,Math.min(dur-0.001,i/fps));
-      const res=vState.seg.segmentForVideo(vid,Math.round(i*1000/fps));
-      const mask=vMaskFrom(res); if(res&&res.close)res.close();
-      vDrawFrame(vid,mask);
-      const frame=new VideoFrame(vCanvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
-      venc.encode(frame,{keyFrame:i%60===0}); frame.close();
-      if(i%4===0){ vProgress(5+Math.round(i/frames*90)); if(i%12===0) await new Promise(r=>setTimeout(r,0)); }
-      if(venc.encodeQueueSize>10) await new Promise(r=>setTimeout(r,10));
+    await aenc.flush();
+  }
+  return {
+    async frame(source, t, frameIndex, maskOverride){
+      if (encErr) throw encErr;
+      const mask = maskOverride !== undefined ? maskOverride : vMaskForSource(source, Math.round(t * 1000), true);
+      vDrawFrame(source, mask);
+      const frame = new VideoFrame(vCanvas, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / fps) });
+      venc.encode(frame, { keyFrame: frameIndex % Math.max(1, fps * 2) === 0 }); frame.close();
+      if (venc.encodeQueueSize > 10) await new Promise(r => setTimeout(r, 8));
+    },
+    async finish(){
+      if (encErr) throw encErr;
+      await venc.flush();
+      if (encErr) throw encErr;
+      muxer.finalize();
+      return new Blob([target.buffer], { type: 'video/webm' });
+    },
+    close(){ try { venc.close(); } catch (e) {} }
+  };
+}
+function vSnapshotForSeg(source){
+  const sw = source.videoWidth || source.displayWidth || source.codedWidth || source.width || vState.sourceW || 640;
+  const sh = source.videoHeight || source.displayHeight || source.codedHeight || source.height || vState.sourceH || 360;
+  if (vFrameCanvas.width !== sw || vFrameCanvas.height !== sh) { vFrameCanvas.width = sw; vFrameCanvas.height = sh; }
+  vFrameCtx.drawImage(source, 0, 0, sw, sh);
+  return vFrameCanvas;
+}
+
+function vSwitchToCPU(e){
+  const msg = String((e && e.message) || e || '');
+  if (vState.segDelegate === 'CPU' || vState._segSwitching) return false;
+  if (!/cross-origin|teximage2d|webgl|tainted|context|security/i.test(msg)) return false;
+  vState._segSwitching = true;
+  vState.forceCPU = true;
+  vState.seg = null;
+  vState.segPromise = null;
+  if (vState._segTimer) clearTimeout(vState._segTimer);
+  vState._segTimer = setTimeout(() => {
+    ensureVideoSegmenter().catch(() => {}).finally(() => { vState._segSwitching = false; });
+  }, 30);
+  return true;
+}
+
+function vMaskForSource(source, timeMs, forceSnapshot){
+  try {
+    if (!vState.seg) return null;
+    let segSource = source;
+    if (forceSnapshot || !(typeof HTMLCanvasElement !== 'undefined' && source instanceof HTMLCanvasElement)) {
+      // Hand MediaPipe a same-origin 2D canvas snapshot instead of a <video> element.
+      // This avoids "texImage2D ... cross-origin data" WebGL upload errors completely.
+      segSource = vSnapshotForSeg(source);
     }
-    await venc.flush();
-    if(encErr) throw encErr;
-    muxer.finalize();
-    const blob=new Blob([target.buffer],{type:'video/webm'});
-    if(vState.url) URL.revokeObjectURL(vState.url);
-    vState.url=URL.createObjectURL(blob);
-    $('vDownload').disabled=false;
-    vShowResult(vState.url,vState.name);
-    vProgress(100);
-    vst('Full video processed · '+Math.round(blob.size/1024)+' KB · '+w+'×'+h+' · '+frames+' frames. Preview below, then download.','ok');
-  }catch(e){
-    console.warn(e);
-    vst('Full processing failed: '+(e&&e.message?e.message:'try Start & record instead.'),'err');
-  }finally{
-    $('vProcess').disabled=false; $('vStart').disabled=false; $('vStop').disabled=true;
-    setTimeout(()=>$('vbProgWrap').classList.add('hide'),1200);
+    const res = vState.seg.segmentForVideo(segSource, timeMs);
+    const mask = vMaskFrom(res);
+    if (res && res.close) { try { res.close(); } catch (e) {} }
+    return mask;
+  } catch (e) {
+    vSwitchToCPU(e);
+    return null;
   }
 }
-$('vProcess').onclick=vProcessFull;
+
+async function vDecodeGrabber(file){
+  const MP4Box = await import('https://cdn.jsdelivr.net/npm/mp4box@0.5.2/+esm');
+  const ab = await file.arrayBuffer();
+  ab.fileStart = 0;
+  const mp4 = MP4Box.createFile();
+  let decoder = null, finished = false, decodeEnded = false;
+  const queue = [];
+  let waiter = null, resolveReady, rejectReady, samplesDebounce = 0;
+  const wake = () => { if (waiter) { const w = waiter; waiter = null; w(); } };
+  const endDecode = () => { if (!decodeEnded) { decodeEnded = true; wake(); } };
+  const take = () => {
+    if (queue.length) return Promise.resolve(queue.shift());
+    if (decodeEnded) return Promise.resolve(null);
+    return new Promise(res => { waiter = () => res(queue.length ? queue.shift() : null); });
+  };
+  const ready = new Promise((res, rej) => { resolveReady = res; rejectReady = rej; });
+  mp4.onError = () => { rejectReady(new Error('Could not demux this video.')); endDecode(); };
+  mp4.onReady = (info) => {
+    try {
+      const track = info.videoTracks && info.videoTracks[0];
+      if (!track || !/^avc1|^avc3/i.test(track.codec || '')) throw new Error('WebCodecs demux fallback');
+      const trak = mp4.getTrackById(track.id);
+      const entry = trak.mdia.minf.stbl.stsd.entries[0];
+      let description;
+      if (entry.avcC) {
+        const stream = new MP4Box.DataStream(undefined, 0, MP4Box.DataStream.BIG_ENDIAN);
+        entry.avcC.write(stream);
+        description = new Uint8Array(stream.buffer, 8);
+      }
+      decoder = new VideoDecoder({
+        output: frame => { if (finished) { frame.close(); return; } queue.push(frame); wake(); },
+        error: () => { if (!finished) { endDecode(); try { rejectReady(new Error('VideoDecoder error')); } catch (e) {} } }
+      });
+      decoder.configure({ codec: track.codec, description, codedWidth: track.video.width, codedHeight: track.video.height, hardwareAcceleration: 'no-preference' });
+      mp4.setExtractionOptions(track.id, null, { nbSamples: 600 });
+      mp4.start();
+      resolveReady();
+    } catch (e) { rejectReady(e); endDecode(); }
+  };
+  mp4.onSamples = (id, user, samples) => {
+    if (!decoder || finished) return;
+    clearTimeout(samplesDebounce);
+    for (const s of samples) {
+      if (finished) break;
+      try {
+        decoder.decode(new EncodedVideoChunk({ type: s.is_sync ? 'key' : 'delta', timestamp: Math.round(s.cts * 1e6 / s.timescale), duration: Math.round(s.duration * 1e6 / s.timescale), data: s.data }));
+      } catch (e) {}
+    }
+    samplesDebounce = setTimeout(() => {
+      if (!decoder || finished) return;
+      decoder.flush().catch(() => {}).finally(endDecode);
+    }, 120);
+  };
+  mp4.appendBuffer(ab); mp4.flush();
+  await Promise.race([ready, new Promise((_, rej) => setTimeout(() => rej(new Error('WebCodecs demux timeout')), 2500))]);
+  const cv = document.createElement('canvas');
+  const cx = cv.getContext('2d');
+  let current = null;
+  return {
+    async grabBitmap(i, t){
+      const tUs = t * 1e6;
+      while (queue.length && queue[0].timestamp <= tUs) {
+        if (current) current.close();
+        current = queue.shift();
+      }
+      if (!current) current = await take();
+      if (!current) return null;
+      const w = current.displayWidth || current.codedWidth, h = current.displayHeight || current.codedHeight;
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      cx.drawImage(current, 0, 0, w, h);
+      return await createImageBitmap(cv);
+    },
+    close(){
+      finished = true;
+      clearTimeout(samplesDebounce);
+      if (current) { try { current.close(); } catch (e) {} current = null; }
+      try { if (decoder) decoder.close(); } catch (e) {}
+      queue.forEach(f => { try { f.close(); } catch (e) {} }); queue.length = 0;
+    }
+  };
+}
+
+async function vProcessPool(opts, signal, how){
+  const v = vState.video;
+  const dur = await getVideoDuration(v);
+  if (!dur) throw new Error('Could not read the video duration.');
+  const fps = opts.fps, frames = Math.max(1, Math.ceil(dur * fps));
+  const audio = await vAudioDecode(vState.file);
+  const enc = await vCreateOutput(vState.file, vState.outW, vState.outH, fps, audio, signal);
+  const start = performance.now();
+  vState.prevMask = null;
+  let grab, cleanup = () => {};
+  if (how === 'webcodecs') {
+    const g = await vDecodeGrabber(vState.file);
+    grab = g.grabBitmap; cleanup = g.close;
+  } else {
+    v.pause(); v.muted = true;
+    grab = async (i, t) => {
+      await seekVideo(v, Math.max(0, Math.min(dur - 0.02, t)));
+      return await createImageBitmap(v);
+    };
+  }
+  const workers = vPool.workers.length;
+  const win = Math.max(3, workers * 2 + 1);
+  let slots = win, doneSignal = false, producerError = null, stop = false;
+  const results = new Map();
+  const producer = (async () => {
+    try {
+      for (let i = 0; i < frames && !stop; i++) {
+        while (slots <= 0 && !signal.cancelled && !stop) await new Promise(r => setTimeout(r, 3));
+        if (signal.cancelled || stop) break;
+        slots--;
+        const t = i / fps;
+        let comp = null;
+        try { comp = await grab(i, t); } catch (e) { producerError = e; break; }
+        if (!comp) { results.set(i, Promise.resolve({ i, t, comp: null, res: null })); continue; }
+        let segBmp;
+        try { segBmp = await vMakeSegBitmap(comp); } catch (e) { try { comp.close(); } catch (_) {} producerError = e; break; }
+        const resP = vPoolSegment(segBmp);
+        results.set(i, resP.then(res => ({ i, t, comp, res }), err => { try { comp.close(); } catch (e) {} throw err; }));
+      }
+    } catch (e) { producerError = e; }
+    doneSignal = true;
+  })();
+  try {
+    for (let i = 0; i < frames; i++) {
+      while (!results.has(i)) {
+        if (signal.cancelled) throw new Error('Cancelled');
+        if (producerError) throw producerError;
+        if (doneSignal) break;
+        await new Promise(r => setTimeout(r, 4));
+      }
+      if (!results.has(i)) break;
+      const jobP = results.get(i); results.delete(i);
+      let out = null;
+      try {
+        out = await jobP;
+      } catch (e) {
+        slots++;
+        if (signal.cancelled) throw new Error('Cancelled');
+        throw e;
+      }
+      slots++;
+      if (out.comp && out.res) {
+        const res = out.res;
+        let mask = null;
+        if (res.mask && res.w && res.h) {
+          const raw = new Float32Array(res.mask.length);
+          for (let k = 0; k < raw.length; k++) raw[k] = res.mask[k] / 255;
+          mask = vMaskApplyRaw(raw, res.w, res.h);
+        }
+        await enc.frame(out.comp, out.t, i, mask);
+        try { out.comp.close(); } catch (e) {}
+      }
+      if (signal.cancelled) throw new Error('Cancelled');
+      if (i % 2 === 0 || i === frames - 1) {
+        vSetProgress(2 + (i + 1) / frames * 94);
+        vSetLive(true, i + 1, frames, start);
+        vst('Processing full video · frame ' + (i + 1) + ' / ' + frames + ' · ' + workers + ' parallel workers · ' + how + ' decode', '');
+      }
+    }
+    if (signal.cancelled) throw new Error('Cancelled');
+    if (producerError) throw producerError;
+    const blob = await enc.finish();
+    vSetProgress(100); vSetLive(false);
+    return blob;
+  } finally {
+    stop = true;
+    for (const p of results.values()) {
+      try { p.then(o => { if (o && o.comp) { try { o.comp.close(); } catch (e) {} } }).catch(() => {}); } catch (e) {}
+    }
+    try { cleanup(); } catch (e) {}
+    try { enc.close(); } catch (e) {}
+  }
+}
+
+async function vProcessSeek(file, opts, signal){
+  const v = vState.video;
+  const dur = await getVideoDuration(v);
+  if (!dur) throw new Error('Could not read the video duration.');
+  const fps = opts.fps, frames = Math.max(1, Math.ceil(dur * fps));
+  v.pause(); v.muted = true;
+  const audio = await vAudioDecode(file);
+  const enc = await vCreateOutput(file, vState.outW, vState.outH, fps, audio, signal);
+  const start = performance.now();
+  vState.prevMask = null;
+  try {
+    for (let i = 0; i < frames; i++) {
+      if (signal.cancelled) throw new Error('Cancelled');
+      const t = Math.min(dur - 0.001, i / fps);
+      await seekVideo(v, t);
+      await enc.frame(v, t, i);
+      if (i % 2 === 0 || i === frames - 1) {
+        vSetProgress(2 + (i + 1) / frames * 94);
+        vSetLive(true, i + 1, frames, start);
+        vst('Processing full video · frame ' + (i+1) + ' / ' + frames + ' · background ' + opts.bgLabel, '');
+      }
+      if (signal.cancelled) throw new Error('Cancelled');
+    }
+    const blob = await enc.finish();
+    vSetProgress(100); vSetLive(false);
+    return blob;
+  } finally { enc.close(); }
+}
+
+async function vProcessWebCodecs(file, opts, signal){
+  const MP = await import('https://cdn.jsdelivr.net/npm/mp4box@0.5.2/+esm');
+  const ab = await file.arrayBuffer();
+  ab.fileStart = 0;
+  const mp4 = MP.createFile();
+  const dur = await getVideoDuration(vState.video);
+  const fps = opts.fps, totalFrames = Math.max(1, Math.ceil((dur || 0) * fps));
+  const audio = await vAudioDecode(file);
+  const enc = await vCreateOutput(file, vState.outW, vState.outH, fps, audio, signal);
+  const start = performance.now();
+  vState.prevMask = null;
+  let decoder = null, finished = false, decodeEnded = false, resolveReady, rejectReady;
+  const ready = new Promise((res, rej) => { resolveReady = res; rejectReady = rej; });
+  const queue = [];
+  let waiter = null;
+  const wake = () => { if(waiter){ const w=waiter; waiter=null; w(); } };
+  const push = frame => { queue.push(frame); wake(); };
+  const endDecode = () => { if(!decodeEnded){ decodeEnded = true; wake(); } };
+  const take = () => {
+    if(queue.length) return Promise.resolve(queue.shift());
+    if(decodeEnded) return Promise.resolve(null);
+    return new Promise(res => { waiter = () => res(queue.length ? queue.shift() : null); });
+  };
+  let samplesDebounce = 0;
+  mp4.onError = e => { rejectReady(new Error('Could not demux this video.')); endDecode(); };
+  mp4.onReady = info => {
+    try {
+      const track = info.videoTracks && info.videoTracks[0];
+      if (!track || !/^avc1|^avc3/i.test(track.codec || '')) throw new Error('WebCodecs demux fallback');
+      const trak = mp4.getTrackById(track.id);
+      const entry = trak.mdia.minf.stbl.stsd.entries[0];
+      let description;
+      if (entry.avcC) {
+        const stream = new MP.DataStream(undefined, 0, MP.DataStream.BIG_ENDIAN);
+        entry.avcC.write(stream);
+        description = new Uint8Array(stream.buffer, 8);
+      }
+      decoder = new VideoDecoder({
+        output: frame => { if(finished){ frame.close(); return; } push(frame); },
+        error: e => { if(!finished){ endDecode(); try { rejectReady(e); } catch (_) {} } }
+      });
+      decoder.configure({ codec: track.codec, description, codedWidth: track.video.width, codedHeight: track.video.height, hardwareAcceleration: 'no-preference' });
+      mp4.setExtractionOptions(track.id, null, { nbSamples: 600 });
+      mp4.start();
+      resolveReady();
+    } catch (e) { rejectReady(e); endDecode(); }
+  };
+  mp4.onSamples = (id, user, samples) => {
+    if (!decoder || finished) return;
+    clearTimeout(samplesDebounce);
+    for (const s of samples) {
+      if (finished) break;
+      try {
+        decoder.decode(new EncodedVideoChunk({ type: s.is_sync ? 'key' : 'delta', timestamp: Math.round(s.cts * 1e6 / s.timescale), duration: Math.round(s.duration * 1e6 / s.timescale), data: s.data }));
+      } catch (e) { /* decoder queue */ }
+    }
+    samplesDebounce = setTimeout(() => {
+      if (!decoder || finished) return;
+      decoder.flush().catch(() => {}).finally(endDecode);
+    }, 120);
+  };
+  let blob = null;
+  try {
+    mp4.appendBuffer(ab); mp4.flush();
+    await Promise.race([ready, new Promise((_, rej) => setTimeout(() => rej(new Error('WebCodecs demux timeout')), 2500))]);
+    let current = null;
+    for (let i = 0; i < totalFrames; i++) {
+      if (signal.cancelled) throw new Error('Cancelled');
+      const t = i / fps;
+      const tUs = t * 1e6;
+      while (queue.length && queue[0].timestamp <= tUs) {
+        if(current) current.close();
+        current = queue.shift();
+      }
+      if (!current) current = await take();
+      if (!current) break;
+      if (current.timestamp > tUs + 1 && !queue.length) {
+        // first decoded frame can start a little after 0 — still use it for the first samples
+      }
+      await enc.frame(current, t, i);
+      if (i % 2 === 0 || i === totalFrames - 1) {
+        vSetProgress(2 + (i + 1) / totalFrames * 94);
+        vSetLive(true, i + 1, totalFrames, start);
+        vst('Processing full video · frame ' + (i+1) + ' / ' + totalFrames + ' · WebCodecs decode', '');
+      }
+    }
+    if (current) current.close();
+    finished = true;
+    try { if(decoder) decoder.close(); } catch (e) {}
+    queue.forEach(f => { try { f.close(); } catch (e) {} });
+    blob = await enc.finish();
+    vSetProgress(100); vSetLive(false);
+    return blob;
+  } finally {
+    finished = true;
+    clearTimeout(samplesDebounce);
+    try { if(decoder) decoder.close(); } catch (e) {}
+    queue.forEach(f => { try { f.close(); } catch (e) {} });
+    enc.close();
+  }
+}
+
+async function vProcessTransparent(opts, signal){
+  // VideoEncoder VP9 alpha is not widely supported; MediaRecorder keeps the canvas alpha
+  // in VP9 WebM while preserving the original audio capture. Deterministic processing is
+  // still applied to every rendered frame, in source playback order.
+  const v = vState.video;
+  if (!window.MediaRecorder) throw new Error('MediaRecorder unavailable');
+  const dur = await getVideoDuration(v);
+  if (!dur) throw new Error('Could not read the video duration.');
+  const fps = opts.fps, total = Math.max(1, Math.ceil(dur * fps));
+  v.muted = false; v.currentTime = 0;
+  await ensureVideoSegmenter();
+  let audioTracks = vElementAudio(v);
+  if (!audioTracks || !audioTracks.length) {
+    audioTracks = [];
+    if (vHasAudio(v)) { vSetupAudio(); if (vState.audioDest) audioTracks = vState.audioDest.stream.getAudioTracks(); }
+  }
+  const stream = vCanvas.captureStream(fps);
+  audioTracks.forEach(t => { try { stream.addTrack(t); } catch (e) {} });
+  let mime = 'video/webm;codecs=vp9,opus';
+  if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm;codecs=vp8,opus';
+  if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm';
+  if (!/vp9/i.test(mime)) throw new Error('This browser cannot encode transparent VP9 video.');
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4500000 });
+  const chunks = [];
+  rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+  const stopPromise = new Promise(res => { rec.onstop = res; });
+  const start = performance.now();
+  vState.prevMask = null;
+  rec.start(1000);
+  await v.play();
+  let lastFrame = 0;
+  const step = async () => {
+    if (signal.cancelled) { try { rec.stop(); } catch(e){} await stopPromise; throw new Error('Cancelled'); }
+    if (v.ended || v.currentTime >= dur - 0.04) { try { rec.stop(); } catch(e){} return; }
+    const t = v.currentTime;
+    const mask = vMaskForSource(v, Math.round(t * 1000), true);
+    if (mask) vDrawFrame(v, mask);
+    const done = Math.min(total, Math.max(lastFrame + 1, Math.round(t * fps)));
+    lastFrame = done;
+    if (done % 2 === 0 || done >= total) { vSetProgress(2 + Math.min(94, done/total*94)); vSetLive(true, done, total, start); }
+    vst('Transparent VP9 alpha · frame ' + done + ' / ' + total, '');
+    if (done < total) requestAnimationFrame(step);
+    else { try { rec.stop(); } catch(e){} }
+  };
+  requestAnimationFrame(step);
+  await stopPromise;
+  try { v.pause(); } catch (e) {}
+  vSetLive(false);
+  const blob = new Blob(chunks, { type: mime.split(';')[0] || 'video/webm' });
+  vSetProgress(100);
+  return blob;
+}
+
+async function vProcessFull(){
+  if (!vState.video || !vState.file || vState.processing) return;
+  const preMode = $('vBgMode').value;
+  if (preMode !== 'transparent' && (!window.VideoEncoder || !window.VideoFrame)) { vst('This browser cannot encode video. Use Start & record instead.', 'err'); return; }
+  if (vState.running) vStopRec();
+  vState.processing = true; vState.cancel = false;
+  const signal = { cancelled: false };
+  vState._signal = signal;
+  $('vProcess').disabled = true; $('vStart').disabled = true; $('vStop').disabled = true; $('vDownload').disabled = true; $('vCancel').disabled = false;
+  $('vRes').disabled = true; $('vFps').disabled = true; $('vBgMode').disabled = true;
+  vSetLive(true, 0, Math.max(1, Math.ceil((vDuration() || 0) * vFps())), 0);
+  vSetProgress(1); vHideResult();
+  const mode = $('vBgMode').value;
+  const opts = { fps: vFps(), res: $('vRes').value, bgLabel: mode };
+  vst('Preparing deterministic frame processing…');
+  try {
+    let blob, how = 'seek';
+    const ext = (vState.file.name.split('.').pop() || '').toLowerCase();
+    const canCodecs = /^(mp4|m4v|mov)$/.test(ext) && !!window.VideoDecoder;
+    if (mode === 'transparent') {
+      await ensureVideoSegmenter();
+      vst('Rendering transparent VP9 alpha with original audio…');
+      blob = await vProcessTransparent(opts, signal);
+      how = 'alpha';
+    } else {
+      // 1) Parallel worker pool: frames are decoded in order, segmented by several workers at once,
+      // then composited + encoded in exact frame order so nothing is dropped or half-processed.
+      try {
+        vst('Starting parallel frame workers…');
+        const workers = await vPoolInit();
+        vst('Processing every frame with ' + workers.length + ' parallel workers…');
+        try {
+          blob = await vProcessPool(opts, signal, canCodecs ? 'webcodecs' : 'seek');
+          how = workers.length + ' workers · ' + (canCodecs ? 'webcodecs' : 'seek');
+        } catch (e) {
+          if (signal.cancelled) throw e;
+          if (canCodecs) {
+            console.warn('WebCodecs pool path unavailable, using seek + workers', e);
+            vst('Frame demux unavailable — switching to deterministic seek with parallel workers…');
+            blob = await vProcessPool(opts, signal, 'seek');
+            how = workers.length + ' workers · seek';
+          } else throw e;
+        }
+      } catch (e) {
+        if (signal.cancelled) throw e;
+        console.warn('Parallel worker pool unavailable, using single-engine fallback', e);
+        vst('Worker pool unavailable — using single-engine deterministic fallback…');
+        blob = null;
+      }
+      // 2) Single-engine deterministic fallback (same mask math, one frame at a time).
+      if (!blob) {
+        await ensureVideoSegmenter();
+        if (canCodecs) {
+          try {
+            vst('Decoding source frames with WebCodecs…');
+            blob = await vProcessWebCodecs(vState.file, opts, signal);
+            how = 'webcodecs';
+          } catch (e) {
+            if (signal.cancelled) throw e;
+            how = 'seek';
+            vst('WebCodecs path unavailable — using deterministic seek fallback…');
+          }
+        }
+        if (!blob) {
+          blob = await vProcessSeek(vState.file, opts, signal);
+          how = 'seek';
+        }
+      }
+    }
+    if (signal.cancelled) throw new Error('Cancelled');
+    vApplyTargetSize();
+    if (vState.url) URL.revokeObjectURL(vState.url);
+    vState.url = URL.createObjectURL(blob);
+    vState.resultName = vState.name + '-no-bg.webm';
+    vShowResult(vState.url, vState.resultName, vState.fullDuration);
+    $('vDownload').disabled = false;
+    vSetProgress(100); vSetLive(false);
+    vst('Full video processed · ' + vFmtBytes(blob.size) + ' · ' + vState.outW + '×' + vState.outH + ' · ' + opts.fps + ' fps · ' + (mode === 'transparent' ? 'transparent VP9 alpha' : (mode + ' background')) + ' · original audio · ' + how, 'ok');
+  } catch (e) {
+    if (String(e && e.message) === 'Cancelled' || signal.cancelled) {
+      vst('Processing cancelled. No partial video was kept.', 'err');
+    } else {
+      console.warn(e);
+      vst('Full processing failed: ' + (e && e.message ? e.message : 'try another clip.'), 'err');
+    }
+    vSetLive(false); vSetProgress(0);
+  } finally {
+    vState.processing = false; vState._signal = null;
+    $('vProcess').disabled = false; $('vStart').disabled = false; $('vStop').disabled = true; $('vCancel').disabled = true;
+    $('vRes').disabled = false; $('vFps').disabled = false; $('vBgMode').disabled = false;
+  }
+}
+
+$('vCancel').onclick = () => {
+  if (!vState.processing) return;
+  vState.cancel = true;
+  if (vState._signal) vState._signal.cancelled = true;
+  try { if (vState.recorder && vState.recorder.state !== 'inactive') vState.recorder.stop(); } catch (e) {}
+  try { if (vState.video) vState.video.pause(); } catch (e) {}
+  vst('Cancelling…');
+};
+$('vProcess').onclick = vProcessFull;
+
+function vClearCompare(){
+  vState.comparePlaying = false;
+  [$('vCompareBefore'), $('vCompareAfter')].forEach(v => { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} });
+  vState.compareReady = false;
+}
+function vShowResult(url, name, dur){
+  if (vState.url && vState.url !== url) { /* keep current */ }
+  const before = $('vCompareBefore'), after = $('vCompareAfter');
+  before.src = vState.fileUrl || '';
+  after.src = url;
+  before.loop = after.loop = true; before.muted = after.muted = true;
+  $('vResultWrap').classList.remove('hide');
+  $('vResultDl').href = url; $('vResultDl').download = name || 'no-bg.webm';
+  $('vSplitRange').value = 50;
+  $('vScrubRange').value = 0;
+  vUpdateSplit();
+  const sync = () => { if (vState.comparePlaying) { before.play().catch(()=>{}); after.play().catch(()=>{}); } };
+  before.onloadedmetadata = sync; after.onloadedmetadata = sync;
+  vState.compareReady = true;
+  setTimeout(() => { try { before.currentTime = 0.1; after.currentTime = 0.1; } catch(e){} }, 200);
+  $('vCompareWrap'); // no-op keeps older markup safe
+}
+function vHideResult(){
+  $('vResultWrap').classList.add('hide');
+  vClearCompare();
+}
+function vUpdateSplit(){
+  const val = Math.max(0, Math.min(100, parseInt($('vSplitRange').value, 10) || 0));
+  $('vCompareAfter').style.clipPath = 'inset(0 0 0 ' + val + '%)';
+  $('vSplitLine').style.left = val + '%';
+}
+$('vSplitRange').addEventListener('input', vUpdateSplit);
+$('vScrubRange').addEventListener('input', () => {
+  const b = $('vCompareBefore'), a = $('vCompareAfter');
+  const p = Math.max(0, Math.min(1, (parseInt($('vScrubRange').value, 10) || 0) / 1000));
+  const d = b.duration || a.duration || vDuration();
+  if (d && Number.isFinite(d)) { try { b.currentTime = p * d; a.currentTime = p * d; } catch (e) {} }
+});
+$('vComparePlay').onclick = () => {
+  const b = $('vCompareBefore'), a = $('vCompareAfter');
+  if (vState.comparePlaying) { vState.comparePlaying = false; b.pause(); a.pause(); $('vComparePlay').textContent = '▶ Play preview'; }
+  else { vState.comparePlaying = true; b.play().catch(()=>{}); a.play().catch(()=>{}); $('vComparePlay').textContent = '⏸ Pause preview'; }
+};
 
 $('vDownload').onclick = () => {
   if (!vState.url) return;
   const a = document.createElement('a');
   a.href = vState.url;
-  a.download = vState.name + '-no-bg.webm';
+  a.download = vState.resultName || (vState.name + '-no-bg.webm');
   document.body.appendChild(a); a.click(); a.remove();
-  vst('WebM downloaded.', 'ok');
+  vst('Video downloaded.', 'ok');
 };
+
+vSyncLabels(); vSyncBgMode();
 </script>
 <script src="./enhance.js?v=48" defer></script>
 </body>
