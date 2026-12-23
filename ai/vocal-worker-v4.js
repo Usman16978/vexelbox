@@ -202,7 +202,7 @@ function cleanAndNormalize(channels, peakTarget) {
 
 /* ---------- High-overlap spectral bleed cleanup + adaptive center-vocal music cleaner ---------- */
 const FFT_N = 2048;
-const FFT_HOP = 1024; /* 50% overlap Hann analysis/synthesis, packed FFT - fast clean music, no long cleanup stalls */
+const FFT_HOP = 512; /* 75% overlap with Hann analysis/synthesis windows (anti-smear / anti-ghost) */
 const TARGET_PEAK = Math.pow(10, -1 / 20); /* -1 dBFS clean peak normalization for both stems */
 const FFT_REV = new Uint16Array(FFT_N);
 const TW_COS = new Float32Array(FFT_N / 2);
@@ -325,8 +325,6 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
   const rawPres = new Float32Array(half + 1);
   const prevMid = new Float32Array(half + 1), prevSide = new Float32Array(half + 1);
   const prevPres = new Float32Array(half + 1);
-  const holdMid = new Float32Array(half + 1), holdSide = new Float32Array(half + 1);
-  const holdPres = new Float32Array(half + 1);
 
   const outVL = new Float32Array(total), outVR = new Float32Array(total);
   const outML = new Float32Array(total), outMR = new Float32Array(total);
@@ -375,7 +373,7 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
       rawMid[k] = maskMid; rawSide[k] = maskSide;
       /* How dominant is the extracted center vocal over the original center? Drives adaptive Mid bleed cleaner. */
       const centerRatio = Math.sqrt(vMP / (mixMP + 1e-12));
-      let pr = (centerRatio - 0.008) / 0.16;
+      let pr = (centerRatio - 0.015) / 0.24;
       if (pr < 0) pr = 0; else if (pr > 1) pr = 1;
       rawPres[k] = pr;
     }
@@ -387,13 +385,11 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
       let mm = rawMid[k];
       let ms = rawSide[k];
       let pr = rawPres[k];
-      const hMid = holdMid[k] * 0.86, hSide = holdSide[k] * 0.86, hPres = holdPres[k] * 0.82;
-      /* Frequency/time dilation + decaying temporal hold catches vocal harmonics, reverb tails and slowed echo ghosts. */
-      mm = Math.max(mm, 0.70 * rawMid[k1], 0.46 * rawMid[k2], 0.70 * rawMid[k3], 0.46 * rawMid[k4], 0.56 * prevMid[k], hMid);
-      ms = Math.max(ms, 0.66 * rawSide[k1], 0.42 * rawSide[k2], 0.66 * rawSide[k3], 0.42 * rawSide[k4], 0.52 * prevSide[k], hSide);
-      pr = Math.max(pr, 0.86 * rawPres[k1], 0.70 * rawPres[k2], 0.86 * rawPres[k3], 0.70 * rawPres[k4], 0.70 * prevPres[k], hPres);
+      /* Frequency/time dilation catches vocal harmonics and short reverb tails. */
+      mm = Math.max(mm, 0.62 * rawMid[k1], 0.36 * rawMid[k2], 0.62 * rawMid[k3], 0.36 * rawMid[k4], 0.52 * prevMid[k]);
+      ms = Math.max(ms, 0.58 * rawSide[k1], 0.32 * rawSide[k2], 0.58 * rawSide[k3], 0.32 * rawSide[k4], 0.48 * prevSide[k]);
+      pr = Math.max(pr, 0.80 * rawPres[k1], 0.62 * rawPres[k2], 0.80 * rawPres[k3], 0.62 * rawPres[k4], 0.62 * prevPres[k]);
       if (pr > 1) pr = 1;
-      holdMid[k] = mm; holdSide[k] = ms; holdPres[k] = pr;
       const presence = pr * pr * (3 - 2 * pr);
       const hz = k * SR / N;
 
@@ -401,15 +397,15 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
       let band = 0;
       if (hz > 150 && hz < 7000) {
         if (hz < 210) band = (hz - 150) / 60;
-        else if (hz <= 6500) band = 1;
-        else band = (7000 - hz) / 500;
+        else if (hz <= 6000) band = 1;
+        else band = (7000 - hz) / 1000;
         band = band * band * (3 - 2 * band);
       }
-      const rejM = Math.max(0, 1 - 1.55 * mm);
-      const rejS = Math.max(0, 1 - 1.45 * ms);
-      let sharpM = Math.pow(rejM, 3.0);
-      const sharpS = Math.pow(rejS, 2.4);
-      if (mm > 0.06) sharpM *= 1 - 0.50 * Math.min(1, (mm - 0.06) / 0.45);
+      const rejM = Math.max(0, 1 - 1.40 * mm);
+      const rejS = Math.max(0, 1 - 1.35 * ms);
+      let sharpM = Math.pow(rejM, 2.7);
+      const sharpS = Math.pow(rejS, 2.2);
+      if (mm > 0.08) sharpM *= 1 - 0.42 * Math.min(1, (mm - 0.08) / 0.50);
       if (sharpM < 0) sharpM = 0; else if (sharpM > 1) sharpM = 1;
       const gMid = 1 - band * (1 - sharpM);
       const gSide = 1 - band * (1 - sharpS);
@@ -423,7 +419,7 @@ function spectralBleedCleanup(mixL, mixR, vocL, vocR, comp) {
         else midBand = (4000 - hz) / 550;
         midBand = midBand * midBand * (3 - 2 * midBand);
       }
-      const midBleedGain = 1 - midBand * 0.95 * presence;
+      const midBleedGain = 1 - midBand * 0.90 * presence;
 
       const mixL_r = mixLRe[k], mixL_i = mixLIm[k], mixR_r = mixRRe[k], mixR_i = mixRIm[k];
       const vL_r = vocLRe[k], vL_i = vocLIm[k], vR_r = vocRRe[k], vR_i = vocRIm[k];
@@ -542,21 +538,51 @@ async function handleSeparate(msg) {
     }
 
     const comp = Number(separator.compensate) || 1;
-    /* Single full-track demix call (same fast path as the original UVR worker): the bundled separator
-     * handles its own internal chunking/overlap; no outer 25s window re-padding or duplicate work. */
-    totalWindows = 1; currentWindow = 0; lastProgressFraction = 0;
-    post({ type: 'progress', stage: 'demixing-start', fraction: 0, window: 1, totalWindows: 1 });
-    const raw = await separator.demix(mix);
-    if (!raw || raw.length < 2) throw new Error('AI model did not return both stems.');
+    const plan = buildWindows(n);
+    const starts = plan.starts;
+    const winCount = starts.length;
+    /* 25s windows with 1.5s equal-power-overlap crossfade; each demix call only allocates one window. */
     let vocals = [new Float32Array(n), new Float32Array(n)];
-    if (raw[0]) vocals[0].set(raw[0].subarray(0, Math.min(n, raw[0].length)));
-    if (raw[1]) vocals[1].set(raw[1].subarray(0, Math.min(n, raw[1].length)));
     let music = [new Float32Array(n), new Float32Array(n)];
-    for (let i = 0; i < n; i++) {
-      music[0][i] = mix[0][i] - vocals[0][i] * comp;
-      music[1][i] = mix[1][i] - vocals[1][i] * comp;
+    let totalW = winCount;
+    totalWindows = totalW;
+    lastProgressFraction = 0;
+    for (let wi = 0; wi < winCount; wi++) {
+      const st = starts[wi].start, len = starts[wi].len;
+      currentWindow = wi;
+      const chunkMix = [new Float32Array(len), new Float32Array(len)];
+      chunkMix[0].set(mix[0].subarray(st, st + len));
+      chunkMix[1].set(mix[1].subarray(st, st + len));
+      if (wi === 0) post({ type: 'progress', stage: 'demixing-start', fraction: 0, window: 1, totalWindows: winCount });
+      const raw = await separator.demix(chunkMix);
+      if (!raw || raw.length < 2) throw new Error('AI model did not return both stems.');
+      const vL = new Float32Array(len), vR = new Float32Array(len);
+      if (raw[0]) vL.set(raw[0].subarray(0, Math.min(len, raw[0].length)));
+      if (raw[1]) vR.set(raw[1].subarray(0, Math.min(len, raw[1].length)));
+      const mL = new Float32Array(len), mR = new Float32Array(len);
+      for (let i = 0; i < len; i++) {
+        mL[i] = chunkMix[0][i] - vL[i] * comp;
+        mR[i] = chunkMix[1][i] - vR[i] * comp;
+      }
+      const prevOv = wi > 0 ? Math.max(0, starts[wi - 1].start + starts[wi - 1].len - st) : 0;
+      const nextOv = wi < winCount - 1 ? Math.max(0, st + len - starts[wi + 1].start) : 0;
+      for (let i = 0; i < len; i++) {
+        let w = 1;
+        if (prevOv > 0 && i < prevOv) {
+          const p = 0.5 - 0.5 * Math.cos(Math.PI * ((i + 0.5) / prevOv));
+          w *= p;
+        }
+        if (nextOv > 0 && i >= len - nextOv) {
+          const p = 0.5 - 0.5 * Math.cos(Math.PI * ((i - (len - nextOv) + 0.5) / nextOv));
+          w *= (1 - p);
+        }
+        const idx = st + i;
+        vocals[0][idx] += vL[i] * w; vocals[1][idx] += vR[i] * w;
+        music[0][idx] += mL[i] * w; music[1][idx] += mR[i] * w;
+      }
+      post({ type: 'progress', stage: 'demixing', fraction: (wi + 1) / winCount, window: wi + 1, totalWindows: winCount });
     }
-    post({ type: 'progress', stage: 'cleanup', fraction: 1, window: 1, totalWindows: 1 });
+    post({ type: 'progress', stage: 'cleanup', fraction: 1, window: winCount, totalWindows: winCount });
     /* Small yield so the cleanup progress message paints before the synchronous STFT cleanup. */
     await new Promise((r) => setTimeout(r, 20));
     let cleaned = null;
@@ -575,7 +601,7 @@ async function handleSeparate(msg) {
       type: 'result',
       sampleRate: SR,
       frames: n,
-      windows: 1,
+      windows: winCount,
       cleaned: !!cleaned,
       vocals: { left: vocals[0].buffer, right: vocals[1].buffer },
       music: { left: music[0].buffer, right: music[1].buffer }
