@@ -17,6 +17,7 @@ let chain = Promise.resolve();
 let currentWindow = 0;
 let totalWindows = 1;
 let lastProgressFraction = 0;
+let warmingUp = false;
 
 function post(msg, transfer) {
   if (transfer && transfer.length) self.postMessage(msg, transfer);
@@ -129,7 +130,7 @@ async function getSeparator(opts) {
         amplificationThreshold: 0,
         modelUrl: modelUrl,
         onProgress: function (p) {
-          if (p && p.stage === 'demixing') {
+          if (!warmingUp && p && p.stage === 'demixing') {
             const inner = Math.max(0, Math.min(1, Number(p.fraction) || 0));
             let overall = totalWindows > 1 ? Math.min(1, (currentWindow + inner) / totalWindows) : inner;
             if (overall < lastProgressFraction) overall = lastProgressFraction; else lastProgressFraction = overall;
@@ -514,9 +515,24 @@ function buildWindows(n) {
 
 async function handleWarmup(msg) {
   try {
-    await getSeparator(msg);
+    const sep = await getSeparator(msg);
+    /* Compile WebGPU shaders / warm the full model pipeline once BEFORE the user's split,
+     * so the first visible 'Separating' chunk does not stall for 30s or freeze the browser. */
+    warmingUp = true;
+    try {
+      const wn = Math.round(SR * 0.25);
+      const wl = new Float32Array(wn), wr = new Float32Array(wn);
+      for (let i = 0; i < wn; i++) {
+        const v = 0.0008 * Math.sin(2 * Math.PI * 440 * i / SR);
+        wl[i] = v; wr[i] = v;
+      }
+      await sep.demix([wl, wr]);
+    } finally {
+      warmingUp = false;
+    }
     post({ type: 'warmup-done' });
   } catch (err) {
+    warmingUp = false;
     post({ type: 'warmup-error', message: (err && err.message) ? err.message : String(err) });
   }
 }
