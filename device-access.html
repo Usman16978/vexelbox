@@ -134,8 +134,8 @@
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#create">Create</a> / Device Access</div>
       <h1>Full Remote Device Control — Simple, Fast &amp; Consent-First.</h1>
-      <p class="lead">Download VexelAssist on both devices to share screens, send invites, and control mouse &amp; keyboard with explicit approval and trusted reconnect.</p>
-      <div class="device-badges"><span>Two-Way Desktop App</span><span>Trusted Reconnect</span><span>Explicit Consent</span><span>ESC Kill-Switch</span><span>No Signup</span></div>
+      <p class="lead">Download VexelAssist on both devices to share screens, transfer files, sync clipboard and control mouse &amp; keyboard with explicit approval and trusted reconnect.</p>
+      <div class="device-badges"><span>Two-Way Desktop App</span><span>Recent Devices · Live Online Status</span><span>File Transfer</span><span>Clipboard Sync</span><span>Trusted Reconnect</span><span>Explicit Consent</span><span>ESC Kill-Switch</span><span>No Signup</span></div>
     </div>
 
     <section class="panel" aria-label="Download VexelAssist">
@@ -143,7 +143,7 @@
       <p class="note" style="max-width:72ch">Install the same app on both computers. One side shares its screen; the other sends an invite. Nothing starts until the host clicks <b>Allow Control</b>.</p>
       <div class="dl-grid">
         <div class="dl-card">
-          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit · v2.3.1 · Setup installer · 71 MB · auto-updates</small></div></div>
+          <div class="dl-top"><div class="dl-ico">🪟</div><div><b>Windows</b><small>10 / 11 — 64-bit · v2.4.2 · Setup installer · 71 MB · auto-updates</small></div></div>
           <a class="btn pri dl-btn" href="./downloads/VexelAssist-Setup.exe" data-platform="windows">⬇ Download VexelAssist Setup</a>
           <div class="note" style="font-size:8px;line-height:1.45">Click-to-install setup · Desktop &amp; Start Menu shortcuts · no admin needed · future updates install inside the app</div>
         </div>
@@ -163,14 +163,14 @@
           <p><b>Permanent fix:</b> code-sign Setup and the app executable with a trusted Authenticode code-signing certificate (publisher verified). Signed builds open normally and Smart App Control allows them without changing Windows security.</p>
           <p><b>Testing on your own PC:</b> Open <b>Windows Security → App &amp; browser control → Smart App Control settings</b> and set it to <b>Off</b>. Microsoft notes Windows may require resetting or reinstalling Windows to turn Smart App Control back on after switching it off, so only do this on a PC you own and trust the file.</p>
           <p><b>Downloaded file blocked / SmartScreen prompt:</b> Right-click <b>VexelAssist-Setup.exe → Properties → tick “Unblock” → OK</b>. If SmartScreen shows “Windows protected your PC”, choose <b>More info → Run anyway</b>. Unblocking clears the download flag; it does not bypass Smart App Control while that is turned on.</p>
-          <p class="da-sac-meta">Current build: v2.3.1 · Setup installer · unsigned · 74,889,429 bytes · SHA-256 <code>1BD53031D562E563FD22650E5C850D368140DC49999BAF63971939D3FB00C008</code></p>
+          <p class="da-sac-meta">Current build: v2.4.2 · Setup installer · unsigned · 74,784,697 bytes · SHA-256 <code>7EDF0D6A476FAFEC6C9819DCEB2B0328069FAFBAE513A268A712CE2844DD8242</code></p>
         </div>
       </details>
     </section>
 
     <section class="panel" aria-label="VexelAssist interface preview">
       <h2 style="font-family:var(--disp);font-weight:400;font-size:24px;margin-bottom:4px">What the app looks like</h2>
-      <p class="note" style="max-width:72ch">A clean two-panel desktop window. Your code is on the left; your partner’s code goes on the right. The consent dialog is always explicit.</p>
+      <p class="note" style="max-width:72ch">A compact desktop window: your device code on top, Recent Devices with green online / red offline dots and one-click Connect below, a Connect by Code card, plus live stream quality, file transfer and clipboard tools inside the session window. The consent dialog is always explicit.</p>
       <div class="app-preview">
         <div class="app-window">
           <div class="app-title"><span class="dot"></span> VEXELASSIST <small>VexelBox Remote Desk</small></div>
@@ -227,15 +227,16 @@
       <h2 style="font-family:var(--disp);font-weight:400;font-size:24px;margin-bottom:4px">Consent, privacy &amp; safety</h2>
       <div class="sec3">
         <div class="item"><b>🔒 Consent first</b><p>The host sees the partner’s ID and must click Allow Control. No screen, mouse or keyboard data moves before that.</p></div>
-        <div class="item"><b>🔴 Trusted reconnect</b><p>After approval, only that saved partner can reconnect automatically. New devices still need approval on the host.</p></div>
-        <div class="item"><b>🚫 Instant stop</b><p>Press ESC, Ctrl+Alt+Backspace or End session to cut the connection instantly and release every pressed key and button. No recording, no file access.</p></div>
+        <div class="item"><b>🔴 Trusted reconnect &amp; recent devices</b><p>After approval, that saved partner shows in Recent Devices with a green dot while online (red when offline) and reconnects in one click. New devices still need approval on the host.</p></div>
+        <div class="item"><b>🟢 Session tools built in</b><p>File transfer both ways, clipboard sync, Smooth / Balanced / Best quality, pause control and a host-side input block — all inside the session window.</p></div>
+        <div class="item"><b>🚫 Instant stop</b><p>Press ESC, Ctrl+Alt+Backspace or End session to cut the connection instantly and release every pressed key and button. No recording; files only move when you explicitly send them in a session.</p></div>
       </div>
     </section>
 
     <section class="prose">
       <h2>Both sides use the same app</h2>
       <p><b>VexelAssist</b> is a two-way desktop application. One instance shares the screen; the other opens the live remote window and sends mouse and keyboard events. The invitation travels through the dedicated Device Access relay. Screen and input use encrypted WebRTC peer-to-peer when the network allows it, and automatically switch to the same relay's encrypted fallback when a direct path is blocked — so the remote desktop still opens instead of dropping.</p>
-      <p>The host controls the session: it must click <b>Allow Control</b> in the native dialog and can press <b>ESC</b> or End session to cut the connection immediately. The controller can disconnect at any time. After one approval, that same partner can reconnect automatically to the saved device; new devices still need approval. The app also checks for updates itself and installs the new version from inside the app, so there is no need to redownload and reinstall manually.</p>
+      <p>The host controls the session: it must click <b>Allow Control</b> in the native dialog and can press <b>ESC</b> or End session to cut the connection immediately. The controller can disconnect at any time. After one approval, that same partner can reconnect automatically to the saved device; new devices still need approval. The session window adds live Smooth / Balanced / Best quality, Pause control (view-only), a host-side Block input lock, clipboard sync both ways, extra remote keys and file transfer both ways (saved to Downloads\VexelAssist Transfers). Recent devices show live online/offline presence and connect in one click. The app also checks for updates itself and installs the new version from inside the app, so there is no need to redownload and reinstall manually.</p>
       <h2>Requirements</h2>
       <p>Windows 10/11 64-bit, macOS (Apple Silicon or Intel) or Linux x64. macOS needs Screen Recording and Accessibility permissions for streaming and input. Strict NAT/firewalled networks automatically use the relay fallback, so no TURN setup is needed. Windows blocks synthetic Ctrl+Alt+Del; use Ctrl+Shift+Esc for Task Manager.</p>
       <div class="faq"><h2>FAQ</h2>
@@ -244,7 +245,7 @@
         <details><summary>Do both people need the app?</summary><p>Yes. Both devices install VexelAssist. One shares, the other controls.</p></details>
         <details><summary>Is the session recorded?</summary><p>No. The screen is streamed live peer-to-peer and is not recorded by the app, the relay or this page.</p></details>
         <details><summary>Is there a browser control panel?</summary><p>No. Control happens inside the desktop app for real OS-level mouse and keyboard access. This page is the download hub and visual guide.</p></details>
-        <details><summary>Does VexelAssist update itself?</summary><p>Yes. VexelAssist v2.3.1+ checks the official manifest on launch (and has a Check update button), downloads the new Setup over HTTPS, verifies its size and SHA-256, then silently installs and reopens automatically. No manual redownload is needed after installing v2.3.1 once.</p></details>
+        <details><summary>Does VexelAssist update itself?</summary><p>Yes. VexelAssist checks the official manifest on launch (and Check for updates is in the gear menu), asks Update now or Later, then downloads the new Setup over HTTPS, verifies its size and SHA-256, and silently installs and reopens automatically.</p></details>
         <details><summary>Does VexelAssist need any relay setup?</summary><p>No. VexelAssist connects automatically through the built-in dedicated Device Access relay with HTTPS fallback. If a direct WebRTC path is blocked by NAT/firewall, it switches to the relay fallback automatically so mouse, keyboard and screen keep working. You can still enter a custom <code>wss://</code> relay URL in the app if you prefer.</p></details>
       </div>
     </section>
