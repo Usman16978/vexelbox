@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-23-video-tools-23" />
+<meta name="vexelbox-build" content="2026-12-23-video-tools-24" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio guided flow: load a video or any link, extract voice as WAV/MP3, run Fast Clean or Ultra Clean AI vocal/music split, change the voice, shape music, add in-page background/character visuals, then mix and export a new video — all in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -910,7 +910,7 @@ $('audioBtn').onclick=async()=>{
 (function () {
   const $ = (id) => document.getElementById(id);
   const AC = window.AudioContext || window.webkitAudioContext;
-  const SPLIT_WORKER_URL = new URL('./ai/quick-split-worker-v1.js?v=1', location.href).href;
+  const SPLIT_WORKER_URL = new URL('./ai/quick-split-worker-v1.js?v=2', location.href).href;
   const DEMUCS_WORKER_URL = new URL('./ai/demucs-worker-v1.js?v=1', location.href).href;
   const DEMUCS_MODEL_URL = 'https://huggingface.co/HRSadeghi/demucs-onnx/resolve/9128f6ee0f1b8e333b5b8d12613aefb3bebc249a/htdemucs_int8.onnx';
   const DEMUCS_MODEL_BYTES = 84108789;

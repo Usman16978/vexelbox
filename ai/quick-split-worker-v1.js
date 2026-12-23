@@ -75,7 +75,7 @@ function fftTwoReal(a, b, ar, ai, br, bi, workRe, workIm) {
   }
 }
 
-function highpass(input, sr, fc) {
+function highpassInPlace(a, sr, fc) {
   const w0 = 2 * Math.PI * Math.max(10, Math.min(sr * 0.45, Number(fc) || 95)) / sr;
   const cs = Math.cos(w0), sn = Math.sin(w0);
   const alpha = sn / (2 * 0.70710678);
@@ -84,16 +84,14 @@ function highpass(input, sr, fc) {
   const b2 = (1 + cs) / 2 / (1 + alpha);
   const a1 = -2 * cs / (1 + alpha);
   const a2 = (1 - alpha) / (1 + alpha);
-  const out = new Float32Array(input.length);
   let z1 = 0, z2 = 0;
-  for (let i = 0; i < input.length; i++) {
-    const x = input[i];
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
     const y = b0 * x + z1;
     z1 = b1 * x - a1 * y + z2;
     z2 = b2 * x - a2 * y;
-    out[i] = Number.isFinite(y) ? y : 0;
+    a[i] = Number.isFinite(y) ? y : 0;
   }
-  return out;
 }
 
 function vocalWeight(freq) {
@@ -125,22 +123,20 @@ function cleanNormalize(left, right, peakTarget) {
   }
 }
 
-function handleSeparate(msg) {
-  const leftIn = msg.channels && msg.channels[0];
-  const rightIn = msg.channels && msg.channels[1];
-  if (!(leftIn instanceof Float32Array) || !(rightIn instanceof Float32Array) || !leftIn.length) {
+async function handleSeparate(msg) {
+  const L = msg.channels && msg.channels[0];
+  const R = msg.channels && msg.channels[1];
+  if (!(L instanceof Float32Array) || !(R instanceof Float32Array) || !L.length) {
     post({ type: 'error', message: 'Audio channels missing.' });
     return;
   }
-  const n = Math.min(leftIn.length, rightIn.length);
-  const L = new Float32Array(n), R = new Float32Array(n);
-  L.set(leftIn.subarray(0, n)); R.set(rightIn.subarray(0, n));
+  const n = Math.min(L.length, R.length);
   const N = FFT_N, HOP = FFT_HOP, pad = N / 2, half = N / 2;
   const total = n + 2 * pad;
   const frames = Math.floor((total - N) / HOP) + 1;
-  const win = new Float32Array(N), norm = new Float32Array(total);
-  for (let i = 0; i < N; i++) win[i] = HANN[i];
-  const outV = new Float32Array(total), outNorm = new Float32Array(total);
+  /* Memory-light: reuse the transferred input arrays for the music stem, only one extra stereo copy for vocals. */
+  const vocal = new Float32Array(n);
+  const norm = new Float32Array(n);
   const aInL = new Float32Array(N), aInR = new Float32Array(N);
   const LRe = new Float32Array(N), LIm = new Float32Array(N), RRe = new Float32Array(N), RIm = new Float32Array(N);
   const VRe = new Float32Array(N), VIm = new Float32Array(N);
@@ -158,7 +154,6 @@ function handleSeparate(msg) {
       const l = si >= 0 && si < n ? L[si] : 0;
       const r = si >= 0 && si < n ? R[si] : 0;
       aInL[i] = l * w; aInR[i] = r * w;
-      norm[start + i] += w * w;
     }
     fftTwoReal(aInL, aInR, LRe, LIm, RRe, RIm, workRe, workIm);
     for (let k = 0; k <= half; k++) {
@@ -192,43 +187,44 @@ function handleSeparate(msg) {
     }
     fftComplex(VRe, VIm, true);
     for (let i = 0; i < N; i++) {
-      const oi = start + i;
-      const h = HANN[i];
-      outV[oi] += VRe[i] * h;
-      outNorm[oi] += h * h;
+      const oi = start + i - pad;
+      if (oi >= 0 && oi < n) {
+        const h = HANN[i];
+        vocal[oi] += VRe[i] * h;
+        norm[oi] += h * h;
+      }
     }
     const pctStep = Math.max(1, frames >> 5);
     if (lastPostFrame < 0 || f - lastPostFrame >= pctStep || f === frames - 1) {
       lastPostFrame = f;
       post({ type: 'progress', stage: 'demixing', fraction: (f + 1) / frames });
     }
-  }
-  const vocal = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const oi = i + pad, nv = outNorm[oi];
-    vocal[i] = nv > 1e-6 ? outV[oi] / nv : 0;
+    /* Cooperative yield: keeps the whole browser/laptop responsive even for long songs. */
+    if ((f & 127) === 127) await new Promise(function (r) { setTimeout(r, 0); });
   }
   post({ type: 'progress', stage: 'cleanup', fraction: 1 });
-  /* Clean vocal: 4th-order 95Hz high-pass removes rumble/bass bleed. */
-  const vox = highpass(highpass(vocal, SR, 95), SR, 95);
-  /* Music = original mix - extracted center vocal (phase-exact, BEFORE the vocal-stem high-pass);
-   * Side stereo width, bass and air/cymbals stay intact. */
-  const mL = new Float32Array(n), mR = new Float32Array(n);
+  await new Promise(function (r) { setTimeout(r, 0); });
+  /* Finish center vocal in place (normalize OLA) and subtract it phase-exact from the original stereo mix. */
   for (let i = 0; i < n; i++) {
-    let v = vocal[i];
+    const nv = norm[i];
+    let v = nv > 1e-6 ? vocal[i] / nv : 0;
     if (!Number.isFinite(v)) v = 0;
+    vocal[i] = v;
     let l = L[i] - v, r = R[i] - v;
     if (!Number.isFinite(l)) l = 0; if (!Number.isFinite(r)) r = 0;
-    mL[i] = l; mR[i] = r;
+    L[i] = l; R[i] = r;
   }
-  const vL = vox.slice(), vR = vox.slice();
-  cleanNormalize(vL, vR, TARGET_PEAK);
-  cleanNormalize(mL, mR, TARGET_PEAK);
-  const transfer = [vL.buffer, vR.buffer, mL.buffer, mR.buffer];
+  /* Vocal stem: in-place 4th-order 95Hz high-pass (music already subtracted before this). */
+  highpassInPlace(vocal, SR, 95);
+  highpassInPlace(vocal, SR, 95);
+  const vocalR = vocal.slice();
+  cleanNormalize(vocal, vocalR, TARGET_PEAK);
+  cleanNormalize(L, R, TARGET_PEAK);
+  const transfer = [vocal.buffer, vocalR.buffer, L.buffer, R.buffer];
   post({
     type: 'result', sampleRate: SR, frames: n, engine: 'quick',
-    vocals: { left: vL.buffer, right: vR.buffer },
-    music: { left: mL.buffer, right: mR.buffer }
+    vocals: { left: vocal.buffer, right: vocalR.buffer },
+    music: { left: L.buffer, right: R.buffer }
   }, transfer);
   post({ type: 'progress', stage: 'done', fraction: 1 });
 }
@@ -237,6 +233,6 @@ let chain = Promise.resolve();
 self.onmessage = function (ev) {
   const msg = ev.data || {};
   if (msg.type === 'warmup') post({ type: 'warmup-done' });
-  else if (msg.type === 'separate') chain = chain.then(function () { try { handleSeparate(msg); } catch (e) { post({ type: 'error', message: e && e.message ? e.message : String(e) }); } });
+  else if (msg.type === 'separate') chain = chain.then(async function () { try { await handleSeparate(msg); } catch (e) { post({ type: 'error', message: e && e.message ? e.message : String(e) }); } });
   else if (msg.type === 'ping') post({ type: 'pong' });
 };
