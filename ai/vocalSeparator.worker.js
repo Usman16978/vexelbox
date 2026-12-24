@@ -102,7 +102,7 @@ async function pruneOldModelEntries(keepKey) {
           if (!cur) return;
           // Drop legacy /ai model URLs and anything not matching the current local model key.
           const k = String(cur.key || '');
-          if (k !== keepKey && (/huggingface|\.onnx\?/i.test(k) || /\/ai\/uvr-/i.test(k))) {
+          if (k !== keepKey && (/^https?:\/\//i.test(k) || /\.onnx\?/i.test(k) || /\/ai\/uvr-/i.test(k))) {
             try { cur.delete(); } catch (e) {}
           }
           cur.continue();
