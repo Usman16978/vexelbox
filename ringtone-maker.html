@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-24-ringtone-39" />
+<meta name="vexelbox-build" content="2026-12-24-ringtone-40" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -833,7 +833,7 @@ function encodeWAV(data, sampleRate){
 
 /* ---------- AI vocal / music split (UVR MDX-Net model, background worker, safe one-chunk GPU) ---------- */
 /* Self-hosted UVR model strictly from /models/uvr-vocal-split.onnx (CPU fallback: /models/uvr-vocal-split-fp32.onnx) — zero external HF/CDN URLs. */
-const AI_WORKER_URL=new URL('./ai/vocalSeparator.worker.js?v=6', location.href).href;
+const AI_WORKER_URL=new URL('./ai/vocalSeparator.worker.js?v=7', location.href).href;
 const AI_MODEL_GPU_URL='/models/uvr-vocal-split.onnx';
 const AI_MODEL_CPU_URL='/models/uvr-vocal-split-fp32.onnx';
 const AI_MODEL_GPU_BYTES=33401864;

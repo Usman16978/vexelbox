@@ -261,11 +261,11 @@ async function getSeparator(opts, gpuRetried) {
     let adInfo = {};
     try { adInfo = adapter.info || {}; } catch (e) {}
     diag('gpu-probe', 'adapter=ok f16=' + hasF16, { vendor: String(adInfo.vendor || ''), architecture: String(adInfo.architecture || ''), device: String(adInfo.device || ''), description: String(adInfo.description || '') });
-    if (!hasF16) {
-      modelUrl = CPU_MODEL_URL;
-      modelBytes = CPU_MODEL_BYTES;
-      diag('model-choice', 'mobile without shader-f16 -> fp32 on WebGPU');
-    }
+    /* Mobile WebGPU: always use fp32 weights. fp16 shader paths hang on several mobile GPUs
+     * (observed ARM Mali-G57: chunk-start then no progress forever even when shader-f16 is present). */
+    modelUrl = CPU_MODEL_URL;
+    modelBytes = CPU_MODEL_BYTES;
+    diag('model-choice', 'mobile -> fp32 weights on WebGPU' + (hasF16 ? ' (f16 available, skipped)' : ' (no shader-f16)'));
   }
   /* Always one chunk per forward pass: batchSize > 1 overloads integrated GPUs and can freeze the laptop. */
   const batchSize = 1;
