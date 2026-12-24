@@ -1,15 +1,21 @@
-/* VexelBox AI Vocal / Music Split worker (UVR-MDX-NET-Voc_FT) — v3 clean music pipeline (75% overlap STFT, sharper band-limited music mask, adaptive Mid vocal-bleed cleaner, -1 dBFS normalization).
- * - Keeps the lightweight UVR MDX-Net ONNX model (fp16 WebGPU / fp32 WASM) so browser memory stays safe.
- * - Processes 25s windows with 1.5s overlap-add (equal-power crossfade) for long videos/songs.
- * - Post-split Demucs-style spectral bleed cleanup: soft time-frequency ratio masks
- *   |V|^2 / (|V|^2 + |M|^2 + eps) in Mid/Side, stereo-residual suppression on Vocals,
- *   80 Hz high-pass vocal cleanup, and complementary masking so Music keeps no ghost vocal echo.
- *   Result stems satisfy Vocals + Music = original mixture while suppressing bleed.
- * - One batch per forward pass (batchSize=1), tensors disposed after every chunk, model cached locally.
+/* VexelBox Vocal / Music Split worker — zero-hang mobile architecture.
+ * - Self-hosted UVR MDX-Net ONNX model loaded ONLY from /models/uvr-vocal-split.onnx
+ *   (CPU WASM fallback: /models/uvr-vocal-split-fp32.onnx). Zero Hugging Face / GitHub CDN URLs.
+ * - Model bytes stream with 0-100% progress and are cached in IndexedDB "vexelbox-model-cache"
+ *   so first-time users see smooth progress and repeat runs start instantly offline/local.
+ * - All resampling math, STFT/iSTFT transforms, ONNX Runtime inference and spectral cleanup run
+ *   inside this dedicated Web Worker — never on the UI thread.
+ * - Memory-safe 10-second overlapping windows (1.5s equal-power crossfade), explicit ONNX tensor
+ *   disposal inside the separator (tensor.dispose() after every run) and setTimeout(0) yields
+ *   between chunks so mobile and desktop browsers never freeze.
+ * - Keeps the clean Music (Instrumental) vocal-bleed suppression pipeline intact.
  */
-const MODEL_CACHE = 'web-demix2-models';
+const IDB_NAME = 'vexelbox-model-cache';
+const IDB_STORE = 'models';
+const LEGACY_MODEL_CACHES = ['web-demix2-models', 'vx-demucs-model-v1'];
+const DEFAULT_MODEL_URL = '/models/uvr-vocal-split.onnx';
 const SR = 44100;
-const WIN_SECONDS = 25;
+const WIN_SECONDS = 10;
 const OVERLAP_SECONDS = 1.5;
 let activeSeparator = null;
 let activeKey = '';
@@ -18,92 +24,193 @@ let currentWindow = 0;
 let totalWindows = 1;
 let lastProgressFraction = 0;
 let warmingUp = false;
+let runCancelled = false;
 
 function post(msg, transfer) {
   if (transfer && transfer.length) self.postMessage(msg, transfer);
   else self.postMessage(msg);
 }
 
-async function openModelCache() {
-  try { return await caches.open(MODEL_CACHE); } catch (e) { return null; }
+/* ---------------- IndexedDB model cache (vexelbox-model-cache) ---------------- */
+let modelDbPromise = null;
+function openModelDB() {
+  if (modelDbPromise) return modelDbPromise;
+  modelDbPromise = new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === 'undefined') { resolve(null); return; }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        try {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        } catch (e) {}
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch (e) { resolve(null); }
+  });
+  return modelDbPromise;
 }
-
-async function cleanOldModelCache(cache) {
+function idbGetModel(key) {
+  return openModelDB().then((db) => {
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => {
+          const v = req.result;
+          if (!v) { resolve(null); return; }
+          let blob = null;
+          if (v.blob instanceof Blob) blob = v.blob;
+          else if (v.buffer instanceof ArrayBuffer) blob = new Blob([v.buffer], { type: 'application/octet-stream' });
+          else if (v instanceof Blob) blob = v;
+          else if (v instanceof ArrayBuffer) blob = new Blob([v], { type: 'application/octet-stream' });
+          resolve(blob && blob.size > 1024 * 1024 ? blob : null);
+        };
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }).catch(() => null);
+}
+function idbPutModel(key, blob) {
+  return openModelDB().then((db) => {
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put({ blob: blob, size: blob.size, savedAt: Date.now() }, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  }).catch(() => false);
+}
+async function pruneOldModelEntries(keepKey) {
   try {
-    const keys = await cache.keys();
-    for (const req of keys) {
-      if (!/uvr-mdx-net-voc-ft-v1/i.test(req.url)) {
-        try { await cache.delete(req); } catch (e) {}
-      }
+    const db = await openModelDB();
+    if (!db) return;
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.openCursor();
+        req.onsuccess = () => {
+          const cur = req.result;
+          if (!cur) return;
+          // Drop legacy /ai model URLs and anything not matching the current local model key.
+          const k = String(cur.key || '');
+          if (k !== keepKey && (/huggingface|\.onnx\?/i.test(k) || /\/ai\/uvr-/i.test(k))) {
+            try { cur.delete(); } catch (e) {}
+          }
+          cur.continue();
+        };
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (e) { resolve(); }
+    });
+  } catch (e) {}
+}
+async function cleanupLegacyModelCaches() {
+  try {
+    if (typeof caches === 'undefined') return;
+    for (const name of LEGACY_MODEL_CACHES) {
+      try { await caches.delete(name); } catch (e) {}
     }
   } catch (e) {}
 }
 
+/* ---------------- Local model fetch with streaming 0-100% progress + IDB cache ---------------- */
 async function getModelBlob(modelUrl, expectedBytes) {
-  const cache = await openModelCache();
-  if (cache) {
-    try {
-      const hit = await cache.match(modelUrl);
-      if (hit) {
-        const blob = await hit.blob();
-        if (blob && blob.size > 1024 * 1024) {
-          post({ type: 'progress', stage: 'model-cached', fraction: 1, received: blob.size, total: blob.size, pct: 100 });
-          cleanOldModelCache(cache);
-          return blob;
-        }
-        await cache.delete(modelUrl);
-      }
-    } catch (e) {}
+  const key = String(modelUrl || DEFAULT_MODEL_URL);
+  const cached = await idbGetModel(key);
+  if (cached) {
+    post({ type: 'progress', stage: 'model-cached', fraction: 1, received: cached.size, total: cached.size, pct: 100 });
+    cleanupLegacyModelCaches();
+    pruneOldModelEntries(key);
+    return cached;
   }
-  const res = await fetch(modelUrl, { cache: 'no-store' });
+  const res = await fetch(key, { cache: 'no-store' });
   if (!res.ok) throw new Error('Could not load bundled AI model (HTTP ' + res.status + ').');
   /* Vercel may serve the model Brotli-compressed without Content-Length, so use the known file size. */
   const total = Number(res.headers.get('Content-Length') || 0) || Math.max(0, Number(expectedBytes) || 0);
+  let blob;
   if (!res.body || typeof res.body.getReader !== 'function') {
-    const blob = await res.blob();
+    blob = await res.blob();
     if (blob.size < 1024 * 1024) throw new Error('Bundled AI model file is incomplete.');
-    if (cache) {
-      try { await cache.put(modelUrl, new Response(blob, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(blob.size) } })); } catch (e) {}
-    }
-    post({ type: 'progress', stage: 'downloading-model', fraction: 1, received: blob.size, total: blob.size || blob.size, pct: 100 });
-    return blob;
-  }
-  const reader = res.body.getReader();
-  const parts = [];
-  let received = 0, lastPct = -1, lastPost = 0;
-  while (true) {
-    const step = await reader.read();
-    if (step.done) break;
-    const value = step.value;
-    if (value && value.byteLength) {
-      parts.push(value);
-      received += value.byteLength;
-      const pct = total > 0 ? Math.min(100, Math.floor(received * 100 / total)) : 0;
-      const now = Date.now();
-      if (pct !== lastPct && (now - lastPost > 90 || pct >= 100)) {
-        lastPct = pct; lastPost = now;
-        post({ type: 'progress', stage: 'downloading-model', fraction: total > 0 ? Math.min(1, received / total) : 0, received, total, pct });
+    post({ type: 'progress', stage: 'downloading-model', fraction: 1, received: blob.size, total: total || blob.size, pct: 100 });
+  } else {
+    const reader = res.body.getReader();
+    const parts = [];
+    let received = 0, lastPct = -1, lastPost = 0;
+    while (true) {
+      const step = await reader.read();
+      if (step.done) break;
+      const value = step.value;
+      if (value && value.byteLength) {
+        parts.push(value);
+        received += value.byteLength;
+        const pct = total > 0 ? Math.min(100, Math.floor(received * 100 / total)) : 0;
+        const now = Date.now();
+        if (pct !== lastPct && (now - lastPost > 80 || pct >= 100)) {
+          lastPct = pct; lastPost = now;
+          post({ type: 'progress', stage: 'downloading-model', fraction: total > 0 ? Math.min(1, received / total) : 0, received, total, pct });
+        }
       }
     }
+    blob = new Blob(parts, { type: 'application/octet-stream' });
+    if (blob.size < 1024 * 1024) throw new Error('Bundled AI model file is incomplete.');
+    if (total > 0 && blob.size < total * 0.98) throw new Error('Bundled AI model download was incomplete.');
+    post({ type: 'progress', stage: 'downloading-model', fraction: 1, received: blob.size, total: total || blob.size, pct: 100 });
   }
-  const blob = new Blob(parts, { type: 'application/octet-stream' });
-  if (blob.size < 1024 * 1024) throw new Error('Bundled AI model file is incomplete.');
-  if (cache) {
-    try {
-      const resp = new Response(blob, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(blob.size) } });
-      await cache.put(modelUrl, resp);
-      cleanOldModelCache(cache);
-    } catch (e) {}
-  }
-  post({ type: 'progress', stage: 'downloading-model', fraction: 1, received: blob.size, total: blob.size || blob.size, pct: 100 });
+  await idbPutModel(key, blob);
+  cleanupLegacyModelCaches();
+  pruneOldModelEntries(key);
   return blob;
 }
 
+/* ---------------- In-worker stereo resampler (no main-thread audio math) ---------------- */
+function resampleChannel(input, from, to) {
+  if (!input || !input.length) return input;
+  if (!(from > 0) || !(to > 0) || from === to) return input;
+  const ratio = to / from;
+  const outLen = Math.max(1, Math.round(input.length * ratio));
+  const out = new Float32Array(outLen);
+  if (ratio < 1) {
+    /* Downsampling: average the source samples covered by each output step (simple anti-alias). */
+    const step = 1 / ratio;
+    for (let i = 0; i < outLen; i++) {
+      const start = i * step;
+      const end = Math.min(input.length, (i + 1) * step);
+      let sum = 0, count = 0;
+      let j = Math.floor(start);
+      const last = Math.min(input.length, Math.ceil(end));
+      for (; j < last; j++) { sum += input[j]; count++; }
+      out[i] = count ? sum / count : (input[Math.min(input.length - 1, Math.round(start))] || 0);
+    }
+  } else {
+    /* Upsampling: linear interpolation with continuous phase. */
+    const lastIdx = input.length - 1;
+    for (let i = 0; i < outLen; i++) {
+      const pos = i / ratio;
+      const i0 = pos | 0;
+      const frac = pos - i0;
+      const a = input[i0] || 0;
+      const b = i0 < lastIdx ? input[i0 + 1] : a;
+      out[i] = a + (b - a) * frac;
+    }
+  }
+  return out;
+}
+
+/* ---------------- ONNX Runtime separator initialization ---------------- */
 async function getSeparator(opts) {
-  const modelUrl = String(opts.modelUrl || '');
+  const modelUrl = String(opts.modelUrl || DEFAULT_MODEL_URL);
   const providers = Array.isArray(opts.executionProviders) && opts.executionProviders.length
     ? opts.executionProviders
-    : ['webgpu'];
+    : ['webgpu', 'wasm'];
   /* Always one chunk per forward pass: batchSize > 1 overloads integrated GPUs and can freeze the laptop. */
   const batchSize = 1;
   const key = modelUrl + '|' + providers.join(',') + '|b' + batchSize;
@@ -148,7 +255,7 @@ async function getSeparator(opts) {
       mdx: { executionProviders: providers, batchSize: batchSize }
     });
     separator.modelPath = modelObjUrl;
-    /* Model bytes are already supplied from the local / Cache Storage blob path above. */
+    /* Model bytes are supplied by the IndexedDB-cached blob above; never call the bundled network downloader. */
     separator.downloadModel = async function () {};
     await separator.loadModel();
   } catch (err) {
@@ -512,9 +619,9 @@ function buildWindows(n) {
 async function handleWarmup(msg) {
   try {
     const sep = await getSeparator(msg);
-    /* Background warm inference: compiles WebGPU shaders before the user starts a split so
-     * Separating progress begins immediately instead of stalling on the first chunk.
-     * Dummy inference errors are ignored here; the real split keeps normal GPU->CPU fallback. */
+    /* Background warm inference compiles GPU shaders before the user starts a split so Separating
+     * progress starts immediately. Dummy inference errors are ignored here; the real split keeps
+     * normal GPU -> CPU fallback. */
     warmingUp = true;
     try {
       const wn = Math.round(SR * 0.25);
@@ -524,6 +631,7 @@ async function handleWarmup(msg) {
         wl[i] = v; wr[i] = v;
       }
       await sep.demix([wl, wr]);
+      await new Promise((r) => setTimeout(r, 0));
     } catch (e) {}
     finally { warmingUp = false; }
     post({ type: 'warmup-done' });
@@ -534,15 +642,27 @@ async function handleWarmup(msg) {
 }
 
 async function handleSeparate(msg) {
+  let windowsDone = 0;
   try {
-    const left = msg.channels && msg.channels[0];
-    const right = msg.channels && msg.channels[1];
-    if (!(left instanceof Float32Array) || !(right instanceof Float32Array) || !left.length) {
+    const rawL = msg.channels && msg.channels[0];
+    const rawR = msg.channels && (msg.channels[1] || msg.channels[0]);
+    if (!(rawL instanceof Float32Array) || !(rawR instanceof Float32Array) || !rawL.length) {
       throw new Error('Audio channels missing.');
+    }
+    const inputSr = Number(msg.sampleRate) > 0 ? Number(msg.sampleRate) : SR;
+    let left = rawL, right = rawR;
+    if (inputSr !== SR) {
+      /* Resample inside the worker only — never on the UI thread. Yield between channels. */
+      post({ type: 'progress', stage: 'preparing-engine', fraction: 0 });
+      left = resampleChannel(rawL, inputSr, SR);
+      await new Promise((r) => setTimeout(r, 0));
+      right = resampleChannel(rawR, inputSr, SR);
+      await new Promise((r) => setTimeout(r, 0));
     }
     const n = Math.min(left.length, right.length);
     const separator = await getSeparator(msg);
     post({ type: 'progress', stage: 'preparing-engine', fraction: 1 });
+    if (runCancelled) throw new Error('Cancelled');
 
     const inputPeak = peakOf([left, right]);
     if (!(inputPeak > 0.00001)) throw new Error('The selected audio is silent.');
@@ -552,26 +672,29 @@ async function handleSeparate(msg) {
       mix[0][i] = left[i] * mixScale;
       mix[1][i] = right[i] * mixScale;
     }
+    left = null; right = null;
+    await new Promise((r) => setTimeout(r, 0));
 
     const comp = Number(separator.compensate) || 1;
     const plan = buildWindows(n);
     const starts = plan.starts;
     const winCount = starts.length;
-    /* 25s windows with 1.5s equal-power-overlap crossfade; each demix call only allocates one window. */
+    /* 10-second windows with 1.5s equal-power crossfade; each demix call allocates one small window. */
     let vocals = [new Float32Array(n), new Float32Array(n)];
     let music = [new Float32Array(n), new Float32Array(n)];
-    let totalW = winCount;
-    totalWindows = totalW;
+    totalWindows = winCount;
     lastProgressFraction = 0;
     for (let wi = 0; wi < winCount; wi++) {
+      if (runCancelled) throw new Error('Cancelled');
       const st = starts[wi].start, len = starts[wi].len;
       currentWindow = wi;
-      const chunkMix = [new Float32Array(len), new Float32Array(len)];
+      let chunkMix = [new Float32Array(len), new Float32Array(len)];
       chunkMix[0].set(mix[0].subarray(st, st + len));
       chunkMix[1].set(mix[1].subarray(st, st + len));
       if (wi === 0) post({ type: 'progress', stage: 'demixing-start', fraction: 0, window: 1, totalWindows: winCount });
-      const raw = await separator.demix(chunkMix);
+      let raw = await separator.demix(chunkMix);
       if (!raw || raw.length < 2) throw new Error('AI model did not return both stems.');
+      if (runCancelled) throw new Error('Cancelled');
       const vL = new Float32Array(len), vR = new Float32Array(len);
       if (raw[0]) vL.set(raw[0].subarray(0, Math.min(len, raw[0].length)));
       if (raw[1]) vR.set(raw[1].subarray(0, Math.min(len, raw[1].length)));
@@ -596,10 +719,15 @@ async function handleSeparate(msg) {
         vocals[0][idx] += vL[i] * w; vocals[1][idx] += vR[i] * w;
         music[0][idx] += mL[i] * w; music[1][idx] += mR[i] * w;
       }
+      raw = null; chunkMix = null;
+      windowsDone = wi + 1;
       post({ type: 'progress', stage: 'demixing', fraction: (wi + 1) / winCount, window: wi + 1, totalWindows: winCount });
+      /* Explicit cooperative yield between chunks: keeps this worker responsive and guarantees
+       * the UI thread stays free on mobile even on long tracks. */
+      await new Promise((r) => setTimeout(r, 0));
     }
+    if (runCancelled) throw new Error('Cancelled');
     post({ type: 'progress', stage: 'cleanup', fraction: 1, window: winCount, totalWindows: winCount });
-    /* Small yield so the cleanup progress message paints before the synchronous STFT cleanup. */
     await new Promise((r) => setTimeout(r, 20));
     let cleaned = null;
     try {
@@ -630,9 +758,11 @@ async function handleSeparate(msg) {
 
 self.onmessage = function (ev) {
   const msg = ev.data || {};
+  if (msg.type === 'cancel') { runCancelled = true; return; }
   if (msg.type === 'warmup') {
     chain = chain.then(function () { return handleWarmup(msg); });
   } else if (msg.type === 'separate') {
+    runCancelled = false;
     chain = chain.then(function () { return handleSeparate(msg); });
   }
 };
