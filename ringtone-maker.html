@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-24-ringtone-34" />
+<meta name="vexelbox-build" content="2026-12-24-ringtone-35" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -831,7 +831,7 @@ function encodeWAV(data, sampleRate){
 
 /* ---------- AI vocal / music split (UVR MDX-Net model, background worker, safe one-chunk GPU) ---------- */
 /* Self-hosted UVR model strictly from /models/uvr-vocal-split.onnx (CPU fallback: /models/uvr-vocal-split-fp32.onnx) — zero external HF/CDN URLs. */
-const AI_WORKER_URL=new URL('./ai/vocalSeparator.worker.js?v=1', location.href).href;
+const AI_WORKER_URL=new URL('./ai/vocalSeparator.worker.js?v=2', location.href).href;
 const AI_MODEL_GPU_URL='/models/uvr-vocal-split.onnx';
 const AI_MODEL_CPU_URL='/models/uvr-vocal-split-fp32.onnx';
 const AI_MODEL_GPU_BYTES=33401864;
@@ -876,7 +876,7 @@ async function aiHandleFile(f){
       $('aiOrigBox').classList.remove('hide');
       aiResetMp3();
     }catch(e){}
-    aiStatus('Song loaded \u2014 press AI Split.','ok'); aiWarmup();
+    aiStatus('Song loaded \u2014 press AI Split.','ok');
   }
   else aiStatus('Could not decode that audio. Try MP3, WAV or M4A.','err');
 }
@@ -1050,7 +1050,7 @@ function aiOnWorkerMessage(ev){
       if(aiBusy){
         if(aiRunBuffer){ aiAttemptCpu=true; aiStatus('Retrying...'); aiBar(8); aiStartWorkerRun(['wasm']); }
         else aiFail('AI split could not finish on this device. Try again or use Basic stereo split.');
-      }else aiWarmup();
+      }
     }else if(aiBusy){
       aiFail('AI split could not finish on this device. Try again or use Basic stereo split.');
     }
@@ -1238,7 +1238,6 @@ window.addEventListener('resize', ()=>{ if(peaks) drawWave(); });
     activeTab=name;
     document.querySelectorAll('[data-rtab]').forEach(x=>x.classList.toggle('on',x===b));
     ['cutter','ai','secret','reverse','dj'].forEach(n=>{const p=$('rtPane'+n[0].toUpperCase()+n.slice(1));if(p)p.classList.toggle('on',n===name);});
-    if(name==='ai' && typeof aiWarmup==='function') aiWarmup();
     if(updateHash){ try{ history.replaceState(null,'','#'+name); }catch(e){} }
   }
   document.querySelectorAll('[data-rtab]').forEach(b=>b.onclick=()=>showPaneTab(b.dataset.rtab,true));
