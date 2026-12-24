@@ -30,6 +30,14 @@ function post(msg, transfer) {
   if (transfer && transfer.length) self.postMessage(msg, transfer);
   else self.postMessage(msg);
 }
+function diag(tag, msg, extra) {
+  try {
+    const m = { type: 'diag', tag: String(tag || '').slice(0, 36), msg: String(msg == null ? '' : msg).slice(0, 700) };
+    if (extra !== undefined) m.extra = extra;
+    post(m);
+  } catch (e) {}
+}
+diag('worker-boot', 'vocalSeparator.worker loaded');
 
 /* ---------------- IndexedDB model cache (vexelbox-model-cache) ---------------- */
 let modelDbPromise = null;
@@ -127,13 +135,16 @@ async function getModelBlob(modelUrl, expectedBytes) {
   const key = String(modelUrl || DEFAULT_MODEL_URL);
   const cached = await idbGetModel(key);
   if (cached) {
+    diag('model-cache', 'IDB hit size=' + cached.size + ' key=' + key);
     post({ type: 'progress', stage: 'model-cached', fraction: 1, received: cached.size, total: cached.size, pct: 100 });
     cleanupLegacyModelCaches();
     pruneOldModelEntries(key);
     return cached;
   }
+  diag('model-fetch', 'start key=' + key + ' expected=' + (expectedBytes || 0));
+  const fetchT0 = performance.now();
   const res = await fetch(key, { cache: 'no-store' });
-  if (!res.ok) throw new Error('Could not load bundled AI model (HTTP ' + res.status + ').');
+  if (!res.ok) { diag('model-fetch', 'HTTP ' + res.status + ' key=' + key); throw new Error('Could not load bundled AI model (HTTP ' + res.status + ').'); }
   /* Vercel may serve the model Brotli-compressed without Content-Length, so use the known file size. */
   const total = Number(res.headers.get('Content-Length') || 0) || Math.max(0, Number(expectedBytes) || 0);
   let blob;
@@ -165,7 +176,8 @@ async function getModelBlob(modelUrl, expectedBytes) {
     if (total > 0 && blob.size < total * 0.98) throw new Error('Bundled AI model download was incomplete.');
     post({ type: 'progress', stage: 'downloading-model', fraction: 1, received: blob.size, total: total || blob.size, pct: 100 });
   }
-  await idbPutModel(key, blob);
+  const saved = await idbPutModel(key, blob);
+  diag('model-fetch', 'done size=' + blob.size + ' ms=' + Math.round(performance.now() - fetchT0) + ' idbSaved=' + saved);
   cleanupLegacyModelCaches();
   pruneOldModelEntries(key);
   return blob;
@@ -230,12 +242,14 @@ async function getSeparator(opts, gpuRetried) {
     ? opts.executionProviders.slice()
     : (workerIsMobile() ? ['webgpu'] : ['webgpu', 'wasm']);
   const wantsGpu = providers.indexOf('webgpu') >= 0;
+  diag('separate-config', 'providers=' + providers.join(',') + ' model=' + modelUrl + ' mobile=' + workerIsMobile());
   if (wantsGpu && workerIsMobile()) {
     /* Mobile WebGPU checks:
      * 1) If no usable adapter exists, switch to the fp32 CPU model immediately (never sit on fp16/WASM).
      * 2) If the mobile GPU lacks shader-f16, run the fp32 model on WebGPU (compatible everywhere). */
     const adapter = await getWebGpuAdapter();
     if (!adapter) {
+      diag('gpu-probe', 'adapter=null');
       if (gpuRetried) throw new Error('WebGPU is unavailable on this device.');
       post({ type: 'progress', stage: 'fallback-cpu', fraction: 0, reason: 'WebGPU adapter unavailable' });
       return await getSeparator(Object.assign({}, opts, {
@@ -244,9 +258,13 @@ async function getSeparator(opts, gpuRetried) {
     }
     let hasF16 = false;
     try { hasF16 = !!(adapter.features && typeof adapter.features.has === 'function' && adapter.features.has('shader-f16')); } catch (e) {}
+    let adInfo = {};
+    try { adInfo = adapter.info || {}; } catch (e) {}
+    diag('gpu-probe', 'adapter=ok f16=' + hasF16, { vendor: String(adInfo.vendor || ''), architecture: String(adInfo.architecture || ''), device: String(adInfo.device || ''), description: String(adInfo.description || '') });
     if (!hasF16) {
       modelUrl = CPU_MODEL_URL;
       modelBytes = CPU_MODEL_BYTES;
+      diag('model-choice', 'mobile without shader-f16 -> fp32 on WebGPU');
     }
   }
   /* Always one chunk per forward pass: batchSize > 1 overloads integrated GPUs and can freeze the laptop. */
@@ -262,9 +280,11 @@ async function getSeparator(opts, gpuRetried) {
     activeKey = '';
   }
   post({ type: 'progress', stage: 'preparing-engine', fraction: 0 });
+  diag('model-choose', 'providers=' + providers.join(',') + ' modelUrl=' + modelUrl + ' bytes=' + (modelBytes || 0) + ' cachedEngine=' + (activeKey === key));
   const blob = await getModelBlob(modelUrl, modelBytes);
   post({ type: 'progress', stage: 'starting-engine', fraction: 0 });
   const lib = await import('./web-audio-separation.js?v=127');
+  diag('ort-import', 'web-audio-separation.js?v=127 -> ORT runtime /ai/ort/127/');
   const modelObjUrl = URL.createObjectURL(blob);
   let separator = null;
   try {
@@ -295,11 +315,15 @@ async function getSeparator(opts, gpuRetried) {
     separator.modelPath = modelObjUrl;
     /* Model bytes are supplied by the IndexedDB-cached blob above; never call the bundled network downloader. */
     separator.downloadModel = async function () {};
+    const loadT0 = performance.now();
+    diag('model-load', 'start providers=' + providers.join(',') + ' model=' + modelUrl);
     await separator.loadModel();
+    diag('model-load', 'done ms=' + Math.round(performance.now() - loadT0));
   } catch (err) {
     try { URL.revokeObjectURL(modelObjUrl); } catch (e) {}
     try { if (separator && separator.model && separator.model.dispose) separator.model.dispose(); } catch (e) {}
     activeSeparator = null; activeKey = '';
+    diag('engine-init-error', (err && err.message) || String(err));
     if (wantsGpu && !gpuRetried) {
       post({ type: 'progress', stage: 'fallback-cpu', fraction: 0, reason: (err && err.message) || 'GPU initialization failed' });
       return await getSeparator(Object.assign({}, opts, {
@@ -311,6 +335,7 @@ async function getSeparator(opts, gpuRetried) {
   try { URL.revokeObjectURL(modelObjUrl); } catch (e) {}
   activeSeparator = separator;
   activeKey = key;
+  diag('engine-ready', 'providers=' + providers.join(',') + ' model=' + modelUrl + ' batch=' + batchSize);
   return separator;
 }
 
@@ -695,14 +720,17 @@ async function handleSeparate(msg) {
       throw new Error('Audio channels missing.');
     }
     const inputSr = Number(msg.sampleRate) > 0 ? Number(msg.sampleRate) : SR;
+    diag('separate-start', 'samples=' + rawL.length + ' sr=' + inputSr + ' dur=' + (rawL.length / inputSr).toFixed(2) + 's' + (rawR === rawL ? ' mono' : ' stereo'));
     let left = rawL, right = rawR;
     if (inputSr !== SR) {
       /* Resample inside the worker only — never on the UI thread. Yield between channels. */
       post({ type: 'progress', stage: 'preparing-engine', fraction: 0 });
+      const rsT0 = performance.now();
       left = resampleChannel(rawL, inputSr, SR);
       await new Promise((r) => setTimeout(r, 0));
       right = resampleChannel(rawR, inputSr, SR);
       await new Promise((r) => setTimeout(r, 0));
+      diag('resample', 'done len=' + left.length + ' ms=' + Math.round(performance.now() - rsT0));
     }
     const n = Math.min(left.length, right.length);
     const separator = await getSeparator(msg);
@@ -737,7 +765,16 @@ async function handleSeparate(msg) {
       chunkMix[0].set(mix[0].subarray(st, st + len));
       chunkMix[1].set(mix[1].subarray(st, st + len));
       if (wi === 0) post({ type: 'progress', stage: 'demixing-start', fraction: 0, window: 1, totalWindows: winCount });
-      let raw = await separator.demix(chunkMix);
+      const demixT0 = performance.now();
+      diag('chunk-start', 'window=' + (wi + 1) + '/' + winCount + ' len=' + len);
+      let hbCount = 0;
+      const hbTimer = setInterval(function () {
+        hbCount++;
+        if (hbCount <= 40) diag('chunk-heartbeat', 'window=' + (wi + 1) + ' elapsed=' + Math.round(performance.now() - demixT0) + 'ms');
+      }, 1500);
+      let raw = null;
+      try { raw = await separator.demix(chunkMix); } finally { clearInterval(hbTimer); }
+      diag('chunk-done', 'window=' + (wi + 1) + '/' + winCount + ' ms=' + Math.round(performance.now() - demixT0));
       if (!raw || raw.length < 2) throw new Error('AI model did not return both stems.');
       if (runCancelled) throw new Error('Cancelled');
       const vL = new Float32Array(len), vR = new Float32Array(len);
@@ -773,6 +810,7 @@ async function handleSeparate(msg) {
     }
     if (runCancelled) throw new Error('Cancelled');
     post({ type: 'progress', stage: 'cleanup', fraction: 1, window: winCount, totalWindows: winCount });
+    diag('cleanup-start', 'samples=' + n + ' frames=' + n + ' windows=' + winCount);
     await new Promise((r) => setTimeout(r, 20));
     let cleaned = null;
     try {
@@ -784,6 +822,7 @@ async function handleSeparate(msg) {
     }
     cleanAndNormalize(vocals, TARGET_PEAK);
     cleanAndNormalize(music, TARGET_PEAK);
+    diag('result-ready', 'frames=' + n + ' windows=' + winCount + ' cleaned=' + !!cleaned);
 
     const transfer = [vocals[0].buffer, vocals[1].buffer, music[0].buffer, music[1].buffer];
     post({
@@ -797,6 +836,7 @@ async function handleSeparate(msg) {
     }, transfer);
     post({ type: 'progress', stage: 'done', fraction: 1 });
   } catch (err) {
+    diag('worker-error', (err && err.message) ? err.message : String(err), { name: (err && err.name) || 'Error' });
     post({ type: 'error', message: (err && err.message) ? err.message : String(err), name: (err && err.name) || 'Error' });
   }
 }

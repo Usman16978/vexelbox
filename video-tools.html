@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-24-video-tools-31" />
+<meta name="vexelbox-build" content="2026-12-24-video-tools-32" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio guided flow: load a video or any link, extract voice as WAV/MP3, run Fast Clean or Ultra Clean AI vocal/music split, change the voice, shape music, add in-page background/character visuals, then mix and export a new video — all in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -486,8 +486,10 @@
 <script src="./handoff.js?v=1"></script>
 <script src="./nav.js?v=81"></script>
 <script src="./footer.js?v=78"></script>
+<script src="./diag.js?v=2"></script>
 <script>
 const $ = id => document.getElementById(id);
+function vxd(tag,msg,extra){ try{ if(window.VXDiag) VXDiag.add(tag,msg,extra); }catch(e){} }
 const FFMPEG_ESM='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/+esm';
 const CORE_JS='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js';
 const CORE_WASM='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm';
@@ -909,11 +911,12 @@ $('audioBtn').onclick=async()=>{
 (function () {
   const $ = (id) => document.getElementById(id);
   const AC = window.AudioContext || window.webkitAudioContext;
-  const SPLIT_WORKER_URL = new URL('./ai/vocalSeparator.worker.js?v=5', location.href).href;
+  const SPLIT_WORKER_URL = new URL('./ai/vocalSeparator.worker.js?v=6', location.href).href;
   const GPU_MODEL_URL = '/models/uvr-vocal-split.onnx';
   const CPU_MODEL_URL = '/models/uvr-vocal-split-fp32.onnx';
   const GPU_MODEL_BYTES = 33401864;
   const CPU_MODEL_BYTES = 66762490;
+  try { if (window.VXDiag) VXDiag.add('video-boot', 'worker=' + SPLIT_WORKER_URL + ' modelGpu=' + GPU_MODEL_URL + ' modelCpu=' + CPU_MODEL_URL + ' ort=/ai/ort/127/'); } catch (e) {}
   const VIS_MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const VIS_MP_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
   const VIS_SEG_SMALL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
@@ -2249,6 +2252,7 @@ $('audioBtn').onclick=async()=>{
     if (S.splitWorker && S.splitWorkerKey === key) return S.splitWorker;
     terminateSplitWorker();
     const w = new Worker(SPLIT_WORKER_URL, { type: 'module' });
+    vxd('worker', 'create url=' + SPLIT_WORKER_URL + ' key=' + key);
     S.splitWorker = w; S.splitWorkerKey = key; S.splitWarmKey = '';
     w.onmessage = (ev) => { if (S.splitWorker === w) onSplitMessage(ev); };
     w.onerror = (ev) => { if (S.splitWorker !== w) return; try { ev.preventDefault(); } catch (e) {} splitCrash(); };
@@ -2302,6 +2306,7 @@ $('audioBtn').onclick=async()=>{
     if (idle > limit) {
       const wasGpu = S.splitGpu;
       const canCpu = S.splitBusy && wasGpu && !S.splitCpuRetry && !!S.audioBuffer;
+      vxd('watchdog-timeout', 'stage=' + stage + ' idle=' + idle + ' limit=' + limit + ' gpu=' + wasGpu + ' canCpu=' + canCpu);
       if (S.splitBusy) {
         terminateSplitWorker();
         if (canCpu) retrySplitCpu();
@@ -2333,6 +2338,7 @@ $('audioBtn').onclick=async()=>{
       const w = ensureSplitWorker(splitWorkerKey(cfg));
       splitClearIdle(); S.splitStage = 'preparing-engine'; splitStartWatch();
       $('vsSplitBar').style.width = Math.max(parseFloat($('vsSplitBar').style.width) || 0, 6) + '%';
+      vxd('split-start', 'providers=' + cfg.providers.join(',') + ' model=' + cfg.modelUrl + ' bytes=' + cfg.modelBytes + ' sr=' + S.audioBuffer.sampleRate + ' samples=' + S.audioBuffer.length + ' ch=' + S.audioBuffer.numberOfChannels + ' retry=' + !!isCpuRetry);
       w.postMessage({
         type: 'separate', channels: [left, right], sampleRate: S.audioBuffer.sampleRate, modelUrl: cfg.modelUrl, modelName: 'UVR-MDX-NET-Voc_FT',
         executionProviders: cfg.providers, batchSize: 1, modelBytes: cfg.modelBytes
@@ -2344,8 +2350,13 @@ $('audioBtn').onclick=async()=>{
   }
   function onSplitMessage(ev) {
     const m = ev.data || {};
+    if (m.type === 'diag') { vxd('w:' + (m.tag || ''), m.msg || '', m.extra); return; }
     if (m.type === 'progress') {
       S.splitLastAt = Date.now(); S.splitStage = m.stage || '';
+      try {
+        const pk = m.stage + (m.stage === 'downloading-model' ? (':' + Math.round((Number(m.pct) || 0) / 10) * 10) : '') + (m.window ? (':' + m.window) : '');
+        if (window.__vxLastVProg !== pk || m.stage === 'fallback-cpu') { window.__vxLastVProg = pk; vxd('progress', m.stage, { fraction: Number(m.fraction) || 0, pct: m.pct, window: m.window, totalWindows: m.totalWindows, received: m.received, total: m.total }); }
+      } catch (e) {}
       const rawPct = Math.max(0, Math.min(100, Math.round((Number(m.fraction) || 0) * 100)));
       if (S.splitBusy) {
         const curBar = parseFloat($('vsSplitBar').style.width) || 0;
@@ -2398,6 +2409,7 @@ $('audioBtn').onclick=async()=>{
         const vocals = { left: new Float32Array(m.vocals.left), right: new Float32Array(m.vocals.right) };
         const music = { left: new Float32Array(m.music.left), right: new Float32Array(m.music.right) };
         S.stems = { vocals, music, sr }; S.stemEngine = 'uvr';
+        vxd('result', 'done frames=' + frames + ' sr=' + sr + ' windows=' + (m.windows || 0) + ' cleaned=' + !!m.cleaned);
         ['vocals', 'music'].forEach((k) => { if (S.stemUrls[k]) { revoke(S.stemUrls[k]); delete S.stemUrls[k]; } });
         clearMp3(['vocals', 'music'], ['vsVocalsMp3', 'vsMusicMp3']);
         const vUrl = URL.createObjectURL(encodeStereoWav(vocals.left, vocals.right, sr));
@@ -2421,6 +2433,7 @@ $('audioBtn').onclick=async()=>{
       return;
     }
     if (m.type === 'error') {
+      vxd('worker-error-msg', m.message || 'error', { name: m.name || '' });
       if (!S.splitBusy) return;
       const canCpu = S.splitGpu && !S.splitCpuRetry && !!S.audioBuffer;
       if (canCpu) { retrySplitCpu(); return; }
@@ -2737,6 +2750,7 @@ $('audioBtn').onclick=async()=>{
       try { audioBuf = await ac.decodeAudioData(ab.slice(0)); } finally { try { ac.close(); } catch (e) {} }
     } catch (e) { console.warn(e); $('vsReplMusicFile').disabled = false; $('vsReplMusicStop').classList.add('hide'); if (run === S.replRunId) st('vsReplMusicStatus', 'Could not decode that upload. Try MP3, WAV, M4A or MP4.', 'err'); return; }
     if (run !== S.replRunId) return;
+    vxd('repl-file', 'decoded name=' + (file.name || '') + ' size=' + (file.size || 0) + ' sr=' + audioBuf.sampleRate + ' len=' + audioBuf.length + ' ch=' + audioBuf.numberOfChannels);
     try {
       st('vsReplMusicStatus', 'Preparing your upload for AI music extraction...');
       if (run !== S.replRunId) return;
@@ -2747,6 +2761,7 @@ $('audioBtn').onclick=async()=>{
       const cfg = splitConfig();
       const w = new Worker(SPLIT_WORKER_URL, { type: 'module' });
       S.replWorker = w;
+      vxd('repl-start', 'providers=' + cfg.providers.join(',') + ' model=' + cfg.modelUrl + ' sr=' + audioBuf.sampleRate + ' len=' + audioBuf.length);
       $('vsReplMusicBar').style.width = '8%';
       st('vsReplMusicStatus', 'Preparing AI music extraction...');
       const result = await new Promise((resolve, reject) => {
@@ -2767,8 +2782,13 @@ $('audioBtn').onclick=async()=>{
         w.onmessage = (ev) => {
           const m = ev.data || {};
           if (run !== S.replRunId) { finish(new Error('stopped')); return; }
+          if (m.type === 'diag') { vxd('repl-w:' + (m.tag || ''), m.msg || '', m.extra); return; }
           if (m.type === 'progress') {
             lastTick = Date.now();
+            try {
+              const pk = 'repl:' + m.stage + (m.stage === 'downloading-model' ? (':' + Math.round((Number(m.pct) || 0) / 10) * 10) : '') + (m.window ? (':' + m.window) : '');
+              if (window.__vxLastRProg !== pk) { window.__vxLastRProg = pk; vxd('progress', m.stage, { fraction: Number(m.fraction) || 0, pct: m.pct, window: m.window, totalWindows: m.totalWindows, received: m.received, total: m.total }); }
+            } catch (e) {}
             const rawPct = Math.max(0, Math.min(100, Math.round((Number(m.fraction) || 0) * 100)));
             const curRB = parseFloat($('vsReplMusicBar').style.width) || 0;
             const setRB = (w) => { $('vsReplMusicBar').style.width = Math.max(curRB, Math.min(100, w)) + '%'; };
@@ -2795,10 +2815,11 @@ $('audioBtn').onclick=async()=>{
             return;
           }
           if (m.type === 'result') {
+            vxd('repl-result', 'done frames=' + (m.frames || 0) + ' sr=' + (m.sampleRate || 44100));
             finish(null, { music: { left: new Float32Array(m.music.left), right: new Float32Array(m.music.right) }, sr: Number(m.sampleRate) || 44100 });
             return;
           }
-          if (m.type === 'error') finish(new Error(m.message || 'AI music extraction failed.'));
+          if (m.type === 'error') { vxd('repl-error', m.message || 'AI music extraction failed.'); finish(new Error(m.message || 'AI music extraction failed.')); }
         };
         w.onerror = (ev) => { try { ev.preventDefault(); } catch (e) {} finish(new Error('AI music worker failed.')); };
         w.postMessage({ type: 'separate', channels: [left, right], sampleRate: audioBuf.sampleRate, modelUrl: cfg.modelUrl, modelName: 'UVR-MDX-NET-Voc_FT', executionProviders: cfg.providers, batchSize: 1, modelBytes: cfg.modelBytes }, [left.buffer, right.buffer]);

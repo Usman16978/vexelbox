@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-24-ringtone-38" />
+<meta name="vexelbox-build" content="2026-12-24-ringtone-39" />
 <title>Music &amp; Ringtone Studio — Cut, Split, Personalized Name Ringtones | VexelBox</title>
 <meta name="description" content="A private music studio in your browser: cut songs, split vocals with AI, auto-duck podcast voice over music, word-order reverse, sample backmask &amp; ghost swell, word-syllable melodies, closed-mouth humming and mood-based background music. WAV export, no upload." />
 <link rel="canonical" href="https://vexelbox.com/ringtone-maker" />
@@ -440,8 +440,10 @@
 <script src="./nav.js?v=81"></script>
 <script src="./footer.js?v=78"></script>
 <script src="./media-permission.js?v=2"></script>
+<script src="./diag.js?v=2"></script>
 <script>
 const $ = id => document.getElementById(id);
+function vxd(tag,msg,extra){ try{ if(window.VXDiag) VXDiag.add(tag,msg,extra); }catch(e){} }
 let audioCtx = null;
 let buffer = null;
 let lastFile = null;
@@ -831,12 +833,13 @@ function encodeWAV(data, sampleRate){
 
 /* ---------- AI vocal / music split (UVR MDX-Net model, background worker, safe one-chunk GPU) ---------- */
 /* Self-hosted UVR model strictly from /models/uvr-vocal-split.onnx (CPU fallback: /models/uvr-vocal-split-fp32.onnx) — zero external HF/CDN URLs. */
-const AI_WORKER_URL=new URL('./ai/vocalSeparator.worker.js?v=5', location.href).href;
+const AI_WORKER_URL=new URL('./ai/vocalSeparator.worker.js?v=6', location.href).href;
 const AI_MODEL_GPU_URL='/models/uvr-vocal-split.onnx';
 const AI_MODEL_CPU_URL='/models/uvr-vocal-split-fp32.onnx';
 const AI_MODEL_GPU_BYTES=33401864;
 const AI_MODEL_CPU_BYTES=66762490;
 const AI_UVR_MODEL='UVR-MDX-NET-Voc_FT';
+try{ if(window.VXDiag) VXDiag.add('ringtone-boot','worker='+AI_WORKER_URL+' modelGpu='+AI_MODEL_GPU_URL+' modelCpu='+AI_MODEL_CPU_URL+' ort=/ai/ort/127/'); }catch(e){}
 let aiBusy=false, aiStems=null, aiUrls=[];
 let aiWorker=null, aiWorkerGpu=false, aiWorkerKey='', aiWarmKey='', aiWarming=false, aiForceCpu=false;
 let aiRunToken=0, aiRunBuffer=null, aiAttemptCpu=false, aiIdleTimer=0, aiProgressMax=0;
@@ -865,8 +868,11 @@ async function aiHandleFile(f){
   if(!audioLike){ aiStatus('Choose an audio file (MP3/WAV/M4A).','err'); return; }
   $('aiName').textContent=f.name;
   $('aiResults').classList.add('hide'); aiStems=null; aiBar(0);
+  vxd('file','chosen name='+f.name+' size='+f.size+' type='+f.type);
   aiStatus('Loading '+f.name+'\u2026');
+  const __loadT0=performance.now();
   const ok=await load(f);
+  vxd('file',(ok?'decoded':'decode-failed')+' ms='+Math.round(performance.now()-__loadT0)+' sr='+(ok&&buffer?buffer.sampleRate:0)+' len='+(ok&&buffer?buffer.length:0)+' ch='+(ok&&buffer?buffer.numberOfChannels:0));
   if(ok){
     try{
       if(aiOrigUrl){ try{URL.revokeObjectURL(aiOrigUrl);}catch(e){} }
@@ -928,6 +934,7 @@ function aiEnsureWorker(key){
   if(aiWorker && aiWorkerKey===key) return aiWorker;
   aiTerminateWorker();
   const worker=new Worker(AI_WORKER_URL,{type:'module'});
+  vxd('worker','create url='+AI_WORKER_URL+' key='+key);
   aiWorker=worker; aiWorkerKey=key; aiWarmKey='';
   worker.onmessage=ev=>{ if(aiWorker===worker) aiOnWorkerMessage(ev); };
   worker.onerror=ev=>{ if(aiWorker!==worker) return; try{ev.preventDefault();}catch(e){} aiOnWorkerCrash((ev&&ev.message)||'AI worker crashed.'); };
@@ -952,6 +959,7 @@ function aiOnWorkerCrash(msg){
   const wasGpu=aiWorkerGpu;
   const wasBusy=aiBusy;
   const canCpu=wasGpu&&!aiAttemptCpu&&!!aiRunBuffer;
+  vxd('worker-crash','msg='+msg+' gpu='+wasGpu+' busy='+wasBusy+' canCpu='+canCpu);
   aiStopWatch(); aiTerminateWorker();
   if(wasBusy){
     if(canCpu){ aiAttemptCpu=true; aiForceCpu=true; aiStatus('Retrying...'); aiBar(8); aiStartWorkerRun(['wasm']); }
@@ -970,6 +978,7 @@ function aiWatchdog(){
   if(idle>limit){
     const wasGpu=aiWorkerGpu;
     const canCpu=aiBusy&&wasGpu&&!aiAttemptCpu&&!!aiRunBuffer;
+    vxd('watchdog-timeout','stage='+stage+' idle='+idle+' limit='+limit+' gpu='+wasGpu+' canCpu='+canCpu+' lastProg='+aiLastProgressAt);
     aiStopWatch(); aiTerminateWorker();
     if(aiBusy){
       if(canCpu){ aiAttemptCpu=true; aiForceCpu=true; aiStatus('Retrying...'); aiBar(8); aiStartWorkerRun(['wasm']); }
@@ -1000,6 +1009,7 @@ async function aiStartWorkerRun(providers){
     const key=aiProvidersKey(providers,cfg.batch,cfg.modelUrl);
     const worker=aiEnsureWorker(key);
     aiLastStage='preparing-engine'; aiLastProgressAt=Date.now(); aiStartWatch();
+    vxd('split-start','providers='+providers.join(',')+' model='+cfg.modelUrl+' bytes='+cfg.modelBytes+' sr='+aiRunBuffer.sampleRate+' samples='+aiRunBuffer.length+' ch='+aiRunBuffer.numberOfChannels+' key='+key);
     aiStatus('Preparing...'); aiBar(6);
     worker.postMessage({
       type:'separate', channels, sampleRate:aiRunBuffer.sampleRate, modelUrl:cfg.modelUrl, modelName:AI_UVR_MODEL,
@@ -1010,14 +1020,20 @@ async function aiStartWorkerRun(providers){
   }
 }
 function aiRetryCpu(){
+  vxd('retry-cpu','forceCpu retry with wasm fp32');
   aiForceCpu=true; aiAttemptCpu=true; aiStopWatch(); aiTerminateWorker();
   aiStatus('Retrying...'); aiBar(8);
   aiStartWorkerRun(['wasm']);
 }
 function aiOnWorkerMessage(ev){
   const m=ev.data||{};
+  if(m.type==='diag'){ vxd('w:'+(m.tag||''), m.msg||'', m.extra); return; }
   if(m.type==='progress'){
     aiLastProgressAt=Date.now(); aiLastStage=m.stage||'';
+    try{
+      const pk=m.stage+(m.stage==='downloading-model'?(':'+Math.round((Number(m.pct)||0)/10)*10):'')+(m.window?(':'+m.window):'');
+      if(!window.__vxLastProg || window.__vxLastProg!==pk || m.stage==='fallback-cpu'){ window.__vxLastProg=pk; vxd('progress', m.stage, {fraction:Number(m.fraction)||0,pct:m.pct,window:m.window,totalWindows:m.totalWindows,received:m.received,total:m.total}); }
+    }catch(e){}
     if(m.stage==='fallback-cpu'){
       aiWorkerGpu=false; aiForceCpu=true; aiAttemptCpu=true;
       if(aiBusy){ try{ aiStatus('Preparing CPU mode...'); const cur=parseFloat($('aiBar').style.width)||0; aiBar(Math.max(cur,8)); }catch(e){} }
@@ -1071,6 +1087,7 @@ function aiOnWorkerMessage(ev){
       const vocals={left:new Float32Array(m.vocals.left),right:new Float32Array(m.vocals.right)};
       const music={left:new Float32Array(m.music.left),right:new Float32Array(m.music.right)};
       aiStems={vocals,music,sr:m.sampleRate||44100,mode:'uvr'};
+      vxd('result','done frames='+len+' sr='+(m.sampleRate||44100)+' windows='+(m.windows||0)+' cleaned='+!!m.cleaned);
       vxStopAllMedia();
       aiUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
       aiResetMp3();
@@ -1091,6 +1108,7 @@ function aiOnWorkerMessage(ev){
     return;
   }
   if(m.type==='error'){
+    vxd('worker-error-msg', m.message||'error', {name:m.name||''});
     if(!aiBusy) return;
     const wasGpu=aiWorkerGpu;
     const canCpu=wasGpu&&!aiAttemptCpu&&!!aiRunBuffer;
