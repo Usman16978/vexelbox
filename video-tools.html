@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-24-video-tools-28" />
+<meta name="vexelbox-build" content="2026-12-24-video-tools-29" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio guided flow: load a video or any link, extract voice as WAV/MP3, run Fast Clean or Ultra Clean AI vocal/music split, change the voice, shape music, add in-page background/character visuals, then mix and export a new video — all in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -909,7 +909,7 @@ $('audioBtn').onclick=async()=>{
 (function () {
   const $ = (id) => document.getElementById(id);
   const AC = window.AudioContext || window.webkitAudioContext;
-  const SPLIT_WORKER_URL = new URL('./ai/vocalSeparator.worker.js?v=2', location.href).href;
+  const SPLIT_WORKER_URL = new URL('./ai/vocalSeparator.worker.js?v=3', location.href).href;
   const GPU_MODEL_URL = '/models/uvr-vocal-split.onnx';
   const CPU_MODEL_URL = '/models/uvr-vocal-split-fp32.onnx';
   const GPU_MODEL_BYTES = 33401864;
@@ -2212,17 +2212,28 @@ $('audioBtn').onclick=async()=>{
   }
 
   /* ---------- Inline AI Vocal / Music split (UVR MDX-Net worker) ---------- */
+  function isMobileSplitDevice() {
+    try {
+      const ua = (navigator && navigator.userAgent) || '';
+      return /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua)
+        || ((navigator.maxTouchPoints || 0) > 1 && /Macintosh/i.test(ua))
+        || Math.min((typeof screen !== 'undefined' && screen.width) || 9999, (typeof screen !== 'undefined' && screen.height) || 9999) < 720;
+    } catch (e) { return false; }
+  }
   function resolveSplitProviders() {
     if (S.splitForceCpu || S.splitAttemptCpu) return ['wasm'];
     if (typeof navigator === 'undefined' || !navigator.gpu) return ['wasm'];
-    return ['webgpu', 'wasm'];
+    /* Mobile: single WebGPU provider so ORT never silently mixes fp16 with slow WASM fallback. */
+    return isMobileSplitDevice() ? ['webgpu'] : ['webgpu', 'wasm'];
   }
   function splitConfig(providers) {
-    const list = providers || ((!S.splitForceCpu && typeof navigator !== 'undefined' && !!navigator.gpu) ? ['webgpu', 'wasm'] : ['wasm']);
+    const list = providers || ((!S.splitForceCpu && typeof navigator !== 'undefined' && !!navigator.gpu) ? resolveSplitProviders() : ['wasm']);
     const gpu = list.indexOf('webgpu') >= 0;
-    return gpu
-      ? { providers: ['webgpu', 'wasm'], gpu: true, modelUrl: GPU_MODEL_URL, modelBytes: GPU_MODEL_BYTES }
-      : { providers: ['wasm'], gpu: false, modelUrl: CPU_MODEL_URL, modelBytes: CPU_MODEL_BYTES };
+    if (gpu) {
+      const gpuProviders = isMobileSplitDevice() ? ['webgpu'] : ['webgpu', 'wasm'];
+      return { providers: gpuProviders, gpu: true, modelUrl: GPU_MODEL_URL, modelBytes: GPU_MODEL_BYTES };
+    }
+    return { providers: ['wasm'], gpu: false, modelUrl: CPU_MODEL_URL, modelBytes: CPU_MODEL_BYTES };
   }
   function splitWorkerKey(cfg) { return cfg.providers.join(',') + '|b1|' + cfg.modelUrl; }
   function splitStopWatch() { if (S.splitWatchTimer) { clearInterval(S.splitWatchTimer); S.splitWatchTimer = 0; } }
@@ -2285,8 +2296,9 @@ $('audioBtn').onclick=async()=>{
     if (!S.splitBusy && !S.splitWarming) return;
     const idle = Date.now() - S.splitLastAt, stage = S.splitStage || '';
     if (stage === 'downloading-model') return;
+    const mob = isMobileSplitDevice();
     const starting = (stage === 'preparing-engine' || stage === 'starting-engine' || stage === 'model-cached');
-    const limit = starting ? 90000 : (S.splitGpu ? 90000 : 300000);
+    const limit = starting ? (mob ? 60000 : 90000) : (S.splitGpu ? (mob ? 45000 : 90000) : 300000);
     if (idle > limit) {
       const wasGpu = S.splitGpu;
       const canCpu = S.splitBusy && wasGpu && !S.splitCpuRetry && !!S.audioBuffer;
@@ -2338,6 +2350,11 @@ $('audioBtn').onclick=async()=>{
       if (S.splitBusy) {
         const curBar = parseFloat($('vsSplitBar').style.width) || 0;
         const setBar = (w) => { $('vsSplitBar').style.width = Math.max(curBar, Math.min(100, w)) + '%'; };
+        if (m.stage === 'fallback-cpu') {
+          S.splitGpu = false; S.splitForceCpu = true; S.splitAttemptCpu = true;
+          st('vsSplitStatus', 'Preparing CPU mode...');
+          return;
+        }
         if (m.stage === 'downloading-model') {
           const dp = Number(m.pct) || rawPct;
           st('vsSplitStatus', 'Preparing Fast Clean... ' + dp + '%'); setBar(3 + dp * 0.15);
@@ -2733,9 +2750,9 @@ $('audioBtn').onclick=async()=>{
       $('vsReplMusicBar').style.width = '8%';
       st('vsReplMusicStatus', 'Preparing AI music extraction...');
       const result = await new Promise((resolve, reject) => {
-        let done = false, lastTick = Date.now();
+        let done = false, lastTick = Date.now(), cpuMode = false;
         const watchdog = setInterval(() => {
-          if (Date.now() - lastTick > 75000) finish(new Error('music extraction is taking too long'));
+          if (Date.now() - lastTick > (cpuMode ? 300000 : 75000)) finish(new Error('music extraction is taking too long'));
         }, 3000);
         const finish = (err, val) => {
           if (done) return; done = true;
@@ -2755,6 +2772,11 @@ $('audioBtn').onclick=async()=>{
             const rawPct = Math.max(0, Math.min(100, Math.round((Number(m.fraction) || 0) * 100)));
             const curRB = parseFloat($('vsReplMusicBar').style.width) || 0;
             const setRB = (w) => { $('vsReplMusicBar').style.width = Math.max(curRB, Math.min(100, w)) + '%'; };
+            if (m.stage === 'fallback-cpu') {
+              cpuMode = true;
+              st('vsReplMusicStatus', 'Preparing CPU mode...');
+              return;
+            }
             if (m.stage === 'downloading-model') {
               const dp = Number(m.pct) || rawPct;
               st('vsReplMusicStatus', 'Preparing... ' + dp + '%'); setRB(8 + dp * 0.16);

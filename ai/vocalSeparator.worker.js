@@ -205,12 +205,48 @@ function resampleChannel(input, from, to) {
   return out;
 }
 
+const CPU_MODEL_URL = '/models/uvr-vocal-split-fp32.onnx';
+const CPU_MODEL_BYTES = 66762490;
+function workerIsMobile() {
+  try {
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    return /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua)
+      || ((typeof navigator !== 'undefined' && (navigator.maxTouchPoints || 0) > 1) && /Macintosh/i.test(ua));
+  } catch (e) { return false; }
+}
+async function assertWebGpuReady() {
+  if (typeof navigator === 'undefined' || !navigator.gpu || typeof navigator.gpu.requestAdapter !== 'function') {
+    throw new Error('WebGPU is not supported in this browser.');
+  }
+  let adapter = null;
+  try { adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); } catch (e) {}
+  if (!adapter) { try { adapter = await navigator.gpu.requestAdapter(); } catch (e) {} }
+  if (!adapter) throw new Error('WebGPU adapter is unavailable on this device.');
+}
+
 /* ---------------- ONNX Runtime separator initialization ---------------- */
-async function getSeparator(opts) {
-  const modelUrl = String(opts.modelUrl || DEFAULT_MODEL_URL);
+async function getSeparator(opts, gpuRetried) {
+  let modelUrl = String(opts.modelUrl || DEFAULT_MODEL_URL);
+  let modelBytes = opts.modelBytes;
   const providers = Array.isArray(opts.executionProviders) && opts.executionProviders.length
-    ? opts.executionProviders
-    : ['webgpu', 'wasm'];
+    ? opts.executionProviders.slice()
+    : (workerIsMobile() ? ['webgpu'] : ['webgpu', 'wasm']);
+  const wantsGpu = providers.indexOf('webgpu') >= 0;
+  if (wantsGpu) {
+    /* Mobile WebGPU can silently stall/fall back to WASM with an fp16 model if no adapter is
+     * usable. Probe the adapter first; if unavailable, switch to the fp32 CPU model right away. */
+    let gpuOk = true;
+    if (workerIsMobile()) {
+      try { await assertWebGpuReady(); } catch (e) { gpuOk = false; }
+    }
+    if (!gpuOk) {
+      if (gpuRetried) throw new Error('WebGPU is unavailable on this device.');
+      post({ type: 'progress', stage: 'fallback-cpu', fraction: 0, reason: 'WebGPU adapter unavailable' });
+      return await getSeparator(Object.assign({}, opts, {
+        executionProviders: ['wasm'], modelUrl: CPU_MODEL_URL, modelBytes: CPU_MODEL_BYTES
+      }), true);
+    }
+  }
   /* Always one chunk per forward pass: batchSize > 1 overloads integrated GPUs and can freeze the laptop. */
   const batchSize = 1;
   const key = modelUrl + '|' + providers.join(',') + '|b' + batchSize;
@@ -261,6 +297,13 @@ async function getSeparator(opts) {
   } catch (err) {
     try { URL.revokeObjectURL(modelObjUrl); } catch (e) {}
     try { if (separator && separator.model && separator.model.dispose) separator.model.dispose(); } catch (e) {}
+    activeSeparator = null; activeKey = '';
+    if (wantsGpu && !gpuRetried) {
+      post({ type: 'progress', stage: 'fallback-cpu', fraction: 0, reason: (err && err.message) || 'GPU initialization failed' });
+      return await getSeparator(Object.assign({}, opts, {
+        executionProviders: ['wasm'], modelUrl: CPU_MODEL_URL, modelBytes: CPU_MODEL_BYTES
+      }), true);
+    }
     throw err;
   }
   try { URL.revokeObjectURL(modelObjUrl); } catch (e) {}
