@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-24-video-tools-29" />
+<meta name="vexelbox-build" content="2026-12-24-video-tools-31" />
 <title>Video Studio — Extract Voice, AI Vocal Split, Voice Changer &amp; Compressor | VexelBox</title>
 <meta name="description" content="Video Studio guided flow: load a video or any link, extract voice as WAV/MP3, run Fast Clean or Ultra Clean AI vocal/music split, change the voice, shape music, add in-page background/character visuals, then mix and export a new video — all in your browser." />
 <link rel="canonical" href="https://vexelbox.com/video-tools" />
@@ -909,7 +909,7 @@ $('audioBtn').onclick=async()=>{
 (function () {
   const $ = (id) => document.getElementById(id);
   const AC = window.AudioContext || window.webkitAudioContext;
-  const SPLIT_WORKER_URL = new URL('./ai/vocalSeparator.worker.js?v=3', location.href).href;
+  const SPLIT_WORKER_URL = new URL('./ai/vocalSeparator.worker.js?v=5', location.href).href;
   const GPU_MODEL_URL = '/models/uvr-vocal-split.onnx';
   const CPU_MODEL_URL = '/models/uvr-vocal-split-fp32.onnx';
   const GPU_MODEL_BYTES = 33401864;
