@@ -1,4 +1,4 @@
-"""Stealth global hotkey: Ctrl + Alt + Shift + R (RegisterHotKey with GetAsyncKeyState fallback)."""
+"""Stealth global hotkey: Ctrl + Alt + S (RegisterHotKey with GetAsyncKeyState fallback)."""
 from __future__ import annotations
 
 import ctypes
@@ -15,7 +15,7 @@ WM_QUIT = 0x0012
 VK_CONTROL = 0x11
 VK_MENU = 0x12
 VK_SHIFT = 0x10
-VK_R = 0x52
+VK_S = 0x53
 HOTKEY_ID = 0x5658
 
 
@@ -48,7 +48,7 @@ class HotkeyListener:
         self._thread_id = ctypes.windll.kernel32.GetCurrentThreadId()
         ok = False
         try:
-            ok = bool(user32.RegisterHotKey(None, HOTKEY_ID, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_R))
+            ok = bool(user32.RegisterHotKey(None, HOTKEY_ID, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_S))
         except Exception:
             ok = False
         if ok:
@@ -79,8 +79,7 @@ class HotkeyListener:
             try:
                 down = bool(user32.GetAsyncKeyState(VK_CONTROL) & 0x8000 and
                             user32.GetAsyncKeyState(VK_MENU) & 0x8000 and
-                            user32.GetAsyncKeyState(VK_SHIFT) & 0x8000 and
-                            user32.GetAsyncKeyState(VK_R) & 0x8000)
+                            user32.GetAsyncKeyState(VK_S) & 0x8000)
                 if down and not was_down:
                     self._fire()
                 was_down = down

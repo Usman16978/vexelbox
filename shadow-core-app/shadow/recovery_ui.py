@@ -123,8 +123,43 @@ table.tree tr:hover td{background:#F8FAFC}
 .thumb{max-width:100%;border-radius:10px;border:1px solid #E2E8F0;background:#fff;display:block;margin:0 auto 12px}
 .ver-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #F1F5F9;flex-wrap:wrap}
 .ver-row:last-child{border-bottom:0}
-@media(max-width:1100px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.layout{grid-template-columns:1fr}.side{position:static;max-height:none}}
-@media(max-width:640px){.page{padding:14px 12px 30px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar{padding:12px 14px}.tree-wrap{max-height:none}.hide-sm{display:none}}
+/* ---- advanced palette + polish (v2) ---- */
+body{background:#F5F7FB;background-image:radial-gradient(1100px 420px at 8% -10%,rgba(37,99,235,.10),transparent 60%),radial-gradient(900px 380px at 100% -20%,rgba(124,58,237,.08),transparent 55%);background-attachment:fixed;-webkit-font-smoothing:antialiased}
+.topbar{background:rgba(255,255,255,.86);backdrop-filter:blur(14px);border-bottom:1px solid #E2E8F0}
+.logo{background:linear-gradient(140deg,#1E293B 0%,#0F172A 45%,#1D4ED8 135%);box-shadow:0 6px 16px rgba(29,78,216,.28);width:38px;height:38px;border-radius:12px}
+.btn{box-shadow:0 1px 2px rgba(15,23,42,.05);display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:#0F172A;border-color:#0F172A;box-shadow:0 4px 12px rgba(15,23,42,.2)}
+.btn.primary:hover{background:#1E293B}
+.btn.green{background:linear-gradient(135deg,#059669,#0D9488);border-color:transparent;box-shadow:0 6px 16px rgba(5,150,105,.26)}
+.btn.green:hover{filter:brightness(1.05);background:linear-gradient(135deg,#059669,#0D9488)}
+.btn.ghost{background:#FFFFFF}
+input[type=text]:focus,input[type=password]:focus,input[type=search]:focus,select:focus{border-color:#2563EB;box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+.panel{background:#FFFFFF;box-shadow:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04)}
+.panel h3{font-weight:750;display:flex;align-items:center;gap:6px}
+.stat{background:#FFFFFF;box-shadow:0 1px 2px rgba(15,23,42,.05);border-left:4px solid #2563EB;transition:.18s}
+.stat:nth-child(2){border-left-color:#7C3AED}.stat:nth-child(3){border-left-color:#059669}.stat:nth-child(4){border-left-color:#0D9488}.stat:nth-child(5){border-left-color:#D97706}.stat:nth-child(6){border-left-color:#64748B}
+.stat:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(15,23,42,.08);border-color:#CBD5E1}
+.savedbar{background:linear-gradient(120deg,#FFFFFF 0%,#F0FDF4 60%,#ECFEFF 100%);box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.progress i{background:linear-gradient(90deg,#059669,#14B8A6);border-radius:999px}
+.progress i.proxy{background:linear-gradient(90deg,#F59E0B,#F97316)}
+.src{border-radius:13px;transition:.16s}
+.src:hover{transform:translateY(-1px);box-shadow:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04)}
+.src.on{border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.13);background:linear-gradient(180deg,#FFFFFF,#F8FBFF)}
+.chip{font-weight:650}
+.tabs{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:11px;padding:3px}
+.tabs button{border-radius:8px}
+.tabs button.on{background:#0F172A;box-shadow:0 3px 8px rgba(15,23,42,.2)}
+.tree-wrap{border-radius:14px}
+table.tree th{background:#F8FAFC;padding:10px 12px;font-weight:700}
+table.tree td{padding:8px 12px}
+.pill-btn{box-shadow:0 1px 2px rgba(15,23,42,.05);transition:.15s}
+.pill-btn:hover{transform:translateY(-1px)}
+.login-wrap{background:radial-gradient(900px 480px at 15% 0%,rgba(37,99,235,.16),transparent 60%),radial-gradient(800px 460px at 100% 100%,rgba(124,58,237,.14),transparent 55%),linear-gradient(180deg,#F8FAFC,#EEF2F7)}
+.login-card{background:rgba(255,255,255,.94);border-radius:24px;box-shadow:0 24px 60px rgba(15,23,42,.14);backdrop-filter:blur(10px)}
+.login-card .big-logo{background:linear-gradient(140deg,#1E293B 0%,#0F172A 45%,#1D4ED8 140%);box-shadow:0 10px 24px rgba(29,78,216,.3);width:54px;height:54px;border-radius:16px;font-size:20px}
+.modal-back{background:rgba(15,23,42,.42);backdrop-filter:blur(4px)}
+.modal{border-radius:20px;box-shadow:0 24px 60px rgba(15,23,42,.14)}
 </style>
 </head>
 <body>
@@ -137,7 +172,7 @@ table.tree tr:hover td{background:#F8FAFC}
     <div class="field hidden" id="pw2Field"><label for="pw2">Confirm Password</label><input type="password" id="pw2" autocomplete="new-password" placeholder="Repeat master password"></div>
     <div class="err" id="loginErr"></div>
     <button class="btn primary" id="loginBtn" style="width:100%;padding:11px">Unlock Portal</button>
-    <div class="note" id="loginNote" style="margin-top:12px">Access is only available for 127.0.0.1 after pressing Ctrl + Alt + Shift + R.</div>
+    <div class="note" id="loginNote" style="margin-top:12px">Access is only available for 127.0.0.1 after pressing Ctrl + Alt + S.</div>
   </div>
 </div>
 

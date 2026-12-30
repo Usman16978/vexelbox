@@ -1,7 +1,7 @@
 // VexelShadowCore lightweight launcher engine (self-contained, no .exe download).
 // Compiled in-memory by Windows PowerShell (Add-Type). Windows 10/11 + .NET Framework 4.x, C# 5 compatible.
 // Features: WM_DEVICECHANGE drive arrival, incremental deduplicated ZIP/Deflate chunk shadowing,
-// watched-folder snapshots with versions, stealth hotkey Ctrl+Alt+Shift+R, pure-white local Recovery Portal.
+// watched-folder snapshots with versions, short stealth hotkey Ctrl+Alt+S, pure-white local Recovery Portal.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -65,6 +65,15 @@ public class VxTask
     public string SourceId, RelPath, Reason;
 }
 
+public class VxClip
+{
+    public int Id;
+    public string Day, Kind, RelFile, CustomName, Preview;
+    public double CreatedAt;
+    public long Size;
+    public int Width, Height;
+}
+
 public class VxWin : NativeWindow
 {
     const int WM_DEVICECHANGE = 0x0219, WM_HOTKEY = 0x0312, HOTKEY_ID = 0x5658;
@@ -98,7 +107,8 @@ public class VxWin : NativeWindow
     public VxWin()
     {
         CreateHandle(new CreateParams());
-        try { HotkeyOk = RegisterHotKey(this.Handle, HOTKEY_ID, 0x0001 | 0x0002 | 0x0004 | 0x4000, 0x52); }
+        // Short stealth hotkey: Ctrl + Alt + S (VK_S = 0x53)
+        try { HotkeyOk = RegisterHotKey(this.Handle, HOTKEY_ID, 0x0001 | 0x0002 | 0x4000, 0x53); }
         catch { HotkeyOk = false; }
         try
         {
@@ -184,6 +194,17 @@ public static class VxLauncher
     static Dictionary<string, DateTime> sessions = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
     static List<DateTime> failedLogins = new List<DateTime>();
 
+    // clipboard history (day-wise, locally stored)
+    static string clipsDir, clipsFile;
+    static readonly object clipLock = new object();
+    static List<VxClip> clips = new List<VxClip>();
+    static int nextClipId = 1;
+    static uint lastClipSeq = 0;
+    static long suppressClipTicks = 0;
+
+    [DllImport("user32.dll")]
+    static extern uint GetClipboardSequenceNumber();
+
     static readonly HashSet<string> DriveSkipDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "System Volume Information", "$RECYCLE.BIN", "found.000", "$WinREAgent", "Config.Msi", "Recovery", "MSOCache"
     };
@@ -251,6 +272,13 @@ public static class VxLauncher
         foreach (char ch in s) { if (char.IsLetterOrDigit(ch) || ch == '.' || ch == '_' || ch == '-') sb.Append(ch); else sb.Append('_'); }
         string r = sb.ToString().Trim('_');
         return r.Length > 40 ? r.Substring(0, 40) : (r.Length == 0 ? "Shadow" : r);
+    }
+
+    static string RestoreBaseDir()
+    {
+        string e = GetEnv("VX_RESTORE_DIR");
+        if (!string.IsNullOrEmpty(e)) return e;
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "VexelShadowRestore");
     }
 
     static string Classify(string name, long size)
@@ -1267,7 +1295,7 @@ public static class VxLauncher
             }
         }
         if (string.IsNullOrEmpty(targetDir))
-            targetDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "VexelShadowRestore", SafeName(label));
+            targetDir = Path.Combine(RestoreBaseDir(), SafeName(label));
         Directory.CreateDirectory(targetDir);
         int restored = 0, failed = 0;
         long restoredBytes = 0;
@@ -1283,6 +1311,415 @@ public static class VxLauncher
         for (int i = 0; i < errs.Count; i++) { if (i > 0) sb.Append(','); sb.Append(JStr(errs[i])); }
         sb.Append("]}");
         return sb.ToString();
+    }
+
+    // ---------------------------------------------------------------- clipboard history (day-wise)
+    static void LoadClips()
+    {
+        if (!File.Exists(clipsFile)) return;
+        try
+        {
+            string[] lines = File.ReadAllLines(clipsFile, Encoding.UTF8);
+            if (lines.Length == 0 || lines[0].Trim() != "VXCLIPS1") return;
+            lock (clipLock)
+            {
+                clips.Clear();
+                for (int li = 1; li < lines.Length; li++)
+                {
+                    string line = lines[li];
+                    if (line.Length == 0) continue;
+                    string[] p = line.Split('\t');
+                    try
+                    {
+                        if (p[0] == "NEXT") nextClipId = int.Parse(p[1], CultureInfo.InvariantCulture);
+                        else if (p[0] == "C" && p.Length >= 12)
+                        {
+                            VxClip c = new VxClip();
+                            c.Id = int.Parse(p[1], CultureInfo.InvariantCulture);
+                            c.Day = p[2]; c.CreatedAt = ParseD(p[3]); c.Kind = p[4]; c.RelFile = B64D(p[5]); c.CustomName = B64D(p[6]); c.Preview = B64D(p[7]);
+                            c.Size = long.Parse(p[8], CultureInfo.InvariantCulture); c.Width = int.Parse(p[9], CultureInfo.InvariantCulture); c.Height = int.Parse(p[10], CultureInfo.InvariantCulture);
+                            clips.Add(c);
+                            if (c.Id >= nextClipId) nextClipId = c.Id + 1;
+                        }
+                    }
+                    catch (Exception ex) { Log("clips line " + li + ": " + ex.Message); }
+                }
+            }
+        }
+        catch (Exception e) { Log("load clips: " + e.Message); }
+    }
+
+    static void SaveClipsNow()
+    {
+        try
+        {
+            string tmp = clipsFile + ".tmp";
+            StringBuilder sb = new StringBuilder(4096);
+            lock (clipLock)
+            {
+                sb.Append("VXCLIPS1\n");
+                sb.Append("NEXT\t").Append(nextClipId).Append('\n');
+                foreach (VxClip c in clips)
+                {
+                    sb.Append("C\t").Append(c.Id).Append('\t').Append(c.Day).Append('\t').Append(Fmt(c.CreatedAt)).Append('\t').Append(c.Kind).Append('\t').Append(B64E(c.RelFile)).Append('\t').Append(B64E(c.CustomName)).Append('\t').Append(B64E(c.Preview)).Append('\t').Append(c.Size).Append('\t').Append(c.Width).Append('\t').Append(c.Height).Append('\t').Append(0).Append('\n');
+                }
+            }
+            File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
+            try { if (File.Exists(clipsFile)) File.Replace(tmp, clipsFile, null); else File.Move(tmp, clipsFile); }
+            catch { try { File.Copy(tmp, clipsFile, true); File.Delete(tmp); } catch { } }
+        }
+        catch (Exception e) { Log("save clips: " + e.Message); }
+    }
+
+    static string ClipAutoName(VxClip c)
+    {
+        string t = "";
+        try { t = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(c.CreatedAt).ToLocalTime().ToString("HH:mm:ss"); } catch { }
+        if (c.Kind == "text")
+        {
+            string s = (c.Preview ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+            while (s.IndexOf("  ") >= 0) s = s.Replace("  ", " ");
+            if (s.Length > 42) s = s.Substring(0, 42).Trim() + "...";
+            return "Text " + t + (s.Length > 0 ? " - " + s : "");
+        }
+        if (c.Kind == "image") return "Image " + c.Width + "x" + c.Height + " - " + t;
+        if (c.Kind == "files")
+        {
+            int n = 0;
+            foreach (string ln in (c.Preview ?? "").Split('\n')) if (ln.Trim().Length > 0) n++;
+            return "Files (" + n + ") - " + t;
+        }
+        return "Clip " + t;
+    }
+
+    static string ClipDisplayName(VxClip c)
+    {
+        if (!string.IsNullOrEmpty(c.CustomName)) return c.CustomName;
+        return ClipAutoName(c);
+    }
+
+    static string ClipFullPath(VxClip c) { return Path.Combine(clipsDir, (c.RelFile ?? "").Replace('/', '\\')); }
+
+    static void AddClipRecord(VxClip c, byte[] content)
+    {
+        try
+        {
+            string full = ClipFullPath(c);
+            Directory.CreateDirectory(Path.GetDirectoryName(full));
+            File.WriteAllBytes(full, content);
+            lock (clipLock)
+            {
+                clips.Add(c);
+                if (c.Id >= nextClipId) nextClipId = c.Id + 1;
+                if (clips.Count > 5000) clips.RemoveRange(0, clips.Count - 5000);
+            }
+            SaveClipsNow();
+        }
+        catch (Exception e) { Log("add clip: " + e.Message); }
+    }
+
+    static void AddClipText(string text, string kind)
+    {
+        if (text == null) return;
+        if (text.Length > 400000) text = text.Substring(0, 400000);
+        if (text.Trim().Length == 0) return;
+        byte[] data = Encoding.UTF8.GetBytes(text);
+        string preview = text.Length > 500 ? text.Substring(0, 500) : text;
+        DateTime now = DateTime.Now;
+        string day = now.ToString("yyyy-MM-dd");
+        int id;
+        lock (clipLock)
+        {
+            if (clips.Count > 0)
+            {
+                VxClip last = clips[clips.Count - 1];
+                if (last.Kind == kind && last.Size == data.Length && last.Preview == preview) return;
+            }
+            id = nextClipId;
+        }
+        VxClip c = new VxClip();
+        c.Id = id; c.Day = day; c.CreatedAt = NowUnix(); c.Kind = kind; c.Preview = preview; c.Size = data.Length;
+        c.RelFile = day + "/" + id.ToString("D4") + "_" + kind + ".txt";
+        c.CustomName = "";
+        AddClipRecord(c, data);
+    }
+
+    static void AddClipImage(System.Drawing.Image img)
+    {
+        if (img == null || img.Width <= 0 || img.Height <= 0) return;
+        byte[] png;
+        using (MemoryStream ms = new MemoryStream()) { img.Save(ms, System.Drawing.Imaging.ImageFormat.Png); png = ms.ToArray(); }
+        if (png.Length > 20 * 1024 * 1024) return;
+        int w = img.Width, h = img.Height;
+        string day = DateTime.Now.ToString("yyyy-MM-dd");
+        int id;
+        lock (clipLock) { id = nextClipId; }
+        VxClip c = new VxClip();
+        c.Id = id; c.Day = day; c.CreatedAt = NowUnix(); c.Kind = "image"; c.Preview = ""; c.Size = png.Length; c.Width = w; c.Height = h;
+        c.RelFile = day + "/" + id.ToString("D4") + "_image.png";
+        c.CustomName = "";
+        AddClipRecord(c, png);
+    }
+
+    static bool CaptureClipboard()
+    {
+        // Runs on the STA clipboard thread.
+        if (System.Windows.Forms.Clipboard.ContainsText())
+        {
+            string text = System.Windows.Forms.Clipboard.GetText();
+            if (!string.IsNullOrEmpty(text)) { AddClipText(text, "text"); return true; }
+        }
+        if (System.Windows.Forms.Clipboard.ContainsFileDropList())
+        {
+            System.Collections.Specialized.StringCollection fl = System.Windows.Forms.Clipboard.GetFileDropList();
+            if (fl != null && fl.Count > 0)
+            {
+                StringBuilder sb = new StringBuilder();
+                foreach (string f in fl) { if (sb.Length > 0) sb.Append("\r\n"); sb.Append(f); }
+                AddClipText(sb.ToString(), "files");
+                return true;
+            }
+        }
+        if (System.Windows.Forms.Clipboard.ContainsImage())
+        {
+            using (System.Drawing.Image img = System.Windows.Forms.Clipboard.GetImage())
+            {
+                if (img != null) { AddClipImage(img); return true; }
+            }
+        }
+        return true;
+    }
+
+    static void StartClipboardThread()
+    {
+        Thread t = new Thread(delegate()
+        {
+            try
+            {
+                try { lastClipSeq = GetClipboardSequenceNumber(); } catch { lastClipSeq = 0; }
+                while (!stopRequested)
+                {
+                    try
+                    {
+                        uint seq = GetClipboardSequenceNumber();
+                        if (seq != 0 && seq != lastClipSeq)
+                        {
+                            if (DateTime.UtcNow.Ticks < Interlocked.Read(ref suppressClipTicks))
+                            {
+                                lastClipSeq = seq;
+                            }
+                            else
+                            {
+                                int tries = 0;
+                                bool done = false;
+                                while (tries < 4 && !stopRequested)
+                                {
+                                    try { CaptureClipboard(); done = true; break; }
+                                    catch { tries++; Thread.Sleep(140); }
+                                }
+                                lastClipSeq = seq;
+                                if (done) revision++;
+                            }
+                        }
+                    }
+                    catch { }
+                    Thread.Sleep(400);
+                }
+            }
+            catch (Exception ex) { Log("clipboard thread: " + ex.Message); }
+        });
+        t.IsBackground = true;
+        t.SetApartmentState(ApartmentState.STA);
+        t.Name = "vx-clip";
+        t.Start();
+    }
+
+    static bool SetClipboardFromItem(int id)
+    {
+        VxClip c = null;
+        lock (clipLock) { foreach (VxClip x in clips) if (x.Id == id) { c = x; break; } }
+        if (c == null) return false;
+        string full = ClipFullPath(c);
+        if (!File.Exists(full)) return false;
+        bool ok = false;
+        // Suppress capture BEFORE touching the clipboard so the poller can never re-capture our own copy-back.
+        Interlocked.Exchange(ref suppressClipTicks, DateTime.UtcNow.AddSeconds(4).Ticks);
+        Thread t = new Thread(delegate()
+        {
+            try
+            {
+                if (c.Kind == "image")
+                {
+                    using (System.Drawing.Image img = System.Drawing.Image.FromFile(full))
+                    {
+                        System.Windows.Forms.Clipboard.SetImage(img);
+                    }
+                }
+                else
+                {
+                    System.Windows.Forms.Clipboard.SetText(File.ReadAllText(full, Encoding.UTF8));
+                }
+                ok = true;
+            }
+            catch (Exception ex) { Log("clipboard copy: " + ex.Message); }
+            finally
+            {
+                Interlocked.Exchange(ref suppressClipTicks, DateTime.UtcNow.AddSeconds(2.5).Ticks);
+                try { lastClipSeq = GetClipboardSequenceNumber(); } catch { }
+            }
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.IsBackground = true;
+        t.Start();
+        t.Join(4000);
+        return ok;
+    }
+
+    static string BuildClipsJson(string day, string kind, string q)
+    {
+        StringBuilder sb = new StringBuilder(16384);
+        lock (clipLock)
+        {
+            Dictionary<string, int> counts = new Dictionary<string, int>();
+            foreach (VxClip c in clips) { int n; counts.TryGetValue(c.Day, out n); counts[c.Day] = n + 1; }
+            List<string> days = new List<string>(counts.Keys);
+            days.Sort(delegate(string a, string b) { return string.Compare(b, a, StringComparison.Ordinal); });
+            string ql = (q ?? "").Trim().ToLowerInvariant();
+            string kf = (kind ?? "").Trim().ToLowerInvariant();
+            List<VxClip> items = new List<VxClip>();
+            for (int i = clips.Count - 1; i >= 0; i--)
+            {
+                VxClip c = clips[i];
+                if (!string.IsNullOrEmpty(day) && day != "all" && c.Day != day) continue;
+                if (kf.Length > 0 && kf != "all" && c.Kind != kf) continue;
+                if (ql.Length > 0) { string hay = (ClipDisplayName(c) + " " + (c.Preview ?? "")).ToLowerInvariant(); if (hay.IndexOf(ql) < 0) continue; }
+                items.Add(c);
+            }
+            sb.Append("{\"total\":").Append(clips.Count).Append(",\"shown\":").Append(Math.Min(items.Count, 500)).Append(",\"truncated\":").Append(items.Count > 500 ? "true" : "false").Append(",\"days\":[");
+            bool first = true;
+            foreach (string d in days) { if (!first) sb.Append(','); first = false; sb.Append("{\"day\":").Append(JStr(d)).Append(",\"count\":").Append(counts[d]).Append('}'); }
+            sb.Append("],\"items\":[");
+            int max = Math.Min(items.Count, 500);
+            for (int i = 0; i < max; i++)
+            {
+                VxClip c = items[i];
+                if (i > 0) sb.Append(',');
+                string ext = c.Kind == "image" ? "png" : "txt";
+                sb.Append("{\"id\":").Append(c.Id).Append(",\"day\":").Append(JStr(c.Day)).Append(",\"created_at\":").Append(Fmt(c.CreatedAt)).Append(",\"kind\":").Append(JStr(c.Kind)).Append(",\"name\":").Append(JStr(ClipDisplayName(c))).Append(",\"custom_name\":").Append(JStr(c.CustomName ?? "")).Append(",\"auto_name\":").Append(JStr(ClipAutoName(c))).Append(",\"preview\":").Append(JStr(c.Preview ?? "")).Append(",\"size\":").Append(c.Size).Append(",\"width\":").Append(c.Width).Append(",\"height\":").Append(c.Height).Append(",\"ext\":").Append(JStr(ext)).Append('}');
+            }
+            sb.Append("]}");
+        }
+        return sb.ToString();
+    }
+
+    // ---------------------------------------------------------------- deleted-file restore (separate Deleted filter)
+    static bool RestoreOneFileCore(string sourceId, string rel, out string path, out bool original, out long bytes, out string error)
+    {
+        path = ""; original = false; bytes = 0; error = null;
+        string label = null, root = null;
+        int vid = 0; bool wasDeleted = false; long vSize = 0, vMtime = 0;
+        lock (stateLock)
+        {
+            VxSource s;
+            if (!sources.TryGetValue(sourceId, out s)) { error = "Source not found."; return false; }
+            label = s.Label ?? s.Id; root = s.RootPath ?? "";
+            VxEntry e;
+            if (!s.Entries.TryGetValue(rel, out e)) { error = "File not found in this source."; return false; }
+            if (e.IsDir) { error = "Not a file."; return false; }
+            vid = e.VersionId; wasDeleted = e.Deleted;
+            VxVersion v;
+            if (vid <= 0 || !versionsById.TryGetValue(vid, out v)) { error = "No stored full-shadow version for this file."; return false; }
+            vSize = v.Size; vMtime = v.MtimeUtcTicks;
+        }
+        bool orig = (!string.IsNullOrEmpty(root) && Directory.Exists(root));
+        string baseDir = orig ? root : Path.Combine(RestoreBaseDir(), SafeName(label));
+        try
+        {
+            path = SafeTarget(baseDir, rel);
+            RestoreVersionTo(rel, vid, baseDir, out bytes);
+        }
+        catch (Exception ex) { error = ex.Message; return false; }
+        original = orig;
+        if (orig)
+        {
+            lock (stateLock)
+            {
+                VxSource s; VxEntry e;
+                if (sources.TryGetValue(sourceId, out s) && s.Entries.TryGetValue(rel, out e) && e.VersionId == vid)
+                {
+                    e.Deleted = false; e.Mode = "full"; e.Size = vSize; e.MtimeUtcTicks = vMtime; e.Error = null;
+                    revision++; dirty = true;
+                }
+            }
+        }
+        AddEvent("restore", (wasDeleted ? "deleted file restored: " : "file restored: ") + rel + " -> " + path);
+        return true;
+    }
+
+    static string RestoreSingleFileJson(string sourceId, string rel)
+    {
+        string path, error; bool original; long bytes;
+        bool ok = RestoreOneFileCore(sourceId, rel, out path, out original, out bytes, out error);
+        if (!ok)
+        {
+            bool noSource = (error == "Source not found.");
+            if (noSource) return null;
+            return "{\"error\":" + JStr(error) + "}";
+        }
+        return "{\"ok\":true,\"path\":" + JStr(path) + ",\"bytes\":" + bytes + ",\"original\":" + (original ? "true" : "false") + "}";
+    }
+
+    static string RestoreDeletedAllJson(string sourceId)
+    {
+        List<string> rels = new List<string>();
+        lock (stateLock)
+        {
+            VxSource s;
+            if (!sources.TryGetValue(sourceId, out s)) return null;
+            foreach (VxEntry e in s.Entries.Values) if (!e.IsDir && e.Deleted && e.VersionId > 0) rels.Add(e.RelPath);
+        }
+        int restored = 0, failed = 0, fallback = 0;
+        long totalBytes = 0;
+        List<string> errs = new List<string>();
+        foreach (string rel in rels)
+        {
+            string path, error; bool original; long bytes;
+            if (RestoreOneFileCore(sourceId, rel, out path, out original, out bytes, out error)) { restored++; totalBytes += bytes; if (!original) fallback++; }
+            else { failed++; if (errs.Count < 5) errs.Add(rel + ": " + error); }
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.Append("{\"ok\":true,\"restored\":").Append(restored).Append(",\"failed\":").Append(failed).Append(",\"restored_bytes\":").Append(totalBytes).Append(",\"fallback\":").Append(fallback).Append(",\"errors\":[");
+        for (int i = 0; i < errs.Count; i++) { if (i > 0) sb.Append(','); sb.Append(JStr(errs[i])); }
+        sb.Append("]}");
+        return sb.ToString();
+    }
+
+    static void StreamClip(NetworkStream ns, int id, bool inline)
+    {
+        VxClip c = null;
+        lock (clipLock) { foreach (VxClip x in clips) if (x.Id == id) { c = x; break; } }
+        if (c == null) { SendJson(ns, 404, "{\"error\":\"Clipboard item not found\"}", null); return; }
+        string full = ClipFullPath(c);
+        if (!File.Exists(full)) { SendJson(ns, 404, "{\"error\":\"Clipboard file missing\"}", null); return; }
+        byte[] data = File.ReadAllBytes(full);
+        bool img = (c.Kind == "image");
+        string ctype = img ? "image/png" : "text/plain; charset=utf-8";
+        StringBuilder fn = new StringBuilder();
+        string baseName = ClipDisplayName(c) ?? "clip";
+        for (int i = 0; i < baseName.Length && fn.Length < 80; i++)
+        {
+            char ch = baseName[i];
+            if (ch > 32 && ch < 127 && ch != '"' && ch != '\\' && ch != '/' && ch != '%' && ch != ':' && ch != '*' && ch != '?' && ch != '<' && ch != '>' && ch != '|') fn.Append(ch);
+            else fn.Append('_');
+        }
+        if (fn.Length == 0) fn.Append("clip");
+        string fname = fn.ToString() + (img ? ".png" : ".txt");
+        StringBuilder sb = new StringBuilder();
+        sb.Append("HTTP/1.1 200 OK\r\nContent-Type: ").Append(ctype).Append("\r\nContent-Length: ").Append(data.Length).Append("\r\nContent-Disposition: ").Append(inline ? "inline" : "attachment").Append("; filename=\"").Append(fname).Append("\"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
+        byte[] head = Encoding.ASCII.GetBytes(sb.ToString());
+        ns.Write(head, 0, head.Length);
+        ns.Write(data, 0, data.Length);
+        ns.Flush();
     }
 
     // ---------------------------------------------------------------- portal lifecycle
@@ -1638,6 +2075,99 @@ public static class VxLauncher
                 SendJson(ns, 200, json, null);
                 return;
             }
+            if (method == "POST" && path == "/api/restore-file")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                string sid = Q(form, "source"), rel = Q(form, "rel");
+                string json = RestoreSingleFileJson(sid, rel);
+                if (json == null) { SendJson(ns, 404, "{\"error\":\"Source not found.\"}", null); return; }
+                if (json.StartsWith("{\"ok\":true")) SendJson(ns, 200, json, null); else SendJson(ns, 400, json, null);
+                return;
+            }
+            if (method == "POST" && path == "/api/restore-deleted")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                string json = RestoreDeletedAllJson(Q(form, "source"));
+                if (json == null) { SendJson(ns, 404, "{\"error\":\"Source not found.\"}", null); return; }
+                SendJson(ns, 200, json, null);
+                return;
+            }
+            // ---- clipboard history (day-wise) ----
+            if (method == "GET" && path == "/api/clips")
+            {
+                SendJson(ns, 200, BuildClipsJson(Q(q, "day"), Q(q, "kind"), Q(q, "q")), null);
+                return;
+            }
+            if (method == "GET" && path == "/api/clips/download")
+            {
+                int cid;
+                if (!int.TryParse(Q(q, "id"), out cid)) { SendJson(ns, 400, "{\"error\":\"Bad clip id\"}", null); return; }
+                StreamClip(ns, cid, Q(q, "inline") == "1");
+                return;
+            }
+            if (method == "POST" && path == "/api/clips/rename")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                int cid;
+                if (!int.TryParse(Q(form, "id"), out cid)) { SendJson(ns, 400, "{\"error\":\"Bad clip id\"}", null); return; }
+                string newName = (Q(form, "name") ?? "").Trim();
+                if (newName.Length > 120) newName = newName.Substring(0, 120);
+                string resultName = null;
+                lock (clipLock) { foreach (VxClip clp in clips) if (clp.Id == cid) { clp.CustomName = newName; resultName = ClipDisplayName(clp); break; } }
+                if (resultName == null) { SendJson(ns, 404, "{\"error\":\"Clipboard item not found\"}", null); return; }
+                SaveClipsNow();
+                revision++;
+                SendJson(ns, 200, "{\"ok\":true,\"name\":" + JStr(resultName) + "}", null);
+                return;
+            }
+            if (method == "POST" && path == "/api/clips/delete")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                int cid;
+                if (!int.TryParse(Q(form, "id"), out cid)) { SendJson(ns, 400, "{\"error\":\"Bad clip id\"}", null); return; }
+                string toDelete = null;
+                lock (clipLock)
+                {
+                    for (int i = 0; i < clips.Count; i++) if (clips[i].Id == cid) { toDelete = ClipFullPath(clips[i]); clips.RemoveAt(i); break; }
+                }
+                if (toDelete == null) { SendJson(ns, 404, "{\"error\":\"Clipboard item not found\"}", null); return; }
+                try { if (File.Exists(toDelete)) File.Delete(toDelete); } catch { }
+                SaveClipsNow();
+                revision++;
+                SendJson(ns, 200, "{\"ok\":true}", null);
+                return;
+            }
+            if (method == "POST" && path == "/api/clips/clear")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                string day = Q(form, "day").Trim();
+                if (day.Length == 0 || day == "all") { SendJson(ns, 400, "{\"error\":\"Pick a specific day to clear.\"}", null); return; }
+                int removed = 0;
+                lock (clipLock)
+                {
+                    for (int i = clips.Count - 1; i >= 0; i--)
+                    {
+                        if (clips[i].Day == day)
+                        {
+                            try { string f = ClipFullPath(clips[i]); if (File.Exists(f)) File.Delete(f); } catch { }
+                            clips.RemoveAt(i); removed++;
+                        }
+                    }
+                }
+                if (removed > 0) { SaveClipsNow(); revision++; }
+                SendJson(ns, 200, "{\"ok\":true,\"removed\":" + removed + "}", null);
+                return;
+            }
+            if (method == "POST" && path == "/api/clips/copy")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                int cid;
+                if (!int.TryParse(Q(form, "id"), out cid)) { SendJson(ns, 400, "{\"error\":\"Bad clip id\"}", null); return; }
+                bool ok = SetClipboardFromItem(cid);
+                if (!ok) { SendJson(ns, 400, "{\"error\":\"Could not copy this item back to the Windows clipboard.\"}", null); return; }
+                SendJson(ns, 200, "{\"ok\":true}", null);
+                return;
+            }
             if (method == "POST" && path == "/api/folders/add")
             {
                 Dictionary<string, string> form = ParseQuery(bodyText);
@@ -1733,7 +2263,10 @@ public static class VxLauncher
         logFile = Path.Combine(dataDir, "launcher.log");
         openFlagFile = Path.Combine(dataDir, "open.flag");
         stopFlagFile = Path.Combine(dataDir, "stop.flag");
+        clipsDir = Path.Combine(dataDir, "clips");
+        clipsFile = Path.Combine(dataDir, "clips.txt");
         Directory.CreateDirectory(chunksDir);
+        Directory.CreateDirectory(clipsDir);
         try
         {
             systemRootDrive = Path.GetPathRoot(Environment.SystemDirectory);
@@ -1753,16 +2286,18 @@ public static class VxLauncher
         Log("VexelShadowCore launcher engine starting (data=" + dataDir + ")");
         LoadConfig();
         LoadIndex();
+        LoadClips();
         foreach (string wf in new List<string>(watchedFolders))
         {
             if (Directory.Exists(wf)) EnsureFolderSource(wf, false);
         }
 
         StartUiThread();
+        StartClipboardThread();
         Thread.Sleep(250);
         bool hk = false, dev = false;
         try { if (win != null) { hk = win.HotkeyOk; dev = win.DeviceOk; } } catch { }
-        if (!hk) AddEvent("hotkey", "Ctrl+Alt+Shift+R could not be registered (another app may own it) - run VexelShadow.bat again to open the portal");
+        if (!hk) AddEvent("hotkey", "Ctrl+Alt+S could not be registered (another app may own it) - run VexelShadow.bat again or open VexelShadowCore from the Start Menu");
         AddEvent("engine", "Launcher engine started silently (hotkey " + (hk ? "ready" : "unavailable") + ", drive events " + (dev ? "ready" : "polling") + ")");
         if (!HasPassword())
         {

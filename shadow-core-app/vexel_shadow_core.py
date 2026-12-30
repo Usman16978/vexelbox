@@ -2,7 +2,7 @@
 """VexelShadowCore — silent Windows Sub-Minute Smart Shadow Engine.
 
 Run headless (compiled with PyInstaller --onefile --noconsole). Press
-Ctrl + Alt + Shift + R in Windows to open the local Recovery Portal at
+Ctrl + Alt + S in Windows to open the local Recovery Portal at
 http://127.0.0.1:47890 and unlock it with the Master Password.
 """
 from __future__ import annotations

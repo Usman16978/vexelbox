@@ -19,7 +19,7 @@ High-speed, silent Windows **Sub-Minute Smart Shadow Engine** with a pure-white 
 
 ### Stealth Access + Recovery Portal
 - Runs headless (`--noconsole`), no tray icon, no notifications, no popups.
-- Local web portal (`http://127.0.0.1:47890`) is **not listening** until the stealth hotkey **Ctrl + Alt + Shift + R** is pressed (and closes again after idle timeout / Lock).
+- Local web portal (`http://127.0.0.1:47890`) is **not listening** until the stealth hotkey **Ctrl + Alt + S** is pressed (and closes again after idle timeout / Lock).
 - First run: create Master Password in the local portal. Later unlocks require the Master Password (PBKDF2-HMAC-SHA256). Vault key is DPAPI-sealed.
 - Pure-white UI palette: `#FFFFFF` background, `#F8FAFC` cards, `#E2E8F0` borders, `#0F172A` typography.
 - Full Shadow Tree distinguishes **100% Full Shadow** vs **Smart Proxy** entries; search/filter; proxy preview; version history; **1-Click Restore** to any folder; storage stats (`Source → Vault`, saved bytes/%).
@@ -42,7 +42,7 @@ Outputs `dist\VexelShadowCore.exe` (`--onefile --noconsole`).
 ## Usage
 1. Run `VexelShadowCore.exe` (runs silently in background).
 2. Plug in a USB / external drive — it is blueprinted and shadowed automatically with no prompts.
-3. Press **Ctrl + Alt + Shift + R** to open the Recovery Portal in the default browser.
+3. Press **Ctrl + Alt + S** to open the Recovery Portal in the default browser.
 4. First time: create Master Password. Then browse sources, preview proxies, inspect versions, and use **1-Click Restore Full Shadow**.
 5. Add local folders to watch from the Watched Folders panel (or `VexelShadowCore.exe --add-folder "C:\Docs"` then restart app).
 

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Build the self-contained VexelShadowCore 1-Click Copy Launcher files.
+"""Build the VexelShadowCore 1-Click Launcher files.
 
 Inputs (this folder):
-  engine.cs        - embedded C# watcher engine (WM_DEVICECHANGE, ZIP/Deflate chunk dedup, portal)
-  portal.html      - pure-white Recovery Portal UI served by the engine
-  payload.ps1.tpl  - PowerShell payload (embeds engine.cs, compiles via Add-Type)
-  bat_header.tpl   - batch trampoline (extracts payload from itself and runs it hidden)
+  engine.cs           - embedded C# watcher engine (WM_DEVICECHANGE, ZIP/Deflate chunk dedup, portal)
+  portal.html         - pure-white Recovery Portal UI served by the engine
+  payload.ps1.tpl     - PowerShell payload (embeds engine.cs, compiles via Add-Type, installs shortcuts)
+  bat_bootstrap.tpl   - tiny VexelShadow.bat bootstrap (downloads VexelShadow.ps1 on first run, then runs it)
 
-Outputs (default: ../../jugadbox/downloads):
-  VexelShadow.bat  - double-click launcher (copy-paste into Notepad -> save as VexelShadow.bat)
-  VexelShadow.ps1  - same payload for pasting directly into Windows Terminal / PowerShell
+Outputs (default: ../downloads for the repo layout, ../../jugadbox/downloads for the dev layout):
+  VexelShadow.bat     - tiny bootstrap: click, open, done (no .exe download)
+  VexelShadow.ps1     - full self-contained payload served by the site (also downloadable / pasteable)
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def main() -> int:
     engine = (HERE / "engine.cs").read_text(encoding="utf-8").replace("\r\n", "\n")
     portal = (HERE / "portal.html").read_text(encoding="utf-8").replace("\r\n", "\n")
     payload_tpl = (HERE / "payload.ps1.tpl").read_text(encoding="utf-8").replace("\r\n", "\n")
-    bat_tpl = (HERE / "bat_header.tpl").read_text(encoding="utf-8").replace("\r\n", "\n")
+    bat_tpl = (HERE / "bat_bootstrap.tpl").read_text(encoding="utf-8").replace("\r\n", "\n")
 
     # The embedded C# verbatim string is ASCII-only and doubles its quotes.
     if not portal.isascii():
@@ -50,31 +50,27 @@ def main() -> int:
     if engine.count("__PORTAL_HTML__") != 1:
         raise SystemExit("engine.cs must contain exactly one __PORTAL_HTML__ placeholder")
 
-    portal_escaped = portal.replace('"', '""')
-    engine_built = engine.replace("__PORTAL_HTML__", portal_escaped)
+    engine_built = engine.replace("__PORTAL_HTML__", portal.replace('"', '""'))
 
-    for name, text in (("engine", engine_built), ("portal", portal)):
-        for i, line in enumerate(text.split("\n"), 1):
-            if line.startswith("'@"):
-                raise SystemExit(f"{name} line {i} starts with '@ (would terminate the PowerShell here-string)")
-    if "#<VXPS>" in engine_built:
-        raise SystemExit("engine must not contain the batch marker")
+    for i, line in enumerate(engine_built.split("\n"), 1):
+        if line.startswith("'@"):
+            raise SystemExit(f"engine.cs line {i} starts with '@ (would terminate the PowerShell here-string)")
 
     if payload_tpl.count("{{ENGINE_CS}}") != 1:
         raise SystemExit("payload template must contain exactly one {{ENGINE_CS}} placeholder")
-    if bat_tpl.count("{{PAYLOAD}}") != 1:
-        raise SystemExit("bat template must contain exactly one {{PAYLOAD}} placeholder")
+    if "{{" in bat_tpl:
+        raise SystemExit("bat bootstrap template must not contain placeholders")
 
     payload = payload_tpl.replace("{{ENGINE_CS}}", engine_built)
     if not payload.isascii():
         raise SystemExit("payload must be ASCII-only")
-    # exactly one PowerShell here-string terminator line plus nothing unexpected
+    # the only line that may be a lone '@ terminator is the C# here-string close (plus the open.ps1 literal)
     terminators = [i for i, ln in enumerate(payload.split("\n"), 1) if ln == "'@"]
-    if len(terminators) != 1:
-        raise SystemExit(f"payload must have exactly one '@ terminator line, found {terminators}")
+    if len(terminators) != 2:
+        raise SystemExit(f"payload should have exactly two '@ terminator lines (C# + open.ps1), found {terminators}")
 
     ps1_text = crlf(payload)
-    bat_text = crlf(bat_tpl.replace("{{PAYLOAD}}", payload))
+    bat_text = crlf(bat_tpl)
 
     (out_dir / "VexelShadow.ps1").write_text(ps1_text, encoding="ascii", newline="")
     (out_dir / "VexelShadow.bat").write_text(bat_text, encoding="ascii", newline="")

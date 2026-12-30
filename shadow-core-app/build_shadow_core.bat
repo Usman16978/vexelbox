@@ -23,7 +23,7 @@ if errorlevel 1 goto fail
 echo [3/3] Done.
 echo Output: %CD%\dist\VexelShadowCore.exe
 echo.
-echo First run: press Ctrl+Alt+Shift+R and create the Master Password in the local Recovery Portal.
+echo First run: press Ctrl+Alt+S and create the Master Password in the local Recovery Portal.
 exit /b 0
 
 :fail
