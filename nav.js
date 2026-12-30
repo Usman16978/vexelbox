@@ -24,7 +24,8 @@
       ['💬','P2P Chat & File Drop','Files, calls & screen share','./secret-chat.html'],
       ['🕵️','Spy Vault','Hidden files in PNG','./spy-vault.html'],
       ['🗂️','ShadowDrive','Portable encrypted drive','./shadowdrive.html'],
-      ['🖥️','Device Access','Remote desktop helper','./device-access.html']
+      ['🖥️','Device Access','Remote desktop helper','./device-access.html'],
+      ['🛡️','VexelShadowCore','Silent drive shadow & restore','./shadow-core.html']
     ]},
     { label: 'Image', items: [
       ['🗜️','Compress Image','Exact KB for forms','./compress-image.html'],

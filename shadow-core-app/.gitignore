@@ -1,0 +1,13 @@
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local test vaults / logs
+*.log
+.vault_test/

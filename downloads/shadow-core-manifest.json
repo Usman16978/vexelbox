@@ -1,0 +1,14 @@
+{
+  "_note": "VexelShadowCore standalone Windows build. Relative names resolve under downloads/.",
+  "name": "VexelShadowCore",
+  "version": "1.0.0",
+  "updated": "2026-12-30",
+  "windows": "VexelShadowCore.exe",
+  "minWindows": "Windows 10 / 11 64-bit",
+  "sizeBytes": {
+    "windows": 36147851
+  },
+  "sha256": {
+    "windows": "E0B396FD26AA734FA5F6C926F2691A5EE4531DEDFCC846F2C22314FA244B0580"
+  }
+}

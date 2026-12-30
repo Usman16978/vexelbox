@@ -64,6 +64,7 @@
         ['Spy Vault (Photo)', './spy-vault.html'],
         ['ShadowDrive (Portable .html)', './shadowdrive.html'],
         ['Device Access', './device-access.html'],
+        ['VexelShadowCore (Windows)', './shadow-core.html'],
       ]) +
       col('Image', [
         ['Compress Image', './compress-image.html'],

@@ -8,4 +8,5 @@ __pycache__/
 DEPLOY.md
 render.yaml
 relay-deploy/
+shadow-core-app/
 .vercelignore

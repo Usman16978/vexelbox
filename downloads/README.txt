@@ -63,3 +63,33 @@ manifest.json fields:
   linux      same
   sizeBytes  installer sizes for the download cards and self-update verification
   sha256     SHA-256 hashes verified by the in-app updater before install
+
+VexelShadowCore (Windows) - v1.0.0 - 2026-12-30
+================================================
+VexelShadowCore.exe - portable single-file silent shadow engine (no installer,
+no admin, no console). Version 1.0.0, 36,147,851 bytes (34.5 MB).
+SHA-256: E0B396FD26AA734FA5F6C926F2691A5EE4531DEDFCC846F2C22314FA244B0580
+
+Served directly by the site:
+  https://vexelbox.vercel.app/downloads/VexelShadowCore.exe
+Product page (features, portal preview, FAQ):
+  https://vexelbox.vercel.app/shadow-core
+Source code (inside this repo, not deployed):
+  shadow-core-app/   (GitHub: https://github.com/Usman16978/vexelbox/tree/master/shadow-core-app)
+
+How it works:
+  1. Run VexelShadowCore.exe - it stays silent (no window, tray, console or popups).
+  2. Plug in a USB / external drive: encrypted Shadow Blueprint first, then
+     high-value files fully shadowed, Smart Shadow Proxies (<2 MB) for huge
+     videos/ISOs, then background full streaming while the drive is connected.
+  3. Press Ctrl+Alt+Shift+R to open the pure-white Recovery Portal on
+     http://127.0.0.1:47890 and unlock it with your Master Password.
+  4. Add local folders to watch for real-time versioned snapshots.
+  The vault lives at %LOCALAPPDATA%\VexelShadowCore and never leaves the PC.
+  Delete VexelShadowCore.exe and that folder to remove it completely.
+
+release metadata: shadow-core-manifest.json (version, windows, sizeBytes, sha256)
+landing page: ../shadow-core.html
+
+SmartScreen: this build is unsigned. If Windows warns, choose More info -> Run
+anyway, or right-click the exe -> Properties -> Unblock.
