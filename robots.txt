@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vexelbox.com/sitemap.xml
+Sitemap: https://vexelbox.vercel.app/sitemap.xml

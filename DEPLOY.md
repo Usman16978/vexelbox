@@ -36,7 +36,7 @@ npx vercel --prod
 
 - No environment variables are required.
 - **The installer lives in GitHub Releases, not in Git** (64 MB is over GitHub's 50 MB warning). `downloads/manifest.json` and the Device Access button point at `https://github.com/Usman16978/vexelbox/releases/latest/download/VexelAssist.exe`, so Git-based Vercel deploys keep a working download without the binary in the repo. Publish a new build by uploading it to a new release with the asset name `VexelAssist.exe`.
-- Add your domain (`vexelbox.com`) in **Project → Settings → Domains**. Canonical tags, `robots.txt` and `sitemap.xml` already point at `https://vexelbox.com`.
+- **The live site is `https://vexelbox.vercel.app`.** Every canonical tag, `og:url`, `og:image`, `robots.txt` entry and `sitemap.xml` URL already points at `https://vexelbox.vercel.app`. If a custom domain is attached to this Vercel project later, update those URLs with one search-and-replace.
 - Camera, microphone and screen capture require HTTPS — Vercel provides it automatically.
 
 ---
