@@ -93,3 +93,37 @@ landing page: ../shadow-core.html
 
 SmartScreen: this build is unsigned. If Windows warns, choose More info -> Run
 anyway, or right-click the exe -> Properties -> Unblock.
+
+VexelShadowCore 1-Click Copy Launcher (no .exe download required)
+==================================================================
+VexelShadow.bat  - self-contained batch + PowerShell launcher (double-click)
+VexelShadow.ps1  - the same payload for pasting directly into Windows Terminal / PowerShell
+                   (or run: powershell -ExecutionPolicy Bypass -File .\VexelShadow.ps1)
+
+Both are pure ASCII, zero dependencies, Windows 10/11 + built-in PowerShell 5.1 (.NET Framework).
+Source: shadow-core-app/launcher/  (engine.cs, portal.html, payload.ps1.tpl, bat_header.tpl,
+        test_launcher.py, build_launcher.py -> rebuilds both files here)
+Served at:
+  https://vexelbox.vercel.app/downloads/VexelShadow.bat
+  https://vexelbox.vercel.app/downloads/VexelShadow.ps1
+Product page section: https://vexelbox.vercel.app/shadow-core#launcher
+
+What the launcher embeds (engine.cs, compiled in-memory by Add-Type):
+  - WM_DEVICECHANGE hidden-window drive arrival listener + 2 s drive polling fallback
+    (USB/removable and non-system fixed drives; C: system drive skipped; System Volume Information skipped)
+  - Incremental shadowing in 1 MB content-addressed chunks (SHA-256), ZIP/Deflate compressed,
+    deduplicated across files and drives -> changed files only add changed chunks
+  - Watched folders (polling watcher, 2 s): every create/edit gets a new recoverable version,
+    deletions are flagged while versions stay recoverable
+  - Stealth hotkey Ctrl+Alt+Shift+R (RegisterHotKey) opens the pure-white Recovery Portal on
+    127.0.0.1:47890; first run opens it once for Master Password setup
+  - PBKDF2-SHA1 Master Password (120k iterations), HttpOnly SameSite=Strict session cookie,
+    login rate limiting; 1-click restore, per-file download, version history, stop engine
+  - Vault: %LOCALAPPDATA%\VexelShadowCore\launcher (index.txt, config.txt, auth.txt,
+    chunks\xx\<sha256>.chk, launcher.log; override base with VEXELSHADOW_DATA)
+  - Running VexelShadow.bat again (single instance) asks the running engine to open the portal
+
+Lightweight vs Advanced exe: the launcher does direct full shadowing with ZIP/Deflate chunks.
+The advanced VexelShadowCore.exe adds the encrypted Tier-1 Shadow Blueprint (AES-256-GCM, DPAPI key),
+FastCDC + Zstandard chunks, Smart Shadow Proxy (<2 MB) for huge videos/ISOs and background streaming.
+Each keeps its own vault under %LOCALAPPDATA%\VexelShadowCore (exe: vault\, launcher: launcher\).

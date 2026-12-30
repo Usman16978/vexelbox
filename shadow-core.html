@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-30-shadow-core-1" />
+<meta name="vexelbox-build" content="2026-12-31-shadow-core-2" />
 <title>VexelShadowCore — Silent Smart Shadow Engine for Windows | VexelBox</title>
-<meta name="description" content="VexelShadowCore silently shadows USB and external drives in under a minute: encrypted Shadow Blueprint, priority full shadow, Smart Shadow Proxy for huge files, FastCDC + Zstd deduplication, folder versioning and a pure-white Recovery Portal opened with Ctrl+Alt+Shift+R." />
+<meta name="description" content="VexelShadowCore silently shadows USB and external drives in under a minute. Use the 1-Click Copy Launcher (no .exe download required) or download the advanced standalone executable: encrypted Shadow Blueprint, Smart Shadow Proxy for huge files, FastCDC + Zstd deduplication, folder versioning and a pure-white Recovery Portal opened with Ctrl+Alt+Shift+R." />
 <link rel="canonical" href="https://vexelbox.vercel.app/shadow-core" />
 <meta property="og:title" content="VexelShadowCore — Silent Smart Shadow Engine for Windows | VexelBox" />
-<meta property="og:description" content="Plug in a drive, walk away. Encrypted blueprint in seconds, high-value files fully shadowed first, huge videos and ISOs covered by a tiny Smart Proxy — restorable with 1 click." />
+<meta property="og:description" content="1-Click Copy Launcher (no .exe download): paste one PowerShell/.bat script and shadow every USB drive silently. Advanced standalone exe also available — Smart Shadow Proxy, FastCDC + Zstd, pure-white Recovery Portal." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://vexelbox.vercel.app/shadow-core" />
 <meta property="og:image" content="https://vexelbox.vercel.app/og-image.png" />
@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css?v=41">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VexelShadowCore","url":"https://vexelbox.vercel.app/shadow-core","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","softwareVersion":"1.0.0","fileSize":"34.5MB","featureList":["Silent USB and external drive detection","Encrypted Shadow Blueprint in under 3 seconds","Priority full shadow for documents, code and photos","Smart Shadow Proxy under 2 MB for huge videos and ISO files","FastCDC chunking with Zstd compression and deduplication","Real-time watched-folder versions","Stealth hotkey Ctrl+Alt+Shift+R and Master Password","Pure-white Recovery Portal with 1-click restore"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VexelShadowCore","url":"https://vexelbox.vercel.app/shadow-core","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","softwareVersion":"1.0.0","fileSize":"34.5MB","featureList":["1-Click Copy Launcher (PowerShell / .bat, no .exe download required)","Silent USB and external drive detection via WM_DEVICECHANGE","Incremental ZIP/Deflate chunk shadowing with deduplication","Encrypted Shadow Blueprint in under 3 seconds","Priority full shadow for documents, code and photos","Smart Shadow Proxy under 2 MB for huge videos and ISO files","FastCDC chunking with Zstd compression and deduplication","Real-time watched-folder versions","Stealth hotkey Ctrl+Alt+Shift+R and Master Password","Pure-white Recovery Portal with 1-click restore"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
 <style>
 .sc-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .sc-badges span{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:4px 8px;background:var(--bg2);color:var(--sub)}
@@ -150,7 +150,36 @@
 .sc-table td:first-child{font-weight:700;width:22%}
 .sc-table .full{color:var(--teal);font-weight:700}
 .sc-table .proxy{color:#B45309;font-weight:700}
-@media(max-width:940px){.sc-dl{grid-template-columns:1fr}.sc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.scp-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.scp-cols{grid-template-columns:1fr}.scp-side{flex-direction:row;flex-wrap:wrap}.scp-side .scp-panel{flex:1;min-width:150px}}
+/* ---------- 1-Click Copy Launcher ---------- */
+.sc-lc-kicker{font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:5px}
+.sc-lc-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.sc-lc-title h2{font-family:var(--disp);font-weight:400;font-size:26px;margin:0}
+.sc-lc-nobadge{display:inline-block;font-size:8.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#15803D;background:#F0FDF4;border:1.5px solid #BBF7D0;border-radius:999px;padding:4px 9px;white-space:nowrap}
+.sc-lc-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.sc-lc-step{display:flex;gap:9px;border:1.5px solid var(--card-border);border-radius:14px;background:var(--bg2);padding:12px;min-width:0}
+.sc-lc-step i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-style:normal;font-size:10px;font-weight:700;display:grid;place-items:center}
+.sc-lc-step b{display:block;font-size:11px;line-height:1.5}
+.sc-lc-step span{display:block;font-size:9.5px;color:var(--sub);line-height:1.55;margin-top:3px}
+.sc-lc-step code,.sc-lc-note code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.95em}
+.sc-lc-box{margin-top:12px;border:1.5px solid #2A2D33;border-radius:14px;background:#15171a;overflow:hidden;color:#F2EADB}
+.sc-lc-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 10px;border-bottom:1px solid rgba(242,234,219,.12);background:#101215}
+.sc-lc-tabs{display:inline-flex;gap:3px;border:1px solid rgba(242,234,219,.16);border-radius:9px;padding:3px;background:rgba(242,234,219,.04)}
+.sc-lc-tabs button{border:0;background:transparent;color:rgba(242,234,219,.66);font-size:10px;font-weight:700;padding:6px 10px;border-radius:6px;font-family:var(--sans);white-space:nowrap}
+.sc-lc-tabs button small{font-weight:500;opacity:.7;font-size:8px;margin-left:3px}
+.sc-lc-tabs button.on{background:#F2EADB;color:#141110}
+.sc-lc-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.sc-lc-meta{font-size:9px;color:rgba(242,234,219,.6);font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.sc-lc-actions .btn{box-shadow:none}
+.sc-lc-actions .btn.ghost{background:rgba(242,234,219,.08);border-color:rgba(242,234,219,.2);color:#F2EADB;text-decoration:none}
+.sc-lc-actions .btn.ghost:hover{background:rgba(242,234,219,.16)}
+.sc-lc-actions .btn.pri{background:#F2EADB;color:#141110;border-color:#F2EADB;font-size:13px;padding:9px 15px}
+.sc-lc-actions .btn.pri:hover{background:#FFFFFF}
+.sc-lc-actions .btn.pri.copied{background:#16A34A;border-color:#16A34A;color:#fff}
+.sc-lc-code{margin:0;padding:13px 14px;max-height:340px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;line-height:1.55;color:#E7E2D8;white-space:pre;tab-size:2;outline:none}
+.sc-lc-code code{font-family:inherit;font-size:inherit}
+.sc-lc-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid rgba(242,234,219,.12);background:#101215;font-size:9px;color:rgba(242,234,219,.62);line-height:1.5}
+.sc-adv-tag{display:inline-block;font-size:8px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:3px 8px;color:var(--sub);background:var(--bg2);margin-bottom:8px}
+@media(max-width:940px){.sc-lc-steps{grid-template-columns:1fr}.sc-dl{grid-template-columns:1fr}.sc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.scp-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.scp-cols{grid-template-columns:1fr}.scp-side{flex-direction:row;flex-wrap:wrap}.scp-side .scp-panel{flex:1;min-width:150px}}
 @media(max-width:640px){.sc-grid{grid-template-columns:1fr}.sc-flow{grid-template-columns:1fr}.scp-top small{display:none}.scp-tabs span:nth-child(4){display:none}.scp-stat .s{display:none}.scp-bar{display:none}}
 </style>
 <script src="./persist.js?v=42"></script>
@@ -179,12 +208,45 @@
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#create">Create</a> / VexelShadowCore</div>
       <h1>Your Drives, Shadowed in Under a Minute — Silently.</h1>
       <p class="lead"><b>VexelShadowCore</b> is a hidden Windows shadow engine that watches for USB and external drives. The moment one is plugged in, it writes an encrypted Shadow Blueprint, fully shadows your important files first, wraps huge videos and ISOs in a tiny Smart Proxy, then keeps deduplicating everything in the background. No tray icon, no popups, no console — only a stealth hotkey opens the pure-white Recovery Portal.</p>
-      <div class="sc-badges"><span>Windows 10 / 11 · 64-bit</span><span>Silent WM_DEVICECHANGE Engine</span><span>Tier-1 Blueprint &lt; 3s</span><span>Tier-2 Priority Shadow &lt; 60s</span><span>Smart Proxy &lt; 2 MB</span><span>FastCDC + Zstandard Dedup</span><span>AES-256-GCM + DPAPI</span><span>Hotkey Ctrl + Alt + Shift + R</span><span>100% Local Vault</span></div>
+      <div class="sc-badges"><span>1-Click Copy Launcher · No .exe Needed</span><span>Windows 10 / 11 · 64-bit</span><span>Silent WM_DEVICECHANGE Engine</span><span>Tier-1 Blueprint &lt; 3s</span><span>Tier-2 Priority Shadow &lt; 60s</span><span>Smart Proxy &lt; 2 MB</span><span>FastCDC + Zstandard Dedup</span><span>AES-256-GCM + DPAPI</span><span>Hotkey Ctrl + Alt + Shift + R</span><span>100% Local Vault</span></div>
     </div>
 
-    <section class="panel" aria-label="Download VexelShadowCore">
-      <h2 style="font-family:var(--disp);font-weight:400;font-size:26px;margin-bottom:4px">Download VexelShadowCore</h2>
-      <p class="note" style="max-width:76ch">One portable executable. Run it once — it lives quietly in the background and starts shadowing every drive you plug in. Your files never leave your PC: the vault, the keys and the portal are all local.</p>
+    <section class="panel sc-launcher" id="launcher" aria-label="1-Click Copy Launcher">
+      <div class="sc-lc-kicker">Instant setup · no 34.5 MB download</div>
+      <div class="sc-lc-title">
+        <h2>1-Click Copy Launcher</h2>
+        <span class="sc-lc-nobadge">No .exe Download Required</span>
+      </div>
+      <p class="note" style="max-width:80ch">Skip the executable download. Copy one self-contained Windows PowerShell / <code>.bat</code> script straight from this page — it embeds a lightweight background watcher for <b>USB arrival (<code>WM_DEVICECHANGE</code>)</b>, <b>incremental ZIP/Deflate chunk shadowing with deduplication</b>, <b>watched-folder versions</b> and the local pure-white <b>Recovery Portal on <code>127.0.0.1:47890</code></b>. It runs on the PowerShell 5.1 that already ships with Windows 10/11 — nothing to install, nothing uploaded.</p>
+
+      <div class="sc-lc-steps">
+        <div class="sc-lc-step"><i>1</i><div><b>Click “📋 Copy Code” on this page.</b><span>The complete <code>VexelShadow.bat</code> script is copied to your clipboard — no file download needed.</span></div></div>
+        <div class="sc-lc-step"><i>2</i><div><b>Open Notepad on your Windows PC, paste (<span class="sc-kbd">Ctrl</span> + <span class="sc-kbd">V</span>) and save as <code>VexelShadow.bat</code>.</b><span>Or switch to the <b>PowerShell</b> tab above the code and paste that directly into Windows Terminal / PowerShell.</span></div></div>
+        <div class="sc-lc-step"><i>3</i><div><b>Double-click <code>VexelShadow.bat</code>.</b><span>It silently starts the background USB &amp; folder shadow engine and binds the local Recovery Portal on <span class="sc-kbd">Ctrl</span> + <span class="sc-kbd">Alt</span> + <span class="sc-kbd">Shift</span> + <span class="sc-kbd">R</span> → <code>http://127.0.0.1:47890</code>.</span></div></div>
+      </div>
+
+      <div class="sc-lc-box">
+        <div class="sc-lc-bar">
+          <div class="sc-lc-tabs" id="lcTabs" role="tablist" aria-label="Launcher script type">
+            <button type="button" data-lc="bat" class="on">VexelShadow.bat <small>recommended</small></button>
+            <button type="button" data-lc="ps">PowerShell <small>paste directly</small></button>
+          </div>
+          <div class="sc-lc-actions">
+            <span class="sc-lc-meta" id="lcMeta">Loading script…</span>
+            <a class="btn sm ghost" id="lcDownload" href="./downloads/VexelShadow.bat" download="VexelShadow.bat">⬇ Download .bat</a>
+            <button type="button" class="btn pri" id="lcCopy">📋 Copy Code</button>
+          </div>
+        </div>
+        <pre class="sc-lc-code" id="lcCodeWrap" tabindex="0" aria-label="VexelShadow launcher script"><code id="lcCode">Loading the self-contained launcher script…</code></pre>
+        <div class="sc-lc-foot"><span id="lcStatus">Self-contained script · Windows 10/11 · built-in PowerShell 5.1 (.NET) · zero dependencies · nothing leaves your PC.</span></div>
+      </div>
+      <p class="note sc-lc-note" style="margin-top:10px;font-size:10px">The lightweight launcher performs direct incremental full shadowing (1 MB content-addressed chunks, ZIP/Deflate, deduplicated across files and drives) and keeps its vault in <code>%LOCALAPPDATA%\VexelShadowCore\launcher</code>. The first run opens the portal once so you can create your Master Password; after that the portal only opens on <span class="sc-kbd">Ctrl</span> + <span class="sc-kbd">Alt</span> + <span class="sc-kbd">Shift</span> + <span class="sc-kbd">R</span> (or by running <code>VexelShadow.bat</code> again). Need Smart Shadow Proxy for huge files, DPAPI-sealed AES blueprints and FastCDC/Zstd? Use the Advanced Standalone Executable below — both keep separate local vaults.</p>
+    </section>
+
+    <section class="panel" id="download" aria-label="Advanced Standalone Executable">
+      <div class="sc-adv-tag">Advanced Option</div>
+      <h2 style="font-family:var(--disp);font-weight:400;font-size:26px;margin-bottom:4px">Advanced Standalone Executable — VexelShadowCore.exe</h2>
+      <p class="note" style="max-width:76ch">The full portable build for power users: one executable, zero dependencies. Adds the encrypted Tier-1 Shadow Blueprint (AES-256-GCM + DPAPI-sealed key) in under 3 seconds, FastCDC + Zstandard deduplication, Smart Shadow Proxy (&lt; 2 MB) for huge videos and ISOs, background full streaming, and the same pure-white Recovery Portal. Run it once — it lives quietly in the background and starts shadowing every drive you plug in. Your files never leave your PC.</p>
       <div class="sc-dl">
         <div class="sc-card">
           <small>Windows · Standalone build</small>
@@ -379,7 +441,7 @@
 
     <section class="prose">
       <h2>What is VexelShadowCore?</h2>
-      <p><b>VexelShadowCore</b> is a standalone Windows shadow engine built for one job: when a drive is plugged in, get a complete, restorable picture of it in under a minute — without slowing you down or asking you anything. It runs completely in the background as <code>VexelShadowCore.exe</code> and never shows a window unless you press the stealth hotkey.</p>
+      <p><b>VexelShadowCore</b> is a standalone Windows shadow engine built for one job: when a drive is plugged in, get a complete, restorable picture of it in under a minute — without slowing you down or asking you anything. You can start it in two ways: the <a href="#launcher"><b>1-Click Copy Launcher</b></a> (a self-contained PowerShell / <code>.bat</code> script you copy from this page — no download needed) or the <a href="#download"><b>Advanced Standalone Executable</b></a> (<code>VexelShadowCore.exe</code>, 34.5 MB). Either way it runs completely in the background and never shows a window unless you press the stealth hotkey.</p>
       <p>It works in three tiers. <b>Tier-1</b> writes an encrypted Shadow Blueprint of the full tree in seconds. <b>Tier-2</b> fully shadows high-value files first and creates tiny Smart Proxies for huge files so every byte on the drive is accounted for almost immediately; background streaming then upgrades the proxies to 100% Full Shadow while the drive is connected. <b>Tier-3</b> watches local folders you choose with <code>watchdog</code> and snapshots every change as a new version, so overwritten and deleted files can be brought back.</p>
       <p>Everything lives on your PC under <code>%LOCALAPPDATA%\VexelShadowCore</code>. Nothing is uploaded to VexelBox or anybody else — the site is only where you download the app.</p>
 
@@ -408,7 +470,9 @@
       <p>Windows 10 or Windows 11, 64-bit. No installer and no administrator rights are needed for normal use. The drive watcher, tray-less background mode, DPAPI key sealing and global hotkey are Windows features. The first time you plug in a drive that has never been shadowed, VexelShadowCore scans and shadows it automatically; later arrivals resume from the existing vault.</p>
 
       <div class="faq"><h2>FAQ</h2>
-        <details><summary>Where is my data stored? Is anything uploaded?</summary><p>Everything is stored locally in <code>%LOCALAPPDATA%\VexelShadowCore</code>. VexelShadowCore makes no network calls, has no account and uploads nothing. The Recovery Portal is bound to 127.0.0.1 only and starts only after you press Ctrl + Alt + Shift + R.</p></details>
+        <details><summary>Where is my data stored? Is anything uploaded?</summary><p>Everything is stored locally under <code>%LOCALAPPDATA%\VexelShadowCore</code> (the advanced exe uses the vault subfolders; the launcher keeps its data in <code>%LOCALAPPDATA%\VexelShadowCore\launcher</code>). VexelShadowCore makes no network calls, has no account and uploads nothing. The Recovery Portal is bound to 127.0.0.1 only and starts only after you press Ctrl + Alt + Shift + R (the launcher opens it once on first run so you can create the Master Password).</p></details>
+        <details><summary>Do I need to download the 34.5 MB .exe at all?</summary><p>No. The <a href="#launcher">1-Click Copy Launcher</a> is a self-contained PowerShell / <code>.bat</code> script you copy straight from this page. It embeds a lightweight watcher for USB arrival (<code>WM_DEVICECHANGE</code>), incremental ZIP/Deflate chunk shadowing with deduplication, watched-folder versions and the pure-white portal on <code>127.0.0.1:47890</code>, using only the PowerShell 5.1 built into Windows 10/11. The Advanced Standalone Executable adds the encrypted Tier-1 blueprint with DPAPI-sealed AES-256-GCM keys, FastCDC + Zstandard chunks and Smart Shadow Proxy for huge videos and ISOs. Both are local-only and can be used side by side.</p></details>
+        <details><summary>How do I save the copied launcher code as VexelShadow.bat?</summary><p>Click <b>📋 Copy Code</b>, open <b>Notepad</b>, press <b>Ctrl + V</b>, then <b>File → Save As</b> and choose <code>VexelShadow.bat</code> (set “Save as type” to <b>All Files</b> and keep the <code>.bat</code> extension). Double-click it to start. Prefer PowerShell? Switch the code box to the <b>PowerShell</b> tab and paste it directly into Windows Terminal / PowerShell — it detaches itself as a hidden background engine and returns your prompt.</p></details>
         <details><summary>How do I open the Recovery Portal?</summary><p>Press <b>Ctrl + Alt + Shift + R</b> anywhere in Windows. The default browser opens <code>http://127.0.0.1:47890</code>. On first run create a Master Password; after that unlock with it. The portal locks itself after 15 minutes of inactivity or immediately when you press Lock Portal.</p></details>
         <details><summary>What happens if I unplug the drive while it is still shadowing?</summary><p>The job stops safely at the current chunk boundary and the source is marked offline. The blueprint, all Full Shadow files and all Smart Proxies created so far stay in the vault. Plug the drive back in and the background stream continues, reusing every chunk that is already stored.</p></details>
         <details><summary>Why is my huge video or ISO shown as Smart Proxy instead of Full Shadow?</summary><p>Files over 100 MB get a proxy first so a whole drive can be accounted for in seconds without waiting for a multi-GB copy. The proxy still stores metadata, header/tail bytes, a partial fingerprint and a thumbnail. While the drive stays connected, background streaming upgrades it to 100% Full Shadow automatically — and then it can be restored byte-for-byte like any other file.</p></details>
@@ -478,6 +542,88 @@
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(applyManifest)
     .catch(function () {});
+
+  // ---------------------------------------------------------------- 1-Click Copy Launcher
+  var lcCache = {};
+  var lcActive = 'bat';
+  var lcVer = '1.0.0';
+  var lcFiles = {
+    bat: { url: './downloads/VexelShadow.bat?v=' + lcVer, name: 'VexelShadow.bat', label: 'VexelShadow.bat' },
+    ps: { url: './downloads/VexelShadow.ps1?v=' + lcVer, name: 'VexelShadow.ps1', label: 'PowerShell (.ps1)' }
+  };
+  function lcEl(id) { return document.getElementById(id); }
+  function lcRender() {
+    var f = lcFiles[lcActive];
+    var codeEl = lcEl('lcCode'), metaEl = lcEl('lcMeta'), statusEl = lcEl('lcStatus'), dlEl = lcEl('lcDownload'), copyEl = lcEl('lcCopy');
+    if (!codeEl) return;
+    if (dlEl) { dlEl.href = './downloads/' + f.name + '?v=' + lcVer; dlEl.setAttribute('download', f.name); dlEl.textContent = '⬇ Download ' + (lcActive === 'bat' ? '.bat' : '.ps1'); }
+    if (copyEl) { copyEl.classList.remove('copied'); copyEl.textContent = '📋 Copy Code'; copyEl.disabled = false; }
+    if (lcCache[lcActive]) {
+      var txt = lcCache[lcActive];
+      codeEl.textContent = txt;
+      if (metaEl) metaEl.textContent = f.label + ' · ' + Math.max(1, Math.round(txt.length / 1024)) + ' KB · ' + txt.split('\n').length.toLocaleString() + ' lines';
+      if (statusEl) statusEl.textContent = lcActive === 'bat'
+        ? 'Ready — click “📋 Copy Code”, then paste into Notepad and save as VexelShadow.bat.'
+        : 'Ready — click “📋 Copy Code” and paste straight into Windows Terminal / PowerShell (or save as VexelShadow.ps1).';
+    } else if (metaEl) { metaEl.textContent = 'Loading…'; }
+  }
+  function lcLoad(kind) {
+    if (lcCache[kind]) return Promise.resolve(lcCache[kind]);
+    var f = lcFiles[kind];
+    return fetch(f.url, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function (t) { lcCache[kind] = t; return t; });
+  }
+  function lcSelect(kind) {
+    if (!lcFiles[kind]) return;
+    lcActive = kind;
+    var tabsEl = lcEl('lcTabs');
+    if (tabsEl) Array.prototype.forEach.call(tabsEl.children, function (b) { b.classList.toggle('on', b.getAttribute('data-lc') === kind); });
+    lcRender();
+    lcLoad(kind).then(function () { if (lcActive === kind) lcRender(); }).catch(function (e) {
+      var codeEl = lcEl('lcCode'), metaEl = lcEl('lcMeta'), statusEl = lcEl('lcStatus');
+      if (codeEl) codeEl.textContent = 'Could not load the launcher script (' + e.message + '). Use the Download button or open ./downloads/' + lcFiles[kind].name + ' directly.';
+      if (metaEl) metaEl.textContent = 'Load failed';
+      if (statusEl) statusEl.textContent = 'Load failed — try the Download button instead.';
+    });
+  }
+  var lcTabsEl = lcEl('lcTabs');
+  if (lcTabsEl) lcTabsEl.addEventListener('click', function (e) { var b = e.target.closest('button[data-lc]'); if (b) lcSelect(b.getAttribute('data-lc')); });
+  var lcCopyEl = lcEl('lcCopy');
+  if (lcCopyEl) lcCopyEl.addEventListener('click', function () {
+    var kind = lcActive, f = lcFiles[kind];
+    var statusEl = lcEl('lcStatus'), codeEl = lcEl('lcCode');
+    function done(ok) {
+      if (ok) {
+        lcCopyEl.classList.add('copied'); lcCopyEl.textContent = '✓ Copied — paste in Notepad';
+        if (statusEl) statusEl.textContent = kind === 'bat'
+          ? 'Copied! Open Notepad, press Ctrl + V, save as VexelShadow.bat (All Files), then double-click it.'
+          : 'Copied! Paste into Windows Terminal / PowerShell and press Enter — the hidden engine starts and your prompt returns.';
+      } else {
+        lcCopyEl.textContent = 'Select the code & press Ctrl+C';
+        if (statusEl) statusEl.textContent = 'Clipboard is blocked by the browser — the code is selected above, press Ctrl + C to copy.';
+      }
+      clearTimeout(lcCopyEl._t);
+      lcCopyEl._t = setTimeout(function () { lcCopyEl.classList.remove('copied'); lcCopyEl.textContent = '📋 Copy Code'; }, 4600);
+    }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea'); ta.value = lcCache[kind] || ''; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        var ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
+        document.body.removeChild(ta);
+        if (ok) { done(true); return; }
+      } catch (e3) {}
+      try { var r = document.createRange(); r.selectNodeContents(codeEl); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch (e4) {}
+      done(false);
+    }
+    lcLoad(kind).then(function (t) {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { done(true); }, fallback);
+      else fallback();
+    }).catch(function () { done(false); });
+  });
+  lcSelect('bat');
 })();
 </script>
 </body>
