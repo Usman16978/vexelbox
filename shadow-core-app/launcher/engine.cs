@@ -13,6 +13,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -63,13 +64,16 @@ public class VxEvent
 
 public class VxTask
 {
-    public string SourceId, RelPath, Reason;
+    public string SourceId, RelPath, Reason, AbsOverride;
+    public byte[] PriorBytes;
+    public long PriorMtime;
 }
 
 public class VxClip
 {
     public int Id;
-    public string Day, Kind, RelFile, CustomName, Preview;
+    public string Day, Kind, RelFile, CustomName, Preview, SourceApp, Tags;
+    public bool Pinned;
     public double CreatedAt;
     public long Size;
     public int Width, Height;
@@ -160,7 +164,7 @@ public static class VxLauncher
     public const int PORT = 47890;
     public const string VER = "1.0.0";
 
-    static string baseDir, dataDir, chunksDir, indexFile, cfgFile, authFile, logFile, openFlagFile, stopFlagFile;
+    static string baseDir, bootDir, dataDir, pointerFile, chunksDir, indexFile, cfgFile, authFile, logFile, openFlagFile, stopFlagFile;
     static readonly object stateLock = new object();
     static readonly object logLock = new object();
     static readonly object portalLock = new object();
@@ -181,7 +185,10 @@ public static class VxLauncher
     static List<string> watchedFolders = new List<string>();
     static bool includeFixed = true, ignoreSystem = true;
     static List<string> ignoredDrives = new List<string>();
-    static int chunkBytes = 1048576;
+    static int chunkAvg = 65536, chunkMin = 16384, chunkMax = 262144;
+    static int retentionDays = 0;
+    static int clipRetentionDays = 30;
+    static double nextPruneAt = 0;
     static int portalIdleSeconds = 900;
     static int folderPollMs = 2000;
     public static volatile bool stopRequested = false;
@@ -207,6 +214,95 @@ public static class VxLauncher
 
     [DllImport("user32.dll")]
     static extern uint GetClipboardSequenceNumber();
+    [DllImport("user32.dll")]
+    static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+
+    static string ForegroundAppName()
+    {
+        try
+        {
+            IntPtr h = GetForegroundWindow();
+            if (h == IntPtr.Zero) return "";
+            uint pid;
+            GetWindowThreadProcessId(h, out pid);
+            if (pid == 0) return "";
+            string name = "";
+            using (Process pr = Process.GetProcessById((int)pid)) { name = pr.ProcessName ?? ""; }
+            string l = name.ToLowerInvariant();
+            if (l == "chrome") return "Chrome";
+            if (l == "msedge") return "Edge";
+            if (l == "firefox") return "Firefox";
+            if (l == "brave") return "Brave";
+            if (l == "opera" || l == "opera_gx") return "Opera";
+            if (l == "code") return "VS Code";
+            if (l == "explorer") return "Explorer";
+            if (l == "notepad") return "Notepad";
+            if (l == "winword") return "Word";
+            if (l == "excel") return "Excel";
+            if (l == "powerpnt") return "PowerPoint";
+            if (l == "outlook") return "Outlook";
+            if (l == "powershell" || l == "pwsh" || l == "windowsterminal" || l == "cmd" || l == "conhost") return "Terminal";
+            if (l == "snippingtool" || l == "screenclippinghost") return "Snipping Tool";
+            if (l == "discord") return "Discord";
+            if (l == "slack") return "Slack";
+            if (l == "whatsapp") return "WhatsApp";
+            if (l == "telegram") return "Telegram";
+            if (l == "acrord32") return "Acrobat";
+            if (l == "notion") return "Notion";
+            if (l == "obsidian") return "Obsidian";
+            if (name.Length == 0) return "";
+            return char.ToUpperInvariant(name[0]) + name.Substring(1);
+        }
+        catch { return ""; }
+    }
+
+    static string AutoTagClip(string kind, string text, string app)
+    {
+        List<string> tags = new List<string>();
+        if (kind == "image") tags.Add("Image");
+        else if (kind == "files") tags.Add("File");
+        else
+        {
+            string trimmed = (text ?? "").Trim();
+            string firstLine = trimmed;
+            int nl = firstLine.IndexOfAny(new char[] { '\r', '\n' });
+            if (nl >= 0) firstLine = firstLine.Substring(0, nl).Trim();
+            bool link = Regex.IsMatch(firstLine, @"^(https?://|www\.)\S+$", RegexOptions.IgnoreCase) && !Regex.IsMatch(trimmed, @"\s");
+            if (link) tags.Add("Link");
+            bool number = Regex.IsMatch(trimmed, @"^[0-9][0-9 \-]{3,19}$") && Regex.Matches(trimmed, "[0-9]").Count >= 4;
+            string low = trimmed.ToLowerInvariant();
+            if (!number && trimmed.Length < 160 && Regex.IsMatch(low, @"\b(otp|one[- ]time|verification code|passcode|security code)\b") && Regex.IsMatch(trimmed, "[0-9]{4,}")) number = true;
+            if (number && trimmed.Length <= 24) tags.Add("OTP / Number");
+            string codeProbe = text ?? "";
+            if (!link && codeProbe.Length > 0 && codeProbe.Length <= 300000)
+            {
+                bool code = false;
+                string[] signals = new string[] { "function ", "def ", "class ", "const ", "let ", "var ", "=>", "();", "{\n", "</", "SELECT ", "INSERT INTO ", "import ", "#include", "public static", "console.log", "return ", "std::", "package ", "#!/", "\"<html", "\"<div" };
+                for (int i = 0; i < signals.Length; i++) { if (codeProbe.IndexOf(signals[i], StringComparison.Ordinal) >= 0) { code = true; break; } }
+                if (!code && ((trimmed.StartsWith("{") && trimmed.EndsWith("}")) || (trimmed.StartsWith("[") && trimmed.EndsWith("]")) || trimmed.StartsWith("$ ") || trimmed.StartsWith("> ")))
+                {
+                    if (trimmed.IndexOf(':') >= 0 || trimmed.IndexOf('{') >= 0 || trimmed.StartsWith("$ ") || trimmed.StartsWith("> ")) code = true;
+                }
+                if (!code && Regex.IsMatch(trimmed, @"^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*\s*=\s*[^=]", RegexOptions.Multiline)) code = true;
+                if (code) tags.Add("Code");
+            }
+        }
+        return string.Join(", ", tags.ToArray());
+    }
+
+    static bool ClipHasTag(VxClip c, string tag)
+    {
+        if (string.IsNullOrEmpty(tag)) return false;
+        string tags = c.Tags ?? "";
+        if (tags.Length == 0) return false;
+        foreach (string part in tags.Split(','))
+        {
+            if (part.Trim().Equals(tag, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
 
     static readonly HashSet<string> DriveSkipDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "System Volume Information", "$RECYCLE.BIN", "found.000", "$WinREAgent", "Config.Msi", "Recovery", "MSOCache"
@@ -372,6 +468,13 @@ public static class VxLauncher
         return 3;
     }
 
+    static void RefreshChunkBounds()
+    {
+        if (chunkAvg < 4096) chunkAvg = 65536;
+        chunkMin = Math.Max(2048, chunkAvg / 4);
+        chunkMax = Math.Max(chunkMin * 2, chunkAvg * 4);
+    }
+
     // ---------------------------------------------------------------- config
     static void LoadConfig()
     {
@@ -397,7 +500,9 @@ public static class VxLauncher
                         if (x.Length >= 2) ignoredDrives.Add(x.Substring(0, 2));
                     }
                 }
-                else if (k.Equals("chunkBytes", StringComparison.OrdinalIgnoreCase)) { int cb; if (int.TryParse(v, out cb) && cb >= 65536) chunkBytes = Math.Min(cb, 8 * 1024 * 1024); }
+                else if (k.Equals("chunkAvg", StringComparison.OrdinalIgnoreCase)) { int cb; if (int.TryParse(v, out cb) && cb >= 4096) chunkAvg = Math.Max(4096, Math.Min(cb, 1048576)); }
+                else if (k.Equals("retentionDays", StringComparison.OrdinalIgnoreCase)) { int rd; if (int.TryParse(v, out rd) && rd >= 0) retentionDays = Math.Min(rd, 3650); }
+                else if (k.Equals("clipRetentionDays", StringComparison.OrdinalIgnoreCase)) { int cd; if (int.TryParse(v, out cd) && cd >= 0) clipRetentionDays = Math.Min(cd, 3650); }
                 else if (k.Equals("portalIdleSeconds", StringComparison.OrdinalIgnoreCase)) { int ps; if (int.TryParse(v, out ps) && ps > 0) portalIdleSeconds = ps; }
                 else if (k.Equals("folderPollMs", StringComparison.OrdinalIgnoreCase)) { int fp; if (int.TryParse(v, out fp) && fp >= 500) folderPollMs = fp; }
                 else if (k.Equals("watchedFolder", StringComparison.OrdinalIgnoreCase))
@@ -421,7 +526,9 @@ public static class VxLauncher
                 sb.AppendLine("includeFixedDrives=" + (includeFixed ? "true" : "false"));
                 sb.AppendLine("ignoreSystemDrive=" + (ignoreSystem ? "true" : "false"));
                 sb.AppendLine("ignoredDrives=" + string.Join(",", ignoredDrives.ToArray()));
-                sb.AppendLine("chunkBytes=" + chunkBytes);
+                sb.AppendLine("chunkAvg=" + chunkAvg);
+                sb.AppendLine("retentionDays=" + retentionDays);
+                sb.AppendLine("clipRetentionDays=" + clipRetentionDays);
                 sb.AppendLine("portalIdleSeconds=" + portalIdleSeconds);
                 sb.AppendLine("folderPollMs=" + folderPollMs);
                 foreach (string wf in watchedFolders) sb.AppendLine("watchedFolder=" + wf);
@@ -672,7 +779,7 @@ public static class VxLauncher
         return f.Replace('\\', '/');
     }
 
-    static bool EnqueueTask(string srcId, string rel, string reason)
+    static bool EnqueueTask(string srcId, string rel, string reason, string absOverride = null, byte[] priorBytes = null, long priorMtime = 0)
     {
         string key = srcId + "|" + rel;
         lock (stateLock)
@@ -680,7 +787,7 @@ public static class VxLauncher
             if (queued.Contains(key)) return false;
             double ra; if (retryAfter.TryGetValue(key, out ra) && NowUnix() < ra) return false;
             queued.Add(key);
-            taskQueue.Enqueue(new VxTask { SourceId = srcId, RelPath = rel, Reason = reason });
+            taskQueue.Enqueue(new VxTask { SourceId = srcId, RelPath = rel, Reason = reason, AbsOverride = absOverride, PriorBytes = priorBytes, PriorMtime = priorMtime });
             return true;
         }
     }
@@ -887,6 +994,87 @@ public static class VxLauncher
         }
     }
 
+    // ---------------------------------------------------------------- pre-overwrite text cache (RAM only, zero disk)
+    static readonly object priorLock = new object();
+    static readonly Dictionary<string, byte[]> priorCache = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+    static long priorCacheBytes = 0;
+    const long priorCacheBudget = 48L * 1024 * 1024;
+    const int priorCacheMaxFile = 256 * 1024;
+    static readonly HashSet<string> TextExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "txt","md","markdown","json","xml","yml","yaml","ini","cfg","conf","csv","tsv",
+        "js","mjs","cjs","ts","tsx","jsx","html","htm","css","scss","less","py","cs","java","c","h","cpp","hpp","cc",
+        "go","rs","rb","php","sh","bat","cmd","ps1","sql","vue","svelte","kt","swift","dart","lua","pl","r","tex","toml","env","properties","gradle","csproj","sln"
+    };
+
+    static string FolderAbs(string root, string rel) { return Path.Combine(root, rel.Replace('/', '\\')); }
+
+    static bool IsTextLikeName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        int dot = name.LastIndexOf('.');
+        if (dot < 0) return false;
+        return TextExts.Contains(name.Substring(dot + 1));
+    }
+
+    static string PriorKey(string sourceId, string rel) { return sourceId + "|" + rel; }
+
+    static byte[] TryReadPrior(string abs, string name, long size)
+    {
+        try
+        {
+            if (size <= 0 || size > priorCacheMaxFile || !IsTextLikeName(name)) return null;
+            return File.ReadAllBytes(abs);
+        }
+        catch { return null; }
+    }
+
+    static void StorePrior(string sourceId, string rel, byte[] bytes)
+    {
+        if (bytes == null || bytes.Length == 0) return;
+        lock (priorLock)
+        {
+            string k = PriorKey(sourceId, rel);
+            byte[] old;
+            if (priorCache.TryGetValue(k, out old)) { priorCache.Remove(k); priorCacheBytes -= old.Length; }
+            if (priorCacheBytes + bytes.Length > priorCacheBudget) return;
+            priorCache[k] = bytes; priorCacheBytes += bytes.Length;
+        }
+    }
+
+    static byte[] TakePrior(string sourceId, string rel)
+    {
+        lock (priorLock)
+        {
+            string k = PriorKey(sourceId, rel);
+            byte[] b;
+            if (priorCache.TryGetValue(k, out b)) { priorCache.Remove(k); priorCacheBytes -= b.Length; return b; }
+            return null;
+        }
+    }
+
+    static byte[] PeekPrior(string sourceId, string rel)
+    {
+        lock (priorLock) { byte[] b; return priorCache.TryGetValue(PriorKey(sourceId, rel), out b) ? b : null; }
+    }
+
+    static void EnsurePriorCached(string sourceId, string rel, string abs, string name, long size)
+    {
+        lock (priorLock) { if (priorCache.ContainsKey(PriorKey(sourceId, rel)) || priorCacheBytes >= priorCacheBudget) return; }
+        byte[] b = TryReadPrior(abs, name, size);
+        if (b != null) StorePrior(sourceId, rel, b);
+    }
+
+    static void RememberPriorFromDisk(VxSource s, string rel, string abs, long size)
+    {
+        try
+        {
+            string name = rel.Substring(rel.LastIndexOf('/') + 1);
+            byte[] b = TryReadPrior(abs, name, size);
+            if (b != null) StorePrior(s.Id, rel, b);
+        }
+        catch { }
+    }
+
     static void ScanFolder(string folder, string id)
     {
         string root = folder.TrimEnd('\\');
@@ -916,7 +1104,7 @@ public static class VxLauncher
                     long sz = fi.Length, mt = fi.LastWriteTimeUtc.Ticks;
                     string rel = RelOf(root, f);
                     string nm = rel.Substring(rel.LastIndexOf('/') + 1);
-                    scanned.Add(new VxEntry { RelPath = rel, Name = nm, IsDir = false, Size = sz, MtimeUtcTicks = mt, Classification = Classify(nm, sz), Mode = "pending" });
+                    scanned.Add(new VxEntry { RelPath = rel, Name = nm, IsDir = false, Size = sz, MtimeUtcTicks = mt, Classification = Classify(nm, sz), Mode = "indexed" });
                 }
                 catch { }
             }
@@ -948,26 +1136,28 @@ public static class VxLauncher
                 VxEntry old;
                 if (s.Entries.TryGetValue(e.RelPath, out old))
                 {
-                    bool same = old.Mode == "full" && !old.Deleted && old.Size == e.Size && old.MtimeUtcTicks == e.MtimeUtcTicks && old.VersionId > 0;
-                    if (same) { if (old.Error != null) { old.Error = null; changed = true; } continue; }
-                    bool wasSameMeta = old.Size == e.Size && old.MtimeUtcTicks == e.MtimeUtcTicks && old.Mode == "pending" && !old.Deleted && old.Error == null;
-                    if (!wasSameMeta)
-                    {
-                        old.Size = e.Size; old.MtimeUtcTicks = e.MtimeUtcTicks; old.Classification = e.Classification; old.Deleted = false; old.Error = null; old.Mode = "pending"; old.IsDir = false; old.Name = e.Name;
-                        changed = true;
-                        if (EnqueueTask(id, e.RelPath, "watchdog")) { /* queued */ }
-                    }
-                    else if (!old.Deleted)
-                    {
-                        // pending already: retry if not queued and backoff elapsed
-                        EnqueueTask(id, e.RelPath, "watchdog");
-                    }
+                    // unchanged stored version
+                    if (old.Mode == "full" && !old.Deleted && old.Size == e.Size && old.MtimeUtcTicks == e.MtimeUtcTicks && old.VersionId > 0) { if (old.Error != null) { old.Error = null; changed = true; } EnsurePriorCached(id, e.RelPath, FolderAbs(root, e.RelPath), e.Name, e.Size); continue; }
+                    // unchanged lazy (index-only) file: zero-copy until something actually changes
+                    if (old.Mode == "indexed" && !old.Deleted && old.Size == e.Size && old.MtimeUtcTicks == e.MtimeUtcTicks) { if (old.Error != null) { old.Error = null; changed = true; } EnsurePriorCached(id, e.RelPath, FolderAbs(root, e.RelPath), e.Name, e.Size); continue; }
+                    // already queued with same metadata: retry only if backoff elapsed (no error stamp)
+                    if (old.Mode == "pending" && !old.Deleted && old.Size == e.Size && old.MtimeUtcTicks == e.MtimeUtcTicks && old.Error == null) { EnqueueTask(id, e.RelPath, "watchdog"); continue; }
+                    // content changed (or file re-appeared): copy-on-write snapshot now; the RAM-held prior text becomes the "before" version
+                    byte[] priorBytes = PeekPrior(id, e.RelPath);
+                    long priorMtime = old.MtimeUtcTicks;
+                    old.Size = e.Size; old.MtimeUtcTicks = e.MtimeUtcTicks; old.Classification = e.Classification; old.Deleted = false; old.Error = null; old.Mode = "pending"; old.IsDir = false; old.Name = e.Name;
+                    changed = true;
+                    EnqueueTask(id, e.RelPath, "watchdog", null, priorBytes, priorMtime);
+                    string absChanged = FolderAbs(root, e.RelPath);
+                    byte[] newBytes = TryReadPrior(absChanged, e.Name, e.Size);
+                    if (newBytes != null) StorePrior(id, e.RelPath, newBytes);
                 }
                 else
                 {
+                    // NEW file in a watched folder: lazy index only - ZERO chunks stored until it is changed or deleted
                     s.Entries[e.RelPath] = e;
                     changed = true;
-                    EnqueueTask(id, e.RelPath, "watchdog");
+                    EnsurePriorCached(id, e.RelPath, FolderAbs(root, e.RelPath), e.Name, e.Size);
                 }
             }
             foreach (VxEntry old in s.Entries.Values)
@@ -975,9 +1165,30 @@ public static class VxLauncher
                 if (!old.IsDir && !seen.Contains(old.RelPath) && !old.Deleted)
                 {
                     old.Deleted = true; changed = true;
+                    byte[] priorDeleted = TakePrior(id, old.RelPath);
                     if (old.VersionId > 0)
                     {
                         AddEvent("deleted", (s.Label ?? s.Id) + ": " + old.RelPath + " (versions kept)");
+                    }
+                    else if (old.Mode == "indexed" || old.Mode == "pending")
+                    {
+                        // never snapshotted: rescue the content from the Windows Recycle Bin, or from the pre-overwrite RAM buffer
+                        string fullAbs = Path.Combine(root, old.RelPath.Replace('/', '\\'));
+                        string rp = FindRecycleContent(fullAbs);
+                        if (rp != null && EnqueueTask(id, old.RelPath, "recycle-rescue", rp))
+                        {
+                            old.Mode = "indexed";
+                            AddEvent("rescue", "Deleted file queued for Recycle Bin recovery: " + old.RelPath);
+                        }
+                        else if (priorDeleted != null && priorDeleted.Length > 0 && EnqueueTask(id, old.RelPath, "memory-rescue", "@memory", priorDeleted, old.MtimeUtcTicks))
+                        {
+                            old.Mode = "pending";
+                            AddEvent("rescue", "Deleted file queued for pre-overwrite buffer recovery: " + old.RelPath);
+                        }
+                        else
+                        {
+                            AddEvent("deleted", (s.Label ?? s.Id) + ": " + old.RelPath + " (index only - no stored content)");
+                        }
                     }
                 }
             }
@@ -1009,7 +1220,7 @@ public static class VxLauncher
                 t = taskQueue.Dequeue();
             }
             VxSource s = GetSource(t.SourceId);
-            if (s == null || !s.Connected)
+            if (s == null || (!s.Connected && string.IsNullOrEmpty(t.AbsOverride)))
             {
                 lock (stateLock) { queued.Remove(t.SourceId + "|" + t.RelPath); }
                 continue;
@@ -1017,11 +1228,170 @@ public static class VxLauncher
             VxEntry e;
             lock (stateLock)
             {
-                if (!s.Entries.TryGetValue(t.RelPath, out e) || e.IsDir || e.Deleted) { queued.Remove(t.SourceId + "|" + t.RelPath); continue; }
+                if (!s.Entries.TryGetValue(t.RelPath, out e) || e.IsDir) { queued.Remove(t.SourceId + "|" + t.RelPath); continue; }
+                if (e.Deleted && string.IsNullOrEmpty(t.AbsOverride)) { queued.Remove(t.SourceId + "|" + t.RelPath); continue; }
                 inFlightKey = t.SourceId + "|" + t.RelPath;
             }
             return t;
         }
+    }
+
+    // ---------------------------------------------------------------- content-defined chunking (Gear, ~64 KB average)
+    static readonly ulong[] CdcGear = BuildGearTable();
+
+    static ulong[] BuildGearTable()
+    {
+        ulong[] g = new ulong[256];
+        unchecked
+        {
+            ulong x = 0x9E3779B97F4A7C15UL;
+            for (int i = 0; i < 256; i++)
+            {
+                x += 0x9E3779B97F4A7C15UL;
+                ulong z = x;
+                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+                g[i] = z ^ (z >> 31);
+            }
+        }
+        return g;
+    }
+
+    // Find the content file ($R...) of a recently deleted file inside the Windows Recycle Bin (before it is purged).
+    static string FindRecycleContent(string originalAbsPath)
+    {
+        try
+        {
+            string pathFull = Path.GetFullPath(originalAbsPath);
+            string root = Path.GetPathRoot(pathFull);
+            if (string.IsNullOrEmpty(root)) return null;
+            string rb = Path.Combine(root, "$Recycle.Bin");
+            if (!Directory.Exists(rb)) return null;
+            DateTime minTime = DateTime.UtcNow.AddMinutes(-45);
+            string best = null;
+            DateTime bestTime = DateTime.MinValue;
+            string[] sidDirs;
+            try { sidDirs = Directory.GetDirectories(rb); } catch { return null; }
+            foreach (string sidDir in sidDirs)
+            {
+                string[] infos;
+                try { infos = Directory.GetFiles(sidDir, "$I*"); } catch { continue; }
+                foreach (string info in infos)
+                {
+                    try
+                    {
+                        FileInfo fi = new FileInfo(info);
+                        if (fi.LastWriteTimeUtc < minTime) continue;
+                        byte[] data = new byte[560];
+                        int read;
+                        using (FileStream fs = new FileStream(info, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                            read = fs.Read(data, 0, data.Length);
+                        if (read < 544) continue;
+                        string orig = Encoding.Unicode.GetString(data, 24, Math.Min(read - 24, 520)).TrimEnd('\0');
+                        if (!orig.Equals(pathFull, StringComparison.OrdinalIgnoreCase)) continue;
+                        int star = info.LastIndexOf("$I", StringComparison.Ordinal);
+                        if (star < 0) continue;
+                        string content = Path.Combine(sidDir, "$R" + info.Substring(star + 2));
+                        if (!File.Exists(content)) continue;
+                        long ft = BitConverter.ToInt64(data, 16);
+                        DateTime dt;
+                        try { dt = DateTime.FromFileTimeUtc(ft); } catch { dt = fi.LastWriteTimeUtc; }
+                        if (best == null || dt > bestTime) { best = content; bestTime = dt; }
+                    }
+                    catch { }
+                }
+            }
+            return best;
+        }
+        catch { return null; }
+    }
+
+    static string SnapshotStream(VxSource s, string relPath, Stream input, long mtTicks, string reason, out long total)
+    {
+        RefreshChunkBounds();
+        int avgC = chunkAvg, minC = chunkMin, maxC = chunkMax;
+        int bits = 0; while ((1L << bits) < (long)avgC && bits < 30) bits++;
+        ulong mask = (ulong)((1UL << bits) - 1UL);
+        byte[] rbuf = new byte[1 << 18];
+        int rpos = 0, rlen = 0;
+        byte[] cbuf = new byte[maxC];
+        int clen = 0; ulong hroll = 0;
+        List<VxChunkRef> manifest = new List<VxChunkRef>();
+        total = 0;
+        string fileHash;
+        using (SHA256 overall = SHA256.Create())
+        {
+            while (true)
+            {
+                if (rpos >= rlen)
+                {
+                    if (stopRequested) throw new OperationCanceledException("stop");
+                    if (Interlocked.CompareExchange(ref deviceEvent, 0, 0) != 0) SyncDrives();
+                    VxSource cur = GetSource(s.Id);
+                    bool memoryRescue = (reason == "memory-rescue" || reason == "recycle-rescue");
+                    if (cur == null || (!cur.Connected && !memoryRescue)) throw new OperationCanceledException("source-offline");
+                    rlen = input.Read(rbuf, 0, rbuf.Length);
+                    rpos = 0;
+                    if (rlen <= 0) break;
+                }
+                byte b = rbuf[rpos++];
+                cbuf[clen++] = b;
+                unchecked { hroll = (hroll << 1) + CdcGear[b]; }
+                if (clen >= minC && ((hroll & mask) == 0 || clen >= maxC))
+                {
+                    string ch = Sha256Hex(cbuf, 0, clen);
+                    EnsureChunk(ch, cbuf, clen);
+                    overall.TransformBlock(cbuf, 0, clen, null, 0);
+                    manifest.Add(new VxChunkRef { Hash = ch, Length = clen });
+                    total += clen;
+                    clen = 0; hroll = 0;
+                }
+            }
+            if (clen > 0)
+            {
+                string ch = Sha256Hex(cbuf, 0, clen);
+                EnsureChunk(ch, cbuf, clen);
+                overall.TransformBlock(cbuf, 0, clen, null, 0);
+                manifest.Add(new VxChunkRef { Hash = ch, Length = clen });
+                total += clen;
+            }
+            overall.TransformFinalBlock(new byte[0], 0, 0);
+            fileHash = Hex(overall.Hash);
+        }
+        double now = NowUnix();
+        string name = relPath.Substring(relPath.LastIndexOf('/') + 1);
+        bool rescue = (reason == "recycle-rescue" || reason == "memory-rescue");
+        lock (stateLock)
+        {
+            VxEntry e;
+            if (!s.Entries.TryGetValue(relPath, out e)) { e = new VxEntry { RelPath = relPath, Name = name, IsDir = false }; s.Entries[relPath] = e; }
+            VxVersion latest = null;
+            for (int i = s.Versions.Count - 1; i >= 0; i--) { if (s.Versions[i].RelPath.Equals(relPath, StringComparison.OrdinalIgnoreCase)) { latest = s.Versions[i]; break; } }
+            if (latest != null && latest.Hash == fileHash && latest.Size == total)
+            {
+                e.VersionId = latest.Id; e.Hash = fileHash; e.Size = total;
+                if (!rescue)
+                {
+                    e.Mode = "full"; e.MtimeUtcTicks = mtTicks; e.Deleted = false; e.Error = null; e.Classification = Classify(name, total); e.IsDir = false;
+                }
+            }
+            else
+            {
+                int vid = nextVersionId++;
+                VxVersion v = new VxVersion { Id = vid, SourceId = s.Id, RelPath = relPath, Name = name, Size = total, MtimeUtcTicks = mtTicks, CreatedAt = now, Reason = reason, Hash = fileHash, Chunks = manifest };
+                s.Versions.Add(v); versionsById[vid] = v;
+                e.VersionId = vid; e.Hash = fileHash; e.Size = total;
+                if (!rescue)
+                {
+                    e.Mode = "full"; e.MtimeUtcTicks = mtTicks; e.Deleted = false; e.Error = null; e.Classification = Classify(name, total); e.IsDir = false;
+                }
+                string suffix = reason == "recycle-rescue" ? ", recovered from Recycle Bin" : (reason == "memory-rescue" ? ", recovered from pre-overwrite buffer" : (reason == "pre-overwrite" ? ", pre-overwrite version" : ""));
+                AddEvent(rescue ? "rescue" : "snapshot", (s.Label ?? s.Id) + ": " + relPath + " (" + total + " bytes" + suffix + ")");
+            }
+            s.LastScanAt = now;
+            revision++; dirty = true;
+        }
+        return fileHash;
     }
 
     static void ShadowTaskExecute(VxTask t)
@@ -1029,79 +1399,112 @@ public static class VxLauncher
         VxSource s = GetSource(t.SourceId);
         if (s == null) return;
         string key = t.SourceId + "|" + t.RelPath;
-        string abs = Path.Combine(s.RootPath, t.RelPath.Replace('/', '\\'));
-        int prevVersion = 0;
-        lock (stateLock) { VxEntry e; if (s.Entries.TryGetValue(t.RelPath, out e)) prevVersion = e.VersionId; }
+        string reason = string.IsNullOrEmpty(t.Reason) ? "watchdog" : t.Reason;
+        bool memoryRescue = (t.AbsOverride == "@memory");
+        bool rescue = (reason == "recycle-rescue" || reason == "memory-rescue");
+        string abs = memoryRescue ? "" : (string.IsNullOrEmpty(t.AbsOverride) ? Path.Combine(s.RootPath, t.RelPath.Replace('/', '\\')) : t.AbsOverride);
         FileStream fs = null;
         try
         {
+            if (memoryRescue)
+            {
+                if (t.PriorBytes == null || t.PriorBytes.Length == 0)
+                {
+                    lock (stateLock)
+                    {
+                        VxEntry e0;
+                        if (s.Entries.TryGetValue(t.RelPath, out e0) && e0.VersionId == 0) { e0.Mode = "indexed"; e0.Error = null; }
+                        queued.Remove(key); if (inFlightKey == key) inFlightKey = null;
+                        revision++; dirty = true;
+                    }
+                    return;
+                }
+                long mt0 = t.PriorMtime;
+                long tot0;
+                using (MemoryStream ms = new MemoryStream(t.PriorBytes, false))
+                    SnapshotStream(s, t.RelPath, ms, mt0, "memory-rescue", out tot0);
+                lock (stateLock)
+                {
+                    VxEntry e1;
+                    if (s.Entries.TryGetValue(t.RelPath, out e1))
+                    {
+                        e1.Deleted = true; e1.Mode = "full"; e1.Error = null;
+                        if (e1.MtimeUtcTicks == 0) e1.MtimeUtcTicks = mt0;
+                        e1.Size = tot0;
+                    }
+                    retryAfter.Remove(key); revision++; dirty = true;
+                }
+                return;
+            }
             FileInfo fi = new FileInfo(abs);
             if (!fi.Exists)
             {
                 lock (stateLock)
                 {
                     VxEntry e;
-                    if (s.Entries.TryGetValue(t.RelPath, out e)) { e.Deleted = true; e.Mode = e.VersionId > 0 ? "full" : "pending"; }
-                    revision++; dirty = true;
+                    if (s.Entries.TryGetValue(t.RelPath, out e)) { e.Deleted = true; e.Mode = e.VersionId > 0 ? "full" : "indexed"; e.Error = null; }
+                    retryAfter.Remove(key); revision++; dirty = true;
                 }
                 return;
             }
             long size = fi.Length, mt = fi.LastWriteTimeUtc.Ticks;
-            fs = new FileStream(abs, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 65536, FileOptions.SequentialScan);
-            byte[] buf = new byte[chunkBytes];
-            List<VxChunkRef> manifest = new List<VxChunkRef>();
-            long total = 0;
-            string fileHash;
-            using (SHA256 overall = SHA256.Create())
+            if (!rescue && t.PriorBytes != null && t.PriorBytes.Length > 0)
             {
-                while (true)
+                bool same = false;
+                try
                 {
-                    if (stopRequested) throw new OperationCanceledException("stop");
-                    if (Interlocked.CompareExchange(ref deviceEvent, 0, 0) != 0) SyncDrives();
-                    VxSource cur = GetSource(t.SourceId);
-                    if (cur == null || !cur.Connected) throw new OperationCanceledException("source-offline");
-                    int read = ReadFull(fs, buf, chunkBytes);
-                    if (read <= 0) break;
-                    string h = Sha256Hex(buf, 0, read);
-                    EnsureChunk(h, buf, read);
-                    overall.TransformBlock(buf, 0, read, null, 0);
-                    manifest.Add(new VxChunkRef { Hash = h, Length = read });
-                    total += read;
-                    if (read < chunkBytes) break;
+                    if (size == t.PriorBytes.Length)
+                    {
+                        byte[] cur = new byte[t.PriorBytes.Length];
+                        using (FileStream chk = new FileStream(abs, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                        {
+                            int got = 0;
+                            while (got < cur.Length) { int n = chk.Read(cur, got, cur.Length - got); if (n <= 0) break; got += n; }
+                            same = (got == cur.Length && Sha256Hex(cur, 0, cur.Length) == Sha256Hex(t.PriorBytes, 0, t.PriorBytes.Length));
+                        }
+                    }
                 }
-                overall.TransformFinalBlock(new byte[0], 0, 0);
-                fileHash = Hex(overall.Hash);
+                catch { same = false; }
+                if (same)
+                {
+                    lock (stateLock)
+                    {
+                        VxEntry e2;
+                        if (s.Entries.TryGetValue(t.RelPath, out e2)) { e2.Mode = (e2.VersionId > 0 ? "full" : "indexed"); e2.MtimeUtcTicks = mt; e2.Error = null; }
+                        retryAfter.Remove(key); revision++; dirty = true;
+                    }
+                    return;
+                }
+                long ptot;
+                using (MemoryStream pms = new MemoryStream(t.PriorBytes, false))
+                    SnapshotStream(s, t.RelPath, pms, t.PriorMtime > 0 ? t.PriorMtime : mt, "pre-overwrite", out ptot);
             }
-            double now = NowUnix();
+            fs = new FileStream(abs, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16, FileOptions.SequentialScan);
+            long total;
+            SnapshotStream(s, t.RelPath, fs, mt, reason, out total);
             lock (stateLock)
             {
                 VxEntry e;
-                if (!s.Entries.TryGetValue(t.RelPath, out e)) { e = new VxEntry { RelPath = t.RelPath, Name = t.RelPath.Substring(t.RelPath.LastIndexOf('/') + 1), IsDir = false }; s.Entries[t.RelPath] = e; }
-                VxVersion latest = null;
-                for (int i = s.Versions.Count - 1; i >= 0; i--) { if (s.Versions[i].RelPath.Equals(t.RelPath, StringComparison.OrdinalIgnoreCase)) { latest = s.Versions[i]; break; } }
-                if (latest != null && latest.Hash == fileHash && latest.Size == total)
+                if (s.Entries.TryGetValue(t.RelPath, out e))
                 {
-                    e.Mode = "full"; e.Size = total; e.MtimeUtcTicks = mt; e.VersionId = latest.Id; e.Hash = fileHash; e.Deleted = false; e.Error = null; e.Classification = Classify(e.Name, total);
+                    e.Deleted = rescue;
+                    e.Mode = "full";
+                    e.Error = null;
+                    e.Size = total;
+                    if (!rescue) e.MtimeUtcTicks = mt;
+                    e.Classification = Classify(e.Name, e.Size);
                 }
-                else
-                {
-                    int vid = nextVersionId++;
-                    VxVersion v = new VxVersion { Id = vid, SourceId = s.Id, RelPath = t.RelPath, Name = Path.GetFileName(t.RelPath), Size = total, MtimeUtcTicks = mt, CreatedAt = now, Reason = t.Reason, Hash = fileHash, Chunks = manifest };
-                    s.Versions.Add(v); versionsById[vid] = v;
-                    e.Mode = "full"; e.Size = total; e.MtimeUtcTicks = mt; e.VersionId = vid; e.Hash = fileHash; e.Deleted = false; e.Error = null; e.Classification = Classify(e.Name, total); e.IsDir = false;
-                    AddEvent("snapshot", (s.Label ?? s.Id) + ": " + t.RelPath + " (" + total + " bytes)");
-                }
-                s.LastScanAt = now;
                 retryAfter.Remove(key);
                 revision++; dirty = true;
             }
+            if (!rescue) RememberPriorFromDisk(s, t.RelPath, abs, size);
         }
         catch (OperationCanceledException)
         {
             lock (stateLock)
             {
                 VxEntry e;
-                if (s.Entries.TryGetValue(t.RelPath, out e)) { e.Mode = "pending"; }
+                if (s.Entries.TryGetValue(t.RelPath, out e)) { e.Mode = (e.Deleted && e.VersionId == 0) ? "indexed" : "pending"; }
                 revision++; dirty = true;
             }
         }
@@ -1114,14 +1517,12 @@ public static class VxLauncher
                 if (s.Entries.TryGetValue(t.RelPath, out e))
                 {
                     e.Error = ex.Message;
-                    e.Mode = e.VersionId > 0 ? "full" : "pending";
+                    e.Mode = (e.Deleted && e.VersionId == 0) ? "indexed" : "pending";
+                    if (e.Mode == "indexed") e.Error = null;
                 }
                 retryAfter[key] = NowUnix() + 25;
                 revision++; dirty = true;
-                if (!offline)
-                {
-                    AddEvent("error", t.RelPath + ": " + ex.Message);
-                }
+                if (!offline) AddEvent("error", t.RelPath + ": " + ex.Message);
             }
         }
         finally
@@ -1157,7 +1558,8 @@ public static class VxLauncher
     // ---------------------------------------------------------------- restore
     static string SafeTarget(string baseDir, string rel)
     {
-        string root = Path.GetFullPath(baseDir).TrimEnd('\\');
+        string root = Path.GetFullPath(baseDir);
+        if (!root.EndsWith("\\")) root += "\\";
         string[] parts = rel.Replace('\\', '/').Split(new char[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
         string cur = root;
         foreach (string p in parts)
@@ -1166,13 +1568,13 @@ public static class VxLauncher
             cur = Path.Combine(cur, p);
         }
         string full = Path.GetFullPath(cur);
-        if (!full.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase)) throw new Exception("Path escapes restore directory");
+        if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new Exception("Path escapes restore directory");
         return full;
     }
 
-    static long RestoreVersionTo(string relPath, int versionId, string targetDir, out long bytes)
+    static long RestoreVersionTo(string relPath, int versionId, string targetDir, out long bytes, out bool verified)
     {
-        bytes = 0;
+        bytes = 0; verified = false;
         VxVersion v;
         lock (stateLock) { versionsById.TryGetValue(versionId, out v); }
         if (v == null) throw new Exception("Version not found");
@@ -1180,14 +1582,20 @@ public static class VxLauncher
         string parent = Path.GetDirectoryName(target);
         if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
         string tmp = target + ".vxtmp";
-        using (FileStream fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        using (SHA256 sha = SHA256.Create())
         {
-            foreach (VxChunkRef cr in v.Chunks)
+            using (FileStream fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
             {
-                byte[] data = ReadChunk(cr.Hash);
-                fs.Write(data, 0, data.Length);
-                bytes += data.Length;
+                foreach (VxChunkRef cr in v.Chunks)
+                {
+                    byte[] data = ReadChunk(cr.Hash);
+                    fs.Write(data, 0, data.Length);
+                    sha.TransformBlock(data, 0, data.Length, null, 0);
+                    bytes += data.Length;
+                }
             }
+            sha.TransformFinalBlock(new byte[0], 0, 0);
+            verified = (Hex(sha.Hash) == (v.Hash ?? ""));
         }
         if (File.Exists(target)) File.Delete(target);
         File.Move(tmp, target);
@@ -1224,7 +1632,7 @@ public static class VxLauncher
         StringBuilder sb = new StringBuilder(8192);
         lock (stateLock)
         {
-            long logical = 0, fullBytes = 0, pendingBytes = 0, fullFiles = 0, pendingFiles = 0, filesTotal = 0, versionsTotal = 0;
+            long logical = 0, fullBytes = 0, pendingBytes = 0, indexedBytes = 0, fullFiles = 0, pendingFiles = 0, indexedFiles = 0, filesTotal = 0, versionsTotal = 0;
             long chunkPlain = 0, chunkStored = 0;
             foreach (VxChunkInfo c in chunks.Values) { chunkPlain += c.Plain; chunkStored += c.Stored; }
             long indexBytes = 0;
@@ -1239,33 +1647,44 @@ public static class VxLauncher
             Dictionary<string, long[]> per = new Dictionary<string, long[]>();
             foreach (VxSource s in slist)
             {
-                long tf = 0, tb = 0, ff = 0, fb = 0, pf = 0, pb = 0;
+                long tf = 0, tb = 0, ff = 0, fb = 0, pf = 0, pb = 0, xf = 0, xb = 0;
                 foreach (VxEntry e in s.Entries.Values)
                 {
                     if (e.IsDir || e.Deleted) continue;
                     tf++; tb += e.Size;
                     if (e.Mode == "full") { ff++; fb += e.Size; }
                     else if (e.Mode == "pending") { pf++; pb += e.Size; }
+                    else { xf++; xb += e.Size; }
                 }
-                per[s.Id] = new long[] { tf, tb, ff, fb, pf, pb };
-                filesTotal += tf; logical += tb; fullFiles += ff; fullBytes += fb; pendingFiles += pf; pendingBytes += pb; versionsTotal += s.Versions.Count;
+                per[s.Id] = new long[] { tf, tb, ff, fb, pf, pb, xf, xb };
+                filesTotal += tf; logical += tb; fullFiles += ff; fullBytes += fb; pendingFiles += pf; pendingBytes += pb; indexedFiles += xf; indexedBytes += xb; versionsTotal += s.Versions.Count;
             }
             long vaultBytes = chunkStored + indexBytes;
             long saved = logical > vaultBytes ? logical - vaultBytes : 0;
             double pct = logical > 0 ? Math.Round((double)saved * 1000.0 / (double)logical) / 10.0 : 0;
+            long dedupSaved = logical > chunkPlain ? logical - chunkPlain : 0;
+            long compressSaved = chunkPlain > chunkStored ? chunkPlain - chunkStored : 0;
+            double dedupPct = logical > 0 ? Math.Round((double)dedupSaved * 1000.0 / (double)logical) / 10.0 : 0;
+            double compPct = chunkPlain > 0 ? Math.Round((double)compressSaved * 1000.0 / (double)chunkPlain) / 10.0 : 0;
             sb.Append("{\"stats\":{");
             sb.Append("\"logical_source_bytes\":").Append(logical);
             sb.Append(",\"vault_bytes\":").Append(vaultBytes);
             sb.Append(",\"saved_bytes\":").Append(saved);
             sb.Append(",\"saved_percent\":").Append(Fmt(pct));
+            sb.Append(",\"dedup_saved_bytes\":").Append(dedupSaved).Append(",\"dedup_percent\":").Append(Fmt(dedupPct));
+            sb.Append(",\"compression_saved_bytes\":").Append(compressSaved).Append(",\"compression_percent\":").Append(Fmt(compPct));
             sb.Append(",\"full_files\":").Append(fullFiles).Append(",\"full_bytes\":").Append(fullBytes);
+            sb.Append(",\"indexed_files\":").Append(indexedFiles).Append(",\"indexed_bytes\":").Append(indexedBytes);
             sb.Append(",\"proxy_files\":0,\"proxy_bytes\":0");
             sb.Append(",\"pending_files\":").Append(pendingFiles).Append(",\"pending_bytes\":").Append(pendingBytes);
             sb.Append(",\"files_total\":").Append(filesTotal);
             sb.Append(",\"unique_chunks\":").Append(chunks.Count);
             sb.Append(",\"chunk_plain_bytes\":").Append(chunkPlain).Append(",\"chunk_stored_bytes\":").Append(chunkStored);
+            sb.Append(",\"chunk_avg\":").Append(chunkAvg);
             sb.Append(",\"versions\":").Append(versionsTotal).Append(",\"sources\":").Append(sources.Count);
             sb.Append(",\"revision\":").Append(revision);
+            sb.Append(",\"vault_path\":").Append(JStr(dataDir ?? ""));
+            sb.Append(",\"retention_days\":").Append(retentionDays).Append(",\"clip_retention_days\":").Append(clipRetentionDays);
             sb.Append(",\"watched_folders\":[");
             for (int i = 0; i < watchedFolders.Count; i++) { if (i > 0) sb.Append(','); sb.Append(JStr(watchedFolders[i])); }
             sb.Append("]}");
@@ -1275,7 +1694,7 @@ public static class VxLauncher
                 VxSource s = slist[i];
                 long[] c = per[s.Id];
                 if (i > 0) sb.Append(',');
-                sb.Append("{\"id\":").Append(JStr(s.Id)).Append(",\"type\":").Append(JStr(s.Type)).Append(",\"label\":").Append(JStr(s.Label ?? s.Id)).Append(",\"root_path\":").Append(JStr(s.RootPath ?? "")).Append(",\"connected\":").Append(s.Connected ? "true" : "false").Append(",\"status\":").Append(JStr(s.Status ?? "")).Append(",\"total_files\":").Append(c[0]).Append(",\"total_bytes\":").Append(c[1]).Append(",\"full_files\":").Append(c[2]).Append(",\"full_bytes\":").Append(c[3]).Append(",\"proxy_files\":0,\"proxy_bytes\":0,\"pending_files\":").Append(c[4]).Append(",\"pending_bytes\":").Append(c[5]).Append(",\"versions\":").Append(s.Versions.Count).Append(",\"last_scan_at\":").Append(Fmt(s.LastScanAt)).Append(",\"scan_seconds\":").Append(Fmt(s.ScanSeconds)).Append(",\"blueprint_ready\":").Append(s.BlueprintReady ? "true" : "false").Append('}');
+                sb.Append("{\"id\":").Append(JStr(s.Id)).Append(",\"type\":").Append(JStr(s.Type)).Append(",\"label\":").Append(JStr(s.Label ?? s.Id)).Append(",\"root_path\":").Append(JStr(s.RootPath ?? "")).Append(",\"connected\":").Append(s.Connected ? "true" : "false").Append(",\"status\":").Append(JStr(s.Status ?? "")).Append(",\"total_files\":").Append(c[0]).Append(",\"total_bytes\":").Append(c[1]).Append(",\"full_files\":").Append(c[2]).Append(",\"full_bytes\":").Append(c[3]).Append(",\"proxy_files\":0,\"proxy_bytes\":0,\"pending_files\":").Append(c[4]).Append(",\"pending_bytes\":").Append(c[5]).Append(",\"indexed_files\":").Append(c[6]).Append(",\"indexed_bytes\":").Append(c[7]).Append(",\"versions\":").Append(s.Versions.Count).Append(",\"last_scan_at\":").Append(Fmt(s.LastScanAt)).Append(",\"scan_seconds\":").Append(Fmt(s.ScanSeconds)).Append(",\"blueprint_ready\":").Append(s.BlueprintReady ? "true" : "false").Append('}');
             }
             sb.Append("],\"watched_folders\":[");
             for (int i = 0; i < watchedFolders.Count; i++) { if (i > 0) sb.Append(','); sb.Append(JStr(watchedFolders[i])); }
@@ -1364,19 +1783,450 @@ public static class VxLauncher
         if (string.IsNullOrEmpty(targetDir))
             targetDir = Path.Combine(RestoreBaseDir(), SafeName(label));
         Directory.CreateDirectory(targetDir);
-        int restored = 0, failed = 0;
+        int restored = 0, failed = 0, verified = 0, verifyFailed = 0;
         long restoredBytes = 0;
         List<string> errs = new List<string>();
         for (int i = 0; i < rels.Count; i++)
         {
-            try { long b; RestoreVersionTo(rels[i], vids[i], targetDir, out b); restored++; restoredBytes += b; }
+            try
+            {
+                long b; bool ver;
+                RestoreVersionTo(rels[i], vids[i], targetDir, out b, out ver);
+                restored++; restoredBytes += b;
+                if (ver) verified++; else { verifyFailed++; if (errs.Count < 5) errs.Add(rels[i] + ": SHA-256 checksum mismatch"); }
+            }
             catch (Exception ex) { failed++; if (errs.Count < 5) errs.Add(rels[i] + ": " + ex.Message); }
         }
-        AddEvent("restore", label + " -> " + Path.GetFullPath(targetDir) + " (" + restored + " files)");
+        AddEvent("restore", label + " -> " + Path.GetFullPath(targetDir) + " (" + restored + " files, " + verified + " verified)");
         StringBuilder sb = new StringBuilder();
-        sb.Append("{\"ok\":true,\"restored\":").Append(restored).Append(",\"restored_bytes\":").Append(restoredBytes).Append(",\"failed\":").Append(failed).Append(",\"target_dir\":").Append(JStr(Path.GetFullPath(targetDir))).Append(",\"errors\":[");
+        sb.Append("{\"ok\":true,\"restored\":").Append(restored).Append(",\"restored_bytes\":").Append(restoredBytes).Append(",\"failed\":").Append(failed).Append(",\"verified\":").Append(verified).Append(",\"verify_failed\":").Append(verifyFailed).Append(",\"target_dir\":").Append(JStr(Path.GetFullPath(targetDir))).Append(",\"errors\":[");
         for (int i = 0; i < errs.Count; i++) { if (i > 0) sb.Append(','); sb.Append(JStr(errs[i])); }
         sb.Append("]}");
+        return sb.ToString();
+    }
+
+    // ---------------------------------------------------------------- vault location, retention, presets, purge, snapshot, diff
+    static readonly object vaultMoveLock = new object();
+    static readonly HashSet<string> ControlFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "engine.cs", "engine.ps1", "open.ps1", "VexelShadow.ps1", "VexelShadow.ps1.new", "launcher.log", "open.flag", "stop.flag", "vault_location.txt", "ps1.version"
+    };
+
+    static void RebindDataPaths(string newDataDir)
+    {
+        dataDir = newDataDir;
+        chunksDir = Path.Combine(dataDir, "chunks");
+        indexFile = Path.Combine(dataDir, "index.txt");
+        cfgFile = Path.Combine(dataDir, "config.txt");
+        authFile = Path.Combine(dataDir, "auth.txt");
+        clipsDir = Path.Combine(dataDir, "clips");
+        clipsFile = Path.Combine(dataDir, "clips.txt");
+        eventsFile = Path.Combine(dataDir, "events.txt");
+        try { Directory.CreateDirectory(chunksDir); } catch { }
+        try { Directory.CreateDirectory(clipsDir); } catch { }
+    }
+
+    static string MoveVault(string targetPath, out int movedFiles, out long movedBytes, out string error)
+    {
+        movedFiles = 0; movedBytes = 0; error = null;
+        string target = SafeFullPath(targetPath);
+        if (string.IsNullOrEmpty(target)) { error = "Enter a valid folder path (e.g. D:\\VexelVault)."; return null; }
+        lock (vaultMoveLock)
+        {
+            string curFull = Path.GetFullPath(dataDir).TrimEnd('\\');
+            string tgtFull = Path.GetFullPath(target).TrimEnd('\\');
+            string bootFull = Path.GetFullPath(bootDir).TrimEnd('\\');
+            if (string.Equals(tgtFull, curFull, StringComparison.OrdinalIgnoreCase)) { error = "The vault is already stored there."; return null; }
+            if ((tgtFull + "\\").StartsWith(curFull + "\\", StringComparison.OrdinalIgnoreCase)) { error = "Choose a folder outside the current vault folder."; return null; }
+            if ((curFull + "\\").StartsWith(tgtFull + "\\", StringComparison.OrdinalIgnoreCase)) { error = "The new vault folder cannot contain the current vault folder."; return null; }
+            if (!Directory.Exists(Path.GetPathRoot(tgtFull))) { error = "That drive is not available."; return null; }
+            try
+            {
+                SaveIndexNow(); SaveClipsNow(); SaveEventsNow();
+                lock (stateLock) { SaveConfig(); }
+                Directory.CreateDirectory(Path.Combine(tgtFull, "chunks"));
+                Directory.CreateDirectory(Path.Combine(tgtFull, "clips"));
+                foreach (string srcFile in Directory.GetFiles(curFull, "*", SearchOption.AllDirectories))
+                {
+                    string rel = srcFile.Substring(curFull.Length).TrimStart('\\');
+                    string top = rel.Split('\\')[0];
+                    if (ControlFiles.Contains(top)) continue;
+                    string dst = Path.Combine(tgtFull, rel);
+                    string dp = Path.GetDirectoryName(dst);
+                    if (!string.IsNullOrEmpty(dp)) Directory.CreateDirectory(dp);
+                    File.Copy(srcFile, dst, true);
+                    movedFiles++; movedBytes += new FileInfo(dst).Length;
+                }
+                if (File.Exists(indexFile) && !File.Exists(Path.Combine(tgtFull, "index.txt"))) { error = "Copy verification failed - vault not moved."; return null; }
+                // write pointer in the bootstrap dir and switch runtime paths to the new vault
+                Directory.CreateDirectory(bootDir);
+                File.WriteAllText(pointerFile, tgtFull, new UTF8Encoding(false));
+                RebindDataPaths(tgtFull);
+                dirty = false;
+                SaveConfig(); SaveIndexNow(); SaveClipsNow(); SaveEventsNow();
+                // remove the old data copies (keep control files & pointer in the bootstrap dir)
+                try
+                {
+                    foreach (string f in Directory.GetFiles(curFull, "*", SearchOption.AllDirectories))
+                    {
+                        string rel = f.Substring(curFull.Length).TrimStart('\\');
+                        string top = rel.Split('\\')[0];
+                        if (ControlFiles.Contains(top)) continue;
+                        try { File.Delete(f); } catch { }
+                    }
+                    for (int pass = 0; pass < 6; pass++)
+                    {
+                        foreach (string d in Directory.GetDirectories(curFull, "*", SearchOption.AllDirectories))
+                        {
+                            try { if (Directory.GetFiles(d).Length == 0 && Directory.GetDirectories(d).Length == 0) Directory.Delete(d); } catch { }
+                        }
+                    }
+                }
+                catch { }
+                AddEvent("vault", "Vault moved to " + tgtFull + " (" + movedFiles + " files, " + movedBytes + " bytes)");
+                return tgtFull;
+            }
+            catch (Exception ex) { error = "Could not move vault: " + ex.Message; return null; }
+        }
+    }
+
+    static void DeleteUnreferencedChunksLocked()
+    {
+        HashSet<string> referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (VxSource s in sources.Values) foreach (VxVersion v in s.Versions) foreach (VxChunkRef cr in v.Chunks) referenced.Add(cr.Hash);
+        List<string> dead = new List<string>();
+        foreach (string h in chunks.Keys) if (!referenced.Contains(h)) dead.Add(h);
+        foreach (string h in dead)
+        {
+            chunks.Remove(h);
+            try { string fp = ChunkPath(h); if (File.Exists(fp)) File.Delete(fp); } catch { }
+        }
+    }
+
+    static void RunPrune(bool manual)
+    {
+        int prunedVersions = 0, prunedEntries = 0, prunedClips = 0, deadChunks = 0;
+        double now = NowUnix();
+        lock (stateLock)
+        {
+            if (retentionDays > 0)
+            {
+                double cutoff = now - retentionDays * 86400.0;
+                foreach (VxSource s in sources.Values)
+                {
+                    if (s.Type != "drive") continue;
+                    bool any = false;
+                    for (int i = s.Versions.Count - 1; i >= 0; i--)
+                    {
+                        if (s.Versions[i].CreatedAt < cutoff) { versionsById.Remove(s.Versions[i].Id); s.Versions.RemoveAt(i); prunedVersions++; any = true; }
+                    }
+                    if (any)
+                    {
+                        foreach (VxEntry e in s.Entries.Values)
+                        {
+                            if (e.IsDir) continue;
+                            if (e.VersionId > 0 && !versionsById.ContainsKey(e.VersionId)) { e.VersionId = 0; e.Hash = ""; if (e.Mode == "full") e.Mode = "indexed"; prunedEntries++; }
+                        }
+                    }
+                }
+            }
+            int before = chunks.Count;
+            DeleteUnreferencedChunksLocked();
+            deadChunks = before - chunks.Count;
+            if (prunedVersions > 0 || deadChunks > 0) { revision++; dirty = true; }
+        }
+        if (clipRetentionDays > 0)
+        {
+            double cutoff = now - clipRetentionDays * 86400.0;
+            lock (clipLock)
+            {
+                for (int i = clips.Count - 1; i >= 0; i--)
+                {
+                    VxClip c = clips[i];
+                    if (c.Pinned || c.CreatedAt >= cutoff) continue;
+                    try { string fp = ClipFullPath(c); if (File.Exists(fp)) File.Delete(fp); } catch { }
+                    clips.RemoveAt(i); prunedClips++;
+                }
+            }
+            if (prunedClips > 0) { SaveClipsNow(); revision++; }
+        }
+        if (prunedVersions > 0 || prunedEntries > 0 || prunedClips > 0 || deadChunks > 0)
+        {
+            AddEvent("prune", "Pruned " + prunedVersions + " old drive version(s), " + prunedEntries + " drive file(s) kept as lazy index, " + deadChunks + " unreferenced chunk(s) freed, " + prunedClips + " unpinned clip(s) removed");
+            SaveIndexNow();
+        }
+    }
+
+    static string BuildSettingsJson()
+    {
+        StringBuilder sb = new StringBuilder();
+        sb.Append("{\"vault_path\":").Append(JStr(dataDir ?? "")).Append(",\"boot_dir\":").Append(JStr(bootDir ?? "")).Append(",\"default_vault_path\":").Append(JStr(bootDir ?? ""));
+        sb.Append(",\"retention_days\":").Append(retentionDays).Append(",\"clip_retention_days\":").Append(clipRetentionDays);
+        sb.Append(",\"chunk_avg\":").Append(chunkAvg).Append(",\"watched_folders\":[");
+        lock (stateLock)
+        {
+            for (int i = 0; i < watchedFolders.Count; i++) { if (i > 0) sb.Append(','); sb.Append(JStr(watchedFolders[i])); }
+        }
+        sb.Append("]}");
+        return sb.ToString();
+    }
+
+    static string BuildDrivesJson()
+    {
+        StringBuilder sb = new StringBuilder();
+        sb.Append("{\"drives\":[");
+        bool first = true;
+        try
+        {
+            foreach (DriveInfo d in DriveInfo.GetDrives())
+            {
+                try
+                {
+                    if (!d.IsReady) continue;
+                    if (d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Removable) continue;
+                    string label = "";
+                    try { label = d.VolumeLabel ?? ""; } catch { }
+                    long free = 0, total = 0;
+                    try { free = d.AvailableFreeSpace; total = d.TotalSize; } catch { }
+                    if (!first) sb.Append(',');
+                    first = false;
+                    sb.Append("{\"root\":").Append(JStr(d.Name)).Append(",\"label\":").Append(JStr(label)).Append(",\"type\":").Append(JStr(d.DriveType.ToString())).Append(",\"free_bytes\":").Append(free).Append(",\"total_bytes\":").Append(total).Append('}');
+                }
+                catch { }
+            }
+        }
+        catch { }
+        sb.Append("]}");
+        return sb.ToString();
+    }
+
+    static List<string> PresetPaths(string key)
+    {
+        List<string> list = new List<string>();
+        string profile = GetEnv("VX_PRESET_ROOT");
+        if (string.IsNullOrEmpty(profile)) profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string appdata = GetEnv("VX_PRESET_APPDATA");
+        if (string.IsNullOrEmpty(appdata)) appdata = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        string local = GetEnv("VX_PRESET_LOCALAPPDATA");
+        if (string.IsNullOrEmpty(local)) local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (key == "downloads") { if (!string.IsNullOrEmpty(profile)) list.Add(Path.Combine(profile, "Downloads")); }
+        else if (key == "desktop") { if (!string.IsNullOrEmpty(profile)) list.Add(Path.Combine(profile, "Desktop")); }
+        else if (key == "documents") { if (!string.IsNullOrEmpty(profile)) list.Add(Path.Combine(profile, "Documents")); }
+        else if (key == "office")
+        {
+            if (!string.IsNullOrEmpty(appdata)) { list.Add(Path.Combine(appdata, "Microsoft", "Word")); list.Add(Path.Combine(appdata, "Microsoft", "Excel")); list.Add(Path.Combine(appdata, "Microsoft", "PowerPoint")); }
+            if (!string.IsNullOrEmpty(local)) list.Add(Path.Combine(local, "Microsoft", "Office", "UnsavedFiles"));
+        }
+        else if (key == "temp") { if (!string.IsNullOrEmpty(local)) list.Add(Path.Combine(local, "Temp")); }
+        List<string> outList = new List<string>();
+        foreach (string p in list)
+        {
+            string full = SafeFullPath(p);
+            if (full != null && Directory.Exists(full) && !outList.Contains(full)) outList.Add(full);
+        }
+        return outList;
+    }
+
+    static string BuildPresetsJson()
+    {
+        string[] keys = new string[] { "downloads", "documents", "desktop", "office", "temp" };
+        StringBuilder sb = new StringBuilder();
+        sb.Append("{\"presets\":[");
+        bool first = true;
+        foreach (string key in keys)
+        {
+            List<string> paths = PresetPaths(key);
+            if (paths.Count == 0) continue;
+            bool watched = true;
+            lock (stateLock)
+            {
+                foreach (string pp in paths) { if (!watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); })) { watched = false; break; } }
+            }
+            if (!first) sb.Append(',');
+            first = false;
+            string label = key == "downloads" ? "Downloads" : key == "documents" ? "Documents" : key == "desktop" ? "Desktop" : key == "office" ? "Office Autosave" : "App Temp";
+            sb.Append("{\"key\":").Append(JStr(key)).Append(",\"label\":").Append(JStr(label)).Append(",\"watched\":").Append(watched ? "true" : "false").Append(",\"paths\":[");
+            for (int i = 0; i < paths.Count; i++) { if (i > 0) sb.Append(','); sb.Append(JStr(paths[i])); }
+            sb.Append("]}");
+        }
+        sb.Append("]}");
+        return sb.ToString();
+    }
+
+    static string SnapshotFilesJson(string sourceId, string rels)
+    {
+        int queuedNow = 0, skipped = 0;
+        string[] list = (rels ?? "").Split(new string[] { "\n" }, StringSplitOptions.RemoveEmptyEntries);
+        lock (stateLock)
+        {
+            VxSource s;
+            if (!sources.TryGetValue(sourceId, out s)) return null;
+            foreach (string raw in list)
+            {
+                string rel = raw.Trim(); if (rel.Length == 0) continue;
+                VxEntry e;
+                if (!s.Entries.TryGetValue(rel, out e) || e.IsDir || e.Deleted) { skipped++; continue; }
+                e.Mode = "pending"; e.Deleted = false; e.Error = null;
+                if (EnqueueTask(sourceId, rel, "manual-snapshot")) queuedNow++; else skipped++;
+            }
+            revision++; dirty = true;
+        }
+        if (queuedNow > 0) AddEvent("snapshot", "Manual snapshot queued for " + queuedNow + " file(s)");
+        return "{\"ok\":true,\"queued\":" + queuedNow + ",\"skipped\":" + skipped + "}";
+    }
+
+    static string PurgeEntriesJson(string sourceId, string rels, bool allDeleted)
+    {
+        List<string> keys = new List<string>();
+        int removedEntries = 0, removedVersions = 0, freed = 0;
+        string label = "";
+        lock (stateLock)
+        {
+            VxSource s;
+            if (!sources.TryGetValue(sourceId, out s)) return null;
+            label = s.Label ?? s.Id;
+            if (allDeleted)
+            {
+                foreach (VxEntry e in s.Entries.Values) if (!e.IsDir && e.Deleted) keys.Add(e.RelPath);
+            }
+            else
+            {
+                foreach (string raw in (rels ?? "").Split(new string[] { "\n" }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string rel = raw.Trim();
+                    if (rel.Length > 0 && !keys.Contains(rel)) keys.Add(rel);
+                }
+            }
+            foreach (string rel in keys)
+            {
+                VxEntry e;
+                if (!s.Entries.TryGetValue(rel, out e) || e.IsDir) continue;
+                // Only deleted entries can be purged from the vault; live files stay protected.
+                if (!allDeleted && !e.Deleted) continue;
+                s.Entries.Remove(rel); removedEntries++;
+                for (int i = s.Versions.Count - 1; i >= 0; i--)
+                {
+                    if (s.Versions[i].RelPath.Equals(rel, StringComparison.OrdinalIgnoreCase)) { versionsById.Remove(s.Versions[i].Id); s.Versions.RemoveAt(i); removedVersions++; }
+                }
+            }
+            int before = chunks.Count;
+            DeleteUnreferencedChunksLocked();
+            freed = before - chunks.Count;
+            if (removedEntries > 0 || removedVersions > 0) { revision++; dirty = true; }
+        }
+        if (removedEntries > 0)
+        {
+            AddEvent("purge", label + ": permanently deleted " + removedEntries + " vault entr" + (removedEntries == 1 ? "y" : "ies") + " (" + removedVersions + " version(s), " + freed + " chunk(s) freed)");
+            SaveIndexNow();
+        }
+        return "{\"ok\":true,\"removed_entries\":" + removedEntries + ",\"removed_versions\":" + removedVersions + ",\"freed_chunks\":" + freed + "}";
+    }
+
+    static List<string> SplitLines(string text)
+    {
+        List<string> lines = new List<string>();
+        if (text == null) return lines;
+        text = text.Replace("\r\n", "\n").Replace('\r', '\n');
+        if (text.Length == 0) return lines;
+        string[] parts = text.Split('\n');
+        int count = parts.Length;
+        if (count > 0 && parts[count - 1].Length == 0) count--;
+        for (int i = 0; i < count; i++) lines.Add(parts[i]);
+        return lines;
+    }
+
+    static string ReadVersionText(VxVersion v)
+    {
+        try
+        {
+            StringBuilder sb = new StringBuilder();
+            foreach (VxChunkRef cr in v.Chunks)
+            {
+                byte[] d = ReadChunk(cr.Hash);
+                sb.Append(Encoding.UTF8.GetString(d));
+                if (sb.Length > 3200000) return null;
+            }
+            return sb.ToString();
+        }
+        catch { return null; }
+    }
+
+    static bool LooksBinary(string s)
+    {
+        int check = Math.Min(s.Length, 4000);
+        for (int i = 0; i < check; i++) { if (s[i] == '\0') return true; }
+        return false;
+    }
+
+    static string BuildDiffJson(string sourceId, string rel, int aId, int bId)
+    {
+        VxSource s;
+        lock (stateLock) { if (!sources.TryGetValue(sourceId, out s)) return null; }
+        List<VxVersion> vs = new List<VxVersion>();
+        lock (stateLock) { foreach (VxVersion v in s.Versions) if (v.RelPath.Equals(rel, StringComparison.OrdinalIgnoreCase)) vs.Add(v); }
+        if (vs.Count == 0) return "{\"error\":\"No stored versions for this file yet.\"}";
+        if (aId <= 0) aId = vs[vs.Count >= 2 ? vs.Count - 2 : vs.Count - 1].Id;
+        if (bId <= 0) bId = vs[vs.Count - 1].Id;
+        VxVersion va = null, vb = null;
+        foreach (VxVersion v in vs) { if (v.Id == aId) va = v; if (v.Id == bId) vb = v; }
+        if (va == null || vb == null) return "{\"error\":\"Version not found.\"}";
+        StringBuilder sb = new StringBuilder(32768);
+        sb.Append("{\"source\":").Append(JStr(sourceId)).Append(",\"rel_path\":").Append(JStr(rel));
+        sb.Append(",\"a\":{\"id\":").Append(va.Id).Append(",\"size\":").Append(va.Size).Append(",\"created_at\":").Append(Fmt(va.CreatedAt)).Append("}");
+        sb.Append(",\"b\":{\"id\":").Append(vb.Id).Append(",\"size\":").Append(vb.Size).Append(",\"created_at\":").Append(Fmt(vb.CreatedAt)).Append("}");
+        sb.Append(",\"versions\":[");
+        for (int i = 0; i < vs.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            sb.Append("{\"id\":").Append(vs[i].Id).Append(",\"version_no\":").Append(i + 1).Append(",\"created_at\":").Append(Fmt(vs[i].CreatedAt)).Append(",\"size\":").Append(vs[i].Size).Append(",\"reason\":").Append(JStr(vs[i].Reason ?? "")).Append("}");
+        }
+        sb.Append("]");
+        if (va.Size > 3 * 1024 * 1024 || vb.Size > 3 * 1024 * 1024)
+        {
+            sb.Append(",\"binary\":false,\"too_large\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0,\"note\":\"File too large for line diff (limit 3 MB).\"}");
+            return sb.ToString();
+        }
+        string ta = ReadVersionText(va), tb = ReadVersionText(vb);
+        if (ta == null || tb == null) { sb.Append(",\"binary\":false,\"too_large\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0,\"note\":\"Could not read version content.\"}"); return sb.ToString(); }
+        if (LooksBinary(ta) || LooksBinary(tb))
+        {
+            sb.Append(",\"binary\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0}");
+            return sb.ToString();
+        }
+        List<string> la = SplitLines(ta), lb = SplitLines(tb);
+        if (la.Count > 1200 || lb.Count > 1200)
+        {
+            sb.Append(",\"binary\":false,\"too_large\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0,\"note\":\"Too many lines for side-by-side diff (limit 1200 lines).\"}");
+            return sb.ToString();
+        }
+        int n = la.Count, m = lb.Count;
+        int[,] dp = new int[n + 1, m + 1];
+        for (int i = n - 1; i >= 0; i--)
+            for (int j = m - 1; j >= 0; j--)
+                dp[i, j] = (la[i] == lb[j]) ? dp[i + 1, j + 1] + 1 : Math.Max(dp[i + 1, j], dp[i, j + 1]);
+        int added = 0, removed = 0, same = 0, x = 0, y = 0;
+        sb.Append(",\"binary\":false,\"too_large\":false,\"lines\":[");
+        bool first = true;
+        while (x < n || y < m)
+        {
+            if (!first) sb.Append(',');
+            first = false;
+            if (x < n && y < m && la[x] == lb[y])
+            {
+                sb.Append("{\"t\":\"=\",\"ln\":").Append(x + 1).Append(",\"rn\":").Append(y + 1).Append(",\"lt\":").Append(JStr(la[x])).Append(",\"rt\":").Append(JStr(lb[y])).Append('}');
+                x++; y++; same++;
+            }
+            else if (x < n && (y >= m || dp[x + 1, y] >= dp[x, y + 1]))
+            {
+                sb.Append("{\"t\":\"-\",\"ln\":").Append(x + 1).Append(",\"rn\":0,\"lt\":").Append(JStr(la[x])).Append(",\"rt\":\"\"}");
+                x++; removed++;
+            }
+            else
+            {
+                sb.Append("{\"t\":\"+\",\"ln\":0,\"rn\":").Append(y + 1).Append(",\"lt\":\"\",\"rt\":").Append(JStr(lb[y])).Append('}');
+                y++; added++;
+            }
+        }
+        sb.Append("],\"added\":").Append(added).Append(",\"removed\":").Append(removed).Append(",\"unchanged\":").Append(same).Append('}');
         return sb.ToString();
     }
 
@@ -1405,6 +2255,11 @@ public static class VxLauncher
                             c.Id = int.Parse(p[1], CultureInfo.InvariantCulture);
                             c.Day = p[2]; c.CreatedAt = ParseD(p[3]); c.Kind = p[4]; c.RelFile = B64D(p[5]); c.CustomName = B64D(p[6]); c.Preview = B64D(p[7]);
                             c.Size = long.Parse(p[8], CultureInfo.InvariantCulture); c.Width = int.Parse(p[9], CultureInfo.InvariantCulture); c.Height = int.Parse(p[10], CultureInfo.InvariantCulture);
+                            if (p.Length >= 14)
+                            {
+                                c.SourceApp = B64D(p[11]); c.Tags = B64D(p[12]); c.Pinned = (p[13] == "1");
+                            }
+                            if (string.IsNullOrEmpty(c.Tags)) c.Tags = AutoTagClip(c.Kind, c.Preview, c.SourceApp);
                             clips.Add(c);
                             if (c.Id >= nextClipId) nextClipId = c.Id + 1;
                         }
@@ -1428,7 +2283,7 @@ public static class VxLauncher
                 sb.Append("NEXT\t").Append(nextClipId).Append('\n');
                 foreach (VxClip c in clips)
                 {
-                    sb.Append("C\t").Append(c.Id).Append('\t').Append(c.Day).Append('\t').Append(Fmt(c.CreatedAt)).Append('\t').Append(c.Kind).Append('\t').Append(B64E(c.RelFile)).Append('\t').Append(B64E(c.CustomName)).Append('\t').Append(B64E(c.Preview)).Append('\t').Append(c.Size).Append('\t').Append(c.Width).Append('\t').Append(c.Height).Append('\t').Append(0).Append('\n');
+                    sb.Append("C\t").Append(c.Id).Append('\t').Append(c.Day).Append('\t').Append(Fmt(c.CreatedAt)).Append('\t').Append(c.Kind).Append('\t').Append(B64E(c.RelFile)).Append('\t').Append(B64E(c.CustomName)).Append('\t').Append(B64E(c.Preview)).Append('\t').Append(c.Size).Append('\t').Append(c.Width).Append('\t').Append(c.Height).Append('\t').Append(B64E(c.SourceApp ?? "")).Append('\t').Append(B64E(c.Tags ?? "")).Append('\t').Append(c.Pinned ? "1" : "0").Append('\n');
                 }
             }
             File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
@@ -1478,14 +2333,21 @@ public static class VxLauncher
             {
                 clips.Add(c);
                 if (c.Id >= nextClipId) nextClipId = c.Id + 1;
-                if (clips.Count > 5000) clips.RemoveRange(0, clips.Count - 5000);
+                // hard cap is only a safety net; pinned clips are never auto-removed
+                int excess = clips.Count - 5000;
+                for (int i = 0; i < clips.Count && excess > 0; )
+                {
+                    if (clips[i].Pinned) { i++; continue; }
+                    try { string old = ClipFullPath(clips[i]); if (File.Exists(old)) File.Delete(old); } catch { }
+                    clips.RemoveAt(i); excess--;
+                }
             }
             SaveClipsNow();
         }
         catch (Exception e) { Log("add clip: " + e.Message); }
     }
 
-    static void AddClipText(string text, string kind)
+    static void AddClipText(string text, string kind, string sourceApp)
     {
         if (text == null) return;
         if (text.Length > 400000) text = text.Substring(0, 400000);
@@ -1508,10 +2370,12 @@ public static class VxLauncher
         c.Id = id; c.Day = day; c.CreatedAt = NowUnix(); c.Kind = kind; c.Preview = preview; c.Size = data.Length;
         c.RelFile = day + "/" + id.ToString("D4") + "_" + kind + ".txt";
         c.CustomName = "";
+        c.SourceApp = sourceApp ?? "";
+        c.Tags = AutoTagClip(kind, text, c.SourceApp);
         AddClipRecord(c, data);
     }
 
-    static void AddClipImage(System.Drawing.Image img)
+    static void AddClipImage(System.Drawing.Image img, string sourceApp)
     {
         if (img == null || img.Width <= 0 || img.Height <= 0) return;
         byte[] png;
@@ -1525,16 +2389,19 @@ public static class VxLauncher
         c.Id = id; c.Day = day; c.CreatedAt = NowUnix(); c.Kind = "image"; c.Preview = ""; c.Size = png.Length; c.Width = w; c.Height = h;
         c.RelFile = day + "/" + id.ToString("D4") + "_image.png";
         c.CustomName = "";
+        c.SourceApp = sourceApp ?? "";
+        c.Tags = AutoTagClip("image", "", c.SourceApp);
         AddClipRecord(c, png);
     }
 
     static bool CaptureClipboard()
     {
-        // Runs on the STA clipboard thread.
+        // Runs on the STA clipboard thread. The foreground app at capture time is recorded as the source app.
+        string app = ForegroundAppName();
         if (System.Windows.Forms.Clipboard.ContainsText())
         {
             string text = System.Windows.Forms.Clipboard.GetText();
-            if (!string.IsNullOrEmpty(text)) { AddClipText(text, "text"); return true; }
+            if (!string.IsNullOrEmpty(text)) { AddClipText(text, "text", app); return true; }
         }
         if (System.Windows.Forms.Clipboard.ContainsFileDropList())
         {
@@ -1543,7 +2410,7 @@ public static class VxLauncher
             {
                 StringBuilder sb = new StringBuilder();
                 foreach (string f in fl) { if (sb.Length > 0) sb.Append("\r\n"); sb.Append(f); }
-                AddClipText(sb.ToString(), "files");
+                AddClipText(sb.ToString(), "files", app);
                 return true;
             }
         }
@@ -1551,7 +2418,7 @@ public static class VxLauncher
         {
             using (System.Drawing.Image img = System.Windows.Forms.Clipboard.GetImage())
             {
-                if (img != null) { AddClipImage(img); return true; }
+                if (img != null) { AddClipImage(img, app); return true; }
             }
         }
         return true;
@@ -1718,17 +2585,38 @@ public static class VxLauncher
             List<string> days = new List<string>(counts.Keys);
             days.Sort(delegate(string a, string b) { return string.Compare(b, a, StringComparison.Ordinal); });
             string ql = (q ?? "").Trim().ToLowerInvariant();
+            string[] terms = ql.Length == 0 ? new string[0] : ql.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             string kf = (kind ?? "").Trim().ToLowerInvariant();
             List<VxClip> items = new List<VxClip>();
             for (int i = clips.Count - 1; i >= 0; i--)
             {
                 VxClip c = clips[i];
                 if (!string.IsNullOrEmpty(day) && day != "all" && c.Day != day) continue;
-                if (kf.Length > 0 && kf != "all" && c.Kind != kf) continue;
-                if (ql.Length > 0) { string hay = (ClipDisplayName(c) + " " + (c.Preview ?? "")).ToLowerInvariant(); if (hay.IndexOf(ql) < 0) continue; }
+                if (kf.Length > 0 && kf != "all")
+                {
+                    bool match = c.Kind == kf;
+                    if (!match)
+                    {
+                        string tagsLow = (c.Tags ?? "").ToLowerInvariant();
+                        string[] parts = tagsLow.Split(new char[] { ',' });
+                        foreach (string part in parts) { if (part.Trim() == kf || part.Trim().Replace(" / ", "/").StartsWith(kf)) { match = true; break; } }
+                    }
+                    if (!match) continue;
+                }
+                if (terms.Length > 0)
+                {
+                    string dayLabel = c.Day ?? "";
+                    try { dayLabel = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(c.CreatedAt).ToLocalTime().ToString("yyyy-MM-dd HH:mm"); } catch { }
+                    string hay = (ClipDisplayName(c) + " " + (c.Preview ?? "") + " " + (c.SourceApp ?? "") + " " + (c.Tags ?? "") + " " + (c.Kind ?? "") + " " + dayLabel).ToLowerInvariant();
+                    bool all = true;
+                    foreach (string term in terms) { if (hay.IndexOf(term, StringComparison.Ordinal) < 0) { all = false; break; } }
+                    if (!all) continue;
+                }
                 items.Add(c);
             }
-            sb.Append("{\"total\":").Append(clips.Count).Append(",\"shown\":").Append(Math.Min(items.Count, 500)).Append(",\"truncated\":").Append(items.Count > 500 ? "true" : "false").Append(",\"days\":[");
+            int pinnedCount = 0;
+            foreach (VxClip c in clips) if (c.Pinned) pinnedCount++;
+            sb.Append("{\"total\":").Append(clips.Count).Append(",\"pinned\":").Append(pinnedCount).Append(",\"shown\":").Append(Math.Min(items.Count, 500)).Append(",\"truncated\":").Append(items.Count > 500 ? "true" : "false").Append(",\"clip_retention_days\":").Append(clipRetentionDays).Append(",\"days\":[");
             bool first = true;
             foreach (string d in days) { if (!first) sb.Append(','); first = false; sb.Append("{\"day\":").Append(JStr(d)).Append(",\"count\":").Append(counts[d]).Append('}'); }
             sb.Append("],\"items\":[");
@@ -1738,7 +2626,9 @@ public static class VxLauncher
                 VxClip c = items[i];
                 if (i > 0) sb.Append(',');
                 string ext = c.Kind == "image" ? "png" : "txt";
-                sb.Append("{\"id\":").Append(c.Id).Append(",\"day\":").Append(JStr(c.Day)).Append(",\"created_at\":").Append(Fmt(c.CreatedAt)).Append(",\"kind\":").Append(JStr(c.Kind)).Append(",\"name\":").Append(JStr(ClipDisplayName(c))).Append(",\"custom_name\":").Append(JStr(c.CustomName ?? "")).Append(",\"auto_name\":").Append(JStr(ClipAutoName(c))).Append(",\"preview\":").Append(JStr(c.Preview ?? "")).Append(",\"size\":").Append(c.Size).Append(",\"width\":").Append(c.Width).Append(",\"height\":").Append(c.Height).Append(",\"ext\":").Append(JStr(ext)).Append('}');
+                string tags = c.Tags ?? "";
+                if (tags.Length == 0) tags = AutoTagClip(c.Kind, c.Preview, c.SourceApp);
+                sb.Append("{\"id\":").Append(c.Id).Append(",\"day\":").Append(JStr(c.Day)).Append(",\"created_at\":").Append(Fmt(c.CreatedAt)).Append(",\"kind\":").Append(JStr(c.Kind)).Append(",\"name\":").Append(JStr(ClipDisplayName(c))).Append(",\"custom_name\":").Append(JStr(c.CustomName ?? "")).Append(",\"auto_name\":").Append(JStr(ClipAutoName(c))).Append(",\"preview\":").Append(JStr(c.Preview ?? "")).Append(",\"size\":").Append(c.Size).Append(",\"width\":").Append(c.Width).Append(",\"height\":").Append(c.Height).Append(",\"ext\":").Append(JStr(ext)).Append(",\"source_app\":").Append(JStr(c.SourceApp ?? "")).Append(",\"tags\":").Append(JStr(tags)).Append(",\"pinned\":").Append(c.Pinned ? "true" : "false").Append('}');
             }
             sb.Append("]}");
         }
@@ -1769,21 +2659,25 @@ public static class VxLauncher
         try
         {
             path = SafeTarget(baseDir, rel);
-            RestoreVersionTo(rel, vid, baseDir, out bytes);
+            bool vok;
+            RestoreVersionTo(rel, vid, baseDir, out bytes, out vok);
         }
         catch (Exception ex) { error = ex.Message; return false; }
         original = orig;
         if (orig)
         {
+            VxSource restoredSrc = null;
             lock (stateLock)
             {
                 VxSource s; VxEntry e;
                 if (sources.TryGetValue(sourceId, out s) && s.Entries.TryGetValue(rel, out e) && e.VersionId == vid)
                 {
                     e.Deleted = false; e.Mode = "full"; e.Size = vSize; e.MtimeUtcTicks = vMtime; e.Error = null;
+                    restoredSrc = s;
                     revision++; dirty = true;
                 }
             }
+            if (restoredSrc != null) RememberPriorFromDisk(restoredSrc, rel, path, vSize);
         }
         AddEvent("restore", (wasDeleted ? "deleted file restored: " : "file restored: ") + rel + " -> " + path);
         return true;
@@ -1913,11 +2807,7 @@ public static class VxLauncher
             if (l == null) break;
             try
             {
-                if (!l.Pending())
-                {
-                    if ((DateTime.UtcNow - portalLastActivity).TotalSeconds > portalIdleSeconds) { StopPortal("idle"); break; }
-                    Thread.Sleep(25); continue;
-                }
+                if (!l.Pending()) { Thread.Sleep(25); continue; }
                 TcpClient c = l.AcceptTcpClient();
                 portalLastActivity = DateTime.UtcNow;
                 try { HandleClient(c); } catch (Exception e) { Log("portal request: " + e.Message); }
@@ -2041,7 +2931,7 @@ public static class VxLauncher
         {
             DateTime t;
             if (!sessions.TryGetValue(tok, out t)) return false;
-            if ((DateTime.UtcNow - t).TotalHours > 6) { sessions.Remove(tok); return false; }
+            if ((DateTime.UtcNow - t).TotalDays > 7) { sessions.Remove(tok); return false; }
             sessions[tok] = DateTime.UtcNow;
             return true;
         }
@@ -2240,6 +3130,96 @@ public static class VxLauncher
                 SendJson(ns, 200, json, null);
                 return;
             }
+            if (method == "GET" && path == "/api/settings") { SendJson(ns, 200, BuildSettingsJson(), null); return; }
+            if (method == "POST" && path == "/api/settings")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                bool changedCfg = false;
+                int rd, cd;
+                if (int.TryParse(Q(form, "retention_days"), out rd) && rd >= 0) { retentionDays = Math.Min(rd, 3650); changedCfg = true; }
+                if (int.TryParse(Q(form, "clip_retention_days"), out cd) && cd >= 0) { clipRetentionDays = Math.Min(cd, 3650); changedCfg = true; }
+                if (changedCfg)
+                {
+                    lock (stateLock) { SaveConfig(); }
+                    nextPruneAt = 0;
+                    AddEvent("settings", "Retention updated - drive content: " + (retentionDays > 0 ? retentionDays + " days" : "never") + ", clipboard: " + (clipRetentionDays > 0 ? clipRetentionDays + " days" : "never"));
+                }
+                SendJson(ns, 200, BuildSettingsJson(), null);
+                return;
+            }
+            if (method == "POST" && path == "/api/settings/move-vault")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                int mf; long mb; string err;
+                string moved = MoveVault(Q(form, "path"), out mf, out mb, out err);
+                if (moved == null) { SendJson(ns, 400, "{\"error\":" + JStr(err ?? "Move failed.") + "}", null); return; }
+                SendJson(ns, 200, "{\"ok\":true,\"vault_path\":" + JStr(moved) + ",\"moved_files\":" + mf + ",\"moved_bytes\":" + mb + "}", null);
+                return;
+            }
+            if (method == "POST" && path == "/api/prune") { RunPrune(true); SaveIndexNow(); SendJson(ns, 200, "{\"ok\":true}", null); return; }
+            if (method == "GET" && path == "/api/drives") { SendJson(ns, 200, BuildDrivesJson(), null); return; }
+            if (method == "GET" && path == "/api/presets") { SendJson(ns, 200, BuildPresetsJson(), null); return; }
+            if (method == "POST" && path == "/api/presets/toggle")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                string key = Q(form, "key");
+                List<string> paths = PresetPaths(key);
+                if (paths.Count == 0) { SendJson(ns, 400, "{\"error\":\"That preset folder was not found on this PC.\"}", null); return; }
+                bool allWatchedList = true;
+                lock (stateLock) { foreach (string pp in paths) { if (!watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); })) { allWatchedList = false; break; } } }
+                if (allWatchedList)
+                {
+                    foreach (string pp in paths)
+                    {
+                        lock (stateLock)
+                        {
+                            watchedFolders.RemoveAll(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); });
+                            VxSource fs; if (sources.TryGetValue(FolderSourceId(pp), out fs)) { fs.Connected = false; fs.Status = "paused"; }
+                            revision++; dirty = true;
+                        }
+                        AddEvent("watch-removed", pp);
+                    }
+                    SaveConfig();
+                    SendJson(ns, 200, "{\"ok\":true,\"watched\":false}", null);
+                }
+                else
+                {
+                    foreach (string pp in paths)
+                    {
+                        lock (stateLock) { if (!watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); })) { watchedFolders.Add(pp); dirty = true; } }
+                        EnsureFolderSource(pp, true);
+                    }
+                    SaveConfig();
+                    SendJson(ns, 200, "{\"ok\":true,\"watched\":true}", null);
+                }
+                return;
+            }
+            if (method == "POST" && path == "/api/snapshot")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                string json = SnapshotFilesJson(Q(form, "source"), Q(form, "rels"));
+                if (json == null) { SendJson(ns, 404, "{\"error\":\"Source not found.\"}", null); return; }
+                SendJson(ns, 200, json, null);
+                return;
+            }
+            if (method == "POST" && path == "/api/purge")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                bool all = Q(form, "all") == "1";
+                string json = PurgeEntriesJson(Q(form, "source"), Q(form, "rels"), all);
+                if (json == null) { SendJson(ns, 404, "{\"error\":\"Source not found.\"}", null); return; }
+                SendJson(ns, 200, json, null);
+                return;
+            }
+            if (method == "GET" && path == "/api/diff")
+            {
+                int da = 0, db = 0;
+                int.TryParse(Q(q, "a"), out da); int.TryParse(Q(q, "b"), out db);
+                string json = BuildDiffJson(Q(q, "source"), Q(q, "rel"), da, db);
+                if (json == null) { SendJson(ns, 404, "{\"error\":\"Source not found.\"}", null); return; }
+                if (json.StartsWith("{\"error\"")) SendJson(ns, 400, json, null); else SendJson(ns, 200, json, null);
+                return;
+            }
             if (method == "GET" && path == "/api/events")
             {
                 SendJson(ns, 200, BuildEventsJson(), null);
@@ -2299,25 +3279,50 @@ public static class VxLauncher
                 SendJson(ns, 200, "{\"ok\":true,\"removed\":" + removed + "}", null);
                 return;
             }
+            if (method == "POST" && path == "/api/clips/pin")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                List<int> ids = ParseIds(Q(form, "ids"), Q(form, "id"));
+                if (ids.Count == 0) { SendJson(ns, 400, "{\"error\":\"Bad clip id\"}", null); return; }
+                string pf = Q(form, "pinned").Trim().ToLowerInvariant();
+                int want = pf == "1" || pf == "true" ? 1 : (pf == "0" || pf == "false" ? 0 : -1);
+                int changed = 0, pinnedNow = 0;
+                lock (clipLock)
+                {
+                    foreach (int pinId in ids)
+                    {
+                        foreach (VxClip pinItem in clips)
+                        {
+                            if (pinItem.Id != pinId) continue;
+                            bool pinTarget = want < 0 ? !pinItem.Pinned : (want == 1);
+                            if (pinItem.Pinned != pinTarget) { pinItem.Pinned = pinTarget; changed++; }
+                            if (pinItem.Pinned) pinnedNow++;
+                            break;
+                        }
+                    }
+                }
+                if (changed > 0) { SaveClipsNow(); revision++; }
+                SendJson(ns, 200, "{\"ok\":true,\"changed\":" + changed + ",\"pinned\":" + pinnedNow + "}", null);
+                return;
+            }
             if (method == "POST" && path == "/api/clips/clear")
             {
                 Dictionary<string, string> form = ParseQuery(bodyText);
                 string day = Q(form, "day").Trim();
                 if (day.Length == 0 || day == "all") { SendJson(ns, 400, "{\"error\":\"Pick a specific day to clear.\"}", null); return; }
-                int removed = 0;
+                int removed = 0, keptPinned = 0;
                 lock (clipLock)
                 {
                     for (int i = clips.Count - 1; i >= 0; i--)
                     {
-                        if (clips[i].Day == day)
-                        {
-                            try { string f = ClipFullPath(clips[i]); if (File.Exists(f)) File.Delete(f); } catch { }
-                            clips.RemoveAt(i); removed++;
-                        }
+                        if (clips[i].Day != day) continue;
+                        if (clips[i].Pinned) { keptPinned++; continue; }
+                        try { string f = ClipFullPath(clips[i]); if (File.Exists(f)) File.Delete(f); } catch { }
+                        clips.RemoveAt(i); removed++;
                     }
                 }
                 if (removed > 0) { SaveClipsNow(); revision++; }
-                SendJson(ns, 200, "{\"ok\":true,\"removed\":" + removed + "}", null);
+                SendJson(ns, 200, "{\"ok\":true,\"removed\":" + removed + ",\"kept_pinned\":" + keptPinned + "}", null);
                 return;
             }
             if (method == "POST" && path == "/api/clips/copy")
@@ -2448,14 +3453,28 @@ public static class VxLauncher
     {
         baseDir = GetEnv("VEXELSHADOW_DATA");
         if (string.IsNullOrEmpty(baseDir)) baseDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VexelShadowCore");
-        dataDir = Path.Combine(baseDir, "launcher");
+        bootDir = Path.Combine(baseDir, "launcher");
+        pointerFile = Path.Combine(bootDir, "vault_location.txt");
+        dataDir = bootDir;
+        try
+        {
+            if (File.Exists(pointerFile))
+            {
+                string custom = File.ReadAllText(pointerFile).Trim();
+                if (custom.Length > 3 && custom.IndexOfAny(Path.GetInvalidPathChars()) < 0) dataDir = Path.GetFullPath(custom);
+            }
+        }
+        catch { dataDir = bootDir; }
+        try { Directory.CreateDirectory(bootDir); } catch { }
+        try { Directory.CreateDirectory(dataDir); } catch { dataDir = bootDir; }
+        RefreshChunkBounds();
         chunksDir = Path.Combine(dataDir, "chunks");
         indexFile = Path.Combine(dataDir, "index.txt");
         cfgFile = Path.Combine(dataDir, "config.txt");
         authFile = Path.Combine(dataDir, "auth.txt");
-        logFile = Path.Combine(dataDir, "launcher.log");
-        openFlagFile = Path.Combine(dataDir, "open.flag");
-        stopFlagFile = Path.Combine(dataDir, "stop.flag");
+        logFile = Path.Combine(bootDir, "launcher.log");
+        openFlagFile = Path.Combine(bootDir, "open.flag");
+        stopFlagFile = Path.Combine(bootDir, "stop.flag");
         clipsDir = Path.Combine(dataDir, "clips");
         clipsFile = Path.Combine(dataDir, "clips.txt");
         eventsFile = Path.Combine(dataDir, "events.txt");
@@ -2494,11 +3513,15 @@ public static class VxLauncher
         try { if (win != null) { hk = win.HotkeyOk; dev = win.DeviceOk; } } catch { }
         if (!hk) AddEvent("hotkey", "Ctrl+Alt+S could not be registered (another app may own it) - run VexelShadow.bat again or open VexelShadowCore from the Start Menu");
         AddEvent("engine", "Launcher engine started silently (hotkey " + (hk ? "ready" : "unavailable") + ", drive events " + (dev ? "ready" : "polling") + ")");
+        // Portal listener stays up while the engine runs (127.0.0.1 only, Master Password protected): the page never
+        // goes dead after an idle period and reloads always work. The browser tab itself opens only on launch/hotkey.
+        EnsurePortalListening();
         if (!HasPassword())
         {
             Thread.Sleep(350);
             OpenPortal();
         }
+        nextPruneAt = 0;
 
         double nextDrivePoll = 0, nextFolderPoll = 0, nextStatusAt = 0;
         while (!stopRequested)
@@ -2512,6 +3535,11 @@ public static class VxLauncher
                 {
                     PollFolders();
                     nextFolderPoll = now + (folderPollMs / 1000.0);
+                }
+                if (now >= nextPruneAt)
+                {
+                    nextPruneAt = now + 21600.0;
+                    try { RunPrune(false); } catch (Exception pex) { Log("prune: " + pex.Message); }
                 }
                 VxTask t = DequeueNext();
                 if (t != null) { ShadowTaskExecute(t); continue; }

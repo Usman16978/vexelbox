@@ -6,13 +6,15 @@ disabled (VX_NO_BROWSER=1), shortcuts redirected to a temp folder (VX_SHORTCUT_D
 download served by a local HTTP server (VX_PS1_URL; override with env VX_TEST_PS1_URL to test the live site).
 
 Covers: tiny bootstrap download + install (engine files + Startup / Start Menu shortcuts), first-run portal
-+ Master Password setup, watched-folder shadowing with 1 MB ZIP/Deflate dedup chunks, versions / deleted
-recovery / restore, persistence across restart, silent autostart + Ctrl+Alt+S hotkey, offline re-launch via
++ Master Password setup, watched-folder zero-copy lazy indexing, pre-overwrite snapshot + side-by-side diff,
+64 KB content-defined dedup + compression, Deleted restore vs permanent delete (purge), vault move + retention
+prune, presets, clipboard source app / auto-tags / pin, persistence across restart, silent autostart + Ctrl+Alt+S hotkey, offline re-launch via
 open.ps1 (wake running engine or start it), standalone .ps1 detach path, subst drive arrival / removal /
 replug, folder removal, clean shutdown.
 """
 from __future__ import annotations
 
+import base64
 import ctypes
 import functools
 import http.server
@@ -238,6 +240,29 @@ def ps_clip_set_image(w, h):
     return r.returncode == 0
 
 
+def ps_clip_set_files(paths):
+    env2 = dict(os.environ)
+    env2["VX_CLIP_FILE"] = paths[0]
+    script = ("Add-Type -AssemblyName System.Windows.Forms; $c = New-Object System.Collections.Specialized.StringCollection; "
+              "$c.Add($env:VX_CLIP_FILE); [System.Windows.Forms.Clipboard]::SetFileDropList($c)")
+    r = subprocess.run(["powershell.exe", "-STA", "-NoProfile", "-Command", script], env=env2, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=45, creationflags=NO_WINDOW)
+    return r.returncode == 0
+
+
+def backdate_drive_versions(index_path: Path, sid="drv:X:", old_ts=1000000.0):
+    lines = index_path.read_text(encoding="utf-8").splitlines()
+    sid_b64 = base64.b64encode(sid.encode("utf-8")).decode("ascii")
+    n = 0
+    for i, ln in enumerate(lines):
+        parts = ln.split("\t")
+        if parts and parts[0] == "V" and len(parts) >= 9 and parts[1] == sid_b64:
+            parts[7] = str(old_ts)
+            lines[i] = "\t".join(parts)
+            n += 1
+    index_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return n
+
+
 def wait_clips(client: Client, pred, timeout=25.0):
     t0 = time.time()
     last = None
@@ -286,6 +311,20 @@ def main():
     env["VX_RESTORE_DIR"] = str(tmp / "restorebase")
     reg_base = "HKCU:\\Software\\Classes\\VxShadowTest_" + str(os.getpid())
     env["VX_REG_BASE"] = reg_base
+    fake_profile = tmp / "FakeProfile"
+    fake_appdata = tmp / "FakeAppData"
+    fake_local = tmp / "FakeLocal"
+    (fake_profile / "Downloads").mkdir(parents=True)
+    (fake_profile / "Documents").mkdir(parents=True)
+    (fake_profile / "Desktop").mkdir(parents=True)
+    (fake_profile / "Downloads" / "preset_download.txt").write_bytes(b"downloaded file captured lazily\n" * 20)
+    (fake_appdata / "Microsoft" / "Word").mkdir(parents=True)
+    (fake_appdata / "Microsoft" / "Word" / "autosave_doc.txt").write_bytes(b"office autosave draft\n" * 12)
+    (fake_local / "Microsoft" / "Office" / "UnsavedFiles").mkdir(parents=True)
+    (fake_local / "Temp").mkdir(parents=True)
+    env["VX_PRESET_ROOT"] = str(fake_profile)
+    env["VX_PRESET_APPDATA"] = str(fake_appdata)
+    env["VX_PRESET_LOCALAPPDATA"] = str(fake_local)
     for k in ("VX_HIDDEN", "VX_NO_SHORTCUTS"):
         env.pop(k, None)
     watch = tmp / "WatchMe"
@@ -342,124 +381,226 @@ def main():
         code, _, _ = c.get("/api/files?source=nope")
         check("unknown source returns 404", code == 404, code)
 
+        # ---- presets: 1-click toggles use the same zero-copy lazy engine ----
+        code, pr = c.json("/api/presets")
+        pkeys = {p["key"]: p for p in ((pr or {}).get("presets") or [])}
+        check("presets API lists Downloads + Office Autosave + App Temp", code == 200 and all(k in pkeys for k in ("downloads", "office", "temp")) and pkeys["downloads"]["watched"] is False, list(pkeys.keys()))
+        code, body, _ = c.post("/api/presets/toggle", {"key": "downloads"})
+        check("preset toggle on watches Downloads folder", code == 200 and json.loads(body).get("watched") is True, body[:120])
+        fake_dl = fake_profile / "Downloads"
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 1 and s["indexed_files"] == 1 and s["full_files"] == 0 and s["pending_files"] == 0)(find_source(o, type="folder", root_path=str(fake_dl))), 25, "preset downloads lazy")
+        check("preset folder is watched lazily (index only, zero chunks)", ov is not None and ov["stats"]["unique_chunks"] == 0 and len(list((ldir / "chunks").rglob("*.chk"))) == 0, (ov or {}).get("stats"))
+        code, pr = c.json("/api/presets")
+        pkeys = {p["key"]: p for p in pr["presets"]}
+        check("preset reports watched after toggle", pkeys["downloads"]["watched"] is True)
+        code, body, _ = c.post("/api/presets/toggle", {"key": "downloads"})
+        check("preset toggle off stops watching", code == 200 and json.loads(body).get("watched") is False)
+        code, body, _ = c.post("/api/presets/toggle", {"key": "office"})
+        check("office autosave preset watches its folders", code == 200 and json.loads(body).get("watched") is True)
+        code, body, _ = c.post("/api/presets/toggle", {"key": "office"})
+        check("office preset toggles back off", code == 200 and json.loads(body).get("watched") is False)
+        code, _, _ = c.post("/api/presets/toggle", {"key": "nope"})
+        check("unknown preset rejected (400)", code == 400, code)
+
         code, body, _ = c.post("/api/folders/add", {"path": str(watch)})
         added = json.loads(body)
         check("folders/add accepts watched folder", code == 200 and added.get("ok") and added.get("id", "").startswith("fold:"), added)
         sid = added["id"]
-        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 4 and s["pending_files"] == 0)(source_by_id(o, sid)), 40, "watch initial")
-        check("watched folder initial files fully shadowed", ov is not None, "")
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 4 and s["indexed_files"] == 4 and s["full_files"] == 0 and s["pending_files"] == 0)(source_by_id(o, sid)), 40, "watch lazy index")
+        check("watched folder initial files are lazy-indexed (zero copy)", ov is not None, "")
         src = source_by_id(ov, sid)
-        check("watched folder source counts", src["type"] == "folder" and src["total_files"] == 4 and src["full_files"] == 4 and src["total_bytes"] == total_v1, src)
-        stats = ov["stats"]
-        check("chunk dedup: 7 unique chunks for 4 files (3 MB duplicate reused)", stats["unique_chunks"] == 7, stats["unique_chunks"])
-        check("saved bytes reflect dedup", stats["saved_bytes"] > 2500000, stats["saved_bytes"])
+        check("watched folder source counts: index only", src["type"] == "folder" and src["total_files"] == 4 and src["indexed_files"] == 4 and src["indexed_bytes"] == total_v1 and src["full_files"] == 0 and src["total_bytes"] == total_v1, src)
         chunk_files = list((ldir / "chunks").rglob("*.chk"))
-        check("chunk files stored under launcher/chunks/xx/", len(chunk_files) == 7, len(chunk_files))
-        check("chunks are deflate-compressed, not raw", all(f.stat().st_size < 1024 * 1024 + 4096 for f in chunk_files), max(f.stat().st_size for f in chunk_files))
+        check("zero chunks stored for untouched watched folder (0 MB until change)", ov["stats"]["unique_chunks"] == 0 and len(chunk_files) == 0, (ov["stats"]["unique_chunks"], len(chunk_files)))
+        check("vault holds only the tiny lazy index (well under 1 MB)", ov["stats"]["vault_bytes"] < 1024 * 1024, ov["stats"]["vault_bytes"])
         check("watched_folders listed in overview", str(watch) in ov["watched_folders"], ov["watched_folders"])
         check("index persisted to launcher/index.txt", (ldir / "index.txt").is_file())
+        check("overview exposes vault path, 64 KB chunk size and retention", ov["stats"]["chunk_avg"] == 65536 and ov["stats"]["vault_path"] == str(ldir) and ov["stats"]["retention_days"] == 0, {k: ov["stats"].get(k) for k in ("chunk_avg", "vault_path", "retention_days")})
 
         code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
         files = json.loads(body)["items"]
         by = {f["rel_path"]: f for f in files}
         check("files listing has dirs + files", any(f["is_dir"] for f in files) and len([f for f in files if not f["is_dir"]]) == 4, len(files))
-        check("file rows: full mode, version id, versions_count=1", by["docs/dup1.bin"]["mode"] == "full" and by["docs/dup1.bin"]["version_id"] > 0 and by["docs/dup1.bin"]["versions_count"] == 1, by["docs/dup1.bin"])
-        v_dup1 = by["docs/dup1.bin"]["version_id"]
-        v_report1 = by["docs/report.txt"]["version_id"]
-        v_photo = by["pics/photo.bin"]["version_id"]
-
-        code, dl, hdr = c.get(f"/api/download?version={v_dup1}")
-        check("download dedup'd 3MB file byte-identical", code == 200 and dl == dup1, (code, len(dl)))
-        check("download has attachment header", "attachment" in hdr.get("Content-Disposition", "") and "dup1.bin" in hdr.get("Content-Disposition", ""), hdr.get("Content-Disposition"))
-        code, dl, _ = c.get(f"/api/download?version={v_photo}")
-        check("download photo byte-identical", code == 200 and dl == photo, (code, len(dl)))
+        check("file rows: indexed mode, no stored version yet", by["docs/dup1.bin"]["mode"] == "indexed" and by["docs/dup1.bin"]["version_id"] == 0 and by["docs/dup1.bin"]["versions_count"] == 0, by["docs/dup1.bin"])
         code, _, _ = c.get("/api/download?version=999999")
         check("download unknown version 404", code == 404, code)
 
+        # ---- Before-Overwrite Snapshot Guard + Side-by-Side Diff (first text edit keeps the prior version) ----
         report_v2 = (b"Quarterly report version 2 - edited after shadowing.\n" * 310)
         time.sleep(0.05)
         (watch / "docs" / "report.txt").write_bytes(report_v2)
-        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 4 and s["pending_files"] == 0 and s["versions"] >= 5)(source_by_id(o, sid)), 30, "report v2")
-        check("edit detected and saved as new version", ov is not None, "")
+        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 1 and s["pending_files"] == 0 and s["versions"] >= 2)(source_by_id(o, sid)), 30, "report v2 with prior version")
+        check("text overwrite keeps prior version + stores new snapshot (pre-overwrite guard)", ov is not None, "")
         code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
         by = {f["rel_path"]: f for f in json.loads(body)["items"]}
-        check("report.txt has 2 versions", by["docs/report.txt"]["versions_count"] == 2 and by["docs/report.txt"]["version_id"] != v_report1, by["docs/report.txt"])
+        check("report.txt has 2 versions after first overwrite", by["docs/report.txt"]["versions_count"] == 2 and by["docs/report.txt"]["mode"] == "full", by["docs/report.txt"])
         v_report2 = by["docs/report.txt"]["version_id"]
+        code, body, _ = c.get(f"/api/versions?source={urllib.parse.quote(sid)}&rel=" + urllib.parse.quote("docs/report.txt", safe=""))
+        vers = json.loads(body)["versions"]
+        v_report1 = vers[1]["id"]
+        check("versions endpoint lists new then prior", [v["version_no"] for v in vers] == [2, 1] and vers[0]["id"] == v_report2 and vers[1]["id"] == v_report1 and vers[1]["size"] == len(report_v1), [(v["version_no"], v["id"], v["size"]) for v in vers])
         code, dl, _ = c.get(f"/api/download?version={v_report2}")
         check("new report version downloads current content", code == 200 and dl == report_v2, (code, len(dl)))
         code, dl, _ = c.get(f"/api/download?version={v_report1}")
-        check("old report version still recoverable byte-identical", code == 200 and dl == report_v1, (code, len(dl)))
-        code, body, _ = c.get(f"/api/versions?source={urllib.parse.quote(sid)}&rel=" + urllib.parse.quote("docs/report.txt", safe=""))
-        vers = json.loads(body)["versions"]
-        check("versions endpoint lists v2 then v1", [v["version_no"] for v in vers] == [2, 1] and vers[0]["id"] == v_report2 and vers[1]["id"] == v_report1, [(v["version_no"], v["id"]) for v in vers])
-        ov = c.json("/api/overview")[1]
-        check("incremental: edit added exactly 1 new chunk", ov["stats"]["unique_chunks"] == 8, ov["stats"]["unique_chunks"])
+        check("prior report version recovered byte-identical from pre-overwrite cache", code == 200 and dl == report_v1, (code, len(dl)))
+        code, df = c.json(f"/api/diff?source={urllib.parse.quote(sid)}&rel=" + urllib.parse.quote("docs/report.txt", safe=""))
+        dlines = df.get("lines", []) if isinstance(df, dict) else []
+        check("side-by-side diff endpoint returns prior -> newer line diff", code == 200 and df.get("a", {}).get("id") == v_report1 and df.get("b", {}).get("id") == v_report2 and df.get("added") == 310 and df.get("removed") == 220 and len(dlines) == 530, {k: df.get(k) for k in ("added", "removed", "unchanged", "binary", "too_large")} if isinstance(df, dict) else df)
+        minus_txt = "\n".join(l["lt"] for l in dlines if l["t"] == "-")
+        plus_txt = "\n".join(l["rt"] for l in dlines if l["t"] == "+")
+        check("diff lines mark repaired text (v1 removed, v2 added)", ("Quarterly report version 1 - VexelShadowCore launcher test." in minus_txt) and ("Quarterly report version 2 - edited after shadowing." in plus_txt), (len(minus_txt), len(plus_txt)))
+        code, df_ab = c.json(f"/api/diff?source={urllib.parse.quote(sid)}&rel=" + urllib.parse.quote("docs/report.txt", safe="") + f"&a={v_report2}&b={v_report1}")
+        check("diff supports explicit a/b version selection", code == 200 and df_ab.get("added", 0) > 0 and df_ab.get("removed", 0) > 0 and df_ab.get("a", {}).get("id") == v_report2 and df_ab.get("b", {}).get("id") == v_report1, {k: df_ab.get(k) for k in ("added", "removed")})
+        code, df_bad = c.json(f"/api/diff?source={urllib.parse.quote(sid)}&rel=" + urllib.parse.quote("docs/dup1.bin", safe=""))
+        check("diff reports no stored versions for lazy-indexed file (400)", code == 400 and "No stored versions" in (df_bad or {}).get("error", ""), (code, df_bad))
+
+        # ---- copy-on-write on overwrite: 64 KB content-defined chunks + compression + global dedup ----
+        check("untouched binary files stay lazy-indexed (no chunks)", by["docs/dup1.bin"]["mode"] == "indexed" and by["pics/photo.bin"]["version_id"] == 0, by["docs/dup1.bin"])
+        dup1b = os.urandom(2 * 1024 * 1024 + 333)
+        time.sleep(0.05)
+        (watch / "docs" / "dup1.bin").write_bytes(dup1b)
+        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 2 and s["pending_files"] == 0 and s["versions"] >= 3)(source_by_id(o, sid)), 35, "dup1 overwrite")
+        check("overwritten binary file is snapshotted on change (copy-on-write)", ov is not None, "")
+        code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
+        by = {f["rel_path"]: f for f in json.loads(body)["items"]}
+        check("overwritten binary has 1 stored version (lazy: no prior capture for big binary)", by["docs/dup1.bin"]["mode"] == "full" and by["docs/dup1.bin"]["versions_count"] == 1, by["docs/dup1.bin"])
+        dup1_ver = by["docs/dup1.bin"]["version_id"]
+        code, dl, _ = c.get(f"/api/download?version={dup1_ver}")
+        check("binary snapshot downloads byte-identical", code == 200 and dl == dup1b, (code, len(dl)))
+        stats1 = c.json("/api/overview")[1]["stats"]
+        chunk_sizes = [f.stat().st_size for f in (ldir / "chunks").rglob("*.chk")]
+        check("64 KB content-defined chunking active (~64 KB average, <= 256 KB max, multiple chunks per 2 MB file)", 8 <= stats1["unique_chunks"] <= 120 and stats1["chunk_avg"] == 65536 and len(chunk_sizes) == stats1["unique_chunks"] and max(chunk_sizes) <= 262144 + 4096, (stats1["unique_chunks"], max(chunk_sizes) if chunk_sizes else 0))
+        check("savings panel data: dedup + compression bytes and percentages exposed", all(k in stats1 for k in ("dedup_percent", "compression_percent", "dedup_saved_bytes", "compression_saved_bytes", "saved_percent")), [k for k in stats1.keys()])
+        chunks_before = stats1["unique_chunks"]
+        stored_before = stats1["chunk_stored_bytes"]
+        time.sleep(0.05)
+        (watch / "docs" / "dup2.bin").write_bytes(dup1b)
+        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 3 and s["pending_files"] == 0 and s["versions"] >= 4)(source_by_id(o, sid)), 35, "dup2 dedup")
+        check("identical file overwritten later is snapshotted", ov is not None, "")
+        stats2 = ov["stats"]
+        check("smart dedup across files: second 2 MB copy added zero new chunks", stats2["unique_chunks"] == chunks_before and stats2["chunk_stored_bytes"] == stored_before, (chunks_before, stats2["unique_chunks"], stored_before, stats2["chunk_stored_bytes"]))
+        check("dedup savings + overall savings reported in overview", stats2["dedup_saved_bytes"] > 2000000 and stats2["dedup_percent"] > 20 and stats2["saved_percent"] > 50, {k: stats2[k] for k in ("dedup_saved_bytes", "dedup_percent", "saved_percent", "dedup_saved_bytes")})
 
         target_dir = tmp / "Restored"
         code, body, _ = c.post("/api/restore", {"source": sid, "target_dir": str(target_dir)})
         rep = json.loads(body)
-        check("restore report counts", code == 200 and rep["restored"] == 4 and rep["failed"] == 0 and rep["restored_bytes"] == len(report_v2) + len(dup1) * 2 + len(photo), rep)
+        check("restore report counts + SHA-256 verification", code == 200 and rep["restored"] == 3 and rep["failed"] == 0 and rep["verified"] == 3 and rep["verify_failed"] == 0 and rep["restored_bytes"] == len(report_v2) + len(dup1b) * 2, rep)
         check("restored report.txt is current version", (target_dir / "docs" / "report.txt").read_bytes() == report_v2)
-        check("restored dup1.bin byte-identical", (target_dir / "docs" / "dup1.bin").read_bytes() == dup1)
-        check("restored photo.bin byte-identical", (target_dir / "pics" / "photo.bin").read_bytes() == photo)
+        check("restored dup1.bin byte-identical", (target_dir / "docs" / "dup1.bin").read_bytes() == dup1b)
+        check("restore skips lazy-indexed files with no stored content (photo)", not (target_dir / "pics" / "photo.bin").exists())
 
-        (watch / "pics" / "photo.bin").unlink()
-        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 3 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "delete photo")
-        check("deleted watched file flagged and excluded from counts", ov is not None, "")
+        # ---- Deleted filter: restore vs permanent delete (purge), memory rescue, offline fallback ----
+        note_v1 = b"Small text note never snapshotted before deletion.\n" * 25
+        (watch / "docs" / "note.txt").write_bytes(note_v1)
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 5 and s["indexed_files"] == 2 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "note indexed")
+        check("new small text file is lazy-indexed only", ov is not None, "")
+        time.sleep(0.05)
+        (watch / "docs" / "note.txt").unlink()
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 4 and s["indexed_files"] == 1 and s["pending_files"] == 0 and s["versions"] >= 5)(source_by_id(o, sid)), 25, "note deleted rescued")
+        check("deleted text file is rescued from pre-overwrite RAM buffer (no Recycle Bin needed)", ov is not None, "")
         code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
         by = {f["rel_path"]: f for f in json.loads(body)["items"]}
-        check("deleted file still listed with deleted flag + version", by["pics/photo.bin"]["deleted"] is True and by["pics/photo.bin"]["versions_count"] == 1, by["pics/photo.bin"])
-        code, dl, _ = c.get(f"/api/download?version={v_photo}")
-        check("deleted file recoverable from vault", code == 200 and dl == photo, (code, len(dl)))
-        target2 = tmp / "Restored2"
-        code, body, _ = c.post("/api/restore", {"source": sid, "target_dir": str(target2)})
-        rep2 = json.loads(body)
-        check("restore skips deleted files", rep2["restored"] == 3 and not (target2 / "pics" / "photo.bin").exists(), rep2)
+        check("deleted note listed in Deleted filter with a recovered version", by["docs/note.txt"]["deleted"] is True and by["docs/note.txt"]["version_id"] > 0 and by["docs/note.txt"]["mode"] == "full" and by["docs/note.txt"]["versions_count"] == 1, by["docs/note.txt"])
+        code, dl, _ = c.get(f"/api/download?version={by['docs/note.txt']['version_id']}")
+        check("rescued deleted text downloads byte-identical", code == 200 and dl == note_v1, (code, len(dl)))
 
-        # ---- separate Deleted filter: offline fallback, original restore, restore-all-deleted ----
+        time.sleep(0.05)
+        (watch / "docs" / "report.txt").unlink()
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 3 and s["full_files"] == 2 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "report deleted")
+        check("deleted snapshotted file leaves live tree", ov is not None, "")
+        code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
+        by = {f["rel_path"]: f for f in json.loads(body)["items"]}
+        check("deleted file still listed with deleted flag + 2 versions", by["docs/report.txt"]["deleted"] is True and by["docs/report.txt"]["versions_count"] == 2 and by["docs/report.txt"]["version_id"] == v_report2, by["docs/report.txt"])
+        code, dl, _ = c.get(f"/api/download?version={v_report1}")
+        check("deleted file old version recoverable from vault", code == 200 and dl == report_v1, (code, len(dl)))
+        code, body, _ = c.post("/api/restore-file", {"source": sid, "rel": "docs/report.txt"})
+        rf = json.loads(body)
+        check("restore-file puts a deleted file back in its original watched folder", code == 200 and rf.get("ok") and rf.get("original") is True and (watch / "docs" / "report.txt").read_bytes() == report_v2, rf)
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 4 and s["full_files"] == 3 and s["pending_files"] == 0)(source_by_id(o, sid)), 20, "report restored live")
+        code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
+        by = {f["rel_path"]: f for f in json.loads(body)["items"]}
+        check("restored file is not duplicated as a new version", ov is not None and by["docs/report.txt"]["deleted"] is False and by["docs/report.txt"]["mode"] == "full" and by["docs/report.txt"]["versions_count"] == 2, by["docs/report.txt"])
+        time.sleep(0.05)
+        (watch / "docs" / "report.txt").unlink()
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 3 and s["full_files"] == 2 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "report deleted again")
+        check("report deleted again after restore", ov is not None, "")
+        time.sleep(0.05)
+        (watch / "pics" / "photo.bin").unlink()
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 2 and s["full_files"] == 2 and s["indexed_files"] == 0 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "photo deleted unsnapshotted")
+        check("unsnapshotted binary deleted -> Deleted filter entry has no stored content", ov is not None, "")
+        code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
+        by = {f["rel_path"]: f for f in json.loads(body)["items"]}
+        check("deleted photo listed as index-only (version_id 0)", by["pics/photo.bin"]["deleted"] is True and by["pics/photo.bin"]["version_id"] == 0 and by["pics/photo.bin"]["versions_count"] == 0, by["pics/photo.bin"])
+
+        # offline fallback for Deleted restore
         watch_moved = tmp / "WatchMe_away"
         shutil.move(str(watch), str(watch_moved))
         ov = wait_overview(c, lambda o: (lambda s: s and s["connected"] is False)(source_by_id(o, sid)), 15, "watch offline")
         check("watched folder marked offline when its root disappears", ov is not None, "")
-        code, body, _ = c.post("/api/restore-file", {"source": sid, "rel": "pics/photo.bin"})
-        rf = json.loads(body)
-        fb_path = tmp / "restorebase" / "WatchMe" / "pics" / "photo.bin"
-        check("restore-file falls back to the restore folder when the original root is offline", code == 200 and rf.get("ok") and rf.get("original") is False and fb_path.is_file() and fb_path.read_bytes() == photo, rf)
+        code, body, _ = c.post("/api/restore-file", {"source": sid, "rel": "docs/note.txt"})
+        rf_fb = json.loads(body)
+        fb_path = tmp / "restorebase" / "WatchMe" / "docs" / "note.txt"
+        check("restore-file falls back to the restore folder when the original root is offline", code == 200 and rf_fb.get("ok") and rf_fb.get("original") is False and fb_path.is_file() and fb_path.read_bytes() == note_v1, rf_fb)
         shutil.move(str(watch_moved), str(watch))
-        ov = wait_overview(c, lambda o: (lambda s: s and s["connected"] is True)(source_by_id(o, sid)), 15, "watch back online")
+        ov = wait_overview(c, lambda o: (lambda s: s and s["connected"] is True and s["total_files"] == 2 and s["pending_files"] == 0)(source_by_id(o, sid)), 15, "watch back online")
         check("watched folder comes back online", ov is not None, "")
-        code, body, _ = c.post("/api/restore-file", {"source": sid, "rel": "pics/photo.bin"})
+        code, body, _ = c.post("/api/restore-file", {"source": sid, "rel": "docs/note.txt"})
         rf2 = json.loads(body)
-        check("restore-file puts a deleted file back in its original watched folder", code == 200 and rf2.get("ok") and rf2.get("original") is True and (watch / "pics" / "photo.bin").is_file() and (watch / "pics" / "photo.bin").read_bytes() == photo, rf2)
-        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 4 and s["pending_files"] == 0)(source_by_id(o, sid)), 20, "photo restored live")
-        check("restored deleted file is live again (full shadow)", ov is not None, "")
+        check("restore-file restores note to original path (no duplicate version)", code == 200 and rf2.get("ok") and rf2.get("original") is True and (watch / "docs" / "note.txt").read_bytes() == note_v1, rf2)
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 3 and s["full_files"] == 3 and s["pending_files"] == 0)(source_by_id(o, sid)), 20, "note restored live")
         code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
-        by = {f["rel_path"]: f for f in json.loads(body)["items"]}
-        check("restored file is not duplicated as a new version", by["pics/photo.bin"]["deleted"] is False and by["pics/photo.bin"]["mode"] == "full" and by["pics/photo.bin"]["versions_count"] == 1, by["pics/photo.bin"])
-        (watch / "pics" / "photo.bin").unlink()
-        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 3 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "delete photo again")
-        check("file deleted again after restore", ov is not None, "")
+        note_row = [f for f in json.loads(body)["items"] if f["rel_path"] == "docs/note.txt"][0]
+        check("restored note live with 1 version", ov is not None and note_row["deleted"] is False and note_row["mode"] == "full" and note_row["versions_count"] == 1, note_row)
+
+        # Restore All Deleted (report only; photo has no content to restore)
         code, body, _ = c.post("/api/restore-deleted", {"source": sid})
         rd = json.loads(body)
-        check("restore all deleted restores every deleted file", code == 200 and rd.get("restored") == 1 and rd.get("failed") == 0 and (watch / "pics" / "photo.bin").is_file() and (watch / "pics" / "photo.bin").read_bytes() == photo, rd)
-        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 4 and s["pending_files"] == 0)(source_by_id(o, sid)), 20, "photo live after restore-deleted")
+        check("restore all deleted restores every deleted file that has content", code == 200 and rd.get("restored") == 1 and rd.get("failed") == 0 and (watch / "docs" / "report.txt").read_bytes() == report_v2, rd)
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 4 and s["full_files"] == 4 and s["pending_files"] == 0)(source_by_id(o, sid)), 20, "report live after restore-deleted")
         code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
-        photo_row = [f for f in json.loads(body)["items"] if f["rel_path"] == "pics/photo.bin"][0]
-        check("restore all deleted leaves no duplicate versions", ov is not None and photo_row["deleted"] is False and photo_row["versions_count"] == 1, photo_row)
-        (watch / "pics" / "photo.bin").unlink()
-        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 3 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "delete photo for multi restore")
-        check("photo deleted before restore-many test", ov is not None, "")
-        code, body, _ = c.post("/api/restore-many", {"source": sid, "rels": "pics/photo.bin\ndocs/report.txt"})
+        report_row = [f for f in json.loads(body)["items"] if f["rel_path"] == "docs/report.txt"][0]
+        check("restore all deleted leaves no duplicate versions", ov is not None and report_row["deleted"] is False and report_row["versions_count"] == 2, report_row)
+
+        # restore-many (deleted + live)
+        time.sleep(0.05)
+        (watch / "docs" / "note.txt").unlink()
+        (watch / "docs" / "report.txt").unlink()
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 2 and s["full_files"] == 2 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "note+report deleted for restore-many")
+        check("note + report deleted before restore-many test", ov is not None, "")
+        code, body, _ = c.post("/api/restore-many", {"source": sid, "rels": "docs/note.txt\ndocs/report.txt\ndocs/dup1.bin"})
         rmany = json.loads(body)
-        check("restore-many restores selected files (deleted + live) to their original paths", code == 200 and rmany.get("restored") == 2 and rmany.get("failed") == 0 and (watch / "pics" / "photo.bin").read_bytes() == photo and (watch / "docs" / "report.txt").read_bytes() == report_v2, rmany)
-        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 4 and s["pending_files"] == 0)(source_by_id(o, sid)), 20, "after restore-many")
+        check("restore-many restores selected deleted + live files to their original paths", code == 200 and rmany.get("restored") == 3 and rmany.get("failed") == 0 and (watch / "docs" / "note.txt").read_bytes() == note_v1 and (watch / "docs" / "report.txt").read_bytes() == report_v2 and (watch / "docs" / "dup1.bin").read_bytes() == dup1b, rmany)
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 4 and s["full_files"] == 4 and s["pending_files"] == 0)(source_by_id(o, sid)), 20, "after restore-many")
         check("restore-many leaves all four files live", ov is not None, "")
-        (watch / "pics" / "photo.bin").unlink()
-        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 3 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "delete photo final")
-        check("photo left deleted for restart persistence checks", ov is not None, "")
-        code, _, _ = c.post("/api/restore-file", {"source": sid, "rel": "pics/does-not-exist.bin"})
+        code, _, _ = c.post("/api/restore-file", {"source": sid, "rel": "docs/does-not-exist.bin"})
         check("restore-file unknown file returns 400", code == 400, code)
 
+        # ---- Deleted filter permanent delete: single, selected (not live), and all deleted ----
+        code, body, _ = c.post("/api/purge", {"source": sid, "rels": "docs/dup1.bin"})
+        prot = json.loads(body)
+        check("permanent delete refuses live files (only Deleted entries can be purged)", code == 200 and prot.get("removed_entries") == 0 and any(f["rel_path"] == "docs/dup1.bin" for f in c.json("/api/files?source=" + urllib.parse.quote(sid))[1]["items"]), prot)
+        time.sleep(0.05)
+        (watch / "docs" / "note.txt").unlink()
+        (watch / "docs" / "report.txt").unlink()
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 2 and s["full_files"] == 2 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "note+report deleted for purge")
+        check("note + report deleted before permanent-delete test", ov is not None, "")
+        code, body, _ = c.post("/api/purge", {"source": sid, "rels": "docs/note.txt"})
+        pg1 = json.loads(body)
+        code2, body2, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
+        rels_after_pg1 = [f["rel_path"] for f in json.loads(body2)["items"] if not f["is_dir"]]
+        check("Delete forever removes one deleted entry + its version from the vault", code == 200 and pg1.get("removed_entries") == 1 and pg1.get("removed_versions") == 1 and "docs/note.txt" not in rels_after_pg1 and "docs/report.txt" in rels_after_pg1, (pg1, rels_after_pg1))
+        stats_before_all = c.json("/api/overview")[1]["stats"]
+        code, body, _ = c.post("/api/purge", {"source": sid, "all": "1"})
+        pga = json.loads(body)
+        code2, body2, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
+        rels_after_all = sorted(f["rel_path"] for f in json.loads(body2)["items"] if not f["is_dir"])
+        stats_after_all = c.json("/api/overview")[1]["stats"]
+        check("Delete All Deleted purges remaining deleted entries (report + photo)", code == 200 and pga.get("removed_entries") == 2 and pga.get("removed_versions") == 2 and rels_after_all == ["docs/dup1.bin", "docs/dup2.bin"], (pga, rels_after_all))
+        check("purge frees chunks that nothing references (report text chunks gone, shared dup chunks kept)", pga.get("freed_chunks", 0) > 0 and stats_after_all["unique_chunks"] < stats_before_all["unique_chunks"] and stats_after_all["unique_chunks"] == len(list((ldir / "chunks").rglob("*.chk"))), (pga.get("freed_chunks"), stats_before_all["unique_chunks"], stats_after_all["unique_chunks"]))
+        code, _, _ = c.post("/api/restore-file", {"source": sid, "rel": "docs/report.txt"})
+        check("permanently deleted entry can no longer be restored (400)", code == 400, code)
+
+        code, _, _ = c.post("/api/logout", {})
         code, _, _ = c.post("/api/logout", {})
         check("logout ok", code == 200, code)
         code, _, _ = c.get("/api/overview")
@@ -509,6 +650,60 @@ def main():
         code, _, _ = c.get("/api/clips/download?id=999999")
         check("unknown clip download 404", code == 404, code)
 
+        # ---- clipboard upgrades: source app, auto-tags, tag/keyword search, pin ----
+        check("clips expose source_app, tags and pinned fields", all(all(k in i for k in ("source_app", "tags", "pinned")) for i in items) and "Image" in items[0]["tags"] and items[0]["pinned"] is False, [(i.get("source_app"), i.get("tags")) for i in items])
+        tag_clips = [
+            ("link", "https://vexelbox.vercel.app/shadow-core", "Link"),
+            ("code", "const answer = 42;\nconsole.log(answer);", "Code"),
+            ("otp", "482913", "OTP / Number"),
+        ]
+        tag_ids = {}
+        for key, txt, want in tag_clips:
+            check("set clipboard " + key + " clip", ps_clip_set_text(txt))
+            cl = wait_clips(c, lambda d, want=want: any(want in i.get("tags", "") for i in d["items"]), 20)
+            got = [i for i in (cl or {}).get("items", []) if want in i.get("tags", "")]
+            check("auto-tag " + want + " applied on capture", cl is not None and len(got) == 1 and got[0]["preview"].startswith(txt[:6]), [(i.get("tags"), i.get("preview", "")[:24]) for i in (cl or {}).get("items", [])[:4]])
+            if got:
+                tag_ids[key] = got[0]["id"]
+            code, d_tag = c.json("/api/clips?kind=" + ("otp" if key == "otp" else key))
+            check("tag filter " + key + " returns the auto-tagged clip", code == 200 and any(i["id"] == tag_ids.get(key) for i in d_tag["items"]), [(i["id"], i.get("tags")) for i in d_tag["items"]])
+        fclip = str(tmp / "clip_file_one.txt")
+        (tmp / "clip_file_one.txt").write_text("file drop test", encoding="utf-8")
+        check("set clipboard file drop list", ps_clip_set_files([fclip]))
+        cl = wait_clips(c, lambda d: any(i["kind"] == "files" and fclip in i["preview"] for i in d["items"]), 25)
+        fitems = [i for i in (cl or {}).get("items", []) if i["kind"] == "files"]
+        check("file-list clip captured and auto-tagged File", len(fitems) == 1 and "File" in fitems[0]["tags"], fitems[0].get("tags") if fitems else None)
+        if fitems:
+            tag_ids["file"] = fitems[0]["id"]
+        code, d_q2 = c.json("/api/clips?q=" + urllib.parse.quote("otp"))
+        check("keyword search matches auto-tag", code == 200 and any(i["id"] == tag_ids.get("otp") for i in d_q2["items"]), [(i["id"], i.get("tags")) for i in d_q2["items"]])
+        code, d_q3 = c.json("/api/clips?q=" + urllib.parse.quote(today))
+        check("keyword search matches date", code == 200 and len(d_q3["items"]) == cl["total"], (len(d_q3["items"]), cl["total"]))
+        code, body, _ = c.post("/api/clips/pin", {"id": tag_ids["link"], "pinned": "1"})
+        pinr = json.loads(body)
+        code, d_pin = c.json("/api/clips")
+        check("pin toggle marks clip pinned and reports pinned count", pinr.get("pinned") == 1 and d_pin.get("pinned") == 1 and [i for i in d_pin["items"] if i["id"] == tag_ids["link"]][0]["pinned"] is True, pinr)
+        code, body, _ = c.post("/api/clips/pin", {"id": tag_ids["link"], "pinned": "0"})
+        check("unpin toggle works", code == 200 and json.loads(body).get("pinned") == 0 and c.json("/api/clips")[1].get("pinned") == 0, body[:90])
+        extra_ids = ",".join(str(tag_ids[k]) for k in ("link", "code", "otp", "file") if k in tag_ids)
+        code, body, _ = c.post("/api/clips/delete", {"ids": extra_ids})
+        check("tag test clips deleted (back to 3 clips)", code == 200 and json.loads(body).get("removed") == 4 and c.json("/api/clips")[1]["total"] == 3, body[:100])
+
+        # ---- vault storage location move (e.g. C: -> D: / another folder) ----
+        moved_dir = tmp / "MovedVault"
+        code, body, _ = c.post("/api/settings/move-vault", {"path": str(moved_dir)})
+        mv = json.loads(body)
+        check("move vault to another folder/drive succeeds", code == 200 and mv.get("ok") and mv.get("vault_path") == str(moved_dir) and mv.get("moved_files", 0) > 0 and mv.get("moved_bytes", 0) > 0, {k: mv.get(k) for k in ("ok", "vault_path", "moved_files", "moved_bytes", "error")})
+        check("vault pointer written + index/chunks/clips moved, old data cleared", (ldir / "vault_location.txt").read_text(encoding="utf-8").strip().lower() == str(moved_dir).lower() and (moved_dir / "index.txt").is_file() and (moved_dir / "chunks").is_dir() and (moved_dir / "clips").is_dir() and not list((ldir / "chunks").rglob("*.chk")) and not (ldir / "index.txt").exists(), sorted(p.name for p in moved_dir.iterdir()))
+        code, ovm = c.json("/api/overview")
+        dl_after_move = c.get(f"/api/download?version={dup1_ver}")[1]
+        check("overview reports new vault path and old versions still downloadable", code == 200 and ovm is not None and ovm["stats"]["vault_path"] == str(moved_dir) and dl_after_move == dup1b, ovm["stats"].get("vault_path") if ovm else None)
+        code, clm = c.json("/api/clips")
+        check("clipboard history follows the moved vault", code == 200 and clm.get("total") == 3, clm.get("total"))
+        check("move-vault rejects the current folder and nested paths (400)", c.post("/api/settings/move-vault", {"path": str(moved_dir)})[0] == 400 and c.post("/api/settings/move-vault", {"path": str(moved_dir / "sub")})[0] == 400)
+        check("move-vault rejects unavailable drive / empty path (400)", c.post("/api/settings/move-vault", {"path": r"Q:\VexelVault"})[0] == 400 and c.post("/api/settings/move-vault", {"path": ""})[0] == 400, "")
+        pre_stop = {k: c.json("/api/overview")[1]["stats"][k] for k in ("full_files", "indexed_files", "versions", "unique_chunks")}
+
         check("portal /api/stop shuts the engine down cleanly", stop_via_api(c))
         check("auto-start does not need the downloaded .bat after install", (ldir / "VexelShadow.ps1").is_file() and (ldir / "engine.ps1").is_file())
 
@@ -529,7 +724,10 @@ def main():
         start_engine_direct(ldir / "engine.ps1", env)
         check("engine started silently from local install (Startup shortcut path)", wait_engine(1, 30))
         time.sleep(3.0)
-        check("portal stays closed on silent start (auth exists, hotkey only)", not port_open(), "listening?")
+        check("silent start keeps localhost listener up so reloads never fail", wait_port(True, 20))
+        c0 = Client()
+        code0, st0 = c0.json("/api/status")
+        check("silent start stays locked until login (no idle timeout lock-out)", code0 == 200 and st0["locked"] is True and st0["needs_setup"] is False, st0)
         send_hotkey()
         check("Ctrl+Alt+S hotkey opens the Recovery Portal", wait_port(True, 12), "port 47890 after hotkey")
         c = Client()
@@ -539,13 +737,14 @@ def main():
         check("new portal session required after restart (401)", code == 401, code)
         check("login after restart works", login(c))
         code, ov = c.json("/api/overview")
-        check("state persisted across restart (3 live files, 5 versions, 8 chunks)", ov["stats"]["full_files"] == 3 and ov["stats"]["versions"] == 5 and ov["stats"]["unique_chunks"] == 8, ov["stats"])
+        check("state persisted across restart from the moved vault (lazy counts, versions, dedup chunks)", all(ov["stats"][k] == pre_stop[k] for k in pre_stop) and ov["stats"]["vault_path"] == str(moved_dir), {"now": {k: ov["stats"][k] for k in pre_stop}, "pre_stop": pre_stop})
+        check("vault_location pointer reloaded on restart (data dir = moved vault)", (moved_dir / "clips.txt").is_file() and (moved_dir / "events.txt").is_file() and not (ldir / "clips.txt").exists(), sorted(p.name for p in moved_dir.iterdir()))
         check("watched folder persisted in config", str(watch) in ov["watched_folders"], ov["watched_folders"])
-        code, dl, _ = c.get(f"/api/download?version={v_report1}")
-        check("pre-restart old version downloads byte-identical", code == 200 and dl == report_v1, (code, len(dl)))
+        code, dl, _ = c.get(f"/api/download?version={dup1_ver}")
+        check("pre-restart version downloads byte-identical after restart (moved vault chunks)", code == 200 and dl == dup1b, (code, len(dl)))
 
         # ---- activity log: persisted, listable, selectable/clearable ----
-        check("activity log persisted to launcher/events.txt", (ldir / "events.txt").is_file())
+        check("activity log persisted to the vault (events.txt)", (moved_dir / "events.txt").is_file())
         code, evs = c.json("/api/events")
         ev_list = (evs or {}).get("events", [])
         check("events API lists activity entries with ids", code == 200 and len(ev_list) >= 6 and all(isinstance(e.get("id"), int) and e.get("kind") for e in ev_list), len(ev_list))
@@ -581,25 +780,47 @@ def main():
         check("delete clip removes it from history", code == 200 and c.json("/api/clips")[1]["total"] == 2 and len(c.json("/api/clips?kind=image")[1]["items"]) == 0, code)
         code, _, _ = c.get(f"/api/clips/download?id={cid_img}")
         check("deleted clip no longer downloadable (404)", code == 404, code)
-        check("deleted clip file removed from disk", len(list((ldir / "clips" / today).glob("*_image.png"))) == 0)
         code, body, _ = c.post("/api/clips/delete", {"ids": f"{cid_t1},{cid_t2}"})
         bd = json.loads(body)
         check("batch delete removes all selected clips (ids)", code == 200 and bd.get("removed") == 2 and c.json("/api/clips")[1]["total"] == 0, bd)
-        check("set clipboard text #3 for clear-day test", ps_clip_set_text("Clear day test clip - this one will be removed"))
+        check("deleted clip file removed from disk (moved vault)", len(list((moved_dir / "clips" / today).glob("*_image.png"))) == 0)
+        check("set clipboard text #3 for clear-day test", ps_clip_set_text("Clear day test clip - this one will be pinned"))
         cl3b = wait_clips(c, lambda d: d["total"] >= 1 and any("Clear day test" in i["preview"] for i in d["items"]), 20)
         check("new clipboard copy captured after batch delete", cl3b is not None, "")
+        pinned_clip = [i for i in cl3b["items"] if "Clear day test" in i["preview"]][0]
+        code, body, _ = c.post("/api/clips/pin", {"id": pinned_clip["id"], "pinned": "1"})
+        check("pin clip before clear-day", code == 200 and json.loads(body).get("pinned") == 1, body[:100])
+        check("set clipboard text #4 (unpinned) for clear-day test", ps_clip_set_text("Unpinned clear day clip - will be cleared"))
+        cl3c = wait_clips(c, lambda d: d["total"] >= 2 and any("Unpinned clear day clip" in i["preview"] for i in d["items"]), 20)
+        check("fourth clipboard copy captured", cl3c is not None, "")
         code, body, _ = c.post("/api/clips/clear", {"day": ""})
         check("clear day rejects empty day (400)", code == 400, code)
         code, body, _ = c.post("/api/clips/clear", {"day": today})
         clr = json.loads(body)
-        check("clear day removes remaining clips of that day", code == 200 and clr.get("removed") == 1 and c.json("/api/clips")[1]["total"] == 0, clr)
+        cl_after = c.json("/api/clips")[1]
+        check("clear day removes unpinned clips but keeps pinned clips (pinned never auto-delete)", code == 200 and clr.get("removed") == 1 and clr.get("kept_pinned") == 1 and cl_after["total"] == 1 and cl_after["items"][0]["id"] == pinned_clip["id"] and cl_after["items"][0]["pinned"] is True, clr)
+        code, body, _ = c.post("/api/clips/delete", {"id": pinned_clip["id"]})
+        check("pinned clip can still be deleted explicitly", code == 200 and c.json("/api/clips")[1]["total"] == 0, body[:80])
 
         (watch / "docs" / "after_restart.txt").write_bytes(b"created while engine was restarted\n" * 40)
-        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 4 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "after restart new file")
-        check("watcher picks up new file after restart", ov is not None)
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 3 and s["indexed_files"] == 1 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "after restart new file")
+        check("watcher picks up new file after restart as lazy index only", ov is not None, "")
         code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
         by = {f["rel_path"]: f for f in json.loads(body)["items"]}
-        check("new file full shadowed", by["docs/after_restart.txt"]["mode"] == "full" and by["docs/after_restart.txt"]["size"] == 35 * 40, by["docs/after_restart.txt"])
+        check("new file indexed lazily after restart (no chunks until it changes)", by["docs/after_restart.txt"]["mode"] == "indexed" and by["docs/after_restart.txt"]["version_id"] == 0 and by["docs/after_restart.txt"]["size"] == 35 * 40, by["docs/after_restart.txt"])
+        ar_v1 = b"created while engine was restarted\n" * 40
+        ar_v2 = b"edited after restart - second version\n" * 77
+        time.sleep(0.05)
+        (watch / "docs" / "after_restart.txt").write_bytes(ar_v2)
+        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 3 and s["pending_files"] == 0 and s["versions"] >= 4)(source_by_id(o, sid)), 30, "after_restart edit")
+        check("text overwritten after restart keeps prior version + new snapshot (pre-overwrite guard)", ov is not None, "")
+        code, df_ar = c.json(f"/api/diff?source={urllib.parse.quote(sid)}&rel=" + urllib.parse.quote("docs/after_restart.txt", safe=""))
+        dlines_ar = df_ar.get("lines", []) if isinstance(df_ar, dict) else []
+        check("side-by-side diff works for the post-restart edit", code == 200 and df_ar.get("added", 0) > 0 and df_ar.get("removed", 0) > 0 and df_ar.get("b", {}).get("size") == len(ar_v2) and "edited after restart - second version" in "\n".join(l["rt"] for l in dlines_ar if l["t"] in ("+", "=")), {k: df_ar.get(k) for k in ("added", "removed", "unchanged")})
+        code, dl_ar1, _ = c.get("/api/versions?source=" + urllib.parse.quote(sid) + "&rel=" + urllib.parse.quote("docs/after_restart.txt", safe=""))
+        ar_vers = json.loads(dl_ar1)["versions"]
+        old_ar = [v for v in ar_vers if v["size"] == len(ar_v1)]
+        check("prior after_restart version stored byte-exact", len(old_ar) == 1 and c.get(f"/api/download?version={old_ar[0]['id']}")[1] == ar_v1, [(v["version_no"], v["size"]) for v in ar_vers])
 
         # drive arrival via subst X:
         drv_src = tmp / "FakeUSB"
@@ -634,7 +855,7 @@ def main():
             check("offline drive file still restorable from vault", code == 200 and dl == d_media, (code, len(dl)))
             code, body, _ = c.post("/api/restore", {"source": "drv:X:", "target_dir": str(tmp / "RestoredDrive")})
             repd = json.loads(body)
-            check("offline drive 1-click restore works without the drive", repd["restored"] == 2 and (tmp / "RestoredDrive" / "Media" / "clip.bin").read_bytes() == d_media, repd)
+            check("offline drive 1-click restore works without the drive + SHA-256 verified", repd["restored"] == 2 and repd.get("verified") == 2 and repd.get("verify_failed") == 0 and (tmp / "RestoredDrive" / "Media" / "clip.bin").read_bytes() == d_media and (tmp / "RestoredDrive" / "Docs" / "drive_doc.txt").read_bytes() == d_doc, {k: repd.get(k) for k in ("restored", "verified", "verify_failed", "failed")})
 
             d_doc2 = b"Drive document - second version after replug\n" * 420
             (drv_src / "Docs" / "drive_doc.txt").write_bytes(d_doc2)
@@ -662,24 +883,48 @@ def main():
         (watch / "docs" / "ignored_after_remove.txt").write_bytes(b"should not be shadowed")
         time.sleep(2.5)
         code, ov = c.json("/api/overview")
-        check("removed folder no longer snapshots new files", source_by_id(ov, sid)["full_files"] == 4, source_by_id(ov, sid)["full_files"])
+        code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
+        check("removed folder no longer indexes new files", source_by_id(ov, sid)["status"] in ("paused", "offline") and not any(f["rel_path"] == "docs/ignored_after_remove.txt" for f in json.loads(body)["items"]), source_by_id(ov, sid)["status"])
+        code, body, _ = c.post("/api/settings", {"retention_days": 7})
+        st7 = json.loads(body)
+        code, ov7 = c.json("/api/overview")
+        code, stg = c.json("/api/settings")
+        check("retention setting saved in portal settings (7 days) + reflected in overview", code == 200 and st7.get("retention_days") == 7 and ov7["stats"]["retention_days"] == 7 and stg.get("vault_path") == str(moved_dir) and stg.get("chunk_avg") == 65536, (st7.get("retention_days"), stg.get("vault_path")))
+        check("prune endpoint runs cleanly on demand", c.post("/api/prune", {})[0] == 200)
+        phase2_ov = c.json("/api/overview")[1]
+        phase2_watch_versions = source_by_id(phase2_ov, sid)["versions"]
+        chunks_pre_prune = phase2_ov["stats"]["unique_chunks"]
+        drv_pre = find_source(phase2_ov, type="drive", root_path="X:\\")
+        check("drive X has stored snapshots before retention prune", drv_pre is not None and drv_pre["full_files"] == 3 and drv_pre["versions"] >= 3, drv_pre)
         check("second stop shuts engine down cleanly", stop_via_api(c))
 
-        # ------------------------------------------------ Phase 3: offline launcher (no site / no download needed after install)
+        # ------------------------------------------------ Phase 3: offline launcher + retention prune after restart
         srv.stop()
         check("test download server stopped (offline mode)", True)
+        n_back = backdate_drive_versions(moved_dir / "index.txt")
+        check("test setup: backdated drive snapshot timestamps in vault index", n_back >= 3, n_back)
         start_engine_direct(ldir / "engine.ps1", env)
         check("engine can start offline after install", wait_engine(1, 30))
+        check("portal listener stays up on silent start (reloads always work)", wait_port(True, 20))
         time.sleep(2.5)
-        check("portal closed before launcher opened", not port_open(), "")
+        check("launcher open flag not consumed before launcher is clicked", not (ldir / "open.flag").exists())
         t0 = time.time()
         rc = run_bat(bat, env)
         check("bat (offline, engine running) exits quickly with 0", rc == 0, rc)
-        check("bat wakes the running engine via open.ps1 -> portal opens", wait_port(True, 14), f"{time.time() - t0:.1f}s")
+        check("bat wakes the running engine via open.ps1 -> portal stays reachable", wait_port(True, 14), f"{time.time() - t0:.1f}s")
         check("still a single engine instance", wait_engine(1, 5))
         c = Client()
         check("login on woken portal", login(c))
-        check("state intact (version history survives)", c.json("/api/overview")[1]["stats"]["versions"] >= 9)
+        ovp = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 0 and s["indexed_files"] == 3 and s["pending_files"] == 0 and s["versions"] == 0)(find_source(o, type="drive", root_path="X:\\")), 25, "retention prune drive")
+        check("retention prune releases old USB snapshot content but keeps the searchable tree", ovp is not None, "")
+        code, body, _ = c.get("/api/files?source=" + urllib.parse.quote("drv:X:"))
+        pr_items = {f["rel_path"]: f for f in json.loads(body)["items"] if not f["is_dir"]}
+        check("pruned drive tree still lists its files as lazy index rows", sorted(pr_items.keys()) == ["Docs/drive_doc.txt", "Docs/new_on_replug.txt", "Media/clip.bin"] and all(f["mode"] == "indexed" and f["version_id"] == 0 for f in pr_items.values()), pr_items)
+        ovp_after = c.json("/api/overview")[1]["stats"]
+        check("unreferenced old drive chunks freed, watched-folder chunks kept", ovp_after["unique_chunks"] < chunks_pre_prune and ovp_after["unique_chunks"] > 0 and ovp_after["unique_chunks"] == len(list((moved_dir / "chunks").rglob("*.chk"))), (chunks_pre_prune, ovp_after["unique_chunks"]))
+        code, body, _ = c.post("/api/settings", {"retention_days": 0})
+        check("retention can be switched back to Never", code == 200 and json.loads(body).get("retention_days") == 0 and c.json("/api/overview")[1]["stats"]["retention_days"] == 0, body[:80])
+        check("state intact (watched-folder version history survives restart + prune)", source_by_id(c.json("/api/overview")[1], sid)["versions"] == phase2_watch_versions and phase2_watch_versions >= 4, (source_by_id(c.json("/api/overview")[1], sid)["versions"], phase2_watch_versions))
         check("stop engine before next phase", stop_via_api(c))
         t0 = time.time()
         rc = run_bat(bat, env)
@@ -700,11 +945,11 @@ def main():
         check("portal reachable from ps1 launch, locked", code == 200 and st["locked"] is True and st["needs_setup"] is False, st)
         check("login works on ps1-started engine", login(c))
         code, ov = c.json("/api/overview")
-        check("ps1-started engine loaded persisted vault", ov["stats"]["versions"] >= 9 and ov["stats"]["full_files"] >= 7, ov["stats"])
+        check("ps1-started engine loaded persisted vault", ov["stats"]["versions"] >= phase2_watch_versions and ov["stats"]["full_files"] >= 2 and ov["stats"]["vault_path"] == str(moved_dir), ov["stats"])
         check("ps1 engine stops cleanly", stop_via_api(c))
         # silent background start (Startup shortcut path) keeps the portal closed; running ps1 again wakes it
         start_engine_direct(ldir / "engine.ps1", env)
-        check("Startup shortcut style start keeps portal closed", wait_engine(1, 30) and (not port_open()))
+        check("Startup shortcut style start keeps engine hidden + portal locked on localhost", wait_engine(1, 30) and wait_port(True, 20) and Client().json("/api/status")[1]["locked"] is True)
         rc = run_ps1(ps1, env)
         check("running VexelShadow.ps1 while engine is hidden wakes the portal", rc == 0 and wait_port(True, 25), rc)
         c = Client()

@@ -271,6 +271,51 @@ table.tree tr.picked td{background:#FFF7E0}
 #toast.err{background:var(--accent)}
 #toast .ic{color:var(--gold)}
 
+/* ---------- settings / presets / diff / clip upgrades ---------- */
+.set-block{display:flex;flex-direction:column;gap:4px}
+.set-lbl{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}
+.set-path{font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:6px 8px;word-break:break-all;color:var(--ink2)}
+.set-sel{border:1.5px solid var(--line);background:#FFFFFF;color:var(--ink);border-radius:10px;padding:8px 10px;outline:none;width:100%;font-family:var(--sans);font-weight:600;font-size:12.5px;cursor:pointer}
+.set-sel:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(224,64,42,.12)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.preset-btn{border:1px solid var(--line);background:#FFFFFF;border-radius:999px;padding:3px 9px;font-size:10.5px;font-weight:700;color:var(--sub);display:inline-flex;align-items:center;gap:4px;transition:.14s}
+.preset-btn .ic{width:12px;height:12px;vertical-align:-2px}
+.preset-btn:hover{border-color:var(--ink);color:var(--ink)}
+.preset-btn.on{background:var(--teal-soft);border-color:var(--teal-line);color:var(--teal-dark)}
+.preset-btn.on .ic{color:var(--teal)}
+.preset-lbl{width:100%;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);margin-bottom:1px}
+.restore-drive{border:1.5px solid var(--line);background:#FFFFFF;color:var(--ink);border-radius:10px;padding:9px 10px;font-weight:600;font-size:12.5px;cursor:pointer;max-width:230px;outline:none}
+.restore-drive:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(224,64,42,.12)}
+.login-notice{margin:0 0 12px;padding:9px 11px;border-radius:10px;background:var(--gold-soft);border:1px solid var(--gold-line);font-size:11.5px;font-weight:600;color:var(--ink2);line-height:1.5}
+.pill-btn.gold{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-ink)}
+.pill-btn.gold:hover{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.diff-tools{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0 8px}
+.diff-tools select{border:1.5px solid var(--line);background:#FFFFFF;border-radius:9px;padding:5px 8px;font-size:11.5px;font-weight:600;font-family:var(--sans);color:var(--ink);outline:none;max-width:190px}
+.diff-summary{font-size:11.5px;font-weight:700;color:var(--sub);margin-bottom:7px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.diff-summary .add{color:var(--teal-dark)} .diff-summary .del{color:var(--accent-dark)}
+.diff-wrap{border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:44vh;margin-bottom:14px;background:#FFFFFF}
+table.diff{width:100%;border-collapse:collapse;table-layout:fixed;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;line-height:1.5}
+table.diff th{position:sticky;top:0;background:var(--soft);border-bottom:1px solid var(--line);text-align:left;padding:6px 8px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);font-family:var(--sans);z-index:1}
+table.diff td{padding:1px 8px;vertical-align:top;white-space:pre-wrap;word-break:break-word;border-bottom:1px solid #F4F4F1}
+table.diff td.ln{width:38px;text-align:right;color:var(--faint);background:var(--card2);user-select:none;padding:1px 6px;border-right:1px solid var(--line)}
+table.diff td.add{background:#E8F5F1}
+table.diff td.del{background:#FDECE8}
+table.diff td.nil{background:#FAFAF8}
+table.diff tr.ins td.ln.r{background:#DDF1EB;color:var(--teal-dark)}
+table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
+.clip-card.pinned{border-color:var(--gold-line);box-shadow:0 8px 20px rgba(240,180,41,.14)}
+.clip-card.pinned::before{background:var(--gold)}
+.clip-tag{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--ink2);white-space:nowrap}
+.clip-tag .ic{width:11px;height:11px;vertical-align:-1px}
+.clip-tag.t-link{background:#EAF2FB;border-color:#BFD6EF;color:#1D4E89}
+.clip-tag.t-code{background:#F1F1EE;border-color:var(--line2);color:var(--ink)}
+.clip-tag.t-otp{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-ink)}
+.clip-tag.t-Image{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-dark)}
+.clip-tag.t-File{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-ink)}
+.clip-app{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--ink2);background:#FFFFFF;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:10.5px}
+.clip-app .ic{width:11px;height:11px;vertical-align:-1px}
+.clips-layout .searchbox{max-width:360px}
+
 @media(max-width:1120px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.layout{grid-template-columns:1fr}.side{position:static;max-height:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.clips-layout{grid-template-columns:1fr}}
 @media(max-width:820px){.side{grid-template-columns:1fr}.viewtabs{order:5;margin-left:0;width:100%;justify-content:stretch}.viewtabs button{flex:1;justify-content:center}}
 @media(max-width:640px){.page{padding:14px 12px 34px}.topbar{padding:10px 14px;gap:9px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:11px;gap:9px}.tile{width:32px;height:32px}.stat .v{font-size:18px}.tree-wrap{max-height:none}.hide-sm{display:none}.clip-thumb{width:74px;height:62px}.brand small{display:none}.clips-hero{padding:13px}.login-card{padding:22px}.panel-head h2{font-size:20px}}
@@ -306,6 +351,14 @@ table.tree tr.picked td{background:#FFF7E0}
   <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 15.5H3L12 4z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6z"/><path d="M12 13v7"/></symbol>
+  <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="10" r="2"/><path d="M6 8v8M8 6h6a4 4 0 014 4v0"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9V4z"/><circle cx="8" cy="8" r="1.2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></symbol>
 </svg>
 
 <div id="loginWrap" class="login-wrap hidden">
@@ -313,6 +366,7 @@ table.tree tr.picked td{background:#FFF7E0}
     <div class="big-logo"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><polygon points="20,4 34,12 27,24 20,16" fill="#E0402A"/><polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="#141413" stroke-width="2.5" stroke-linejoin="miter"/><polyline points="6,12 20,20 34,12" stroke="#141413" stroke-width="2.5" stroke-linejoin="miter"/><line x1="20" y1="20" x2="20" y2="36" stroke="#141413" stroke-width="2.5"/><polyline points="20,4 20,16 27,24 34,12" stroke="#141413" stroke-width="2.2" stroke-linejoin="miter"/></svg></div>
     <h1 id="loginTitle">Recovery Portal</h1>
     <p id="loginSub">Enter the Master Password to unlock your local shadow vault.</p>
+    <div class="login-notice hidden" id="loginNotice"></div>
     <div class="field"><label for="pw1">Master Password</label><div class="fwrap"><svg class="ic"><use href="#i-lock"></use></svg><input type="password" id="pw1" autocomplete="current-password" placeholder="Master password"></div></div>
     <div class="field hidden" id="pw2Field"><label for="pw2">Confirm Password</label><div class="fwrap"><svg class="ic"><use href="#i-lock"></use></svg><input type="password" id="pw2" autocomplete="new-password" placeholder="Repeat master password"></div></div>
     <div class="err" id="loginErr"></div>
@@ -346,11 +400,35 @@ table.tree tr.picked td{background:#FFF7E0}
           </div>
           <div class="panel">
             <h3><svg class="ic"><use href="#i-folder"></use></svg>Watched Folders</h3>
+            <div class="presets" id="presets"></div>
             <div class="folder-add">
               <input type="text" id="folderPath" placeholder="C:\Users\Me\Documents">
               <button class="btn sm primary" id="addFolderBtn"><svg class="ic xs"><use href="#i-plus"></use></svg>Watch</button>
             </div>
             <div id="folders"></div>
+            <div class="note" style="margin-top:5px;font-size:10.5px">Zero-MB lazy copy-on-write: existing files are only indexed (a few KB) - content is captured and compressed only when a file is overwritten or deleted.</div>
+          </div>
+          <div class="panel">
+            <h3><svg class="ic"><use href="#i-gear"></use></svg>Vault &amp; Retention</h3>
+            <div class="set-block">
+              <label class="set-lbl">Vault storage location</label>
+              <div class="set-path mono" id="vaultPath">...</div>
+              <div class="folder-add" style="margin:6px 0 2px">
+                <input type="text" id="vaultMovePath" placeholder="D:\VexelVault">
+                <button class="btn sm" id="moveVaultBtn" title="Move the whole vault to another drive or folder">Move</button>
+              </div>
+              <div class="note" style="font-size:10.5px">Move the vault to any drive or partition (e.g. D:\VexelVault) to keep C: free. Chunks, index, clips and activity move with it.</div>
+            </div>
+            <div class="set-block" style="margin-top:12px">
+              <label class="set-lbl" for="retentionSel">Auto-prune old USB drive chunks</label>
+              <select id="retentionSel" class="set-sel">
+                <option value="0">Never - keep everything</option>
+                <option value="7">After 7 days</option>
+                <option value="30">After 30 days</option>
+              </select>
+              <div class="note" style="font-size:10.5px;margin-top:5px">Only old USB snapshot content is released; the searchable file tree stays forever. Shared chunks are freed only when nothing references them.</div>
+              <div><button class="btn sm" id="pruneNowBtn" style="margin-top:7px"><svg class="ic xs"><use href="#i-refresh"></use></svg>Run cleanup now</button></div>
+            </div>
           </div>
           <div class="panel">
             <h3><svg class="ic"><use href="#i-activity"></use></svg>Recent Activity <button type="button" class="hbtn" id="allActivityBtn">All activity</button></h3>
@@ -374,11 +452,13 @@ table.tree tr.picked td{background:#FFF7E0}
               <div id="srcBadges"></div>
             </div>
             <div class="restore-bar">
-              <input type="text" id="restoreTarget" placeholder="Restore target folder (e.g. C:\VexelShadowRestore)">
-              <button class="btn green" id="restoreBtn" disabled><svg class="ic xs"><use href="#i-download"></use></svg>Restore Live Files</button>
+              <select class="restore-drive" id="restoreDriveSel" title="Pick a connected USB / external drive"><option value="">USB drive: pick one...</option></select>
+              <input type="text" id="restoreTarget" placeholder="Restore target folder (e.g. E:\VexelRestore)">
+              <button class="btn green" id="restoreBtn" disabled><svg class="ic xs"><use href="#i-download"></use></svg><span id="restoreBtnText">Restore to Folder</span></button>
               <button class="btn danger" id="restoreDeletedBtn" style="display:none" title="Restore every deleted file in this source"><svg class="ic xs"><use href="#i-restore"></use></svg>Restore All Deleted</button>
+              <button class="btn danger" id="purgeDeletedBtn" style="display:none" title="Permanently remove every deleted entry from the vault"><svg class="ic xs"><use href="#i-trash"></use></svg>Delete All Deleted</button>
             </div>
-            <div class="note" id="restoreNote" style="margin-bottom:11px">Watched folders keep every version. Deleted files leave the live tree and wait in the <b>Deleted</b> filter. Tick files to <b>Restore selected</b>, or use <b>Restore All Deleted</b>.</div>
+            <div class="note" id="restoreNote" style="margin-bottom:11px">Watched folders are <b>zero-MB lazy</b>: files are indexed only, and a compressed snapshot is captured when a file is overwritten or deleted. Deleted files wait in the <b>Deleted</b> filter with both <b>Restore</b> and <b>Delete forever</b>. Every restore is verified with SHA-256 checksums.</div>
             <div class="toolbar">
               <div class="searchbox"><svg class="ic"><use href="#i-search"></use></svg><input type="search" id="search" placeholder="Search files..."></div>
               <div class="tabs" id="tabs">
@@ -394,6 +474,7 @@ table.tree tr.picked td{background:#FFF7E0}
               <span class="cnt" id="fileSelCount">0 selected</span>
               <span class="sep"></span>
               <button class="btn sm green" id="restoreSelBtn" disabled><svg class="ic xs"><use href="#i-restore"></use></svg>Restore selected</button>
+              <button class="btn sm danger" id="purgeSelBtn" style="display:none" disabled><svg class="ic xs"><use href="#i-trash"></use></svg>Delete selected</button>
               <button class="btn sm" id="clearFileSelBtn" disabled>Clear selection</button>
             </div>
             <div class="tree-wrap" id="treeWrap"><div class="empty"><svg class="ic"><use href="#i-shield"></use></svg>Choose a source on the left to inspect its shadow tree.</div></div>
@@ -408,7 +489,7 @@ table.tree tr.picked td{background:#FFF7E0}
           <div class="tile red"><svg class="ic lg"><use href="#i-clipboard"></use></svg></div>
           <div>
             <h2>Clipboard History</h2>
-            <div class="sub">Everything you copy (text, images, file lists) is saved locally day-wise. Filter by day or type, rename items, copy them back or download. Select several with tick boxes and use the bulk buttons below.</div>
+            <div class="sub">Everything you copy (text, links, code, OTPs, images, file lists) is saved locally day-wise with its source app and auto-tags. Search by text, app, tag or date (try <b>chrome</b>, <b>otp</b>, <b>link</b>, <b>2026-12-31</b>). Pin clips so they are never auto-deleted.</div>
           </div>
         </div>
         <div class="clip-stats" id="clipStats"></div>
@@ -424,10 +505,13 @@ table.tree tr.picked td{background:#FFF7E0}
             <div class="tabs" id="clipKinds">
               <button data-kind="all" class="on">All</button>
               <button data-kind="text"><svg class="ic xs"><use href="#i-text"></use></svg>Text</button>
-              <button data-kind="image"><svg class="ic xs"><use href="#i-image"></use></svg>Images</button>
-              <button data-kind="files"><svg class="ic xs"><use href="#i-files"></use></svg>Files</button>
+              <button data-kind="link"><svg class="ic xs"><use href="#i-link"></use></svg>Link</button>
+              <button data-kind="code"><svg class="ic xs"><use href="#i-code"></use></svg>Code</button>
+              <button data-kind="otp"><svg class="ic xs"><use href="#i-key"></use></svg>OTP / Number</button>
+              <button data-kind="image"><svg class="ic xs"><use href="#i-image"></use></svg>Image</button>
+              <button data-kind="files"><svg class="ic xs"><use href="#i-files"></use></svg>File</button>
             </div>
-            <div class="searchbox"><svg class="ic"><use href="#i-search"></use></svg><input type="search" id="clipSearch" placeholder="Search clipboard history..."></div>
+            <div class="searchbox"><svg class="ic"><use href="#i-search"></use></svg><input type="search" id="clipSearch" placeholder="Search text, app, tag or date..."></div>
           </div>
           <div class="bulkbar">
             <label class="chklbl"><input type="checkbox" class="chk" id="clipSelectAll">Select all shown</label>
@@ -449,8 +533,8 @@ table.tree tr.picked td{background:#FFF7E0}
 
 <script>
 var $=function(id){return document.getElementById(id);};
-var state={status:null,overview:null,sourceId:null,source:null,files:[],filter:'all',query:'',expanded:new Set(),needsSetup:false,revision:-1,modalOpen:false,view:'shadow',selectedFiles:new Set(),visibleFiles:[]};
-var clipState={day:'',kind:'all',q:'',days:[],items:[],total:0,truncated:false,selected:new Set()};
+var state={status:null,overview:null,sourceId:null,source:null,files:[],filter:'all',query:'',expanded:new Set(),needsSetup:false,revision:-1,modalOpen:false,view:'shadow',selectedFiles:new Set(),visibleFiles:[],stoppedMode:false,presets:[],drives:[]};
+var clipState={day:'',kind:'all',q:'',days:[],items:[],total:0,pinned:0,clipRetentionDays:0,truncated:false,selected:new Set()};
 function ic(name,cls){return '<svg class="ic '+(cls||'')+'" aria-hidden="true"><use href="#i-'+name+'"></use></svg>';}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function fmtBytes(n){n=Number(n)||0;if(n<1024)return n+' B';var u=['KB','MB','GB','TB'],i=-1;do{n/=1024;i++;}while(n>=1024&&i<u.length-1);return (n>=100?n.toFixed(0):n>=10?n.toFixed(1):n.toFixed(2))+' '+u[i];}
@@ -458,22 +542,51 @@ function fmtTime(ts){if(!ts)return '-';var d=new Date(Number(ts)*1000);if(isNaN(
 function fmtClock(ts){if(!ts)return '';var d=new Date(Number(ts)*1000);if(isNaN(d))return '';return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
 function extBadge(name){var p=String(name||'').split('.');if(p.length<2)return '*';return p.pop().slice(0,3).toUpperCase();}
 function toast(msg,isErr){var t=$('toast');if(!t)return;t.innerHTML=(isErr?ic('alert','xs'):ic('check','xs'))+'<span>'+esc(msg)+'</span>';t.classList.toggle('err',!!isErr);t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show');},3200);}
-function api(path,opts){return fetch(path,Object.assign({credentials:'same-origin'},opts||{})).then(function(r){return r.json().catch(function(){return null;}).then(function(data){if(r.status===401&&path!=='/api/login'&&path!=='/api/setup'){showLogin();throw new Error('locked');}if(!r.ok){throw new Error((data&&(data.error||data.message))||('HTTP '+r.status));}return data;});});}
+function isGone(e){return !!(e&&(e.message==='locked'||e.message==='engine-down'));}
+function api(path,opts){
+  return fetch(path,Object.assign({credentials:'same-origin',cache:'no-store'},opts||{})).catch(function(){
+    handleEngineDown();
+    throw new Error('engine-down');
+  }).then(function(r){
+    return r.json().catch(function(){return null;}).then(function(data){
+      if(r.status===401&&path!=='/api/login'&&path!=='/api/setup'){handleLocked();throw new Error('locked');}
+      if(!r.ok){throw new Error((data&&(data.error||data.message))||('HTTP '+r.status));}
+      return data;
+    });
+  });
+}
 function post(path,fields){var body=Object.keys(fields||{}).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(fields[k]);}).join('&');return api(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body});}
-function showLogin(msg){
+function setNotice(msg){
+  var n=$('loginNotice');if(!n)return;
+  if(msg){n.textContent=msg;n.classList.remove('hidden');}else{n.textContent='';n.classList.add('hidden');}
+}
+function showLogin(msg,stopped){
+  state.stoppedMode=!!stopped;
   $('app').classList.add('hidden');$('loginWrap').classList.remove('hidden');
   var btn=$('loginBtn'),bt=$('loginBtnText');
-  if(msg){
-    $('loginTitle').textContent='Engine stopped';$('loginSub').textContent=msg;
-    $('pw1').parentNode.parentNode.classList.add('hidden');$('pw2Field').classList.add('hidden');btn.classList.add('hidden');$('loginErr').textContent='';
+  setLoginMode();
+  if(stopped){
+    $('loginTitle').textContent='Engine stopped';$('loginSub').textContent=msg||'The background shadow engine is not running.';
+    $('pw1').parentNode.parentNode.classList.add('hidden');$('pw2Field').classList.add('hidden');btn.classList.add('hidden');$('loginErr').textContent='';setNotice('');
     if(bt)bt.textContent='Unlock Portal';
   }else{
     $('pw1').parentNode.parentNode.classList.remove('hidden');btn.classList.remove('hidden');
+    $('loginErr').textContent='';
+    setNotice(msg||'');
   }
 }
-function showApp(){$('loginWrap').classList.add('hidden');$('app').classList.remove('hidden');}
+function handleLocked(){
+  if(state.stoppedMode)return;
+  showLogin('Portal locked - enter your Master Password to continue.');
+}
+function handleEngineDown(){
+  if(state.stoppedMode)return;
+  showLogin('The background shadow engine is not reachable. Run VexelShadow.bat (or sign in to Windows) to start it again.', true);
+}
+function showApp(){state.stoppedMode=false;$('loginWrap').classList.add('hidden');$('app').classList.remove('hidden');setNotice('');}
 function setLoginMode(){
   var btnText=$('loginBtnText');
+  if(state.stoppedMode)return;
   if(state.needsSetup){
     $('loginTitle').textContent='Create Master Password';$('loginSub').textContent='First run: create the Master Password that unlocks this local Recovery Portal.';
     $('pw2Field').classList.remove('hidden');if(btnText)btnText.textContent='Create Password & Open Vault';$('pw1').autocomplete='new-password';
@@ -487,7 +600,24 @@ function init(){
     state.status=st;state.needsSetup=!!st.needs_setup;setLoginMode();
     if(st.locked===false){showApp();refreshAll(false);}else{showLogin();}
     setTimeout(function(){try{$('pw1').focus();}catch(e){}},80);
-  }).catch(function(){showLogin();$('loginErr').textContent='Portal unavailable.';});
+  }).catch(function(){
+    state.needsSetup=false;
+    showLogin('The background shadow engine is not reachable. Run VexelShadow.bat (or sign in to Windows) to start it again.', true);
+  });
+}
+function pollStatus(){
+  if($('loginWrap').classList.contains('hidden'))return;
+  fetch('/api/status',{cache:'no-store'}).then(function(r){return r.json();}).then(function(st){
+    if(!st)return;
+    var wasSetup=state.needsSetup;
+    state.status=st;state.needsSetup=!!st.needs_setup;
+    if(st.locked===false){showApp();refreshAll(false);return;}
+    if(state.stoppedMode){showLogin();return;}
+    if(wasSetup!==state.needsSetup)setLoginMode();
+  }).catch(function(){
+    if(state.stoppedMode)return;
+    if(!$('loginWrap').classList.contains('hidden'))handleEngineDown();
+  });
 }
 $('loginBtn').onclick=doLogin;
 $('pw2').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
@@ -503,12 +633,12 @@ function doLogin(){
     if(pw!==pw2){$('loginErr').textContent='Passwords do not match.';$('loginBtn').disabled=false;return;}
     p=post('/api/setup',{password:pw});
   }else{p=post('/api/login',{password:pw});}
-  p.then(function(){$('pw1').value='';$('pw2').value='';$('loginBtn').disabled=false;showApp();refreshAll(false);}).catch(function(e){$('loginBtn').disabled=false;$('loginErr').textContent=(e&&e.message&&e.message!=='locked')?e.message:'Could not unlock.';});
+  p.then(function(){$('pw1').value='';$('pw2').value='';$('loginBtn').disabled=false;showApp();refreshAll(false);}).catch(function(e){$('loginBtn').disabled=false;if(isGone(e))return;$('loginErr').textContent=(e&&e.message)?e.message:'Could not unlock.';});
 }
-$('lockBtn').onclick=function(){post('/api/logout',{}).catch(function(){}).then(function(){showLogin();try{$('pw1').value='';$('pw2').value='';}catch(e){}});};
+$('lockBtn').onclick=function(){post('/api/logout',{}).catch(function(){}).then(function(){state.selectedFiles.clear();showLogin();try{$('pw1').value='';$('pw2').value='';}catch(e){}});};
 $('quitEngineBtn').onclick=function(){
   if(!confirm('Quit the background VexelShadowCore engine?\n\nShadowing, folder watching and clipboard history pause until you run VexelShadow.bat again or sign in to Windows.'))return;
-  post('/api/stop',{}).catch(function(){}).then(function(){showLogin('The background shadow engine has stopped. Run VexelShadow.bat (or sign in to Windows) to start it again.');});
+  post('/api/stop',{}).catch(function(){}).then(function(){showLogin('The background shadow engine has stopped. Run VexelShadow.bat (or sign in to Windows) to start it again.', true);});
 };
 
 /* ---------- view switch ---------- */
@@ -529,28 +659,30 @@ function refreshAll(silent){
   return api('/api/overview').then(function(ov){
     var prevRev=state.revision;
     state.overview=ov;
-    renderStats(ov.stats);renderSources(ov.sources);renderFolders(ov.watched_folders||[]);renderEvents(ov.events||[]);
+    renderStats(ov.stats);renderSources(ov.sources);renderFolders(ov.watched_folders||[]);renderEvents(ov.events||[]);renderSettings(ov.stats);
     state.revision=ov.stats.revision;
+    if(!silent||!state.presets.length)loadPresets();
+    if(!silent||!state.drives.length)loadDrives();
     if(!state.sourceId&&ov.sources&&ov.sources.length){selectSource(ov.sources[0].id);return;}
     if(state.sourceId){
       var s=null;for(var i=0;i<(ov.sources||[]).length;i++){if(ov.sources[i].id===state.sourceId){s=ov.sources[i];break;}}
       state.source=s;renderSourceHeader();
       if(prevRev!==state.revision||!silent)loadFiles(true);
     }
-  }).catch(function(e){if(e&&e.message!=='locked'&&!silent)console.warn(e);});
+  }).catch(function(e){if(!isGone(e)&&!silent)console.warn(e);});
 }
 function renderStats(st){
   var items=[
-    ['Source Data',fmtBytes(st.logical_source_bytes),st.sources+' source(s)','drive','paper'],
-    ['Shadow Vault',fmtBytes(st.vault_bytes),st.unique_chunks.toLocaleString()+' unique chunks','database','red'],
-    ['Saved',fmtBytes(st.saved_bytes),(st.saved_percent||0)+'% saved','savings','teal'],
-    ['Full Shadowed',Number(st.full_files||0).toLocaleString(),fmtBytes(st.full_bytes),'shield','teal'],
-    ['Pending',Number(st.pending_files||0).toLocaleString(),fmtBytes(st.pending_bytes),'clock','gold'],
+    ['Source Data',fmtBytes(st.logical_source_bytes),Number(st.files_total||0).toLocaleString()+' files across '+st.sources+' source(s)','drive','paper'],
+    ['Shadow Vault',fmtBytes(st.vault_bytes),st.unique_chunks.toLocaleString()+' unique chunks ('+fmtBytes(st.chunk_avg||65536)+' avg)','database','red'],
+    ['Saved',fmtBytes(st.saved_bytes),(st.saved_percent||0)+'% vs source','savings','teal'],
+    ['Stored Snapshots',Number(st.full_files||0).toLocaleString(),fmtBytes(st.full_bytes),'shield','teal'],
+    ['Lazy Indexed',Number(st.indexed_files||0).toLocaleString(),fmtBytes(st.indexed_bytes)+' - 0 MB stored yet','layers','paper'],
     ['Versions',Number(st.versions||0).toLocaleString(),'snapshots kept','history','paper']
   ];
   $('stats').innerHTML=items.map(function(x){return '<div class="stat"><div class="tile '+x[4]+'">'+ic(x[3])+'</div><div class="txt"><div class="k">'+esc(x[0])+'</div><div class="v">'+esc(x[1])+'</div><div class="s">'+esc(x[2])+'</div></div></div>';}).join('');
   var total=Number(st.logical_source_bytes)||0,vault=Number(st.vault_bytes)||0,pct=Number(st.saved_percent)||0;
-  $('savedBar').innerHTML='<div class="tile gold">'+ic('savings')+'</div><div><div class="big">'+esc(fmtBytes(total))+' Source &nbsp;&rarr;&nbsp; '+esc(fmtBytes(vault))+' Shadow Vault</div><div class="sub">Incremental ZIP/Deflate chunk deduplication (1 MB blocks) &middot; '+esc(fmtBytes(st.saved_bytes))+' saved ('+pct+'%)</div></div><div class="progress" title="Vault vs Source"><i style="width:'+(total>0?Math.max(1,Math.min(100,(vault/Math.max(1,total))*100)):0)+'%"></i></div>';
+  $('savedBar').innerHTML='<div class="tile gold">'+ic('savings')+'</div><div><div class="big">'+esc(fmtBytes(total))+' Source &nbsp;&rarr;&nbsp; '+esc(fmtBytes(vault))+' Shadow Vault <span class="chip teal" style="background:var(--teal-soft);border-color:var(--teal-line);color:var(--teal-dark)">'+pct+'% saved</span></div><div class="sub">64 KB content-defined chunks (SHA-256) &middot; Dedup saved '+esc(fmtBytes(st.dedup_saved_bytes))+' ('+(st.dedup_percent||0)+'%) &middot; Compression saved '+esc(fmtBytes(st.compression_saved_bytes))+' ('+(st.compression_percent||0)+'%)'+(Number(st.pending_files||0)>0?' &middot; '+Number(st.pending_files).toLocaleString()+' pending':'')+'</div></div><div class="progress" title="Vault vs Source"><i style="width:'+(total>0?Math.max(1,Math.min(100,(vault/Math.max(1,total))*100)):0)+'%"></i></div>';
 }
 function renderSources(list){
   var el=$('sources');
@@ -560,8 +692,14 @@ function renderSources(list){
     var d=document.createElement('div');d.className='src'+(s.id===state.sourceId?' on':'');
     var isDrive=s.type==='drive';
     var conn=s.connected?'<span class="chip green"><i class="dot live"></i>Online</span>':'<span class="chip gray"><i class="dot"></i>Offline</span>';
+    var chips='';
+    if(isDrive){chips='<span class="chip green">'+ic('shield')+'Full '+Number(s.full_files||0).toLocaleString()+'</span>';}
+    else{
+      chips='<span class="chip amber">'+ic('layers')+'Lazy '+Number(s.indexed_files||0).toLocaleString()+'</span>';
+      if(Number(s.full_files||0)>0)chips+='<span class="chip green">'+ic('shield')+'Snapshots '+Number(s.full_files||0).toLocaleString()+'</span>';
+    }
     d.innerHTML='<div class="tile sm '+(isDrive?'paper':'gold')+'">'+ic(isDrive?'drive':'folder')+'</div><div class="sbody"><div class="name">'+esc(s.label||s.id)+'</div><div class="path">'+esc(s.root_path||'')+'</div>'+
-      '<div class="meta"><span class="chip green">'+ic('shield')+'Full '+Number(s.full_files||0).toLocaleString()+'</span>'+
+      '<div class="meta">'+chips+
       (Number(s.pending_files||0)>0?'<span class="chip amber">'+ic('clock')+'Pending '+Number(s.pending_files||0).toLocaleString()+'</span>':'')+
       '<span class="chip">'+esc(fmtBytes(s.total_bytes))+'</span>'+conn+'</div></div>';
     d.onclick=function(){selectSource(s.id);};
@@ -570,16 +708,89 @@ function renderSources(list){
 }
 function renderFolders(list){
   var el=$('folders');
-  if(!list||!list.length){el.innerHTML='<div class="note">No watched folders yet. Add a folder (e.g. C:\\Users\\You\\Documents): new files are shadowed and deleted files stay restorable in the Deleted filter.</div>';return;}
+  if(!list||!list.length){el.innerHTML='<div class="note">No watched folders yet. Toggle a preset above or add any folder - zero-copy lazy: files are indexed, not copied.</div>';return;}
   el.innerHTML='';
   list.forEach(function(p){
     var d=document.createElement('div');d.className='folder-item';
     d.innerHTML=ic('folder')+'<span class="mono">'+esc(p)+'</span>';
     var b=document.createElement('button');b.className='xbtn';b.title='Stop watching';b.innerHTML=ic('x','xs');
-    b.onclick=function(){post('/api/folders/remove',{path:p}).then(function(){toast('Stopped watching folder');refreshAll(true);}).catch(function(e){toast(e.message,true);});};
+    b.onclick=function(){post('/api/folders/remove',{path:p}).then(function(){toast('Stopped watching folder');refreshAll(true);}).catch(function(e){if(!isGone(e))toast(e.message,true);});};
     d.appendChild(b);el.appendChild(d);
   });
 }
+function loadPresets(){
+  return api('/api/presets').then(function(r){state.presets=(r&&r.presets)||[];renderPresets();}).catch(function(e){});
+}
+function renderPresets(){
+  var el=$('presets');if(!el)return;
+  var list=state.presets||[];
+  if(!list.length){el.innerHTML='';return;}
+  var html='<div class="preset-lbl">1-click presets</div>';
+  list.forEach(function(p){
+    html+='<button type="button" class="preset-btn'+(p.watched?' on':'')+'" data-preset="'+esc(p.key)+'" title="'+esc((p.paths||[]).join('  |  '))+'">'+ic(p.watched?'check':'plus','xs')+esc(p.label)+'</button>';
+  });
+  el.innerHTML=html;
+}
+$('presets').addEventListener('click',function(e){
+  var b=e.target.closest('[data-preset]');if(!b)return;
+  post('/api/presets/toggle',{key:b.getAttribute('data-preset')}).then(function(r){
+    toast(r.watched?'Preset added - zero-copy lazy watching is on':'Preset removed');loadPresets();refreshAll(true);
+  }).catch(function(err){if(!isGone(err))toast(err.message,true);});
+});
+function renderSettings(st){
+  if(!st)return;
+  var vp=$('vaultPath');if(vp)vp.textContent=st.vault_path||'';
+  var sel=$('retentionSel');
+  if(sel&&document.activeElement!==sel){
+    var rd=String(Number(st.retention_days)||0);
+    if(!sel.querySelector('option[value="'+rd+'"]'))rd='0';
+    sel.value=rd;
+  }
+}
+function loadDrives(){
+  return api('/api/drives').then(function(r){
+    state.drives=(r&&r.drives)||[];
+    var sel=$('restoreDriveSel');if(!sel)return;
+    var cur=sel.value;
+    var html='<option value="">USB drive: pick one...</option>';
+    var drives=state.drives.slice().sort(function(a,b){var ar=a.type==='Removable'?0:1,br=b.type==='Removable'?0:1;return ar-br;});
+    drives.forEach(function(d){
+      var root=d.root||'';
+      var target=d.type==='Removable'?(root+'VexelRestore'):(root+'VexelVaultRestore');
+      var label=(d.label?d.label+' ':'')+root+' ('+fmtBytes(d.free_bytes)+' free)';
+      html+='<option value="'+esc(target)+'">'+esc(label)+'</option>';
+    });
+    sel.innerHTML=html;
+    if(cur){for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===cur){sel.selectedIndex=i;break;}}}
+  }).catch(function(e){});
+}
+$('restoreDriveSel').addEventListener('change',function(){
+  var v=this.value;if(!v)return;
+  $('restoreTarget').value=v;
+  this.selectedIndex=0;
+  toast('Restore target set to '+v);
+});
+$('retentionSel').addEventListener('change',function(){
+  var v=Number(this.value)||0;
+  post('/api/settings',{retention_days:v}).then(function(){
+    toast(v===0?'Auto-prune off - drive snapshots are kept forever':'Old USB snapshots auto-prune after '+v+' days - the file tree stays forever');
+    refreshAll(true);
+  }).catch(function(e){if(!isGone(e))toast(e.message,true);refreshAll(true);});
+});
+$('pruneNowBtn').onclick=function(){
+  var btn=this;btn.disabled=true;
+  post('/api/prune',{}).then(function(){toast('Cleanup finished - unreferenced chunks freed');refreshAll(true);}).catch(function(e){if(!isGone(e))toast(e.message,true);}).then(function(){btn.disabled=false;});
+};
+$('moveVaultBtn').onclick=function(){
+  var p=$('vaultMovePath').value.trim();if(!p){toast('Enter a folder path such as D:\\VexelVault',true);return;}
+  if(!confirm('Move the entire shadow vault to:\n'+p+'\n\nThe vault (chunks, index, clips, activity) moves there and future snapshots are stored on that drive.'))return;
+  var btn=this;btn.disabled=true;var old=btn.innerHTML;btn.innerHTML=ic('refresh','xs')+'Moving...';
+  post('/api/settings/move-vault',{path:p}).then(function(r){
+    $('vaultMovePath').value='';
+    toast('Vault moved to '+(r.vault_path||p)+' ('+Number(r.moved_files||0).toLocaleString()+' files, '+fmtBytes(r.moved_bytes)+')');
+    refreshAll(false);
+  }).catch(function(e){if(!isGone(e))toast('Could not move vault: '+e.message,true);refreshAll(true);}).then(function(){btn.disabled=false;btn.innerHTML=old;});
+};
 function evTone(kind){
   if(kind==='deleted'||kind==='error')return 'var(--accent)';
   if(kind==='snapshot')return 'var(--teal)';
@@ -604,7 +815,7 @@ function openActivity(){
       +'<div class="modal-bulk"><label class="chklbl"><input type="checkbox" class="chk" id="actSelectAll">Select all</label><span class="cnt" id="actCount">0 selected</span><span class="sep" style="flex:1"></span><button class="btn sm danger" id="actClearSel" disabled>'+ic('trash','xs')+'Clear selected</button><button class="btn sm" id="actClearAll" '+(evs.length?'':'disabled')+'>'+ic('trash','xs')+'Clear all</button></div>'
       +'<div id="actList">'+(rows||'<div class="empty">'+ic('activity')+'No activity recorded yet.</div>')+'</div>');
     bindActivity();
-  }).catch(function(e){toast('Could not load activity: '+e.message,true);});
+  }).catch(function(e){if(!isGone(e))toast('Could not load activity: '+e.message,true);});
 }
 function actUpdate(){
   var sel=window.__actSel||new Set();var cnt=sel.size;
@@ -637,11 +848,20 @@ function selectSource(id){
 function renderSourceHeader(){
   var s=state.source;
   $('restoreBtn').disabled=!s;
-  if(!s){$('srcTitle').textContent='Select a shadow source';$('srcSub').textContent='';$('srcBadges').innerHTML='';return;}
+  if(!s){$('srcTitle').textContent='Select a shadow source';$('srcSub').textContent='';$('srcBadges').innerHTML='';$('restoreBtnText').textContent='Restore to Folder';return;}
   var isDrive=s.type==='drive';
   $('srcTitle').innerHTML='<span class="tile sm '+(isDrive?'paper':'gold')+'">'+ic(isDrive?'drive':'folder')+'</span>'+esc(s.label||s.id);
   $('srcSub').textContent=(s.root_path||'')+' - '+Number(s.total_files||0).toLocaleString()+' files - '+fmtBytes(s.total_bytes)+(s.scan_seconds?' - scanned in '+Number(s.scan_seconds).toFixed(2)+'s':'');
-  $('srcBadges').innerHTML='<span class="chip green">'+ic('shield')+'Full '+Number(s.full_files||0).toLocaleString()+'</span> <span class="chip amber">'+ic('clock')+'Pending '+Number(s.pending_files||0).toLocaleString()+'</span> <span class="chip '+(s.connected?'green':'gray')+'"><i class="dot"></i>'+esc(s.status||'')+'</span>';
+  var badges='';
+  if(isDrive){badges+='<span class="chip green">'+ic('shield')+'Full '+Number(s.full_files||0).toLocaleString()+'</span> ';}
+  else{
+    badges+='<span class="chip amber">'+ic('layers')+'Lazy '+Number(s.indexed_files||0).toLocaleString()+'</span> ';
+    if(Number(s.full_files||0)>0)badges+='<span class="chip green">'+ic('shield')+'Snapshots '+Number(s.full_files||0).toLocaleString()+'</span> ';
+  }
+  badges+='<span class="chip amber">'+ic('clock')+'Pending '+Number(s.pending_files||0).toLocaleString()+'</span> <span class="chip '+(s.connected?'green':'gray')+'"><i class="dot"></i>'+esc(s.status||'')+'</span>';
+  $('srcBadges').innerHTML=badges;
+  $('restoreBtnText').textContent=isDrive?'Restore Drive to USB / Folder':'Restore Snapshotted Files';
+  $('restoreTarget').placeholder=isDrive?'Restore to folder or USB (e.g. E:\\VexelRestore)':'Restore target folder (e.g. C:\\VexelShadowRestore)';
 }
 function loadFiles(quiet){
   if(!state.sourceId)return Promise.resolve();
@@ -651,7 +871,7 @@ function loadFiles(quiet){
     var alive={};state.files.forEach(function(f){alive[f.rel_path]=true;});
     Array.from(state.selectedFiles).forEach(function(r){if(!alive[r])state.selectedFiles.delete(r);});
     renderTree();
-  }).catch(function(e){if(e&&e.message!=='locked')$('treeWrap').innerHTML='<div class="empty">'+ic('alert')+'Could not load files: '+esc(e.message)+'</div>';});
+  }).catch(function(e){if(!isGone(e))$('treeWrap').innerHTML='<div class="empty">'+ic('alert')+'Could not load files: '+esc(e.message)+'</div>';});
 }
 function matchesFilter(it){
   var f=state.filter;
@@ -703,9 +923,11 @@ function fileRowHtml(it,depth,trailing,flat){
     if(isDel){
       if(it.version_id>0)actions+='<button class="pill-btn green" data-restore="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'">'+ic('restore')+'Restore</button>';
       if(it.version_id>0)actions+='<a class="pill-btn" href="/api/download?version='+it.version_id+'">'+ic('download')+'Download</a>';
-      if(Number(it.versions_count||0)>=1)actions+='<button class="pill-btn" data-versions="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'">'+ic('history')+'v'+Number(it.versions_count||0)+'</button>';
+      if(Number(it.versions_count||0)>=1)actions+='<button class="pill-btn blue" data-versions="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'">'+ic('history')+'v'+Number(it.versions_count||0)+'</button>';
+      actions+='<button class="pill-btn red" data-purge="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'" title="Permanently delete this file from the vault (cannot be undone)">'+ic('trash')+'Delete forever</button>';
     }else{
       if(it.mode==='full'&&it.version_id>0)actions+='<a class="pill-btn green" href="/api/download?version='+it.version_id+'">'+ic('download')+'Download</a>';
+      if(Number(it.versions_count||0)>=2)actions+='<button class="pill-btn blue" data-diff="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'" title="Side-by-side diff of the stored versions">'+ic('git')+'Diff</button>';
       if(Number(it.versions_count||0)>1||(Number(it.versions_count||0)>=1&&it.mode!=='full'))actions+='<button class="pill-btn" data-versions="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'">'+ic('history')+'v'+Number(it.versions_count||0)+'</button>';
     }
   }
@@ -719,6 +941,8 @@ function updateFileBulk(){
   $('fileSelCount').innerHTML='<b>'+cnt+'</b> selected';
   $('restoreSelBtn').disabled=cnt===0;
   $('restoreSelBtn').innerHTML=ic('restore','xs')+'Restore selected'+(cnt>0?' ('+cnt+')':'');
+  var purge=$('purgeSelBtn');
+  if(purge){purge.style.display=state.filter==='deleted'?'':'none';purge.disabled=cnt===0;purge.innerHTML=ic('trash','xs')+'Delete selected'+(cnt>0?' ('+cnt+')':'');}
   $('clearFileSelBtn').disabled=cnt===0;
   var all=$('fileSelectAll');
   all.checked=vis.length>0&&n===vis.length;
@@ -733,7 +957,9 @@ function renderTree(){
   $('restoreBtn').style.display=(f==='deleted')?'none':'';
   $('restoreDeletedBtn').style.display=(f==='deleted')?'':'none';
   $('restoreDeletedBtn').disabled=(delCount===0);
-  var head='<table class="tree"><thead><tr><th class="chkcell"></th><th>Name / Shadow Tree</th><th style="width:88px">Size</th><th class="hide-sm" style="width:150px">Modified</th><th style="width:160px">Shadow Status</th><th style="width:226px"></th></tr></thead><tbody>';
+  $('purgeDeletedBtn').style.display=(f==='deleted')?'':'none';
+  $('purgeDeletedBtn').disabled=(delCount===0);
+  var head='<table class="tree"><thead><tr><th class="chkcell"></th><th>Name / Shadow Tree</th><th style="width:88px">Size</th><th class="hide-sm" style="width:150px">Modified</th><th style="width:160px">Shadow Status</th><th style="width:310px"></th></tr></thead><tbody>';
   var rowsHtml='';state.visibleFiles=[];
   if(f==='deleted'||q){
     var list=items.filter(function(it){return !it.is_dir&&matchesFilter(it)&&(!q||String(it.rel_path||'').toLowerCase().indexOf(q)>=0);});
@@ -772,8 +998,12 @@ function renderTree(){
   updateFileBulk();
 }
 $('treeWrap').addEventListener('click',function(e){
+  var pg=e.target.closest('[data-purge]');
+  if(pg){purgeFiles([pg.getAttribute('data-rel')]);return;}
   var rs=e.target.closest('[data-restore]');
   if(rs){restoreFile(rs.getAttribute('data-source'),rs.getAttribute('data-rel'));return;}
+  var df=e.target.closest('[data-diff]');
+  if(df){openVersions(df.getAttribute('data-source'),df.getAttribute('data-rel'),true);return;}
   var vb=e.target.closest('[data-versions]');
   if(vb){openVersions(vb.getAttribute('data-source'),vb.getAttribute('data-rel'));return;}
   var tw=e.target.closest('.twisty');
@@ -801,6 +1031,30 @@ $('restoreSelBtn').onclick=function(){
     refreshAll(true);
   }).catch(function(e){toast('Restore selected failed: '+e.message,true);}).then(function(){btn.innerHTML=old;updateFileBulk();});
 };
+function purgeFiles(rels){
+  if(!state.sourceId||!rels||!rels.length)return;
+  if(!confirm('Permanently delete '+rels.length+' deleted file'+(rels.length===1?'':'s')+' from the vault?\n\nStored versions and chunks unique to '+(rels.length===1?'it':'them')+' are freed. This cannot be undone.'))return;
+  post('/api/purge',{source:state.sourceId,rels:rels.join('\n')}).then(function(r){
+    var msg='Permanently removed '+r.removed_entries+' entr'+(r.removed_entries===1?'y':'ies')+' ('+r.removed_versions+' version(s), '+r.freed_chunks+' chunk(s) freed)';
+    $('restoreNote').textContent=msg;toast(msg);
+    rels.forEach(function(x){state.selectedFiles.delete(x);});
+    refreshAll(true);
+  }).catch(function(e){if(!isGone(e))toast('Delete failed: '+e.message,true);});
+}
+$('purgeSelBtn').onclick=function(){
+  if(!state.sourceId||!state.selectedFiles.size)return;
+  purgeFiles(Array.from(state.selectedFiles));
+};
+$('purgeDeletedBtn').onclick=function(){
+  if(!state.sourceId)return;
+  var delCount=(state.files||[]).filter(function(it){return !it.is_dir&&it.deleted===true;}).length;
+  if(!delCount)return;
+  if(!confirm('Permanently delete all '+delCount+' deleted file'+(delCount===1?'':'s')+' in this source from the vault?\n\nStored versions and chunks unique to them are freed. Live files are not touched. This cannot be undone.'))return;
+  post('/api/purge',{source:state.sourceId,all:'1'}).then(function(r){
+    var msg='Permanently removed '+r.removed_entries+' deleted entr'+(r.removed_entries===1?'y':'ies')+' ('+r.removed_versions+' version(s), '+r.freed_chunks+' chunk(s) freed)';
+    $('restoreNote').textContent=msg;toast(msg);state.selectedFiles.clear();refreshAll(true);
+  }).catch(function(e){if(!isGone(e))toast('Delete failed: '+e.message,true);});
+};
 function restoreFile(source,rel){
   post('/api/restore-file',{source:source,rel:rel}).then(function(r){
     $('restoreNote').textContent='Restored '+rel+' -> '+r.path+(r.original?' (original location)':' (restore folder - original root is offline)');
@@ -822,6 +1076,7 @@ $('restoreDeletedBtn').onclick=function(){
 $('tabs').addEventListener('click',function(e){
   var b=e.target.closest('button[data-mode]');if(!b)return;
   state.filter=b.getAttribute('data-mode');
+  state.selectedFiles.clear();
   Array.prototype.forEach.call($('tabs').children,function(x){x.classList.toggle('on',x===b);});
   renderTree();
 });
@@ -833,25 +1088,62 @@ $('restoreBtn').onclick=function(){
   var target=$('restoreTarget').value.trim();if(!target){toast('Enter a restore target folder.',true);return;}
   var btn=$('restoreBtn');btn.disabled=true;var old=btn.innerHTML;btn.innerHTML=ic('refresh','xs')+'Restoring...';
   post('/api/restore',{source:state.sourceId,target_dir:target}).then(function(r){
-    var msg='Restored '+r.restored+' live files ('+fmtBytes(r.restored_bytes)+') to '+r.target_dir;
+    var msg='Restored '+r.restored+' files ('+fmtBytes(r.restored_bytes)+') to '+r.target_dir+' - '+Number(r.verified||0)+' verified with SHA-256';
+    if(r.verify_failed)msg+=' - '+r.verify_failed+' checksum mismatch';
     if(r.failed)msg+=' - '+r.failed+' failed';
-    $('restoreNote').textContent=msg;toast('Restored '+r.restored+' files');
-  }).catch(function(e){$('restoreNote').textContent='Restore failed: '+e.message;toast('Restore failed: '+e.message,true);}).then(function(){btn.disabled=false;btn.innerHTML=old;refreshAll(true);});
+    $('restoreNote').textContent=msg;toast('Restored '+r.restored+' files - '+Number(r.verified||0)+' SHA-256 verified');
+  }).catch(function(e){if(isGone(e))return;$('restoreNote').textContent='Restore failed: '+e.message;toast('Restore failed: '+e.message,true);}).then(function(){btn.disabled=false;btn.innerHTML=old;refreshAll(true);});
 };
 $('addFolderBtn').onclick=function(){
   var p=$('folderPath').value.trim();if(!p)return;
-  post('/api/folders/add',{path:p}).then(function(){$('folderPath').value='';toast('Watching folder - new files are shadowed automatically');refreshAll(true);}).catch(function(e){$('restoreNote').textContent='Could not watch folder: '+e.message;toast(e.message,true);});
+  post('/api/folders/add',{path:p}).then(function(){$('folderPath').value='';toast('Watching folder - zero-copy lazy: files are only indexed until they change or are deleted');refreshAll(true);}).catch(function(e){$('restoreNote').textContent='Could not watch folder: '+e.message;toast(e.message,true);});
 };
-function closeModal(){$('modalBack').classList.add('hidden');$('modal').innerHTML='';state.modalOpen=false;window.__activity=null;window.__actSel=null;}
+function closeModal(){$('modalBack').classList.add('hidden');$('modal').innerHTML='';state.modalOpen=false;window.__activity=null;window.__actSel=null;window.__diffCtx=null;}
 $('modalBack').addEventListener('click',function(e){if(e.target===$('modalBack'))closeModal();});
 function showModal(title,iconName,html){$('modal').innerHTML='<div class="modal-head"><h3>'+ic(iconName||'history')+esc(title)+'</h3><button class="btn sm" onclick="closeModal()">'+ic('x','xs')+'Close</button></div>'+html;$('modalBack').classList.remove('hidden');state.modalOpen=true;}
-function openVersions(source,rel){
+function openVersions(source,rel,autoDiff){
   api('/api/versions?source='+encodeURIComponent(source)+'&rel='+encodeURIComponent(rel)).then(function(r){
-    var rows=(r.versions||[]).map(function(v){
-      return '<div class="ver-row"><span class="chip green">'+ic('shield')+'Full Shadow</span><b>v'+esc(v.version_no)+'</b><span class="muted">'+esc(fmtTime(v.created_at))+'</span><span>'+esc(fmtBytes(v.size))+'</span><span class="muted">'+esc(v.reason||'')+'</span><span style="margin-left:auto"><a class="pill-btn green" href="/api/download?version='+v.id+'">'+ic('download')+'Download</a></span></div>';
+    var vs=r.versions||[];
+    var opts=vs.map(function(v){return '<option value="'+v.id+'">v'+v.version_no+' - '+esc(fmtTime(v.created_at))+' - '+esc(fmtBytes(v.size))+'</option>';}).join('');
+    var rows=vs.slice().reverse().map(function(v){
+      var isLatest=vs.length>0&&v.id===vs[vs.length-1].id;
+      return '<div class="ver-row"><span class="chip '+(isLatest?'green':'gray')+'">'+ic(isLatest?'shield':'history')+(isLatest?'Current':'Prior')+'</span><b>v'+esc(v.version_no)+'</b><span class="muted">'+esc(fmtTime(v.created_at))+'</span><span>'+esc(fmtBytes(v.size))+'</span><span class="muted">'+esc(v.reason||'')+'</span><span style="margin-left:auto"><a class="pill-btn green" href="/api/download?version='+v.id+'">'+ic('download')+'Download</a></span></div>';
     }).join('');
-    showModal('Version history','history','<div class="note" style="margin-bottom:8px">'+esc(r.rel_path||'')+' - '+(r.versions||[]).length+' version(s)</div>'+(rows||'<div class="empty">No versions.</div>'));
-  }).catch(function(e){showModal('Version history','history','<div class="err">'+esc(e.message)+'</div>');});
+    var diffBlock='';
+    if(vs.length>=2){
+      window.__diffCtx={source:source,rel:rel,defA:vs[vs.length-2].id,defB:vs[vs.length-1].id};
+      diffBlock='<div class="diff-tools"><span class="set-lbl" style="margin-right:2px">Side-by-side diff</span><select id="diffA" title="Prior version">'+opts+'</select><span class="muted" style="font-weight:700">vs</span><select id="diffB" title="Newer version">'+opts+'</select><button class="btn sm primary" id="diffGo">'+ic('git','xs')+'Compare</button></div><div id="diffOut"></div>';
+    }else{
+      window.__diffCtx=null;
+      diffBlock='<div class="note" style="margin-bottom:12px;padding:9px 11px;border:1px dashed var(--line);border-radius:11px;background:var(--card2)">Only one stored version so far. Overwrite or save this file again and the prior version is kept here - then a side-by-side line diff appears automatically.</div>';
+    }
+    showModal('Version history & diff','history','<div class="note" style="margin-bottom:8px">'+esc(r.rel_path||'')+' - '+vs.length+' stored version(s)</div>'+diffBlock+'<div class="set-lbl" style="margin:12px 0 4px">Stored versions</div>'+(rows||'<div class="empty">No versions.</div>'));
+    if(window.__diffCtx){
+      $('diffA').value=String(window.__diffCtx.defA);$('diffB').value=String(window.__diffCtx.defB);
+      $('diffGo').onclick=function(){runDiff(source,rel,Number($('diffA').value),Number($('diffB').value));};
+      runDiff(source,rel,window.__diffCtx.defA,window.__diffCtx.defB);
+    }
+  }).catch(function(e){if(!isGone(e))showModal('Version history & diff','history','<div class="err">'+esc(e.message)+'</div>');});
+}
+function runDiff(source,rel,a,b){
+  var out=$('diffOut');if(!out)return;
+  out.innerHTML='<div class="note">Computing side-by-side diff...</div>';
+  api('/api/diff?source='+encodeURIComponent(source)+'&rel='+encodeURIComponent(rel)+'&a='+a+'&b='+b).then(function(d){
+    var o=$('diffOut');if(!o)return;
+    if(d.error){o.innerHTML='<div class="note">'+esc(d.error)+'</div>';return;}
+    if(d.a&&$('diffA'))$('diffA').value=String(d.a.id);
+    if(d.b&&$('diffB'))$('diffB').value=String(d.b.id);
+    var summary='<div class="diff-summary"><span>v'+esc(d.a.id)+' ('+esc(fmtTime(d.a.created_at))+') &rarr; v'+esc(d.b.id)+' ('+esc(fmtTime(d.b.created_at))+')</span><span class="add">+'+Number(d.added||0)+' added</span><span class="del">-'+Number(d.removed||0)+' removed</span><span>'+Number(d.unchanged||0)+' unchanged</span></div>';
+    if(d.binary){o.innerHTML=summary+'<div class="note">Binary file - line diff is not available. Use Download on each version to compare.</div>';return;}
+    if(d.too_large){o.innerHTML=summary+'<div class="note">'+esc(d.note||'File too large for line diff.')+' Use Download on each version to compare.</div>';return;}
+    var lines=d.lines||[];
+    var rows=lines.map(function(l){
+      if(l.t==='=')return '<tr><td class="ln l">'+l.ln+'</td><td>'+esc(l.lt)+'</td><td class="ln r">'+l.rn+'</td><td>'+esc(l.rt)+'</td></tr>';
+      if(l.t==='-')return '<tr class="rem"><td class="ln l">'+l.ln+'</td><td class="del">'+esc(l.lt)+'</td><td class="ln r"></td><td class="nil"></td></tr>';
+      return '<tr class="ins"><td class="ln l"></td><td class="nil"></td><td class="ln r">'+l.rn+'</td><td class="add">'+esc(l.rt)+'</td></tr>';
+    }).join('');
+    o.innerHTML=summary+'<div class="diff-wrap"><table class="diff"><thead><tr><th style="width:38px"></th><th>Prior v'+esc(d.a.id)+'</th><th style="width:38px"></th><th>Newer v'+esc(d.b.id)+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }).catch(function(e){if(isGone(e))return;var o=$('diffOut');if(o)o.innerHTML='<div class="note">Could not compute diff: '+esc(e.message)+'</div>';});
 }
 window.closeModal=closeModal;
 
@@ -867,11 +1159,11 @@ function dayLabel(day){
 function loadClips(){
   var qs='?day='+encodeURIComponent(clipState.day||'')+'&kind='+encodeURIComponent(clipState.kind||'all')+'&q='+encodeURIComponent(clipState.q||'');
   return api('/api/clips'+qs).then(function(d){
-    clipState.total=d.total||0;clipState.items=d.items||[];clipState.days=d.days||[];clipState.truncated=!!d.truncated;
+    clipState.total=d.total||0;clipState.items=d.items||[];clipState.days=d.days||[];clipState.truncated=!!d.truncated;clipState.pinned=d.pinned||0;clipState.clipRetentionDays=d.clip_retention_days||0;
     var shown={};(clipState.items||[]).forEach(function(c){shown[c.id]=true;});
     Array.from(clipState.selected).forEach(function(id){if(!shown[id])clipState.selected.delete(id);});
     renderClipDays();renderClips();
-  }).catch(function(e){if(e&&e.message!=='locked')$('clipList').innerHTML='<div class="empty">'+ic('alert')+'Could not load clipboard history: '+esc(e.message)+'</div>';});
+  }).catch(function(e){if(!isGone(e)&&!clipState.items.length)$('clipList').innerHTML='<div class="empty">'+ic('alert')+'Could not load clipboard history: '+esc(e.message)+'</div>';});
 }
 function updateClipBulk(){
   var items=clipState.items||[];var n=0;items.forEach(function(c){if(clipState.selected.has(c.id))n++;});
@@ -890,9 +1182,11 @@ function renderClipDays(){
   $('clearDayBtn').style.display=clipState.day?'':'none';
 }
 function clipKindLabel(k){return k==='image'?'Image':(k==='files'?'File list':'Text');}
+function clipTagClass(t){var l=String(t).toLowerCase();if(l.indexOf('link')>=0)return 't-link';if(l.indexOf('code')>=0)return 't-code';if(l.indexOf('otp')>=0)return 't-otp';if(l==='image')return 't-Image';if(l==='file')return 't-File';return '';}
+function clipTagIcon(t){var l=String(t).toLowerCase();if(l.indexOf('link')>=0)return 'link';if(l.indexOf('code')>=0)return 'code';if(l.indexOf('otp')>=0)return 'key';if(l==='image')return 'image';if(l==='file')return 'files';return 'tag';}
 function renderClips(){
   var items=clipState.items||[];
-  $('clipStats').innerHTML='<span class="chip violet">'+ic('clipboard')+Number(clipState.total||0).toLocaleString()+' items saved</span><span class="chip">'+ic('calendar')+Number((clipState.days||[]).length).toLocaleString()+' day(s)</span>';
+  $('clipStats').innerHTML='<span class="chip violet">'+ic('clipboard')+Number(clipState.total||0).toLocaleString()+' items saved</span><span class="chip amber">'+ic('pin')+Number(clipState.pinned||0).toLocaleString()+' pinned</span><span class="chip">'+ic('calendar')+Number((clipState.days||[]).length).toLocaleString()+' day(s)</span><span class="chip">'+ic('clock')+(Number(clipState.clipRetentionDays||0)>0?('Auto-delete after '+clipState.clipRetentionDays+' days - pinned kept'):'Auto-delete off - pinned kept')+'</span>';
   var el=$('clipList');
   if(!items.length){
     el.innerHTML='<div class="empty">'+ic('clipboard')+'No clipboard items'+(clipState.day||clipState.kind!=='all'||clipState.q?' match this filter':' yet')+'. Copy some text or an image in Windows and it will appear here automatically.</div>';
@@ -916,15 +1210,22 @@ function renderClips(){
     var preview=c.kind==='image'?'':'<div class="clip-preview mono">'+esc(String(c.preview||'').slice(0,260))+(String(c.preview||'').length>260?'...':'')+'</div>';
     var meta=ic('clock')+' '+esc(fmtClock(c.created_at))+' &nbsp;&middot;&nbsp; '+esc(clipKindLabel(c.kind))+' &nbsp;&middot;&nbsp; '+esc(fmtBytes(c.size))+(c.kind==='image'&&c.width?(' &nbsp;&middot;&nbsp; '+c.width+'x'+c.height):'');
     var custom=c.custom_name?('<span class="chip violet">'+ic('edit')+'custom name</span>'):'';
-    html+='<div class="clip-card k-'+esc(c.kind)+(selected?' picked':'')+'" data-clip-card="'+c.id+'">'+
+    var appHtml=c.source_app?'<span class="clip-app" title="Source app">'+ic('window','xs')+esc(c.source_app)+'</span>':'';
+    var tags=String(c.tags||'').split(',').map(function(x){return x.trim();}).filter(Boolean);
+    var tagHtml=tags.map(function(tg){return '<span class="clip-tag '+clipTagClass(tg)+'">'+ic(clipTagIcon(tg),'xs')+esc(tg)+'</span>';}).join('');
+    var pinnedHtml=c.pinned?('<span class="chip amber" title="Pinned clips never auto-delete">'+ic('pin')+'Pinned - never auto-deletes</span>'):'';
+    var pinBtn='<button class="pill-btn '+(c.pinned?'gold':'')+'" data-clip="pin" data-id="'+c.id+'" data-pinned="'+(c.pinned?'1':'0')+'" title="'+(c.pinned?'Unpin this clip':'Pin - pinned clips are never auto-deleted')+'">'+ic('pin')+(c.pinned?'Pinned':'Pin')+'</button>';
+    html+='<div class="clip-card k-'+esc(c.kind)+(selected?' picked':'')+(c.pinned?' pinned':'')+'" data-clip-card="'+c.id+'">'+
       '<input type="checkbox" class="chk clip-check" data-clip-chk="1" data-id="'+c.id+'"'+(selected?' checked':'')+' aria-label="Select clipboard item">'+
       '<div class="'+thumbCls+'">'+thumb+'</div>'+
       '<div class="clip-body">'+
-        '<div class="clip-name"><span class="nm-text" title="'+esc(c.name)+'">'+esc(c.name)+'</span>'+custom+'</div>'+
+        '<div class="clip-name"><span class="nm-text" title="'+esc(c.name)+'">'+esc(c.name)+'</span>'+custom+pinnedHtml+'</div>'+
         '<div class="clip-meta">'+meta+'</div>'+
+        ((appHtml||tagHtml)?'<div class="clip-meta" style="margin-top:4px">'+appHtml+tagHtml+'</div>':'')+
         preview+
         '<div class="clip-actions">'+
           (c.kind!=='files'?'<button class="pill-btn green" data-clip="copy" data-id="'+c.id+'">'+ic('copy')+'Copy</button>':'')+
+          pinBtn+
           '<button class="pill-btn blue" data-clip="rename" data-id="'+c.id+'" data-name="'+esc(c.custom_name||'')+'" data-auto="'+esc(c.auto_name||'')+'">'+ic('edit')+'Rename</button>'+
           '<a class="pill-btn" href="/api/clips/download?id='+c.id+'">'+ic('download')+'Download</a>'+
           '<button class="pill-btn red" data-clip="delete" data-id="'+c.id+'">'+ic('trash')+'Delete</button>'+
@@ -961,8 +1262,8 @@ $('clipDays').addEventListener('click',function(e){
 });
 $('clearDayBtn').onclick=function(){
   if(!clipState.day)return;
-  if(!confirm('Delete all clipboard items from '+clipState.day+'? This cannot be undone.'))return;
-  post('/api/clips/clear',{day:clipState.day}).then(function(r){clipState.day='';clipState.selected.clear();toast('Cleared '+((r&&r.removed)||0)+' item(s)');loadClips();}).catch(function(e){toast('Could not clear day: '+e.message,true);});
+  if(!confirm('Delete all unpinned clipboard items from '+clipState.day+'?\n\nPinned clips are kept. This cannot be undone.'))return;
+  post('/api/clips/clear',{day:clipState.day}).then(function(r){clipState.day='';clipState.selected.clear();var t='Cleared '+((r&&r.removed)||0)+' item(s)';if(r&&r.kept_pinned)t+=' - '+r.kept_pinned+' pinned kept';toast(t);loadClips();}).catch(function(e){if(!isGone(e))toast('Could not clear day: '+e.message,true);});
 };
 $('clipKinds').addEventListener('click',function(e){
   var b=e.target.closest('button[data-kind]');if(!b)return;
@@ -985,6 +1286,9 @@ $('clipList').addEventListener('click',function(e){
   if(act==='copy'){
     var orig=b.innerHTML;b.innerHTML=ic('copy')+'Copying...';
     post('/api/clips/copy',{id:id}).then(function(){b.innerHTML=ic('check')+'Copied';toast('Copied back to the Windows clipboard');setTimeout(function(){b.innerHTML=orig;},1800);}).catch(function(err){b.innerHTML=ic('alert')+'Failed';toast('Copy failed: '+err.message,true);setTimeout(function(){b.innerHTML=orig;},1800);});
+  }else if(act==='pin'){
+    var nowPinned=b.getAttribute('data-pinned')!=='1';
+    post('/api/clips/pin',{id:id,pinned:nowPinned?'1':'0'}).then(function(){toast(nowPinned?'Pinned - this clip will never auto-delete':'Unpinned');loadClips();}).catch(function(err){if(!isGone(err))toast('Pin failed: '+err.message,true);});
   }else if(act==='rename'){
     var cur=b.getAttribute('data-name')||'';
     var suggestion=cur||b.getAttribute('data-auto')||'';
@@ -1002,6 +1306,10 @@ setInterval(function(){
   if(document.hidden||$('app').classList.contains('hidden')||state.modalOpen)return;
   if(state.view==='shadow')refreshAll(true);
   else if(document.activeElement!==$('clipSearch'))loadClips();
+},3000);
+setInterval(function(){
+  if(document.hidden)return;
+  if(!$('loginWrap').classList.contains('hidden'))pollStatus();
 },3000);
 init();
 </script>

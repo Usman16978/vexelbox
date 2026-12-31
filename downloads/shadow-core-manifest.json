@@ -6,9 +6,15 @@
   "windows": "VexelShadowCore.exe",
   "minWindows": "Windows 10 / 11 64-bit",
   "sizeBytes": {
-    "windows": 36149457
+    "windows": 36149457,
+    "launcher": 2957,
+    "launcherPayload": 292405
   },
   "sha256": {
-    "windows": "0CB343EAE82405ED387E9B7579CA68132EB06166970863248B70128EDB555A28"
-  }
+    "windows": "0CB343EAE82405ED387E9B7579CA68132EB06166970863248B70128EDB555A28",
+    "launcher": "B026F87A8F86B6050DC4BF1B180C702AA9B4A7C932B4F06BDEDE029054E21D75",
+    "launcherPayload": "811307B7D8F26AD188E06BCFB82ECAC14B7D813A4C865C1BE7C487C81CF5A03E"
+  },
+  "launcher": "VexelShadow.bat",
+  "launcherPayload": "VexelShadow.ps1"
 }
