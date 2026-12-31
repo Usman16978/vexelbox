@@ -115,12 +115,17 @@
       ]
     },
     {
-      "source": "/downloads/(.*)",
+      "source": "/downloads/(.*).(json|txt)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=3600"
-        },
+        }
+      ]
+    },
+    {
+      "source": "/downloads/(.*)",
+      "headers": [
         {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
