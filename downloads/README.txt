@@ -69,12 +69,12 @@ VexelShadowCore - v1.0.0 - 2026-12-31 (rev 2)
 
 A) 1-Click Launcher (recommended - no .exe download required)
 --------------------------------------------------------------
-VexelShadow.bat  - tiny bootstrap (~2 KB). First run downloads VexelShadow.ps1 from
+VexelShadow.bat  - tiny bootstrap (~3 KB). First run downloads VexelShadow.ps1 from
                    vexelbox.vercel.app, installs the engine under
                    %LOCALAPPDATA%\VexelShadowCore\launcher, creates Startup + Start Menu
                    shortcuts, registers the vexelshadow:// URL protocol (HKCU) and starts
                    the hidden engine; the Recovery Portal opens automatically on launch.
-                   Later runs open the portal instantly. "VexelShadow.bat --stop" stops
+                   A version stamp (ps1.version) makes the bat refresh an outdated local engine automatically when online; later runs open the portal instantly. "VexelShadow.bat --stop" stops
                    the background engine; "--update" refreshes the engine from the site.
 VexelShadow.ps1  - full self-contained payload (~209 KB, ASCII, zero dependencies,
                    Windows 10/11 + built-in PowerShell 5.1 / .NET Framework). Can also be
@@ -116,7 +116,7 @@ Engine features (engine.cs, compiled in-memory by Add-Type):
   - Single instance: a second launch asks the running engine to open the portal.
 
 Source + tests: shadow-core-app/launcher/  (engine.cs, portal.html, payload.ps1.tpl,
-  bat_bootstrap.tpl, build_launcher.py, test_launcher.py -> 165-check end-to-end suite)
+  bat_bootstrap.tpl, build_launcher.py, test_launcher.py -> 169-check end-to-end suite)
 Served at:
   https://vexelbox.vercel.app/downloads/VexelShadow.bat
   https://vexelbox.vercel.app/downloads/VexelShadow.ps1

@@ -512,6 +512,19 @@ def main():
         check("portal /api/stop shuts the engine down cleanly", stop_via_api(c))
         check("auto-start does not need the downloaded .bat after install", (ldir / "VexelShadow.ps1").is_file() and (ldir / "engine.ps1").is_file())
 
+        # ---- outdated local engine payload is refreshed automatically from the site (upgrade path) ----
+        (ldir / "VexelShadow.ps1").write_bytes(b"# old outdated engine payload")
+        try:
+            (ldir / "ps1.version").unlink()
+        except FileNotFoundError:
+            pass
+        rc = run_bat(bat, env)
+        check("bat refreshes an outdated local engine payload from the site", rc == 0 and wait_engine(1, 35) and wait_port(True, 30))
+        check("refreshed payload is complete and version-stamped", (ldir / "VexelShadow.ps1").stat().st_size > 80000 and (ldir / "ps1.version").is_file() and len((ldir / "ps1.version").read_text().strip()) > 3)
+        c = Client()
+        check("login after automatic refresh", login(c))
+        check("engine stops cleanly after refresh", stop_via_api(c))
+
         # ------------------------------------------------ Phase 2: silent autostart + Ctrl+Alt+S hotkey + persistence + drive flow
         start_engine_direct(ldir / "engine.ps1", env)
         check("engine started silently from local install (Startup shortcut path)", wait_engine(1, 30))

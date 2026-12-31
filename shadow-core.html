@@ -223,15 +223,15 @@
     <section class="panel" id="launcher" aria-label="1-Click Launcher">
       <div class="sc-lc-kicker">Recommended · instant setup</div>
       <div class="sc-lc-title"><h2>1-Click Launcher</h2><span class="sc-nobadge">No .exe Download Required</span></div>
-      <p class="note" style="max-width:80ch">No big download, no copy-paste, no installer. A tiny <b>2 KB</b> launcher opens PowerShell for you, pulls the latest engine from this site, installs it permanently for your Windows user, starts it silently — and <b>the Recovery Portal opens by itself</b>. Nothing else to press.</p>
+      <p class="note" style="max-width:80ch">No big download, no copy-paste, no installer. A tiny <b>3 KB</b> launcher opens PowerShell for you, pulls the latest engine from this site, installs it permanently for your Windows user, starts it silently — and <b>the Recovery Portal opens by itself</b>. Nothing else to press.</p>
 
       <div class="sc-lc-top">
         <div>
           <div class="sc-lc-cta">
-            <a class="sc-run" id="vxRunBtn" href="./downloads/VexelShadow.bat" download="VexelShadow.bat"><svg class="sc-ic"><use href="#vxi-play"></use></svg><span id="vxRunText">Run VexelShadow — 1-Click<small id="vxRunSub">Downloads VexelShadow.bat · 2 KB · portal opens automatically</small></span></a>
+            <a class="sc-run" id="vxRunBtn" href="./downloads/VexelShadow.bat" download="VexelShadow.bat"><svg class="sc-ic"><use href="#vxi-play"></use></svg><span id="vxRunText">Run VexelShadow — 1-Click<small id="vxRunSub">Downloads VexelShadow.bat · 3 KB · portal opens automatically</small></span></a>
             <a class="sc-open" id="vxOpenBtn" href="vexelshadow://open" title="Opens the installed portal instantly - no download"><svg class="sc-ic sm"><use href="#vxi-shield"></use></svg><span id="vxOpenText">Open Recovery Portal<small>already installed · vexelshadow://open</small></span></a>
           </div>
-          <div class="sc-meta"><span>Windows 10 / 11</span><span><b id="vxBtSize">2 KB</b> launcher</span><span>Built-in PowerShell 5.1</span><span>Zero dependencies</span><span>Auto-start</span><span><a href="./downloads/VexelShadow.ps1" download="VexelShadow.ps1" style="color:inherit">VexelShadow.ps1 only</a></span></div>
+          <div class="sc-meta"><span>Windows 10 / 11</span><span><b id="vxBtSize">3 KB</b> launcher</span><span>Built-in PowerShell 5.1</span><span>Zero dependencies</span><span>Auto-start</span><span><a href="./downloads/VexelShadow.ps1" download="VexelShadow.ps1" style="color:inherit">VexelShadow.ps1 only</a></span></div>
         </div>
         <div class="sc-lc-points">
           <div><svg class="sc-ic sm"><use href="#vxi-drive"></use></svg><span><b>New drives, auto-shadowed.</b> USB &amp; non-system drives are detected silently (<code>WM_DEVICECHANGE</code>) and fully shadowed in 1 MB deduplicated ZIP/Deflate chunks.</span></div>
@@ -364,7 +364,7 @@
         <table class="sc-table">
           <thead><tr><th></th><th>1-Click Launcher (recommended)</th><th>Advanced Standalone Executable</th></tr></thead>
           <tbody>
-            <tr><td>Setup</td><td class="full">Click Run → open the 2 KB .bat → allow. Installs auto-start + Start Menu entry + <code>vexelshadow://open</code>; the portal opens automatically on every launch.</td><td class="proxy">Download VexelShadowCore.exe (34.5 MB) → run. Portable, no auto-start.</td></tr>
+            <tr><td>Setup</td><td class="full">Click Run → open the 3 KB .bat → allow. Installs auto-start + Start Menu entry + <code>vexelshadow://open</code>; the portal opens automatically on every launch.</td><td class="proxy">Download VexelShadowCore.exe (34.5 MB) → run. Portable, no auto-start.</td></tr>
             <tr><td>Drive shadowing</td><td class="full">New drives auto-detected, full shadow in 1 MB ZIP/Deflate dedup chunks</td><td class="full">Encrypted blueprint &lt; 3s, FastCDC + Zstd chunks, Smart Proxy &lt; 2 MB for huge files, background streaming</td></tr>
             <tr><td>Watched folders</td><td class="full">Versions + deleted recovery with separate Deleted tab &amp; Restore</td><td class="full">Versions + deleted recovery (Show deleted)</td></tr>
             <tr><td>Clipboard history</td><td class="full">Day-wise text, images, file lists · rename · filters · multi-select Copy / Delete selected · copy back · download</td><td>—</td></tr>
@@ -444,11 +444,11 @@
       runSub.textContent = 'launches instantly · vexelshadow://open';
       openBtn.href = './downloads/VexelShadow.bat'; openBtn.setAttribute('download', 'VexelShadow.bat');
       openText.firstChild.nodeValue = 'Re-download Launcher';
-      openText.querySelector('small').textContent = 'VexelShadow.bat · 2 KB · reinstall / update';
+      openText.querySelector('small').textContent = 'VexelShadow.bat · 3 KB · reinstall / update';
     } else {
       runBtn.href = './downloads/VexelShadow.bat'; runBtn.setAttribute('download', 'VexelShadow.bat');
       runText.firstChild.nodeValue = 'Run VexelShadow — 1-Click';
-      runSub.textContent = 'Downloads VexelShadow.bat · 2 KB · portal opens automatically';
+      runSub.textContent = 'Downloads VexelShadow.bat · 3 KB · portal opens automatically';
       openBtn.href = 'vexelshadow://open'; openBtn.removeAttribute('download');
       openText.firstChild.nodeValue = 'Open Recovery Portal';
       openText.querySelector('small').textContent = 'already installed · vexelshadow://open';
