@@ -78,7 +78,7 @@ VexelShadow.bat  - tiny bootstrap (~3 KB). First run downloads VexelShadow.ps1 f
                    automatically when online; later runs open the portal instantly.
                    "VexelShadow.bat --stop" stops the background engine; "--update" refreshes
                    the engine from the site.
-VexelShadow.ps1  - full self-contained payload (~292 KB, ASCII, zero dependencies,
+VexelShadow.ps1  - full self-contained payload (~287 KB served (292 KB CRLF source), ASCII, zero dependencies,
                    Windows 10/11 + built-in PowerShell 5.1 / .NET Framework). Can also be
                    run directly: powershell -ExecutionPolicy Bypass -File .\VexelShadow.ps1
                    (writes the local engine files, installs shortcuts + vexelshadow://

@@ -1,5 +1,5 @@
 {
-  "_note": "VexelShadowCore standalone Windows build. Relative names resolve under downloads/.",
+  "_note": "VexelShadowCore downloads. Relative names resolve under downloads/. Launcher hashes/sizes are for the served LF-normalized text files.",
   "name": "VexelShadowCore",
   "version": "1.0.0",
   "updated": "2026-12-31",
@@ -7,13 +7,13 @@
   "minWindows": "Windows 10 / 11 64-bit",
   "sizeBytes": {
     "windows": 36149457,
-    "launcher": 2957,
-    "launcherPayload": 292405
+    "launcher": 2894,
+    "launcherPayload": 287420
   },
   "sha256": {
     "windows": "0CB343EAE82405ED387E9B7579CA68132EB06166970863248B70128EDB555A28",
-    "launcher": "B026F87A8F86B6050DC4BF1B180C702AA9B4A7C932B4F06BDEDE029054E21D75",
-    "launcherPayload": "811307B7D8F26AD188E06BCFB82ECAC14B7D813A4C865C1BE7C487C81CF5A03E"
+    "launcher": "6FDA9D567937E20F1B59E2A2456C360361F32BA3A7B93803AD9ED10CA3E94572",
+    "launcherPayload": "D2C9AB49C114B275E0C01F5811E1F52970206F884C89D2DCCEF389E37E9476B0"
   },
   "launcher": "VexelShadow.bat",
   "launcherPayload": "VexelShadow.ps1"
