@@ -6,7 +6,7 @@ rem Windows startup + Start Menu shortcuts + vexelshadow:// protocol, then start
 rem and opens the Recovery Portal automatically.
 rem Later runs: instantly opens the Recovery Portal (hotkey: Ctrl+Alt+S).
 rem "VexelShadow.bat --update" refreshes the engine from the site; "--stop" stops the background engine.
-set "VX_VER=2026-12-31.4"
+set "VX_VER=2026-12-31.6"
 set "VX_DIR=%LOCALAPPDATA%\VexelShadowCore\launcher"
 if defined VEXELSHADOW_DATA set "VX_DIR=%VEXELSHADOW_DATA%\launcher"
 if not exist "%VX_DIR%" mkdir "%VX_DIR%" >nul 2>nul

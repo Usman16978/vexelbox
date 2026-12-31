@@ -85,6 +85,16 @@ if (Test-Path $flag) {
         } catch { Write-VxLog ('protocol register: ' + $_.Exception.Message) }
     }
 
+    # If an OLDER engine instance from a previous install is still running, ask it to exit gracefully
+    # (stop.flag) so the freshly written engine/files take over. Polls until the flag is consumed or 1.6 s pass.
+    try {
+        $vxStop = Join-Path $VxDir 'stop.flag'
+        [IO.File]::WriteAllText($vxStop, 'stop')
+        $vxWaited = 0
+        while ((Test-Path $vxStop) -and $vxWaited -lt 1600) { Start-Sleep -Milliseconds 150; $vxWaited += 150 }
+        if (Test-Path $vxStop) { Remove-Item $vxStop -Force -ErrorAction SilentlyContinue } else { Start-Sleep -Milliseconds 700 }
+    } catch { }
+
     # Always open the portal after a user-triggered launch (the Startup shortcut runs engine.ps1 directly, without this flag).
     try { [IO.File]::WriteAllText((Join-Path $VxDir 'open.flag'), 'open') } catch { }
     Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-STA','-File', ('"' + $vxBoot + '"')) | Out-Null

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-31-shadow-core-4" />
+<meta name="vexelbox-build" content="2026-12-31-shadow-core-5" />
 <title>VexelShadowCore — 1-Click Silent Drive Shadow &amp; Clipboard History | VexelBox</title>
-<meta name="description" content="Shadow every new drive silently in seconds, keep watched-folder versions with a Deleted restore filter, save clipboard text &amp; images day-wise with multi-select actions, and open the portal automatically on launch. 1-Click Launcher needs no .exe download." />
+<meta name="description" content="Shadow every new drive silently in seconds, keep watched-folder versions with a Deleted restore filter, save clipboard text &amp; images day-wise with multi-select actions, and open the portal automatically on launch — in a clean white VexelBox theme. 1-Click Launcher needs no .exe download." />
 <link rel="canonical" href="https://vexelbox.vercel.app/shadow-core" />
 <meta property="og:title" content="VexelShadowCore — 1-Click Silent Drive Shadow &amp; Clipboard History | VexelBox" />
 <meta property="og:description" content="Plug in any drive — shadowed automatically. Watched folders with versions & Deleted restore, day-wise clipboard history, stealth portal on Ctrl + Alt + S. 1-Click Launcher needs no .exe download." />
@@ -43,10 +43,13 @@
 .sc-run small{display:block;font-weight:500;font-size:9.5px;opacity:.88;margin-top:1px}
 .sc-alt{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--card-border);background:var(--bg2);color:var(--text);border-radius:12px;padding:11px 14px;font:650 11px var(--sans);text-decoration:none;transition:.15s}
 .sc-alt:hover{border-color:var(--text);transform:translateY(-1px)}
-.sc-open{display:inline-flex;align-items:center;gap:8px;background:#141413;color:#F5F0E6;border:2px solid #141413;border-radius:12px;padding:10px 14px;font:700 12px var(--sans);text-decoration:none;box-shadow:3px 3px 0 #E0402A;transition:.15s}
-.sc-open:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #E0402A}
-.sc-open small{display:block;font-weight:500;font-size:8.5px;opacity:.8;margin-top:1px}
-.sc-open .sc-ic{color:#F0B429}
+.sc-open{display:inline-flex;align-items:center;gap:8px;background:#FFFFFF;color:#141413;border:1.5px solid rgba(20,20,19,.16);border-radius:12px;padding:10px 14px;font:700 12px var(--sans);text-decoration:none;box-shadow:0 1px 2px rgba(20,20,19,.05);transition:.15s}
+.sc-open:hover{border-color:#141413;transform:translateY(-1px);box-shadow:0 6px 16px rgba(20,20,19,.10)}
+.sc-open small{display:block;font-weight:500;font-size:8.5px;color:var(--sub);margin-top:1px}
+.sc-open .sc-ic{color:#E0402A}
+.sc-lc-hint{margin-top:10px;border:1.5px solid #F3D992;background:#FFF6DC;border-radius:12px;padding:10px 12px;font-size:10.5px;line-height:1.6;color:#5b4a1f}
+.sc-lc-hint a{font-weight:700;color:#B8301D;text-decoration:underline;cursor:pointer}
+.sc-lc-hint b{color:#33312D}
 .sc-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
 .sc-meta span{font-size:8.5px;font-weight:700;letter-spacing:.03em;border:1px solid var(--card-border);border-radius:999px;padding:3px 8px;color:var(--sub);background:var(--bg2)}
 .sc-lc-points{display:flex;flex-direction:column;gap:7px;border:1.5px solid var(--card-border);border-radius:14px;background:var(--bg2);padding:12px 14px}
@@ -81,70 +84,70 @@
 .sc-sac-body p{font-size:9.5px;line-height:1.6;color:var(--sub)}
 .sc-sac-body p b{color:var(--text)}
 
-/* portal mock - VexelBox theme */
-.sc-portal{margin-top:12px;border:2px solid #141413;border-radius:18px;background:#F5F0E6;color:#141413;overflow:hidden;box-shadow:6px 6px 0 #141413;font-family:"Space Grotesk","Segoe UI",system-ui,sans-serif}
-.scp-top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#FFFFFF;border-bottom:2px solid #141413;flex-wrap:wrap}
-.scp-logo{width:34px;height:34px;border-radius:10px;background:#FFFFFF;border:2px solid #141413;box-shadow:2px 2px 0 #141413;display:grid;place-items:center;flex:none}
+/* portal mock - white VexelBox theme */
+.sc-portal{margin-top:12px;border:1px solid #E2E0DA;border-radius:18px;background:#FFFFFF;color:#141413;overflow:hidden;box-shadow:0 22px 55px rgba(20,20,19,.14);font-family:"Space Grotesk","Segoe UI",system-ui,sans-serif}
+.scp-top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(255,255,255,.95);border-bottom:1px solid #E2E0DA;flex-wrap:wrap}
+.scp-logo{width:34px;height:34px;border-radius:10px;background:#FFFFFF;border:1.5px solid rgba(20,20,19,.14);box-shadow:0 4px 12px rgba(20,20,19,.08);display:grid;place-items:center;flex:none}
 .scp-logo svg{width:22px;height:22px}
 .scp-top b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:15px;letter-spacing:.03em;line-height:1.05}
 .scp-top b em{font-style:normal;color:#E0402A}
 .scp-top small{display:block;font-size:8.5px;color:#6B6862;margin-top:2px}
-.scp-vt{display:inline-flex;gap:3px;background:#F7F7F5;border:1.5px solid rgba(20,20,19,.16);border-radius:10px;padding:3px;margin-left:6px}
+.scp-vt{display:inline-flex;gap:3px;background:#F7F7F5;border:1px solid #E2E0DA;border-radius:10px;padding:3px;margin-left:6px}
 .scp-vt span{display:inline-flex;align-items:center;gap:4px;font-size:8px;font-weight:700;padding:4px 8px;border-radius:7px;color:#6B6862;white-space:nowrap}
-.scp-vt span.on{background:#141413;color:#F5F0E6}
+.scp-vt span.on{background:#141413;color:#FFFFFF}
 .scp-vt svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.scp-chip{margin-left:auto;display:inline-flex;align-items:center;gap:4px;border:1.5px solid #141413;background:#F0B429;color:#141413;border-radius:999px;padding:2px 8px;font-size:8px;font-weight:700;white-space:nowrap}
+.scp-chip{margin-left:auto;display:inline-flex;align-items:center;gap:4px;border:1px solid #A9DAD0;background:#E8F5F1;color:#155E52;border-radius:999px;padding:2px 8px;font-size:8px;font-weight:700;white-space:nowrap}
 .scp-chip::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
-.scp-body{padding:12px}
+.scp-body{padding:12px;background-image:radial-gradient(rgba(20,17,16,.05) 1px,transparent 1px);background-size:14px 14px}
 .scp-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
-.scp-stat{background:#FFFFFF;border:1.5px solid rgba(20,20,19,.16);border-left:4px solid #E0402A;border-radius:10px;padding:7px 8px;min-width:0;box-shadow:0 6px 16px rgba(20,20,19,.05)}
+.scp-stat{background:#FFFFFF;border:1px solid #E2E0DA;border-left:3px solid #E0402A;border-radius:10px;padding:7px 8px;min-width:0;box-shadow:0 4px 12px rgba(20,20,19,.05)}
 .scp-stat:nth-child(2){border-left-color:#1F7A6B}.scp-stat:nth-child(3){border-left-color:#F0B429}.scp-stat:nth-child(4){border-left-color:#E0402A}.scp-stat:nth-child(5){border-left-color:#F0B429}.scp-stat:nth-child(6){border-left-color:#141413}
 .scp-stat .k{font-size:6.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6B6862;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scp-stat .v{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:15px;letter-spacing:.02em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
 .scp-stat .s{font-size:6.5px;color:#6B6862;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.scp-saved{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px solid #141413;border-radius:11px;padding:7px 11px;margin:8px 0;background:linear-gradient(120deg,#FFFFFF,#FFF6DC 60%,#E8F5F1);box-shadow:2px 2px 0 #141413}
+.scp-saved{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #E2E0DA;border-radius:11px;padding:7px 11px;margin:8px 0;background:linear-gradient(120deg,#FFFFFF,#FFF9E9 60%,#EFF9F6)}
 .scp-saved b{display:block;font-size:9.5px}
 .scp-saved small{display:block;font-size:7.5px;color:#6B6862;margin-top:1px}
-.scp-bar{flex:1;min-width:90px;height:7px;border-radius:999px;background:#E2E0DA;overflow:hidden;border:1.5px solid #141413}
+.scp-bar{flex:1;min-width:90px;height:6px;border-radius:999px;background:#EFEEEA;overflow:hidden}
 .scp-bar i{display:block;height:100%;width:38%;background:repeating-linear-gradient(135deg,#1F7A6B 0 6px,#2C9482 6px 12px);border-radius:999px}
 .scp-cols{display:grid;grid-template-columns:184px minmax(0,1fr);gap:9px}
 .scp-side{display:flex;flex-direction:column;gap:8px;min-width:0}
-.scp-panel{background:#FFFFFF;border:1.5px solid rgba(20,20,19,.16);border-radius:11px;padding:8px}
+.scp-panel{background:#FFFFFF;border:1px solid #E2E0DA;border-radius:11px;padding:8px;box-shadow:0 4px 12px rgba(20,20,19,.04)}
 .scp-panel h6{margin:0 0 6px;font-size:6.5px;letter-spacing:.1em;text-transform:uppercase;color:#6B6862;font-weight:700}
-.scp-src{background:#FBF8F1;border:1.5px solid rgba(20,20,19,.16);border-radius:8px;padding:6px 8px;margin-bottom:5px}
-.scp-src.on{border-color:#141413;background:#FFFFFF;box-shadow:2px 2px 0 #141413}
+.scp-src{background:#FAFAF8;border:1px solid #E2E0DA;border-radius:8px;padding:6px 8px;margin-bottom:5px}
+.scp-src.on{border-color:#141413;background:#FFFFFF;box-shadow:0 0 0 2px rgba(224,64,42,.12)}
 .scp-src b{display:block;font-size:8.5px}
 .scp-src small{display:block;font-size:6.5px;color:#6B6862;margin-top:1px}
 .scp-tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
-.scp-tag{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:1px 6px;font-size:6.5px;font-weight:700;white-space:nowrap;border:1.5px solid rgba(20,20,19,.16);background:#F7F7F5;color:#33312D}
+.scp-tag{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:1px 6px;font-size:6.5px;font-weight:700;white-space:nowrap;border:1px solid #E2E0DA;background:#F7F7F5;color:#33312D}
 .scp-tag.g{background:#E8F5F1;border-color:#A9DAD0;color:#155E52}
 .scp-tag.a{background:#FFF6DC;border-color:#F3D992;color:#7A5600}
 .scp-tag.v{background:#FDECE8;border-color:#F3BFB3;color:#B8301D}
-.scp-tag.b{background:#F7F7F5;border-color:rgba(20,20,19,.22);color:#141413}
-.scp-main{background:#FFFFFF;border:1.5px solid rgba(20,20,19,.16);border-radius:11px;overflow:hidden;min-width:0}
+.scp-tag.b{background:#F1F1EE;border-color:#E2E0DA;color:#141413}
+.scp-main{background:#FFFFFF;border:1px solid #E2E0DA;border-radius:11px;overflow:hidden;min-width:0}
 .scp-head{display:flex;align-items:center;gap:7px;padding:8px 10px;flex-wrap:wrap}
 .scp-head b{font-size:10px}
 .scp-head small{font-size:7px;color:#6B6862;flex:1;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.scp-tabs{display:inline-flex;border:1.5px solid rgba(20,20,19,.16);border-radius:8px;padding:2px;gap:1px;background:#F7F7F5}
+.scp-tabs{display:inline-flex;border:1px solid #E2E0DA;border-radius:8px;padding:2px;gap:1px;background:#F7F7F5}
 .scp-tabs span{font-size:6.5px;font-weight:700;padding:3px 6px;border-radius:5px;color:#6B6862;white-space:nowrap}
-.scp-tabs span.on{background:#141413;color:#F5F0E6}
+.scp-tabs span.on{background:#141413;color:#FFFFFF}
 .scp-tabs span.on.del{background:#E0402A;color:#FFFFFF}
 .scp-table{width:100%;border-collapse:collapse;table-layout:fixed}
-.scp-table th{background:#F7F7F5;border-top:1.5px solid rgba(20,20,19,.16);border-bottom:1.5px solid rgba(20,20,19,.16);text-align:left;font-size:6.5px;letter-spacing:.08em;text-transform:uppercase;color:#6B6862;padding:5px 8px;font-weight:700}
-.scp-table td{padding:5px 8px;border-bottom:1px solid #E2E0DA;font-size:8px;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scp-table th{background:#F7F7F5;border-top:1px solid #E2E0DA;border-bottom:1px solid #E2E0DA;text-align:left;font-size:6.5px;letter-spacing:.08em;text-transform:uppercase;color:#6B6862;padding:5px 8px;font-weight:700}
+.scp-table td{padding:5px 8px;border-bottom:1px solid #F1F1EE;font-size:8px;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scp-table tr:last-child td{border-bottom:0}
 .scp-name{display:flex;align-items:center;gap:5px;min-width:0}
-.scp-ico{width:15px;height:15px;border-radius:4px;display:inline-grid;place-items:center;font-size:6.5px;font-weight:800;flex:none;background:#F7F7F5;color:#33312D;border:1px solid rgba(20,20,19,.16);font-family:ui-monospace,Consolas,monospace}
-.scp-ico.f{background:#F0B429;color:#141413;border-color:#141413}
+.scp-ico{width:15px;height:15px;border-radius:4px;display:inline-grid;place-items:center;font-size:6.5px;font-weight:800;flex:none;background:#F7F7F5;color:#33312D;border:1px solid #E2E0DA;font-family:ui-monospace,Consolas,monospace}
+.scp-ico.f{background:#FFF6DC;color:#7A5600;border-color:#F3D992}
 .scp-ico.g{background:#E8F5F1;color:#155E52;border-color:#A9DAD0}
 .scp-ico.a{background:#FFF6DC;color:#7A5600;border-color:#F3D992}
 .scp-in{display:inline-block;width:9px;color:#6B6862}
-.scp-btn{display:inline-block;border:1.5px solid rgba(20,20,19,.16);border-radius:6px;padding:1px 6px;font-size:6.5px;font-weight:700;background:#FFFFFF;color:#141413;white-space:nowrap}
-.scp-btn.g{background:#1F7A6B;border-color:#141413;color:#FFFFFF}
+.scp-btn{display:inline-block;border:1px solid #E2E0DA;border-radius:6px;padding:1px 6px;font-size:6.5px;font-weight:700;background:#FFFFFF;color:#141413;white-space:nowrap}
+.scp-btn.g{background:#E8F5F1;border-color:#A9DAD0;color:#155E52}
 .scp-btn.a{background:#FFF6DC;border-color:#F3D992;color:#7A5600}
 .scp-btn.r{background:#FDECE8;border-color:#F3BFB3;color:#B8301D}
 .scp-del{display:inline-block;border-radius:999px;padding:1px 5px;font-size:6px;font-weight:700;background:#FDECE8;border:1px solid #F3BFB3;color:#B8301D;margin-left:4px}
-.scp-more{padding:7px 10px;font-size:7.5px;color:#6B6862;border-top:1px solid #E2E0DA;background:#FFFFFF;line-height:1.65}
+.scp-more{padding:7px 10px;font-size:7.5px;color:#6B6862;border-top:1px solid #F1F1EE;background:#FFFFFF;line-height:1.65}
 .scp-more b{color:#141413}
 .sc-portal-cap{font-size:10.5px;line-height:1.6;color:var(--sub);margin-top:10px;max-width:82ch}
 
@@ -231,6 +234,7 @@
             <a class="sc-run" id="vxRunBtn" href="./downloads/VexelShadow.bat" download="VexelShadow.bat"><svg class="sc-ic"><use href="#vxi-play"></use></svg><span id="vxRunText">Run VexelShadow — 1-Click<small id="vxRunSub">Downloads VexelShadow.bat · 3 KB · portal opens automatically</small></span></a>
             <a class="sc-open" id="vxOpenBtn" href="vexelshadow://open" title="Opens the installed portal instantly - no download"><svg class="sc-ic sm"><use href="#vxi-shield"></use></svg><span id="vxOpenText">Open Recovery Portal<small>already installed · vexelshadow://open</small></span></a>
           </div>
+          <div class="sc-lc-hint hidden" id="vxOpenHint"><span><b>Portal didn't open?</b> Your PC may still have an older install that doesn't know the <code>vexelshadow://open</code> link yet. Click <a href="./downloads/VexelShadow.bat" download="VexelShadow.bat">Run VexelShadow — 1-Click</a> once — it updates the old install automatically, registers the link, and opens the portal by itself. Or press <span class="sc-kbd">Ctrl</span> + <span class="sc-kbd">Alt</span> + <span class="sc-kbd">S</span> / Start Menu → <b>VexelShadowCore</b>. (If your browser asks “Open VexelShadowCore?”, choose <b>Open</b>.)</span></div>
           <div class="sc-meta"><span>Windows 10 / 11</span><span><b id="vxBtSize">3 KB</b> launcher</span><span>Built-in PowerShell 5.1</span><span>Zero dependencies</span><span>Auto-start</span><span><a href="./downloads/VexelShadow.ps1" download="VexelShadow.ps1" style="color:inherit">VexelShadow.ps1 only</a></span></div>
         </div>
         <div class="sc-lc-points">
@@ -333,7 +337,7 @@
           </div>
         </div>
       </div>
-      <p class="sc-portal-cap"><b>VexelBox theme:</b> warm paper background with dot grid, white cards outlined in ink, hard offset shadows, <b>Anton</b> display numerals, <b>Space Grotesk</b> body text and crisp stroke icons. Red (<b>#E0402A</b>) marks actions &amp; Deleted, gold (<b>#F0B429</b>) pending/notices, teal (<b>#1F7A6B</b>) full shadow &amp; savings. The <b>Advanced exe</b> uses the same VexelBox theme.</p>
+      <p class="sc-portal-cap"><b>VexelBox white theme:</b> clean white dot-grid background, white cards with soft <b>#E2E0DA</b> borders and gentle shadows, ink typography with <b>Anton</b> display numerals + <b>Space Grotesk</b> body, crisp stroke icons. Red (<b>#E0402A</b>) marks actions &amp; Deleted, gold (<b>#F0B429</b>) pending/notices, teal (<b>#1F7A6B</b>) full shadow &amp; savings. The <b>Advanced exe</b> uses the same white VexelBox theme.</p>
     </section>
 
     <section class="panel" aria-label="How VexelShadowCore works">
@@ -383,6 +387,7 @@
         <details><summary>How do I quit the background service?</summary><p>VexelShadowCore is a background service started by your Windows Startup shortcut, so there is no big Stop button in the header. To stop it, open the portal and use <b>Background Service → Quit engine</b>, or run <code>VexelShadow.bat --stop</code>. It comes back at next Windows sign-in or whenever you run the launcher, the Start Menu entry or <code>vexelshadow://open</code>.</p></details>
         <details><summary>What can I manage with Select all / selected buttons?</summary><p><b>Shadow Vault:</b> every file row has a checkbox; use <b>Select all shown</b> and <b>Restore selected</b> to bring back several files at once (live or Deleted), or <b>Restore All Deleted</b>. <b>All activity:</b> open it from the Recent Activity panel, tick entries or <b>Select all</b>, then <b>Clear selected</b> or <b>Clear all</b>; the log is saved in <code>launcher\events.txt</code>. <b>Clipboard History:</b> per-item checkboxes with <b>Select all shown</b>, <b>Copy selected</b>, <b>Delete selected</b> and <b>Clear selection</b>.</p></details>
         <details><summary>I forgot my Master Password.</summary><p>The password only guards the local portal. On a PC only you use, delete <code>%LOCALAPPDATA%\VexelShadowCore\launcher\auth.txt</code>, then open the portal again (Ctrl + Alt + S or run <code>VexelShadow.bat</code>) to create a new Master Password. Your shadowed files and clipboard history are not affected.</p></details>
+        <details><summary>Open Recovery Portal button didn't do anything — why?</summary><p>The button uses the <code>vexelshadow://open</code> link, which the launcher registers for your Windows user when it installs or updates. If your PC still had an <b>older install</b> (from before this update), that link isn't registered yet, so the browser has nothing to open. Fix: click <b>Run VexelShadow — 1-Click</b> once (3 KB) and open the downloaded file — it automatically replaces the old engine, registers <code>vexelshadow://open</code> and opens the portal by itself. A browser prompt “Open VexelShadowCore?” → click <b>Open</b>. After that the Open Recovery Portal button works every time. Other ways that always work: <b>Ctrl + Alt + S</b>, Start Menu → <b>VexelShadowCore</b>, or running <code>VexelShadow.bat</code> (the portal opens automatically on every launch).</p></details>
         <details><summary>How do I update or remove it?</summary><p><b>Update:</b> run <code>VexelShadow.bat --update</code> — it re-downloads the latest engine from this site. <b>Remove:</b> delete the two <code>VexelShadowCore</code> shortcuts (Startup folder + Start Menu), stop the engine, and delete <code>%LOCALAPPDATA%\VexelShadowCore</code>.</p></details>
       </div>
     </section>
@@ -430,34 +435,25 @@
       catch (e) { done(false); }
     }
   });
-  // Open portal (vexelshadow://open) + remember installation across visits
-  var runBtn = document.getElementById('vxRunBtn'), openBtn = document.getElementById('vxOpenBtn');
-  var INSTALLED_KEY = 'vxs_launcher_installed';
-  function isInstalled() { try { return localStorage.getItem(INSTALLED_KEY) === '1'; } catch (e) { return false; } }
-  function paintButtons() {
-    if (!runBtn || !openBtn) return;
-    var runText = document.getElementById('vxRunText'), runSub = document.getElementById('vxRunSub');
-    var openText = document.getElementById('vxOpenText');
-    if (isInstalled()) {
-      runBtn.href = 'vexelshadow://open'; runBtn.removeAttribute('download');
-      runText.firstChild.nodeValue = 'Open Recovery Portal';
-      runSub.textContent = 'launches instantly · vexelshadow://open';
-      openBtn.href = './downloads/VexelShadow.bat'; openBtn.setAttribute('download', 'VexelShadow.bat');
-      openText.firstChild.nodeValue = 'Re-download Launcher';
-      openText.querySelector('small').textContent = 'VexelShadow.bat · 3 KB · reinstall / update';
-    } else {
-      runBtn.href = './downloads/VexelShadow.bat'; runBtn.setAttribute('download', 'VexelShadow.bat');
-      runText.firstChild.nodeValue = 'Run VexelShadow — 1-Click';
-      runSub.textContent = 'Downloads VexelShadow.bat · 3 KB · portal opens automatically';
-      openBtn.href = 'vexelshadow://open'; openBtn.removeAttribute('download');
-      openText.firstChild.nodeValue = 'Open Recovery Portal';
-      openText.querySelector('small').textContent = 'already installed · vexelshadow://open';
-    }
-  }
+  // Launcher buttons: primary always downloads the tiny launcher (it opens the portal by itself).
+  // "Open Recovery Portal" uses vexelshadow://open; if nothing launches within ~1.8 s, show the repair hint.
+  var runBtn = document.getElementById('vxRunBtn'), openBtn = document.getElementById('vxOpenBtn'), openHint = document.getElementById('vxOpenHint');
   if (runBtn) runBtn.addEventListener('click', function () {
-    if (!isInstalled()) { try { localStorage.setItem(INSTALLED_KEY, '1'); } catch (e) {} }
+    setTimeout(function () {
+      var s = document.getElementById('vxRunSub');
+      if (s) s.textContent = 'Downloaded - open VexelShadow.bat (portal opens by itself)';
+    }, 700);
   });
-  paintButtons();
+  var openWatch = 0;
+  if (openBtn) openBtn.addEventListener('click', function () {
+    if (openHint) openHint.classList.add('hidden');
+    var t0 = Date.now();
+    clearInterval(openWatch);
+    openWatch = setInterval(function () {
+      if (document.hidden || !document.hasFocus()) { clearInterval(openWatch); if (openHint) openHint.classList.add('hidden'); return; }
+      if (Date.now() - t0 > 1800) { clearInterval(openWatch); if (openHint) openHint.classList.remove('hidden'); }
+    }, 250);
+  });
 
   fetch('./downloads/shadow-core-manifest.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(applyManifest).catch(function () {});
 })();

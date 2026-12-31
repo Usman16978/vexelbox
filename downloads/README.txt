@@ -108,15 +108,15 @@ Engine features (engine.cs, compiled in-memory by Add-Type):
     with Select all, Clear selected and Clear all.
   - Stealth hotkey Ctrl+Alt+S (RegisterHotKey) opens the Recovery Portal on 127.0.0.1:47890;
     PBKDF2-SHA1 (120k iterations) Master Password, HttpOnly SameSite=Strict cookie, rate limit.
-  - Portal UI: VexelBox theme - warm paper background with dot grid, white cards with ink
-    outlines + hard offset shadows, Anton display numerals + Space Grotesk body, accent red
+  - Portal UI: VexelBox WHITE theme - white dot-grid background, white cards with soft #E2E0DA
+    borders + gentle shadows, Anton display numerals + Space Grotesk body, accent red
     #E0402A, gold #F0B429, teal #1F7A6B, ink #141413, crisp SVG stroke icons. Views: Shadow
     Vault (stats, sources, watched folders, recent + all activity, engine panel) and
     Clipboard History. Quit engine lives in the sidebar Background Service panel.
   - Single instance: a second launch asks the running engine to open the portal.
 
 Source + tests: shadow-core-app/launcher/  (engine.cs, portal.html, payload.ps1.tpl,
-  bat_bootstrap.tpl, build_launcher.py, test_launcher.py -> 169-check end-to-end suite)
+  bat_bootstrap.tpl, build_launcher.py, test_launcher.py -> end-to-end suite)
 Served at:
   https://vexelbox.vercel.app/downloads/VexelShadow.bat
   https://vexelbox.vercel.app/downloads/VexelShadow.ps1
@@ -125,8 +125,8 @@ Product page: https://vexelbox.vercel.app/shadow-core
 B) Advanced Standalone Executable
 ---------------------------------
 VexelShadowCore.exe - portable single-file full build (no installer, no admin, no console).
-Version 1.0.0, 36,148,324 bytes (34.5 MB).
-SHA-256: 901BBF719D36166D8B364E2D03D3A37EA10A3BA3134EF15571937593722BE72D
+Version 1.0.0, 36,149,457 bytes (34.5 MB).
+SHA-256: 0CB343EAE82405ED387E9B7579CA68132EB06166970863248B70128EDB555A28
 Hotkey: Ctrl + Alt + S. Adds encrypted Tier-1 Shadow Blueprint (AES-256-GCM, DPAPI key),
 FastCDC + Zstandard dedup, Smart Shadow Proxy (<2 MB) for huge videos/ISOs and background
 streaming. Separate vault under %LOCALAPPDATA%\VexelShadowCore\vault. Same VexelBox portal
