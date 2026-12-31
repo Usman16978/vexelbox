@@ -158,9 +158,10 @@ class Client:
         return code, json.loads(body.decode("utf-8")) if body else None
 
 
-def run_bat(bat: Path, env: dict):
+def run_bat(bat: Path, env: dict, extra: str = ""):
     # NEVER use pipes here: the launcher detaches children that inherit handles.
-    r = subprocess.run(["cmd", "/c", str(bat)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, creationflags=NO_WINDOW)
+    cmdline = 'cmd /c "' + str(bat) + '"' + ((" " + extra) if extra else "")
+    r = subprocess.run(cmdline, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, creationflags=NO_WINDOW)
     return r.returncode
 
 
@@ -283,6 +284,8 @@ def main():
     env["VX_SHORTCUT_DIR"] = str(shortcuts)
     env["VX_PS1_URL"] = ps1_url
     env["VX_RESTORE_DIR"] = str(tmp / "restorebase")
+    reg_base = "HKCU:\\Software\\Classes\\VxShadowTest_" + str(os.getpid())
+    env["VX_REG_BASE"] = reg_base
     for k in ("VX_HIDDEN", "VX_NO_SHORTCUTS"):
         env.pop(k, None)
     watch = tmp / "WatchMe"
@@ -310,13 +313,18 @@ def main():
         ok_lnk = lnk_startup.is_file() and lnk_menu.is_file()
         check("Startup shortcut installed (auto-start with Windows)", ok_lnk and lnk_has(lnk_startup, "engine.ps1") and lnk_has(lnk_startup, "powershell"), (lnk_startup.stat().st_size if lnk_startup.is_file() else 0))
         check("Start Menu quick-open shortcut installed", ok_lnk and lnk_has(lnk_menu, "open.ps1"), (lnk_menu.stat().st_size if lnk_menu.is_file() else 0))
+        reg_out = subprocess.run(["powershell.exe", "-NoProfile", "-Command",
+            "$k='" + reg_base + "\\vexelshadow'; if (Test-Path $k) { $i=Get-Item $k; Write-Output ('def=' + $i.GetValue('')); Write-Output ('proto=' + ($i.GetValueNames() -contains 'URL Protocol')); Write-Output ('cmd=' + (Get-Item ($k + '\\shell\\open\\command')).GetValue('')) } else { Write-Output 'missing' }"],
+            capture_output=True, text=True, timeout=40, creationflags=NO_WINDOW).stdout
+        check("vexelshadow:// URL protocol registered for the current user (opens portal via open.ps1)", "proto=True" in reg_out and "open.ps1" in reg_out and "powershell" in reg_out.lower() and "missing" not in reg_out, reg_out.strip()[:260])
+        check("install signals the portal to open on launch (open.flag present/consumed)", not (ldir / "open.flag").exists())
 
         c = Client()
         code, st = c.json("/api/status")
         check("status: needs_setup + locked", code == 200 and st["needs_setup"] is True and st["locked"] is True and st["mode"] == "launcher", st)
         code, html, _ = c.get("/")
         txt = html.decode("utf-8", "replace")
-        check("portal HTML pure-white palette + new hotkey hint", code == 200 and "#FFFFFF" in txt and "#F8FAFC" in txt and "#E2E8F0" in txt and "#0F172A" in txt and "Ctrl + Alt + S" in txt and "Ctrl + Alt + Shift" not in txt, len(txt))
+        check("portal HTML VexelBox palette + new hotkey hint", code == 200 and "#FFFFFF" in txt and "#141413" in txt and "#E0402A" in txt and "#F0B429" in txt and "#1F7A6B" in txt and "Ctrl + Alt + S" in txt and "Ctrl + Alt + Shift" not in txt, len(txt))
         code, _, _ = c.get("/api/overview")
         check("overview locked before login (401)", code == 401, code)
         code, _, _ = c.post("/api/folders/add", {"path": str(watch)})
@@ -439,6 +447,14 @@ def main():
         photo_row = [f for f in json.loads(body)["items"] if f["rel_path"] == "pics/photo.bin"][0]
         check("restore all deleted leaves no duplicate versions", ov is not None and photo_row["deleted"] is False and photo_row["versions_count"] == 1, photo_row)
         (watch / "pics" / "photo.bin").unlink()
+        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 3 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "delete photo for multi restore")
+        check("photo deleted before restore-many test", ov is not None, "")
+        code, body, _ = c.post("/api/restore-many", {"source": sid, "rels": "pics/photo.bin\ndocs/report.txt"})
+        rmany = json.loads(body)
+        check("restore-many restores selected files (deleted + live) to their original paths", code == 200 and rmany.get("restored") == 2 and rmany.get("failed") == 0 and (watch / "pics" / "photo.bin").read_bytes() == photo and (watch / "docs" / "report.txt").read_bytes() == report_v2, rmany)
+        ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 4 and s["pending_files"] == 0)(source_by_id(o, sid)), 20, "after restore-many")
+        check("restore-many leaves all four files live", ov is not None, "")
+        (watch / "pics" / "photo.bin").unlink()
         ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 3 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "delete photo final")
         check("photo left deleted for restart persistence checks", ov is not None, "")
         code, _, _ = c.post("/api/restore-file", {"source": sid, "rel": "pics/does-not-exist.bin"})
@@ -515,7 +531,19 @@ def main():
         code, dl, _ = c.get(f"/api/download?version={v_report1}")
         check("pre-restart old version downloads byte-identical", code == 200 and dl == report_v1, (code, len(dl)))
 
-        # ---- clipboard history after restart: persistence, custom rename, copy back, delete, clear day ----
+        # ---- activity log: persisted, listable, selectable/clearable ----
+        check("activity log persisted to launcher/events.txt", (ldir / "events.txt").is_file())
+        code, evs = c.json("/api/events")
+        ev_list = (evs or {}).get("events", [])
+        check("events API lists activity entries with ids", code == 200 and len(ev_list) >= 6 and all(isinstance(e.get("id"), int) and e.get("kind") for e in ev_list), len(ev_list))
+        first_id = ev_list[0]["id"]
+        code, body, _ = c.post("/api/events/delete", {"ids": str(first_id)})
+        ev_del = json.loads(body)
+        code, evs2 = c.json("/api/events")
+        ids2 = [e["id"] for e in (evs2 or {}).get("events", [])]
+        check("clear selected activity entries removes exactly those ids", code == 200 and ev_del.get("removed") == 1 and first_id not in ids2 and len(ids2) == len(ev_list) - 1, (ev_del, len(ids2)))
+
+        # ---- clipboard history after restart: persistence, custom rename, copy back, multi-select copy/delete ----
         code, cl2 = c.json("/api/clips")
         check("clipboard history persists across restart (3 clips)", code == 200 and cl2["total"] == 3 and len(cl2["items"]) == 3 and cl2["items"][0]["kind"] == "image", cl2.get("total"))
         code, body, _ = c.post("/api/clips/rename", {"id": cid_t2, "name": "Client Meeting Notes"})
@@ -531,16 +559,27 @@ def main():
         time.sleep(3.4)
         code, cl3 = c.json("/api/clips")
         check("copy-back does not duplicate history", cl3["total"] == 3, cl3["total"])
+        code, body, _ = c.post("/api/clips/copy", {"ids": f"{cid_t1},{cid_t2}"})
+        mc = json.loads(body)
+        check("multi-select copy joins selected text clips to the clipboard", code == 200 and mc.get("texts") == 2 and mc.get("images") == 0 and ps_clip_get_text() == clip_text1 + "\r\n\r\n" + clip_text2, (mc, len(ps_clip_get_text())))
+        time.sleep(3.4)
+        check("multi copy-back does not duplicate history", c.json("/api/clips")[1]["total"] == 3, c.json("/api/clips")[1]["total"])
         code, body, _ = c.post("/api/clips/delete", {"id": cid_img})
         check("delete clip removes it from history", code == 200 and c.json("/api/clips")[1]["total"] == 2 and len(c.json("/api/clips?kind=image")[1]["items"]) == 0, code)
         code, _, _ = c.get(f"/api/clips/download?id={cid_img}")
         check("deleted clip no longer downloadable (404)", code == 404, code)
         check("deleted clip file removed from disk", len(list((ldir / "clips" / today).glob("*_image.png"))) == 0)
+        code, body, _ = c.post("/api/clips/delete", {"ids": f"{cid_t1},{cid_t2}"})
+        bd = json.loads(body)
+        check("batch delete removes all selected clips (ids)", code == 200 and bd.get("removed") == 2 and c.json("/api/clips")[1]["total"] == 0, bd)
+        check("set clipboard text #3 for clear-day test", ps_clip_set_text("Clear day test clip - this one will be removed"))
+        cl3b = wait_clips(c, lambda d: d["total"] >= 1 and any("Clear day test" in i["preview"] for i in d["items"]), 20)
+        check("new clipboard copy captured after batch delete", cl3b is not None, "")
         code, body, _ = c.post("/api/clips/clear", {"day": ""})
         check("clear day rejects empty day (400)", code == 400, code)
         code, body, _ = c.post("/api/clips/clear", {"day": today})
         clr = json.loads(body)
-        check("clear day removes remaining clips of that day", code == 200 and clr.get("removed") == 2 and c.json("/api/clips")[1]["total"] == 0, clr)
+        check("clear day removes remaining clips of that day", code == 200 and clr.get("removed") == 1 and c.json("/api/clips")[1]["total"] == 0, clr)
 
         (watch / "docs" / "after_restart.txt").write_bytes(b"created while engine was restarted\n" * 40)
         ov = wait_overview(c, lambda o: (lambda s: s and s["full_files"] == 4 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "after restart new file")
@@ -634,24 +673,30 @@ def main():
         check("bat (offline, engine stopped) starts engine + opens portal", rc == 0 and wait_engine(1, 30) and wait_port(True, 20), f"{time.time() - t0:.1f}s")
         c = Client()
         check("login after launcher-started engine", login(c))
-        check("stop engine before ps1 phase", stop_via_api(c))
+        rc = run_bat(bat, env, "--stop")
+        check("VexelShadow.bat --stop stops the background engine", rc == 0 and wait_port(False, 15) and wait_engine(0, 20), rc)
 
         # ------------------------------------------------ Phase 4: standalone PowerShell path (ps1 download / paste)
         rc = run_ps1(ps1, env)
         check("VexelShadow.ps1 from PowerShell returns quickly (detaches hidden engine)", rc == 0, rc)
-        check("ps1 path starts hidden engine", wait_engine(1, 30))
+        check("ps1 launch starts hidden engine AND opens the portal automatically", wait_engine(1, 30) and wait_port(True, 25))
+        check("ps1 launch consumed open.flag", not (ldir / "open.flag").exists())
         check("ps1 path refreshes engine files + shortcuts", all((ldir / n).is_file() for n in ("engine.cs", "engine.ps1", "open.ps1")) and (shortcuts / "VexelShadowCore.lnk").is_file())
-        time.sleep(2.5)
-        check("ps1 path keeps portal closed until requested", not port_open(), "")
-        rc = run_ps1(ps1, env)
-        check("second ps1 launch signals running engine to open portal", rc == 0 and wait_port(True, 20), rc)
         c = Client()
         code, st = c.json("/api/status")
-        check("portal reachable, locked", code == 200 and st["locked"] is True and st["needs_setup"] is False, st)
+        check("portal reachable from ps1 launch, locked", code == 200 and st["locked"] is True and st["needs_setup"] is False, st)
         check("login works on ps1-started engine", login(c))
         code, ov = c.json("/api/overview")
         check("ps1-started engine loaded persisted vault", ov["stats"]["versions"] >= 9 and ov["stats"]["full_files"] >= 7, ov["stats"])
         check("ps1 engine stops cleanly", stop_via_api(c))
+        # silent background start (Startup shortcut path) keeps the portal closed; running ps1 again wakes it
+        start_engine_direct(ldir / "engine.ps1", env)
+        check("Startup shortcut style start keeps portal closed", wait_engine(1, 30) and (not port_open()))
+        rc = run_ps1(ps1, env)
+        check("running VexelShadow.ps1 while engine is hidden wakes the portal", rc == 0 and wait_port(True, 25), rc)
+        c = Client()
+        check("login on woken ps1 portal", login(c))
+        check("ps1 engine stops cleanly (2)", stop_via_api(c))
 
         log = (ldir / "launcher.log").read_text(encoding="utf-8", errors="replace")
         check("engine log shows start/stop without fatal compile errors", "engine starting" in log and "engine stopped" in log and "engine start failed" not in log, log[-240:])
@@ -663,6 +708,10 @@ def main():
         except Exception:
             pass
         subprocess.run(["cmd", "/c", "subst", "X:", "/D"], capture_output=True, timeout=20)
+        try:
+            subprocess.run(["powershell.exe", "-NoProfile", "-Command", "if (Test-Path '" + reg_base + "') { Remove-Item -Path '" + reg_base + "' -Recurse -Force }"], capture_output=True, timeout=30, creationflags=NO_WINDOW)
+        except Exception:
+            pass
         try:
             subprocess.run(["powershell.exe", "-NoProfile", "-Command", KILL_ENGINE_PS], capture_output=True, timeout=30, creationflags=NO_WINDOW)
         except Exception:

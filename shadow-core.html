@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="vexelbox-build" content="2026-12-31-shadow-core-3" />
+<meta name="vexelbox-build" content="2026-12-31-shadow-core-4" />
 <title>VexelShadowCore — 1-Click Silent Drive Shadow &amp; Clipboard History | VexelBox</title>
-<meta name="description" content="Shadow every new drive silently in seconds, keep watched-folder versions with a Deleted restore filter, and save clipboard text & images day-wise. 1-Click Launcher: no .exe download needed — or grab the Advanced Standalone Executable." />
+<meta name="description" content="Shadow every new drive silently in seconds, keep watched-folder versions with a Deleted restore filter, save clipboard text &amp; images day-wise with multi-select actions, and open the portal automatically on launch. 1-Click Launcher needs no .exe download." />
 <link rel="canonical" href="https://vexelbox.vercel.app/shadow-core" />
 <meta property="og:title" content="VexelShadowCore — 1-Click Silent Drive Shadow &amp; Clipboard History | VexelBox" />
 <meta property="og:description" content="Plug in any drive — shadowed automatically. Watched folders with versions & Deleted restore, day-wise clipboard history, stealth portal on Ctrl + Alt + S. 1-Click Launcher needs no .exe download." />
@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css?v=41">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VexelShadowCore","url":"https://vexelbox.vercel.app/shadow-core","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","softwareVersion":"1.0.0","fileSize":"34.5MB","featureList":["1-Click Launcher (tiny .bat, no .exe download required)","Silent WM_DEVICECHANGE drive arrival shadowing","Auto-start with Windows and Start Menu shortcut","Incremental ZIP/Deflate dedup chunk shadowing","Watched folders with versions and Deleted restore filter","Clipboard history day-wise for text, images and file lists","Custom rename, day and type filters, copy back","Short stealth hotkey Ctrl+Alt+S","Pure-white local Recovery Portal on 127.0.0.1:47890","Advanced exe: encrypted blueprint, FastCDC + Zstd, Smart Shadow Proxy"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VexelShadowCore","url":"https://vexelbox.vercel.app/shadow-core","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","softwareVersion":"1.0.0","fileSize":"34.5MB","featureList":["1-Click Launcher (tiny .bat, no .exe download required)","Silent WM_DEVICECHANGE drive arrival shadowing","Auto-start with Windows and Start Menu shortcut","Incremental ZIP/Deflate dedup chunk shadowing","Watched folders with versions and Deleted restore filter","Clipboard history day-wise for text, images and file lists","Custom rename, day and type filters, copy back","Short stealth hotkey Ctrl+Alt+S","Portal opens automatically on launch","VexelBox theme Recovery Portal with icons","Multi-select: copy/delete selected clips, restore selected files, clear selected activity","vexelshadow://open protocol link","Advanced exe: encrypted blueprint, FastCDC + Zstd, Smart Shadow Proxy"],"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
 <style>
 .sc-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .sc-badges span{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--card-border);border-radius:999px;padding:4px 9px;background:var(--bg2);color:var(--sub)}
@@ -43,6 +43,10 @@
 .sc-run small{display:block;font-weight:500;font-size:9.5px;opacity:.88;margin-top:1px}
 .sc-alt{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--card-border);background:var(--bg2);color:var(--text);border-radius:12px;padding:11px 14px;font:650 11px var(--sans);text-decoration:none;transition:.15s}
 .sc-alt:hover{border-color:var(--text);transform:translateY(-1px)}
+.sc-open{display:inline-flex;align-items:center;gap:8px;background:#141413;color:#F5F0E6;border:2px solid #141413;border-radius:12px;padding:10px 14px;font:700 12px var(--sans);text-decoration:none;box-shadow:3px 3px 0 #E0402A;transition:.15s}
+.sc-open:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #E0402A}
+.sc-open small{display:block;font-weight:500;font-size:8.5px;opacity:.8;margin-top:1px}
+.sc-open .sc-ic{color:#F0B429}
 .sc-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
 .sc-meta span{font-size:8.5px;font-weight:700;letter-spacing:.03em;border:1px solid var(--card-border);border-radius:999px;padding:3px 8px;color:var(--sub);background:var(--bg2)}
 .sc-lc-points{display:flex;flex-direction:column;gap:7px;border:1.5px solid var(--card-border);border-radius:14px;background:var(--bg2);padding:12px 14px}
@@ -77,70 +81,71 @@
 .sc-sac-body p{font-size:9.5px;line-height:1.6;color:var(--sub)}
 .sc-sac-body p b{color:var(--text)}
 
-/* portal mock */
-.sc-portal{margin-top:12px;border:1.5px solid #E2E8F0;border-radius:18px;background:#F5F7FB;color:#0F172A;overflow:hidden;box-shadow:0 22px 55px rgba(15,23,42,.14);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
-.scp-top{display:flex;align-items:center;gap:10px;padding:11px 14px;background:rgba(255,255,255,.92);border-bottom:1px solid #E2E8F0;flex-wrap:wrap}
-.scp-logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(140deg,#1E293B,#0F172A 45%,#1D4ED8 135%);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 5px 14px rgba(29,78,216,.3)}
-.scp-logo svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.scp-top b{display:block;font-size:12.5px;letter-spacing:-.1px}
-.scp-top small{display:block;font-size:8.5px;color:#64748B;margin-top:1px}
-.scp-vt{display:inline-flex;gap:2px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:9px;padding:3px;margin-left:6px}
-.scp-vt span{display:inline-flex;align-items:center;gap:4px;font-size:8px;font-weight:700;padding:4px 8px;border-radius:6px;color:#64748B;white-space:nowrap}
-.scp-vt span.on{background:#0F172A;color:#fff}
-.scp-vt svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.scp-chip{margin-left:auto;display:inline-flex;align-items:center;gap:4px;border:1px solid #A7F3D0;background:#ECFDF5;color:#047857;border-radius:999px;padding:2px 8px;font-size:8px;font-weight:700;white-space:nowrap}
+/* portal mock - VexelBox theme */
+.sc-portal{margin-top:12px;border:2px solid #141413;border-radius:18px;background:#F5F0E6;color:#141413;overflow:hidden;box-shadow:6px 6px 0 #141413;font-family:"Space Grotesk","Segoe UI",system-ui,sans-serif}
+.scp-top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#FFFFFF;border-bottom:2px solid #141413;flex-wrap:wrap}
+.scp-logo{width:34px;height:34px;border-radius:10px;background:#FFFFFF;border:2px solid #141413;box-shadow:2px 2px 0 #141413;display:grid;place-items:center;flex:none}
+.scp-logo svg{width:22px;height:22px}
+.scp-top b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:15px;letter-spacing:.03em;line-height:1.05}
+.scp-top b em{font-style:normal;color:#E0402A}
+.scp-top small{display:block;font-size:8.5px;color:#6B6862;margin-top:2px}
+.scp-vt{display:inline-flex;gap:3px;background:#F7F7F5;border:1.5px solid rgba(20,20,19,.16);border-radius:10px;padding:3px;margin-left:6px}
+.scp-vt span{display:inline-flex;align-items:center;gap:4px;font-size:8px;font-weight:700;padding:4px 8px;border-radius:7px;color:#6B6862;white-space:nowrap}
+.scp-vt span.on{background:#141413;color:#F5F0E6}
+.scp-vt svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.scp-chip{margin-left:auto;display:inline-flex;align-items:center;gap:4px;border:1.5px solid #141413;background:#F0B429;color:#141413;border-radius:999px;padding:2px 8px;font-size:8px;font-weight:700;white-space:nowrap}
 .scp-chip::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
 .scp-body{padding:12px}
 .scp-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
-.scp-stat{background:#FFFFFF;border:1px solid #E2E8F0;border-left:3px solid #2563EB;border-radius:10px;padding:7px 8px;min-width:0;box-shadow:0 1px 2px rgba(15,23,42,.04)}
-.scp-stat:nth-child(2){border-left-color:#7C3AED}.scp-stat:nth-child(3){border-left-color:#059669}.scp-stat:nth-child(4){border-left-color:#0D9488}.scp-stat:nth-child(5){border-left-color:#D97706}.scp-stat:nth-child(6){border-left-color:#64748B}
-.scp-stat .k{font-size:6.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.scp-stat .v{font-size:12.5px;font-weight:750;letter-spacing:-.2px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.scp-stat .s{font-size:6.5px;color:#64748B;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.scp-saved{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #E2E8F0;border-radius:11px;padding:8px 11px;margin:8px 0;background:linear-gradient(120deg,#FFFFFF,#F0FDF4 60%,#ECFEFF)}
+.scp-stat{background:#FFFFFF;border:1.5px solid rgba(20,20,19,.16);border-left:4px solid #E0402A;border-radius:10px;padding:7px 8px;min-width:0;box-shadow:0 6px 16px rgba(20,20,19,.05)}
+.scp-stat:nth-child(2){border-left-color:#1F7A6B}.scp-stat:nth-child(3){border-left-color:#F0B429}.scp-stat:nth-child(4){border-left-color:#E0402A}.scp-stat:nth-child(5){border-left-color:#F0B429}.scp-stat:nth-child(6){border-left-color:#141413}
+.scp-stat .k{font-size:6.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6B6862;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scp-stat .v{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:15px;letter-spacing:.02em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+.scp-stat .s{font-size:6.5px;color:#6B6862;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scp-saved{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px solid #141413;border-radius:11px;padding:7px 11px;margin:8px 0;background:linear-gradient(120deg,#FFFFFF,#FFF6DC 60%,#E8F5F1);box-shadow:2px 2px 0 #141413}
 .scp-saved b{display:block;font-size:9.5px}
-.scp-saved small{display:block;font-size:7.5px;color:#64748B;margin-top:1px}
-.scp-bar{flex:1;min-width:90px;height:6px;border-radius:999px;background:#E2E8F0;overflow:hidden}
-.scp-bar i{display:block;height:100%;width:38%;background:linear-gradient(90deg,#059669,#14B8A6);border-radius:999px}
-.scp-cols{display:grid;grid-template-columns:180px minmax(0,1fr);gap:9px}
+.scp-saved small{display:block;font-size:7.5px;color:#6B6862;margin-top:1px}
+.scp-bar{flex:1;min-width:90px;height:7px;border-radius:999px;background:#E2E0DA;overflow:hidden;border:1.5px solid #141413}
+.scp-bar i{display:block;height:100%;width:38%;background:repeating-linear-gradient(135deg,#1F7A6B 0 6px,#2C9482 6px 12px);border-radius:999px}
+.scp-cols{display:grid;grid-template-columns:184px minmax(0,1fr);gap:9px}
 .scp-side{display:flex;flex-direction:column;gap:8px;min-width:0}
-.scp-panel{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:11px;padding:8px}
-.scp-panel h6{margin:0 0 6px;font-size:6.5px;letter-spacing:.09em;text-transform:uppercase;color:#64748B;font-weight:700}
-.scp-src{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:7px 8px;margin-bottom:5px}
-.scp-src.on{border-color:#2563EB;box-shadow:0 0 0 2px rgba(37,99,235,.13)}
+.scp-panel{background:#FFFFFF;border:1.5px solid rgba(20,20,19,.16);border-radius:11px;padding:8px}
+.scp-panel h6{margin:0 0 6px;font-size:6.5px;letter-spacing:.1em;text-transform:uppercase;color:#6B6862;font-weight:700}
+.scp-src{background:#FBF8F1;border:1.5px solid rgba(20,20,19,.16);border-radius:8px;padding:6px 8px;margin-bottom:5px}
+.scp-src.on{border-color:#141413;background:#FFFFFF;box-shadow:2px 2px 0 #141413}
 .scp-src b{display:block;font-size:8.5px}
-.scp-src small{display:block;font-size:6.5px;color:#64748B;margin-top:1px}
+.scp-src small{display:block;font-size:6.5px;color:#6B6862;margin-top:1px}
 .scp-tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
-.scp-tag{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:1px 5px;font-size:6.5px;font-weight:700;white-space:nowrap;border:1px solid #E2E8F0;background:#F8FAFC;color:#334155}
-.scp-tag.g{background:#ECFDF5;border-color:#A7F3D0;color:#047857}
-.scp-tag.a{background:#FFFBEB;border-color:#FDE68A;color:#B45309}
-.scp-tag.v{background:#F5F3FF;border-color:#DDD6FE;color:#6D28D9}
-.scp-tag.b{background:#EFF6FF;border-color:#BFDBFE;color:#1D4ED8}
-.scp-main{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:11px;overflow:hidden;min-width:0}
+.scp-tag{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:1px 6px;font-size:6.5px;font-weight:700;white-space:nowrap;border:1.5px solid rgba(20,20,19,.16);background:#F7F7F5;color:#33312D}
+.scp-tag.g{background:#E8F5F1;border-color:#A9DAD0;color:#155E52}
+.scp-tag.a{background:#FFF6DC;border-color:#F3D992;color:#7A5600}
+.scp-tag.v{background:#FDECE8;border-color:#F3BFB3;color:#B8301D}
+.scp-tag.b{background:#F7F7F5;border-color:rgba(20,20,19,.22);color:#141413}
+.scp-main{background:#FFFFFF;border:1.5px solid rgba(20,20,19,.16);border-radius:11px;overflow:hidden;min-width:0}
 .scp-head{display:flex;align-items:center;gap:7px;padding:8px 10px;flex-wrap:wrap}
 .scp-head b{font-size:10px}
-.scp-head small{font-size:7px;color:#64748B;flex:1;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.scp-tabs{display:inline-flex;border:1px solid #E2E8F0;border-radius:7px;padding:2px;gap:1px;background:#F8FAFC}
-.scp-tabs span{font-size:6.5px;font-weight:700;padding:3px 6px;border-radius:5px;color:#64748B;white-space:nowrap}
-.scp-tabs span.on{background:#0F172A;color:#fff}
-.scp-tabs span.on.del{background:#DC2626}
+.scp-head small{font-size:7px;color:#6B6862;flex:1;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scp-tabs{display:inline-flex;border:1.5px solid rgba(20,20,19,.16);border-radius:8px;padding:2px;gap:1px;background:#F7F7F5}
+.scp-tabs span{font-size:6.5px;font-weight:700;padding:3px 6px;border-radius:5px;color:#6B6862;white-space:nowrap}
+.scp-tabs span.on{background:#141413;color:#F5F0E6}
+.scp-tabs span.on.del{background:#E0402A;color:#FFFFFF}
 .scp-table{width:100%;border-collapse:collapse;table-layout:fixed}
-.scp-table th{background:#F8FAFC;border-top:1px solid #E2E8F0;border-bottom:1px solid #E2E8F0;text-align:left;font-size:6.5px;letter-spacing:.07em;text-transform:uppercase;color:#64748B;padding:5px 8px;font-weight:700}
-.scp-table td{padding:5px 8px;border-bottom:1px solid #F1F5F9;font-size:8px;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scp-table th{background:#F7F7F5;border-top:1.5px solid rgba(20,20,19,.16);border-bottom:1.5px solid rgba(20,20,19,.16);text-align:left;font-size:6.5px;letter-spacing:.08em;text-transform:uppercase;color:#6B6862;padding:5px 8px;font-weight:700}
+.scp-table td{padding:5px 8px;border-bottom:1px solid #E2E0DA;font-size:8px;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scp-table tr:last-child td{border-bottom:0}
 .scp-name{display:flex;align-items:center;gap:5px;min-width:0}
-.scp-ico{width:15px;height:15px;border-radius:4px;display:inline-grid;place-items:center;font-size:7px;font-weight:800;flex:none;background:#F1F5F9;color:#475569}
-.scp-ico.f{background:#FFFBEB;color:#B45309}
-.scp-ico.g{background:#ECFDF5;color:#059669}
-.scp-ico.a{background:#FFFBEB;color:#B45309}
-.scp-in{display:inline-block;width:9px;color:#94A3B8}
-.scp-btn{display:inline-block;border:1px solid #E2E8F0;border-radius:6px;padding:2px 6px;font-size:6.5px;font-weight:700;background:#FFFFFF;color:#0F172A;white-space:nowrap}
-.scp-btn.g{background:#ECFDF5;border-color:#A7F3D0;color:#047857}
-.scp-btn.a{background:#FFFBEB;border-color:#FDE68A;color:#B45309}
-.scp-btn.r{background:#FEF2F2;border-color:#FECACA;color:#B91C1C}
-.scp-del{display:inline-block;border-radius:999px;padding:1px 5px;font-size:6px;font-weight:700;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;margin-left:4px}
-.scp-more{padding:7px 10px;font-size:7.5px;color:#64748B;border-top:1px solid #F1F5F9;background:#FFFFFF;line-height:1.6}
-.scp-more b{color:#0F172A}
+.scp-ico{width:15px;height:15px;border-radius:4px;display:inline-grid;place-items:center;font-size:6.5px;font-weight:800;flex:none;background:#F7F7F5;color:#33312D;border:1px solid rgba(20,20,19,.16);font-family:ui-monospace,Consolas,monospace}
+.scp-ico.f{background:#F0B429;color:#141413;border-color:#141413}
+.scp-ico.g{background:#E8F5F1;color:#155E52;border-color:#A9DAD0}
+.scp-ico.a{background:#FFF6DC;color:#7A5600;border-color:#F3D992}
+.scp-in{display:inline-block;width:9px;color:#6B6862}
+.scp-btn{display:inline-block;border:1.5px solid rgba(20,20,19,.16);border-radius:6px;padding:1px 6px;font-size:6.5px;font-weight:700;background:#FFFFFF;color:#141413;white-space:nowrap}
+.scp-btn.g{background:#1F7A6B;border-color:#141413;color:#FFFFFF}
+.scp-btn.a{background:#FFF6DC;border-color:#F3D992;color:#7A5600}
+.scp-btn.r{background:#FDECE8;border-color:#F3BFB3;color:#B8301D}
+.scp-del{display:inline-block;border-radius:999px;padding:1px 5px;font-size:6px;font-weight:700;background:#FDECE8;border:1px solid #F3BFB3;color:#B8301D;margin-left:4px}
+.scp-more{padding:7px 10px;font-size:7.5px;color:#6B6862;border-top:1px solid #E2E0DA;background:#FFFFFF;line-height:1.65}
+.scp-more b{color:#141413}
 .sc-portal-cap{font-size:10.5px;line-height:1.6;color:var(--sub);margin-top:10px;max-width:82ch}
 
 /* flow + compare */
@@ -211,42 +216,43 @@
     <div class="toolhead">
       <div class="crumb"><a href="./index.html">Home</a> / <a href="./index.html#create">Create</a> / VexelShadowCore</div>
       <h1>Plug In Any Drive. Shadowed in Seconds — Silently.</h1>
-      <p class="lead">A hidden Windows engine that shadows every new drive automatically, versions your watched folders, and remembers everything you copy — day-wise clipboard history for text &amp; images. One click, no .exe download, starts with Windows. Open the portal with <b>Ctrl + Alt + S</b>.</p>
-      <div class="sc-badges"><span>1-Click Launcher · No .exe Needed</span><span>Auto-Start with Windows</span><span>Hotkey Ctrl + Alt + S</span><span>Clipboard History</span><span>Deleted Restore Filter</span><span>100% Local &amp; Private</span></div>
+      <p class="lead">A hidden Windows engine that shadows every new drive automatically, versions your watched folders, and remembers everything you copy — day-wise clipboard history for text &amp; images. One click, no .exe download, starts with Windows and <b>opens the portal by itself on launch</b>. Later press <b>Ctrl + Alt + S</b> or hit <b>Open Recovery Portal</b>.</p>
+      <div class="sc-badges"><span>1-Click Launcher · No .exe Needed</span><span>Opens Portal on Launch</span><span>Auto-Start with Windows</span><span>Hotkey Ctrl + Alt + S</span><span>Clipboard History · Multi-Select</span><span>Deleted Restore Filter</span><span>VexelBox UI Theme</span><span>100% Local</span></div>
     </div>
 
     <section class="panel" id="launcher" aria-label="1-Click Launcher">
       <div class="sc-lc-kicker">Recommended · instant setup</div>
       <div class="sc-lc-title"><h2>1-Click Launcher</h2><span class="sc-nobadge">No .exe Download Required</span></div>
-      <p class="note" style="max-width:78ch">No big download, no copy-paste, no installer. A tiny <b>2 KB</b> launcher opens PowerShell for you, pulls the latest engine from this site, installs it permanently for your Windows user and runs silently in the background.</p>
+      <p class="note" style="max-width:80ch">No big download, no copy-paste, no installer. A tiny <b>2 KB</b> launcher opens PowerShell for you, pulls the latest engine from this site, installs it permanently for your Windows user, starts it silently — and <b>the Recovery Portal opens by itself</b>. Nothing else to press.</p>
 
       <div class="sc-lc-top">
         <div>
           <div class="sc-lc-cta">
-            <a class="sc-run" id="vxRunBtn" href="./downloads/VexelShadow.bat" download="VexelShadow.bat"><svg class="sc-ic"><use href="#vxi-play"></use></svg><span>Run VexelShadow — 1-Click<small>Downloads VexelShadow.bat · 1.7 KB</small></span></a>
-            <a class="sc-alt" id="vxPsBtn" href="./downloads/VexelShadow.ps1" download="VexelShadow.ps1"><svg class="sc-ic sm"><use href="#vxi-ps"></use></svg>VexelShadow.ps1 only</a>
+            <a class="sc-run" id="vxRunBtn" href="./downloads/VexelShadow.bat" download="VexelShadow.bat"><svg class="sc-ic"><use href="#vxi-play"></use></svg><span id="vxRunText">Run VexelShadow — 1-Click<small id="vxRunSub">Downloads VexelShadow.bat · 2 KB · portal opens automatically</small></span></a>
+            <a class="sc-open" id="vxOpenBtn" href="vexelshadow://open" title="Opens the installed portal instantly - no download"><svg class="sc-ic sm"><use href="#vxi-shield"></use></svg><span id="vxOpenText">Open Recovery Portal<small>already installed · vexelshadow://open</small></span></a>
           </div>
-          <div class="sc-meta"><span>Windows 10 / 11</span><span><b id="vxBtSize">1.7 KB</b> launcher</span><span>Built-in PowerShell 5.1</span><span>Zero dependencies</span><span>Auto-start</span></div>
+          <div class="sc-meta"><span>Windows 10 / 11</span><span><b id="vxBtSize">2 KB</b> launcher</span><span>Built-in PowerShell 5.1</span><span>Zero dependencies</span><span>Auto-start</span><span><a href="./downloads/VexelShadow.ps1" download="VexelShadow.ps1" style="color:inherit">VexelShadow.ps1 only</a></span></div>
         </div>
         <div class="sc-lc-points">
           <div><svg class="sc-ic sm"><use href="#vxi-drive"></use></svg><span><b>New drives, auto-shadowed.</b> USB &amp; non-system drives are detected silently (<code>WM_DEVICECHANGE</code>) and fully shadowed in 1 MB deduplicated ZIP/Deflate chunks.</span></div>
-          <div><svg class="sc-ic sm"><use href="#vxi-clip"></use></svg><span><b>Clipboard history.</b> Every copied text, image or file list is saved day-wise — filter by day or type, rename your way, copy back or download.</span></div>
-          <div><svg class="sc-ic sm"><use href="#vxi-shield"></use></svg><span><b>Deleted filter.</b> Delete a file from a watched folder and it leaves the live tree, waiting in the <b>Deleted</b> tab where you can restore it to its original place.</span></div>
+          <div><svg class="sc-ic sm"><use href="#vxi-clip"></use></svg><span><b>Clipboard history with multi-select.</b> Copied text, images and file lists are saved day-wise. Tick items (or <b>Select all shown</b>) to <b>Copy selected</b> or <b>Delete selected</b>; rename, filter by day/type, copy back or download.</span></div>
+          <div><svg class="sc-ic sm"><use href="#vxi-shield"></use></svg><span><b>Deleted filter + selection.</b> Deleted files leave the live tree and wait in the <b>Deleted</b> tab — restore one, tick several and <b>Restore selected</b>, or <b>Restore All Deleted</b>. <b>All activity</b> has the same select / select-all / clear controls.</span></div>
         </div>
       </div>
 
       <div class="sc-steps">
         <div class="sc-step"><div class="hd"><span class="num">1</span><b>Click “Run VexelShadow”.</b></div><p>The tiny <code>VexelShadow.bat</code> downloads instantly — no 34 MB exe.</p></div>
         <div class="sc-step"><div class="hd"><span class="num">2</span><b>Open it and allow.</b></div><p>Double-click the downloaded file (or click “Open file”). If Windows says “Windows protected your PC”, choose <b>More info → Run anyway</b>.</p></div>
-        <div class="sc-step"><div class="hd"><span class="num">3</span><b>Done — it's permanent.</b></div><p>The hidden engine starts now, auto-starts with Windows, opens the portal once for your Master Password, and reopens anytime with <span class="sc-kbd">Ctrl</span> + <span class="sc-kbd">Alt</span> + <span class="sc-kbd">S</span>, the Start Menu entry <b>VexelShadowCore</b>, or by running <code>VexelShadow.bat</code> again.</p></div>
+        <div class="sc-step"><div class="hd"><span class="num">3</span><b>Done — the portal opens by itself.</b></div><p>The hidden engine starts now, auto-starts with Windows and opens the Recovery Portal immediately (create your Master Password the first time). Later reopen it with <span class="sc-kbd">Ctrl</span> + <span class="sc-kbd">Alt</span> + <span class="sc-kbd">S</span>, the <b>Open Recovery Portal</b> button above, Start Menu → <b>VexelShadowCore</b>, or <code>VexelShadow.bat</code> again.</p></div>
       </div>
 
       <details class="sc-sac" style="margin-top:12px">
         <summary>🛡️ First-run prompts, updates &amp; removal</summary>
         <div class="sc-sac-body">
           <p><b>“Windows protected your PC” / SmartScreen:</b> the launcher is a small unsigned script, so Windows may ask once. Click <b>More info → Run anyway</b>. If your browser marked the file, right-click it → <b>Properties → Unblock</b>.</p>
-          <p><b>Updates:</b> run <code>VexelShadow.bat --update</code> (or delete <code>%LOCALAPPDATA%\VexelShadowCore\launcher\VexelShadow.ps1</code> and run the bat again) to pull the latest engine from this site. After the first run the launcher works fully offline.</p>
-          <p><b>Remove it completely:</b> delete the two shortcuts <code>VexelShadowCore</code> from <code>shell:startup</code> and the Start Menu, stop the engine in the portal, then delete <code>%LOCALAPPDATA%\VexelShadowCore</code> (that folder is your vault + clipboard history).</p>
+          <p><b>Updates:</b> run <code>VexelShadow.bat --update</code> to pull the latest engine from this site. After the first run the launcher works fully offline (the portal opens by itself on every launch, even without internet).</p>
+          <p><b>Quit the background engine:</b> in the portal use <b>Background Service → Quit engine</b>, or run <code>VexelShadow.bat --stop</code>. It starts again at next Windows sign-in or when you run the launcher / press the Start Menu entry.</p>
+          <p><b>Remove it completely:</b> delete the two shortcuts <code>VexelShadowCore</code> from <code>shell:startup</code> and the Start Menu, quit the engine, then delete <code>%LOCALAPPDATA%\VexelShadowCore</code> (that folder is your vault + clipboard history).</p>
         </div>
       </details>
     </section>
@@ -274,7 +280,7 @@
       <div class="sc-portal" role="img" aria-label="Preview of the VexelShadowCore Recovery Portal with Shadow Vault stats, full shadow tree and Clipboard History">
         <div class="scp-top">
           <div class="scp-logo"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2.2 2.2L15 10.5"/></svg></div>
-          <div><b>VexelShadowCore</b><small>Recovery Portal · local &amp; private · 127.0.0.1</small></div>
+          <div><b>Vexel<em>Shadow</em>Core</b><small>Recovery Portal · local &amp; private · 127.0.0.1</small></div>
           <div class="scp-vt"><span class="on"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/></svg>Shadow Vault</span><span><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-2"/></svg>Clipboard History</span></div>
           <span class="scp-chip">Local only · 127.0.0.1</span>
         </div>
@@ -322,12 +328,12 @@
                   <tr><td><div class="scp-name"><span class="scp-in"></span><span class="scp-ico g">TXT</span>old-notes.txt<span class="scp-del">Deleted</span></div></td><td>14 KB</td><td><span class="scp-tag b">100% Full Shadow</span></td><td><span class="scp-btn g">Restore</span> <span class="scp-btn">v2</span></td></tr>
                 </tbody>
               </table>
-              <div class="scp-more"><b>Deleted</b> filter: restore a single file to its original folder or <b>Restore All Deleted</b> · <b>Clipboard History</b>: day list, Text / Images / Files tabs, rename, copy back to clipboard, download.</div>
+              <div class="scp-more"><b>Deleted</b> filter: tick files → <b>Restore selected</b> or <b>Restore All Deleted</b> · <b>All activity</b>: Select all → Clear selected / Clear all · <b>Clipboard History</b>: checkboxes + <b>Select all shown</b> → Copy selected / Delete selected · <b>Quit engine</b> lives in the Background Service panel, not the top bar.</div>
             </div>
           </div>
         </div>
       </div>
-      <p class="sc-portal-cap">Light palette with a real color system: white cards on soft slate, blue for full shadow, amber for pending/proxy, violet for clipboard &amp; images, red for Deleted, teal for savings — plus crisp stroke icons on every action. The <b>Advanced exe</b> uses the same portal design.</p>
+      <p class="sc-portal-cap"><b>VexelBox theme:</b> warm paper background with dot grid, white cards outlined in ink, hard offset shadows, <b>Anton</b> display numerals, <b>Space Grotesk</b> body text and crisp stroke icons. Red (<b>#E0402A</b>) marks actions &amp; Deleted, gold (<b>#F0B429</b>) pending/notices, teal (<b>#1F7A6B</b>) full shadow &amp; savings. The <b>Advanced exe</b> uses the same VexelBox theme.</p>
     </section>
 
     <section class="panel" aria-label="How VexelShadowCore works">
@@ -339,7 +345,7 @@
         </div>
         <div class="sc-flow-step">
           <div class="sc-mini"><div class="tree"><b>Documents/</b><br><span class="ok">report.docx ✓ full</span><br><span class="ok">tax-2025.pdf ✓ full</span><br><span class="vi">clipboard · 12 items</span></div><span class="ring">day-wise</span></div>
-          <div class="num">2</div><b>Clipboard history, arranged day-wise</b><p>Copied text, images and file lists are saved under day folders with automatic names. Rename them, filter by day or type, copy back or download.</p><span class="tag">Text · Images · Files</span>
+          <div class="num">2</div><b>Clipboard history, arranged day-wise</b><p>Copied text, images and file lists are saved under day folders with automatic names. Rename, filter by day or type, tick several items to copy or delete together, copy back or download.</p><span class="tag">Select all · Copy / Delete selected</span>
         </div>
         <div class="sc-flow-step">
           <div class="sc-mini"><div class="tree"><b>Watched folder</b><br><span class="ok">report.txt ✓ v2</span><br><span class="am">old-notes.txt — deleted</span><br><span class="vi">Deleted tab → Restore</span></div><span class="ring">live</span></div>
@@ -347,7 +353,7 @@
         </div>
         <div class="sc-flow-step">
           <div class="sc-mini"><div class="tree"><b>Ctrl + Alt + S</b><br><span class="ok">portal opens</span><br>127.0.0.1:47890</div><div class="line"><i></i></div><span class="ring">hotkey</span></div>
-          <div class="num">4</div><b>Short hotkey, permanent install</b><p>Press Ctrl + Alt + S (or open VexelShadowCore from the Start Menu) to open the portal. The launcher installs auto-start for you on first run.</p><span class="tag">Auto-start with Windows</span>
+          <div class="num">4</div><b>Opens on launch, short hotkey, auto-start</b><p>The portal opens by itself every time you launch the launcher; later use Ctrl + Alt + S, the Open Recovery Portal button (<code>vexelshadow://open</code>) or Start Menu. Auto-start installs itself.</p><span class="tag">Auto-start with Windows</span>
         </div>
       </div>
     </section>
@@ -358,11 +364,11 @@
         <table class="sc-table">
           <thead><tr><th></th><th>1-Click Launcher (recommended)</th><th>Advanced Standalone Executable</th></tr></thead>
           <tbody>
-            <tr><td>Setup</td><td class="full">Click Run → open the 2 KB .bat → allow. Installs auto-start + Start Menu entry.</td><td class="proxy">Download VexelShadowCore.exe (34.5 MB) → run. Portable, no auto-start.</td></tr>
+            <tr><td>Setup</td><td class="full">Click Run → open the 2 KB .bat → allow. Installs auto-start + Start Menu entry + <code>vexelshadow://open</code>; the portal opens automatically on every launch.</td><td class="proxy">Download VexelShadowCore.exe (34.5 MB) → run. Portable, no auto-start.</td></tr>
             <tr><td>Drive shadowing</td><td class="full">New drives auto-detected, full shadow in 1 MB ZIP/Deflate dedup chunks</td><td class="full">Encrypted blueprint &lt; 3s, FastCDC + Zstd chunks, Smart Proxy &lt; 2 MB for huge files, background streaming</td></tr>
             <tr><td>Watched folders</td><td class="full">Versions + deleted recovery with separate Deleted tab &amp; Restore</td><td class="full">Versions + deleted recovery (Show deleted)</td></tr>
-            <tr><td>Clipboard history</td><td class="full">Day-wise text, images, file lists · rename · filters · copy back · download</td><td>—</td></tr>
-            <tr><td>Portal</td><td class="full">Ctrl + Alt + S · pure-white portal on 127.0.0.1:47890</td><td class="full">Ctrl + Alt + S · pure-white portal on 127.0.0.1:47890</td></tr>
+            <tr><td>Clipboard history</td><td class="full">Day-wise text, images, file lists · rename · filters · multi-select Copy / Delete selected · copy back · download</td><td>—</td></tr>
+            <tr><td>Portal</td><td class="full">VexelBox theme + icons · opens on launch · Ctrl + Alt + S · <code>vexelshadow://open</code> · activity log select/clear · Quit in Background Service panel or <code>VexelShadow.bat --stop</code></td><td class="full">VexelBox theme + icons · Ctrl + Alt + S · 127.0.0.1:47890</td></tr>
           </tbody>
         </table>
       </div>
@@ -371,9 +377,11 @@
     <section class="prose">
       <div class="faq sc-faq"><h2>FAQ</h2>
         <details><summary>Do I need to download the .exe at all?</summary><p>No. The 1-Click Launcher on this page is all you need: the tiny <code>VexelShadow.bat</code> opens PowerShell, downloads the self-contained engine (~180 KB) from this site once, installs it for your Windows user and starts it silently. The Advanced exe stays optional for power users who want the encrypted blueprint, FastCDC + Zstandard and Smart Proxy for huge video/ISO files.</p></details>
-        <details><summary>Where is my data stored? Is anything uploaded?</summary><p>Everything stays on your PC in <code>%LOCALAPPDATA%\VexelShadowCore</code> (<code>launcher\</code> for the lightweight engine: chunks, clips, index, auth). Nothing is uploaded; the portal listens on 127.0.0.1 only and opens only after Ctrl + Alt + S, the Start Menu shortcut or <code>VexelShadow.bat</code>.</p></details>
+        <details><summary>Where is my data stored? Is anything uploaded?</summary><p>Everything stays on your PC in <code>%LOCALAPPDATA%\VexelShadowCore</code> (<code>launcher\</code> for the lightweight engine: chunks, clips, index, events, auth). Nothing is uploaded. The portal listens on 127.0.0.1 only and opens when you launch the app (automatically), press Ctrl + Alt + S, click <b>Open Recovery Portal</b> (<code>vexelshadow://open</code>) or use the Start Menu shortcut. The Startup shortcut keeps it silent at sign-in.</p></details>
         <details><summary>What happens when I delete a file from a watched folder?</summary><p>It disappears from the live tree immediately and moves to the <b>Deleted</b> tab with its version history. From there you can <b>Restore</b> it to its original folder, <b>Download</b> it, inspect older versions, or press <b>Restore All Deleted</b>. Every edit before deletion is kept as a version.</p></details>
-        <details><summary>How does clipboard history work?</summary><p>While the engine runs, every text, image or file list you copy in Windows is saved automatically under <code>launcher\clips\&lt;YYYY-MM-DD&gt;\</code> with a descriptive name, grouped by day. In <b>Clipboard History</b> you can filter by day or type (Text / Images / Files), search, rename any item (empty name resets to automatic), copy it back to the Windows clipboard, download it, delete single items or clear a whole day.</p></details>
+        <details><summary>How does clipboard history work? Can I select several items?</summary><p>While the engine runs, every text, image or file list you copy in Windows is saved automatically under <code>launcher\clips\&lt;YYYY-MM-DD&gt;\</code> with a descriptive name, grouped by day. In <b>Clipboard History</b> filter by day or type (Text / Images / Files), search, or rename an item (empty name resets to automatic). Tick individual items or <b>Select all shown</b>, then use <b>Copy selected</b> (text items are joined and copied back to the Windows clipboard; a single image copies as an image) or <b>Delete selected</b>. You can also copy/download/delete single items or <b>Clear selected day</b>.</p></details>
+        <details><summary>How do I quit the background service?</summary><p>VexelShadowCore is a background service started by your Windows Startup shortcut, so there is no big Stop button in the header. To stop it, open the portal and use <b>Background Service → Quit engine</b>, or run <code>VexelShadow.bat --stop</code>. It comes back at next Windows sign-in or whenever you run the launcher, the Start Menu entry or <code>vexelshadow://open</code>.</p></details>
+        <details><summary>What can I manage with Select all / selected buttons?</summary><p><b>Shadow Vault:</b> every file row has a checkbox; use <b>Select all shown</b> and <b>Restore selected</b> to bring back several files at once (live or Deleted), or <b>Restore All Deleted</b>. <b>All activity:</b> open it from the Recent Activity panel, tick entries or <b>Select all</b>, then <b>Clear selected</b> or <b>Clear all</b>; the log is saved in <code>launcher\events.txt</code>. <b>Clipboard History:</b> per-item checkboxes with <b>Select all shown</b>, <b>Copy selected</b>, <b>Delete selected</b> and <b>Clear selection</b>.</p></details>
         <details><summary>I forgot my Master Password.</summary><p>The password only guards the local portal. On a PC only you use, delete <code>%LOCALAPPDATA%\VexelShadowCore\launcher\auth.txt</code>, then open the portal again (Ctrl + Alt + S or run <code>VexelShadow.bat</code>) to create a new Master Password. Your shadowed files and clipboard history are not affected.</p></details>
         <details><summary>How do I update or remove it?</summary><p><b>Update:</b> run <code>VexelShadow.bat --update</code> — it re-downloads the latest engine from this site. <b>Remove:</b> delete the two <code>VexelShadowCore</code> shortcuts (Startup folder + Start Menu), stop the engine, and delete <code>%LOCALAPPDATA%\VexelShadowCore</code>.</p></details>
       </div>
@@ -422,6 +430,35 @@
       catch (e) { done(false); }
     }
   });
+  // Open portal (vexelshadow://open) + remember installation across visits
+  var runBtn = document.getElementById('vxRunBtn'), openBtn = document.getElementById('vxOpenBtn');
+  var INSTALLED_KEY = 'vxs_launcher_installed';
+  function isInstalled() { try { return localStorage.getItem(INSTALLED_KEY) === '1'; } catch (e) { return false; } }
+  function paintButtons() {
+    if (!runBtn || !openBtn) return;
+    var runText = document.getElementById('vxRunText'), runSub = document.getElementById('vxRunSub');
+    var openText = document.getElementById('vxOpenText');
+    if (isInstalled()) {
+      runBtn.href = 'vexelshadow://open'; runBtn.removeAttribute('download');
+      runText.firstChild.nodeValue = 'Open Recovery Portal';
+      runSub.textContent = 'launches instantly · vexelshadow://open';
+      openBtn.href = './downloads/VexelShadow.bat'; openBtn.setAttribute('download', 'VexelShadow.bat');
+      openText.firstChild.nodeValue = 'Re-download Launcher';
+      openText.querySelector('small').textContent = 'VexelShadow.bat · 2 KB · reinstall / update';
+    } else {
+      runBtn.href = './downloads/VexelShadow.bat'; runBtn.setAttribute('download', 'VexelShadow.bat');
+      runText.firstChild.nodeValue = 'Run VexelShadow — 1-Click';
+      runSub.textContent = 'Downloads VexelShadow.bat · 2 KB · portal opens automatically';
+      openBtn.href = 'vexelshadow://open'; openBtn.removeAttribute('download');
+      openText.firstChild.nodeValue = 'Open Recovery Portal';
+      openText.querySelector('small').textContent = 'already installed · vexelshadow://open';
+    }
+  }
+  if (runBtn) runBtn.addEventListener('click', function () {
+    if (!isInstalled()) { try { localStorage.setItem(INSTALLED_KEY, '1'); } catch (e) {} }
+  });
+  paintButtons();
+
   fetch('./downloads/shadow-core-manifest.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(applyManifest).catch(function () {});
 })();
 </script>

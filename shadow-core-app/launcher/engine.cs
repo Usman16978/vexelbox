@@ -56,6 +56,7 @@ public class VxChunkInfo
 
 public class VxEvent
 {
+    public int Id;
     public double Ts;
     public string Kind, Detail;
 }
@@ -167,6 +168,8 @@ public static class VxLauncher
     static Dictionary<int, VxVersion> versionsById = new Dictionary<int, VxVersion>();
     static Dictionary<string, VxChunkInfo> chunks = new Dictionary<string, VxChunkInfo>(StringComparer.OrdinalIgnoreCase);
     static List<VxEvent> events = new List<VxEvent>();
+    static string eventsFile;
+    static int nextEventId = 1;
     static int nextVersionId = 1;
     static long revision = 0;
     static bool dirty = false;
@@ -239,12 +242,81 @@ public static class VxLauncher
 
     static void AddEvent(string kind, string detail)
     {
+        try
+        {
+            lock (stateLock)
+            {
+                VxEvent ev = new VxEvent();
+                ev.Id = nextEventId++;
+                ev.Ts = NowUnix();
+                ev.Kind = kind ?? "";
+                ev.Detail = detail ?? "";
+                events.Add(ev);
+                if (events.Count > 500) events.RemoveRange(0, events.Count - 500);
+                revision++;
+                try { if (eventsFile != null) File.AppendAllText(eventsFile, ev.Id + "\t" + Fmt(ev.Ts) + "\t" + ev.Kind + "\t" + B64E(ev.Detail) + "\n", new UTF8Encoding(false)); } catch { }
+            }
+        }
+        catch { }
+    }
+
+    static void LoadEvents()
+    {
+        try
+        {
+            if (eventsFile == null || !File.Exists(eventsFile)) return;
+            string[] lines = File.ReadAllLines(eventsFile, Encoding.UTF8);
+            lock (stateLock)
+            {
+                events.Clear();
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string[] p = lines[i].Split('\t');
+                    if (p.Length < 4) continue;
+                    try
+                    {
+                        VxEvent ev = new VxEvent();
+                        ev.Id = int.Parse(p[0], CultureInfo.InvariantCulture);
+                        ev.Ts = ParseD(p[1]); ev.Kind = p[2]; ev.Detail = B64D(p[3]);
+                        events.Add(ev);
+                        if (ev.Id >= nextEventId) nextEventId = ev.Id + 1;
+                    }
+                    catch { }
+                }
+                if (events.Count > 500) events.RemoveRange(0, events.Count - 500);
+            }
+        }
+        catch (Exception e) { Log("load events: " + e.Message); }
+    }
+
+    static void SaveEventsNow()
+    {
+        try
+        {
+            StringBuilder sb = new StringBuilder();
+            lock (stateLock)
+            {
+                foreach (VxEvent ev in events) sb.Append(ev.Id).Append('\t').Append(Fmt(ev.Ts)).Append('\t').Append(ev.Kind).Append('\t').Append(B64E(ev.Detail)).Append('\n');
+            }
+            if (eventsFile != null) File.WriteAllText(eventsFile, sb.ToString(), new UTF8Encoding(false));
+        }
+        catch (Exception e) { Log("save events: " + e.Message); }
+    }
+
+    static int DeleteEvents(List<int> ids, bool clearAll)
+    {
+        int removed = 0;
         lock (stateLock)
         {
-            events.Add(new VxEvent { Ts = NowUnix(), Kind = kind ?? "", Detail = detail ?? "" });
-            if (events.Count > 200) events.RemoveRange(0, events.Count - 200);
-            revision++;
+            if (clearAll) { removed = events.Count; events.Clear(); }
+            else
+            {
+                for (int i = events.Count - 1; i >= 0; i--) { if (ids.Contains(events[i].Id)) { events.RemoveAt(i); removed++; } }
+            }
+            if (removed > 0) revision++;
         }
+        if (removed > 0) SaveEventsNow();
+        return removed;
     }
 
     static VxSource GetSource(string id)
@@ -636,8 +708,7 @@ public static class VxLauncher
                 if (!present)
                 {
                     s.Connected = false; s.Status = "offline"; revision++; dirty = true;
-                    events.Add(new VxEvent { Ts = NowUnix(), Kind = "drive-removed", Detail = (s.Label ?? s.Id) + " (" + s.RootPath + ")" });
-                    if (events.Count > 200) events.RemoveRange(0, events.Count - 200);
+                    AddEvent("drive-removed", (s.Label ?? s.Id) + " (" + s.RootPath + ")");
                 }
             }
         }
@@ -751,8 +822,7 @@ public static class VxLauncher
             foreach (VxEntry e in pend) { if (EnqueueTask(id, e.RelPath, "drive-scan")) queuedNow++; }
             s.Status = (pend.Count > 0 || HasQueuedFor(id)) ? "shadowing" : "complete";
             revision++; dirty = true;
-            events.Add(new VxEvent { Ts = NowUnix(), Kind = "blueprint-done", Detail = label + " - files=" + scanned.Count + " scan=" + elapsed.ToString("0.00", CultureInfo.InvariantCulture) + "s queued=" + queuedNow });
-            if (events.Count > 200) events.RemoveRange(0, events.Count - 200);
+            AddEvent("blueprint-done", label + " - files=" + scanned.Count + " scan=" + elapsed.ToString("0.00", CultureInfo.InvariantCulture) + "s queued=" + queuedNow);
         }
     }
 
@@ -907,8 +977,7 @@ public static class VxLauncher
                     old.Deleted = true; changed = true;
                     if (old.VersionId > 0)
                     {
-                        events.Add(new VxEvent { Ts = NowUnix(), Kind = "deleted", Detail = (s.Label ?? s.Id) + ": " + old.RelPath + " (versions kept)" });
-                        if (events.Count > 200) events.RemoveRange(0, events.Count - 200);
+                        AddEvent("deleted", (s.Label ?? s.Id) + ": " + old.RelPath + " (versions kept)");
                     }
                 }
             }
@@ -1020,8 +1089,7 @@ public static class VxLauncher
                     VxVersion v = new VxVersion { Id = vid, SourceId = s.Id, RelPath = t.RelPath, Name = Path.GetFileName(t.RelPath), Size = total, MtimeUtcTicks = mt, CreatedAt = now, Reason = t.Reason, Hash = fileHash, Chunks = manifest };
                     s.Versions.Add(v); versionsById[vid] = v;
                     e.Mode = "full"; e.Size = total; e.MtimeUtcTicks = mt; e.VersionId = vid; e.Hash = fileHash; e.Deleted = false; e.Error = null; e.Classification = Classify(e.Name, total); e.IsDir = false;
-                    events.Add(new VxEvent { Ts = now, Kind = "snapshot", Detail = (s.Label ?? s.Id) + ": " + t.RelPath + " (" + total + " bytes)" });
-                    if (events.Count > 200) events.RemoveRange(0, events.Count - 200);
+                    AddEvent("snapshot", (s.Label ?? s.Id) + ": " + t.RelPath + " (" + total + " bytes)");
                 }
                 s.LastScanAt = now;
                 retryAfter.Remove(key);
@@ -1052,8 +1120,7 @@ public static class VxLauncher
                 revision++; dirty = true;
                 if (!offline)
                 {
-                    events.Add(new VxEvent { Ts = NowUnix(), Kind = "error", Detail = t.RelPath + ": " + ex.Message });
-                    if (events.Count > 200) events.RemoveRange(0, events.Count - 200);
+                    AddEvent("error", t.RelPath + ": " + ex.Message);
                 }
             }
         }
@@ -1220,7 +1287,7 @@ public static class VxLauncher
                 VxEvent ev = events[i];
                 if (!firstEv) sb.Append(',');
                 firstEv = false;
-                sb.Append("{\"ts\":").Append(Fmt(ev.Ts)).Append(",\"kind\":").Append(JStr(ev.Kind)).Append(",\"detail\":").Append(JStr(ev.Detail)).Append('}');
+                sb.Append("{\"id\":").Append(ev.Id).Append(",\"ts\":").Append(Fmt(ev.Ts)).Append(",\"kind\":").Append(JStr(ev.Kind)).Append(",\"detail\":").Append(JStr(ev.Detail)).Append('}');
             }
             sb.Append("],\"version\":\"" + VER + "\",\"engine\":\"launcher\"}");
         }
@@ -1575,6 +1642,72 @@ public static class VxLauncher
         return ok;
     }
 
+    static bool SetClipboardText(string text)
+    {
+        bool ok = false;
+        Interlocked.Exchange(ref suppressClipTicks, DateTime.UtcNow.AddSeconds(4).Ticks);
+        Thread t = new Thread(delegate()
+        {
+            try { System.Windows.Forms.Clipboard.SetText(text); ok = true; }
+            catch (Exception ex) { Log("clipboard copy text: " + ex.Message); }
+            finally
+            {
+                Interlocked.Exchange(ref suppressClipTicks, DateTime.UtcNow.AddSeconds(2.5).Ticks);
+                try { lastClipSeq = GetClipboardSequenceNumber(); } catch { }
+            }
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.IsBackground = true;
+        t.Start();
+        t.Join(4000);
+        return ok;
+    }
+
+    static bool CopyClipsToClipboard(List<int> ids, out int texts, out int images, out string error)
+    {
+        texts = 0; images = 0; error = null;
+        List<VxClip> sel = new List<VxClip>();
+        lock (clipLock) { foreach (int id in ids) { foreach (VxClip c in clips) if (c.Id == id) { sel.Add(c); break; } } }
+        if (sel.Count == 0) { error = "No clipboard items selected."; return false; }
+        if (sel.Count == 1 && sel[0].Kind == "image")
+        {
+            if (!SetClipboardFromItem(sel[0].Id)) { error = "Could not copy this image back to the Windows clipboard."; return false; }
+            images = 1;
+            return true;
+        }
+        StringBuilder sb = new StringBuilder();
+        foreach (VxClip c in sel)
+        {
+            if (c.Kind == "image") { images++; continue; }
+            string full = ClipFullPath(c);
+            if (!File.Exists(full)) continue;
+            string tx = File.ReadAllText(full, Encoding.UTF8);
+            if (sb.Length > 0) sb.Append("\r\n\r\n");
+            sb.Append(tx);
+            texts++;
+        }
+        if (sb.Length == 0) { error = "Only images were selected - select one image at a time to copy it back."; return false; }
+        if (!SetClipboardText(sb.ToString())) { error = "Could not write to the Windows clipboard."; return false; }
+        return true;
+    }
+
+    static string BuildEventsJson()
+    {
+        StringBuilder sb = new StringBuilder(8192);
+        lock (stateLock)
+        {
+            sb.Append("{\"events\":[");
+            for (int i = 0; i < events.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                VxEvent ev = events[i];
+                sb.Append("{\"id\":").Append(ev.Id).Append(",\"ts\":").Append(Fmt(ev.Ts)).Append(",\"kind\":").Append(JStr(ev.Kind)).Append(",\"detail\":").Append(JStr(ev.Detail)).Append('}');
+            }
+            sb.Append("]}");
+        }
+        return sb.ToString();
+    }
+
     static string BuildClipsJson(string day, string kind, string q)
     {
         StringBuilder sb = new StringBuilder(16384);
@@ -1863,6 +1996,21 @@ public static class VxLauncher
         return "";
     }
 
+    static List<int> ParseIds(string csv, string single)
+    {
+        List<int> ids = new List<int>();
+        if (!string.IsNullOrEmpty(csv))
+        {
+            foreach (string part in csv.Split(','))
+            {
+                int v; if (int.TryParse(part.Trim(), out v) && v > 0 && !ids.Contains(v)) ids.Add(v);
+            }
+        }
+        int one;
+        if (ids.Count == 0 && int.TryParse((single ?? "").Trim(), out one) && one > 0) ids.Add(one);
+        return ids;
+    }
+
     static string CookieToken(Dictionary<string, string> headers)
     {
         string cookie;
@@ -2092,6 +2240,11 @@ public static class VxLauncher
                 SendJson(ns, 200, json, null);
                 return;
             }
+            if (method == "GET" && path == "/api/events")
+            {
+                SendJson(ns, 200, BuildEventsJson(), null);
+                return;
+            }
             // ---- clipboard history (day-wise) ----
             if (method == "GET" && path == "/api/clips")
             {
@@ -2123,18 +2276,27 @@ public static class VxLauncher
             if (method == "POST" && path == "/api/clips/delete")
             {
                 Dictionary<string, string> form = ParseQuery(bodyText);
-                int cid;
-                if (!int.TryParse(Q(form, "id"), out cid)) { SendJson(ns, 400, "{\"error\":\"Bad clip id\"}", null); return; }
-                string toDelete = null;
+                List<int> ids = ParseIds(Q(form, "ids"), Q(form, "id"));
+                if (ids.Count == 0) { SendJson(ns, 400, "{\"error\":\"Bad clip id\"}", null); return; }
+                int removed = 0;
                 lock (clipLock)
                 {
-                    for (int i = 0; i < clips.Count; i++) if (clips[i].Id == cid) { toDelete = ClipFullPath(clips[i]); clips.RemoveAt(i); break; }
+                    for (int k = 0; k < ids.Count; k++)
+                    {
+                        for (int i = 0; i < clips.Count; i++)
+                        {
+                            if (clips[i].Id == ids[k])
+                            {
+                                try { string fp = ClipFullPath(clips[i]); if (File.Exists(fp)) File.Delete(fp); } catch { }
+                                clips.RemoveAt(i); removed++; break;
+                            }
+                        }
+                    }
                 }
-                if (toDelete == null) { SendJson(ns, 404, "{\"error\":\"Clipboard item not found\"}", null); return; }
-                try { if (File.Exists(toDelete)) File.Delete(toDelete); } catch { }
+                if (removed == 0) { SendJson(ns, 404, "{\"error\":\"Clipboard item not found\"}", null); return; }
                 SaveClipsNow();
                 revision++;
-                SendJson(ns, 200, "{\"ok\":true}", null);
+                SendJson(ns, 200, "{\"ok\":true,\"removed\":" + removed + "}", null);
                 return;
             }
             if (method == "POST" && path == "/api/clips/clear")
@@ -2161,11 +2323,42 @@ public static class VxLauncher
             if (method == "POST" && path == "/api/clips/copy")
             {
                 Dictionary<string, string> form = ParseQuery(bodyText);
-                int cid;
-                if (!int.TryParse(Q(form, "id"), out cid)) { SendJson(ns, 400, "{\"error\":\"Bad clip id\"}", null); return; }
-                bool ok = SetClipboardFromItem(cid);
-                if (!ok) { SendJson(ns, 400, "{\"error\":\"Could not copy this item back to the Windows clipboard.\"}", null); return; }
-                SendJson(ns, 200, "{\"ok\":true}", null);
+                List<int> ids = ParseIds(Q(form, "ids"), Q(form, "id"));
+                if (ids.Count == 0) { SendJson(ns, 400, "{\"error\":\"No clipboard items selected.\"}", null); return; }
+                int texts, images; string err;
+                if (!CopyClipsToClipboard(ids, out texts, out images, out err)) { SendJson(ns, 400, "{\"error\":" + JStr(err ?? "Copy failed.") + "}", null); return; }
+                SendJson(ns, 200, "{\"ok\":true,\"texts\":" + texts + ",\"images\":" + images + "}", null);
+                return;
+            }
+            if (method == "POST" && path == "/api/events/delete")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                bool all = Q(form, "all") == "1";
+                int removed = DeleteEvents(ParseIds(Q(form, "ids"), ""), all);
+                SendJson(ns, 200, "{\"ok\":true,\"removed\":" + removed + "}", null);
+                return;
+            }
+            if (method == "POST" && path == "/api/restore-many")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                string sid = Q(form, "source");
+                string[] rels = Q(form, "rels").Split(new string[] { "\n" }, StringSplitOptions.RemoveEmptyEntries);
+                VxSource chk; lock (stateLock) { sources.TryGetValue(sid, out chk); }
+                if (chk == null) { SendJson(ns, 404, "{\"error\":\"Source not found.\"}", null); return; }
+                int rOk = 0, rFail = 0, rFallback = 0; long rBytes = 0;
+                List<string> rErrs = new List<string>();
+                foreach (string raw in rels)
+                {
+                    string rel = raw.Trim(); if (rel.Length == 0) continue;
+                    string rpath, err; bool orig; long bytes;
+                    if (RestoreOneFileCore(sid, rel, out rpath, out orig, out bytes, out err)) { rOk++; rBytes += bytes; if (!orig) rFallback++; }
+                    else { rFail++; if (rErrs.Count < 5) rErrs.Add(rel + ": " + err); }
+                }
+                StringBuilder rj = new StringBuilder();
+                rj.Append("{\"ok\":true,\"restored\":").Append(rOk).Append(",\"failed\":").Append(rFail).Append(",\"restored_bytes\":").Append(rBytes).Append(",\"fallback\":").Append(rFallback).Append(",\"errors\":[");
+                for (int i = 0; i < rErrs.Count; i++) { if (i > 0) rj.Append(','); rj.Append(JStr(rErrs[i])); }
+                rj.Append("]}");
+                SendJson(ns, 200, rj.ToString(), null);
                 return;
             }
             if (method == "POST" && path == "/api/folders/add")
@@ -2265,6 +2458,7 @@ public static class VxLauncher
         stopFlagFile = Path.Combine(dataDir, "stop.flag");
         clipsDir = Path.Combine(dataDir, "clips");
         clipsFile = Path.Combine(dataDir, "clips.txt");
+        eventsFile = Path.Combine(dataDir, "events.txt");
         Directory.CreateDirectory(chunksDir);
         Directory.CreateDirectory(clipsDir);
         try
@@ -2287,6 +2481,7 @@ public static class VxLauncher
         LoadConfig();
         LoadIndex();
         LoadClips();
+        LoadEvents();
         foreach (string wf in new List<string>(watchedFolders))
         {
             if (Directory.Exists(wf)) EnsureFolderSource(wf, false);

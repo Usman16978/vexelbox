@@ -7,6 +7,8 @@ RECOVERY_HTML = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VexelShadowCore — Recovery Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#FFFFFF;--card:#F8FAFC;--border:#E2E8F0;--ink:#0F172A;--muted:#64748B;--soft:#94A3B8;--green:#16A34A;--green-bg:#F0FDF4;--amber:#D97706;--amber-bg:#FFFBEB;--red:#DC2626;--blue:#2563EB;--blue-bg:#EFF6FF}
 *{box-sizing:border-box}
@@ -123,43 +125,68 @@ table.tree tr:hover td{background:#F8FAFC}
 .thumb{max-width:100%;border-radius:10px;border:1px solid #E2E8F0;background:#fff;display:block;margin:0 auto 12px}
 .ver-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #F1F5F9;flex-wrap:wrap}
 .ver-row:last-child{border-bottom:0}
-/* ---- advanced palette + polish (v2) ---- */
-body{background:#F5F7FB;background-image:radial-gradient(1100px 420px at 8% -10%,rgba(37,99,235,.10),transparent 60%),radial-gradient(900px 380px at 100% -20%,rgba(124,58,237,.08),transparent 55%);background-attachment:fixed;-webkit-font-smoothing:antialiased}
-.topbar{background:rgba(255,255,255,.86);backdrop-filter:blur(14px);border-bottom:1px solid #E2E8F0}
-.logo{background:linear-gradient(140deg,#1E293B 0%,#0F172A 45%,#1D4ED8 135%);box-shadow:0 6px 16px rgba(29,78,216,.28);width:38px;height:38px;border-radius:12px}
-.btn{box-shadow:0 1px 2px rgba(15,23,42,.05);display:inline-flex;align-items:center;gap:5px;text-decoration:none}
-.btn:hover{transform:translateY(-1px)}
-.btn.primary{background:#0F172A;border-color:#0F172A;box-shadow:0 4px 12px rgba(15,23,42,.2)}
-.btn.primary:hover{background:#1E293B}
-.btn.green{background:linear-gradient(135deg,#059669,#0D9488);border-color:transparent;box-shadow:0 6px 16px rgba(5,150,105,.26)}
-.btn.green:hover{filter:brightness(1.05);background:linear-gradient(135deg,#059669,#0D9488)}
+/* ---- VexelBox theme: paper + ink + red accent (v3) ---- */
+body{background:#F5F0E6;background-image:radial-gradient(rgba(20,20,19,.075) 1px,transparent 1px);background-size:18px 18px;font-family:"Space Grotesk","Segoe UI",system-ui,sans-serif;color:#141413;-webkit-font-smoothing:antialiased}
+.topbar{background:#FFFFFF;border-bottom:2px solid #141413}
+.logo{background:#FFFFFF;color:#141413;border:2px solid #141413;box-shadow:1.5px 1.5px 0 #141413;border-radius:11px;width:40px;height:40px}
+.brand b{font-family:Anton,Impact,'Arial Narrow Bold',sans-serif;font-weight:400;letter-spacing:.02em;font-size:19px}
+.brand small{color:#6B6862}
+.btn{border:1.5px solid #141413;background:#FFFFFF;color:#141413;border-radius:10px;box-shadow:1.5px 1.5px 0 #141413;font-weight:700;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+.btn:hover{background:#FFFFFF;transform:translate(-1px,-1px);box-shadow:2px 2px 0 #141413;border-color:#141413}
+.btn:active{transform:translate(1px,1px);box-shadow:none}
+.btn.primary{background:#141413;color:#F5F0E6;border-color:#141413}
+.btn.primary:hover{background:#141413}
+.btn.green{background:#1F7A6B;color:#fff;border-color:#141413}
+.btn.green:hover{background:#1F7A6B;filter:none}
 .btn.ghost{background:#FFFFFF}
-input[type=text]:focus,input[type=password]:focus,input[type=search]:focus,select:focus{border-color:#2563EB;box-shadow:0 0 0 4px rgba(37,99,235,.12)}
-.panel{background:#FFFFFF;box-shadow:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04)}
-.panel h3{font-weight:750;display:flex;align-items:center;gap:6px}
-.stat{background:#FFFFFF;box-shadow:0 1px 2px rgba(15,23,42,.05);border-left:4px solid #2563EB;transition:.18s}
-.stat:nth-child(2){border-left-color:#7C3AED}.stat:nth-child(3){border-left-color:#059669}.stat:nth-child(4){border-left-color:#0D9488}.stat:nth-child(5){border-left-color:#D97706}.stat:nth-child(6){border-left-color:#64748B}
-.stat:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(15,23,42,.08);border-color:#CBD5E1}
-.savedbar{background:linear-gradient(120deg,#FFFFFF 0%,#F0FDF4 60%,#ECFEFF 100%);box-shadow:0 1px 2px rgba(15,23,42,.05)}
-.progress i{background:linear-gradient(90deg,#059669,#14B8A6);border-radius:999px}
-.progress i.proxy{background:linear-gradient(90deg,#F59E0B,#F97316)}
-.src{border-radius:13px;transition:.16s}
-.src:hover{transform:translateY(-1px);box-shadow:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04)}
-.src.on{border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.13);background:linear-gradient(180deg,#FFFFFF,#F8FBFF)}
-.chip{font-weight:650}
-.tabs{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:11px;padding:3px}
-.tabs button{border-radius:8px}
-.tabs button.on{background:#0F172A;box-shadow:0 3px 8px rgba(15,23,42,.2)}
-.tree-wrap{border-radius:14px}
-table.tree th{background:#F8FAFC;padding:10px 12px;font-weight:700}
-table.tree td{padding:8px 12px}
-.pill-btn{box-shadow:0 1px 2px rgba(15,23,42,.05);transition:.15s}
-.pill-btn:hover{transform:translateY(-1px)}
-.login-wrap{background:radial-gradient(900px 480px at 15% 0%,rgba(37,99,235,.16),transparent 60%),radial-gradient(800px 460px at 100% 100%,rgba(124,58,237,.14),transparent 55%),linear-gradient(180deg,#F8FAFC,#EEF2F7)}
-.login-card{background:rgba(255,255,255,.94);border-radius:24px;box-shadow:0 24px 60px rgba(15,23,42,.14);backdrop-filter:blur(10px)}
-.login-card .big-logo{background:linear-gradient(140deg,#1E293B 0%,#0F172A 45%,#1D4ED8 140%);box-shadow:0 10px 24px rgba(29,78,216,.3);width:54px;height:54px;border-radius:16px;font-size:20px}
-.modal-back{background:rgba(15,23,42,.42);backdrop-filter:blur(4px)}
-.modal{border-radius:20px;box-shadow:0 24px 60px rgba(15,23,42,.14)}
+.btn:disabled{opacity:.45}
+input[type=text],input[type=password],input[type=search],select{border:1.5px solid rgba(20,20,19,.18);border-radius:10px;font-family:inherit;font-weight:500;background:#FFFFFF;color:#141413}
+input:focus,select:focus{border-color:#141413;box-shadow:3px 3px 0 rgba(224,64,42,.28)}
+.panel{background:#FFFFFF;border:1.5px solid rgba(20,20,19,.16);border-radius:16px;box-shadow:0 10px 28px rgba(20,20,19,.06)}
+.panel h3{color:#6B6862;letter-spacing:.12em;font-weight:700;display:flex;align-items:center;gap:6px}
+.stat{background:#FFFFFF;border:1.5px solid rgba(20,20,19,.16);border-left:5px solid #E0402A;border-radius:14px;box-shadow:0 10px 28px rgba(20,20,19,.06);transition:.16s}
+.stat:nth-child(2){border-left-color:#1F7A6B}.stat:nth-child(3){border-left-color:#F0B429}.stat:nth-child(4){border-left-color:#E0402A}.stat:nth-child(5){border-left-color:#F0B429}.stat:nth-child(6){border-left-color:#141413}
+.stat:hover{transform:translate(-1px,-2px);box-shadow:3px 4px 0 #141413;border-color:#141413}
+.stat .k{color:#6B6862;letter-spacing:.09em}
+.stat .v{font-family:Anton,Impact,'Arial Narrow Bold',sans-serif;font-weight:400;letter-spacing:.01em}
+.stat .s{color:#6B6862}
+.savedbar{background:linear-gradient(120deg,#FFFFFF 0%,#FFF6DC 55%,#E8F5F1 100%);border:1.5px solid #141413;border-radius:16px;box-shadow:1.5px 1.5px 0 #141413}
+.savedbar .big{font-weight:700}
+.progress{border:1.5px solid #141413;background:#E2E0DA}
+.progress i{background:repeating-linear-gradient(135deg,#1F7A6B 0 8px,#2C9482 8px 16px);border-radius:999px}
+.progress i.proxy{background:repeating-linear-gradient(135deg,#F0B429 0 8px,#E0402A 8px 16px)}
+.src{background:#FBF8F1;border:1.5px solid rgba(20,20,19,.16);border-radius:13px}
+.src:hover{border-color:#141413;transform:translate(-1px,-1px);box-shadow:1.5px 1.5px 0 #141413}
+.src.on{border-color:#141413;background:#FFFFFF;box-shadow:2px 2px 0 #141413}
+.src .path{color:#6B6862}
+.chip{border:1.5px solid rgba(20,20,19,.16);background:#F7F7F5;color:#33312D;font-weight:700}
+.chip.green{background:#E8F5F1;border-color:#A9DAD0;color:#155E52}
+.chip.amber{background:#FFF6DC;border-color:#F3D992;color:#7A5600}
+.chip.blue{background:#F7F7F5;border-color:rgba(20,20,19,.16);color:#141413}
+.chip.red{background:#FDECE8;border-color:#F1C1BA;color:#B8301D}
+.tabs{background:#F7F7F5;border:1.5px solid rgba(20,20,19,.16);border-radius:11px;padding:3px}
+.tabs button{border-radius:8px;font-weight:700}
+.tabs button.on{background:#141413;color:#F5F0E6;box-shadow:1.5px 1.5px 0 #E0402A}
+.tree-wrap{border:1.5px solid rgba(20,20,19,.16);border-radius:14px}
+table.tree th{background:#F7F7F5;border-bottom:1.5px solid rgba(20,20,19,.16);letter-spacing:.09em;padding:10px 12px;font-weight:700;color:#6B6862}
+table.tree td{padding:8px 12px;border-bottom:1px solid #E2E0DA}
+table.tree tbody tr:hover td{background:#FBF8F1}
+.pill-btn{border:1.5px solid rgba(20,20,19,.16);border-radius:8px;font-weight:700;box-shadow:none;background:#FFFFFF;color:#141413}
+.pill-btn:hover{border-color:#141413;transform:translate(-1px,-1px);box-shadow:1.5px 1.5px 0 #141413;background:#FFFFFF}
+.pill-btn.green{background:#1F7A6B;border-color:#141413;color:#fff}
+.login-wrap{background:#F5F0E6;background-image:radial-gradient(rgba(20,20,19,.08) 1px,transparent 1px),radial-gradient(720px 420px at 12% 4%,rgba(224,64,42,.16),transparent 60%),radial-gradient(700px 420px at 92% 96%,rgba(240,180,41,.22),transparent 58%);background-size:18px 18px,auto,auto}
+.login-card{background:#FFFFFF;border:2px solid #141413;border-radius:22px;box-shadow:6px 6px 0 #141413}
+.login-card .big-logo{background:#FFFFFF;color:#141413;border:2px solid #141413;box-shadow:2px 2px 0 #141413;border-radius:15px;width:56px;height:56px;font-family:Anton,Impact,'Arial Narrow Bold',sans-serif;font-weight:400;font-size:20px}
+.login-card h1{font-family:Anton,Impact,'Arial Narrow Bold',sans-serif;font-weight:400;font-size:28px;letter-spacing:.02em}
+.login-card p{color:#6B6862}
+.login-card .btn.primary{background:#E0402A;border-color:#141413;color:#fff;font-weight:700}
+.login-card .btn{width:100%}
+.modal-back{background:rgba(20,20,19,.5)}
+.modal{border:2px solid #141413;border-radius:18px;box-shadow:6px 6px 0 #141413}
+.modal-head h3{font-family:Anton,Impact,'Arial Narrow Bold',sans-serif;font-weight:400;font-size:21px}
+.folder-item{background:#FBF8F1;border:1.5px solid rgba(20,20,19,.16)}
+.folder-item .btn{padding:7px 10px}
+.ico.folder{background:#FFFBEB;color:#B45309}
 </style>
 </head>
 <body>

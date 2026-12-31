@@ -64,50 +64,59 @@ manifest.json fields:
   sizeBytes  installer sizes for the download cards and self-update verification
   sha256     SHA-256 hashes verified by the in-app updater before install
 
-VexelShadowCore - v1.0.0 - 2026-12-31
-=====================================
+VexelShadowCore - v1.0.0 - 2026-12-31 (rev 2)
+=============================================
 
-A) 1-Click Copy Launcher (recommended - no .exe download required)
-------------------------------------------------------------------
-VexelShadow.bat  - tiny bootstrap (~1.7 KB). First run downloads VexelShadow.ps1 from
+A) 1-Click Launcher (recommended - no .exe download required)
+--------------------------------------------------------------
+VexelShadow.bat  - tiny bootstrap (~2 KB). First run downloads VexelShadow.ps1 from
                    vexelbox.vercel.app, installs the engine under
                    %LOCALAPPDATA%\VexelShadowCore\launcher, creates Startup + Start Menu
-                   shortcuts, then starts the hidden engine. Later runs open the portal.
-                   Run "VexelShadow.bat --update" to refresh the engine from the site.
-VexelShadow.ps1  - full self-contained payload (~185 KB, ASCII, zero dependencies,
+                   shortcuts, registers the vexelshadow:// URL protocol (HKCU) and starts
+                   the hidden engine; the Recovery Portal opens automatically on launch.
+                   Later runs open the portal instantly. "VexelShadow.bat --stop" stops
+                   the background engine; "--update" refreshes the engine from the site.
+VexelShadow.ps1  - full self-contained payload (~209 KB, ASCII, zero dependencies,
                    Windows 10/11 + built-in PowerShell 5.1 / .NET Framework). Can also be
                    run directly: powershell -ExecutionPolicy Bypass -File .\VexelShadow.ps1
-                   (writes the local engine files, installs shortcuts, starts hidden engine).
+                   (writes the local engine files, installs shortcuts + vexelshadow://
+                   protocol, writes open.flag and starts the hidden engine so the portal
+                   opens on every launch).
 
-Hotkey: Ctrl + Alt + S (or Start Menu "VexelShadowCore", or run VexelShadow.bat again).
+Open portal: automatic on launch; later Ctrl + Alt + S, vexelshadow://open, Start Menu
+"VexelShadowCore", or run VexelShadow.bat again. Quit: portal -> Background Service ->
+Quit engine, or VexelShadow.bat --stop.
 Vault:  %LOCALAPPDATA%\VexelShadowCore\launcher  (index.txt, config.txt, auth.txt,
-        chunks\xx\<sha256>.chk, clips\<YYYY-MM-DD>\*, clips.txt, engine.cs, engine.ps1,
-        open.ps1, VexelShadow.ps1, launcher.log; override base with VEXELSHADOW_DATA)
+        chunks\xx\<sha256>.chk, clips\<YYYY-MM-DD>\*, clips.txt, events.txt, engine.cs,
+        engine.ps1, open.ps1, VexelShadow.ps1, launcher.log; override base with VEXELSHADOW_DATA)
 
 Engine features (engine.cs, compiled in-memory by Add-Type):
   - WM_DEVICECHANGE hidden-window drive arrival listener + 2 s polling fallback
     (USB/removable + non-system fixed drives; C: skipped; System Volume Information skipped)
   - Incremental shadowing in 1 MB content-addressed chunks (SHA-256), ZIP/Deflate
     compressed, deduplicated across files and drives
-  - Watched folders (2 s polling): every create/edit becomes a new version;
-    deleted files leave the live tree and wait in the portal's Deleted filter where they
-    can be restored to their original path (or the restore folder if the root is offline),
-    downloaded, or restored in bulk via "Restore All Deleted"
-  - Clipboard History: monitors the Windows clipboard; saves copied text, images and file
-    lists day-wise under launcher\clips\<YYYY-MM-DD>\ with descriptive auto names; portal
-    view supports day filter, Text/Images/Files filter, search, custom rename (empty resets),
-    copy back to the clipboard, download, delete item and clear a day. Copy-backs are not
-    re-captured. Local only - nothing leaves the PC.
-  - Stealth hotkey Ctrl+Alt+S (RegisterHotKey) opens the pure-white Recovery Portal on
-    127.0.0.1:47890; first run opens it once for Master Password setup; PBKDF2-SHA1
-    (120k iterations) Master Password, HttpOnly SameSite=Strict session cookie, rate limit
-  - Portal UI: advanced light palette with SVG icons (blue full shadow, amber pending/proxy,
-    violet clipboard/images, red deleted, teal savings), Shadow Vault + Clipboard History
-    views, stats, savings bar, version history, 1-click restore, stop engine
-  - Single instance: a second launch asks the running engine to open the portal
+  - Watched folders (2 s polling): every create/edit becomes a new version; deleted files
+    leave the live tree and wait in the portal's Deleted filter. Per-row Restore (original
+    path, or restore folder when the root is offline), checkboxes + Select all shown +
+    Restore selected (restore-many), Restore All Deleted, Download, version history.
+  - Clipboard History: saves copied text, images and file lists day-wise under
+    launcher\clips\<YYYY-MM-DD>\ with descriptive auto names. Portal: day filter,
+    Text/Images/Files filter, search, per-item tick boxes + Select all shown, Copy selected
+    (joins text items / single image), Delete selected (batch), Copy / Rename (empty resets)
+    / Download / Delete per item, Clear selected day. Copy-backs are not re-captured.
+  - Activity log: persisted in launcher\events.txt (ids, up to 500). "All activity" modal
+    with Select all, Clear selected and Clear all.
+  - Stealth hotkey Ctrl+Alt+S (RegisterHotKey) opens the Recovery Portal on 127.0.0.1:47890;
+    PBKDF2-SHA1 (120k iterations) Master Password, HttpOnly SameSite=Strict cookie, rate limit.
+  - Portal UI: VexelBox theme - warm paper background with dot grid, white cards with ink
+    outlines + hard offset shadows, Anton display numerals + Space Grotesk body, accent red
+    #E0402A, gold #F0B429, teal #1F7A6B, ink #141413, crisp SVG stroke icons. Views: Shadow
+    Vault (stats, sources, watched folders, recent + all activity, engine panel) and
+    Clipboard History. Quit engine lives in the sidebar Background Service panel.
+  - Single instance: a second launch asks the running engine to open the portal.
 
 Source + tests: shadow-core-app/launcher/  (engine.cs, portal.html, payload.ps1.tpl,
-  bat_bootstrap.tpl, build_launcher.py, test_launcher.py -> 149-check end-to-end suite)
+  bat_bootstrap.tpl, build_launcher.py, test_launcher.py -> 165-check end-to-end suite)
 Served at:
   https://vexelbox.vercel.app/downloads/VexelShadow.bat
   https://vexelbox.vercel.app/downloads/VexelShadow.ps1
@@ -116,12 +125,12 @@ Product page: https://vexelbox.vercel.app/shadow-core
 B) Advanced Standalone Executable
 ---------------------------------
 VexelShadowCore.exe - portable single-file full build (no installer, no admin, no console).
-Version 1.0.0, 36,147,911 bytes (34.5 MB).
-SHA-256: 713C4F7F202397827088EE12159B5A0D8741EA076EF2188181DE694B74B8965B
+Version 1.0.0, 36,148,324 bytes (34.5 MB).
+SHA-256: 901BBF719D36166D8B364E2D03D3A37EA10A3BA3134EF15571937593722BE72D
 Hotkey: Ctrl + Alt + S. Adds encrypted Tier-1 Shadow Blueprint (AES-256-GCM, DPAPI key),
 FastCDC + Zstandard dedup, Smart Shadow Proxy (<2 MB) for huge videos/ISOs and background
-streaming. Separate vault under %LOCALAPPDATA%\VexelShadowCore\vault. No clipboard history.
-Served at: https://vexelbox.vercel.app/downloads/VexelShadowCore.exe
+streaming. Separate vault under %LOCALAPPDATA%\VexelShadowCore\vault. Same VexelBox portal
+theme; no clipboard history. Served at: https://vexelbox.vercel.app/downloads/VexelShadowCore.exe
 Metadata: shadow-core-manifest.json (version, windows, sizeBytes, sha256)
 
 SmartScreen: these builds are unsigned. If Windows warns, choose More info -> Run anyway,

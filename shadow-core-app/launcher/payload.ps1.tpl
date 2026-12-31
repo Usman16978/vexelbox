@@ -38,12 +38,13 @@ if (Test-Path $flag) {
 '@
     [IO.File]::WriteAllText($vxOpen, $vxOpenCode, $vxUtf8)
 
+    $vxPs = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    if (-not (Test-Path $vxPs)) { $vxPs = 'powershell.exe' }
+
     # Permanent install for the current Windows user: start with Windows + Start Menu quick-open shortcut.
     # (VX_NO_SHORTCUTS=1 skips this; VX_SHORTCUT_DIR redirects both folders - used by the test suite.)
     if ($env:VX_NO_SHORTCUTS -ne '1') {
         try {
-            $vxPs = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-            if (-not (Test-Path $vxPs)) { $vxPs = 'powershell.exe' }
             $vxStartupDir = if ($env:VX_SHORTCUT_DIR) { $env:VX_SHORTCUT_DIR } else { [Environment]::GetFolderPath('Startup') }
             $vxProgramsDir = if ($env:VX_SHORTCUT_DIR) { Join-Path $env:VX_SHORTCUT_DIR 'Programs' } else { [Environment]::GetFolderPath('Programs') }
             $vxShell = New-Object -ComObject WScript.Shell
@@ -70,7 +71,22 @@ if (Test-Path $flag) {
         } catch { Write-VxLog ('shortcut install: ' + $_.Exception.Message) }
     }
 
-    # Start (or wake) the hidden engine. A second launch only asks the running engine to open the portal.
+    # Register the vexelshadow:// portal opener for this Windows user (HKCU only, no admin; tests use VX_REG_BASE).
+    if (-not ($env:VX_SHORTCUT_DIR -and -not $env:VX_REG_BASE)) {
+        try {
+            $vxRegBase = if ($env:VX_REG_BASE) { $env:VX_REG_BASE } else { 'HKCU:\Software\Classes' }
+            $vxKey = $vxRegBase + '\vexelshadow'
+            [void](New-Item -Path $vxKey -Force)
+            Set-ItemProperty -Path $vxKey -Name '(default)' -Value 'URL:VexelShadowCore Portal'
+            [void](New-ItemProperty -Path $vxKey -Name 'URL Protocol' -Value '' -PropertyType String -Force)
+            [void](New-Item -Path ($vxKey + '\shell\open\command') -Force)
+            $vxCmd = '"' + $vxPs + '" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $vxOpen + '" "%1"'
+            Set-ItemProperty -Path ($vxKey + '\shell\open\command') -Name '(default)' -Value $vxCmd
+        } catch { Write-VxLog ('protocol register: ' + $_.Exception.Message) }
+    }
+
+    # Always open the portal after a user-triggered launch (the Startup shortcut runs engine.ps1 directly, without this flag).
+    try { [IO.File]::WriteAllText((Join-Path $VxDir 'open.flag'), 'open') } catch { }
     Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-STA','-File', ('"' + $vxBoot + '"')) | Out-Null
 } catch {
     Write-Host ('VexelShadow launcher could not start: ' + $_.Exception.Message)

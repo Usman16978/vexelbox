@@ -9,6 +9,7 @@ set "VX_DIR=%LOCALAPPDATA%\VexelShadowCore\launcher"
 if defined VEXELSHADOW_DATA set "VX_DIR=%VEXELSHADOW_DATA%\launcher"
 if not exist "%VX_DIR%" mkdir "%VX_DIR%" >nul 2>nul
 set "VX_PS1=%VX_DIR%\VexelShadow.ps1"
+if /i "%~1"=="--stop" goto stop_engine
 if /i "%~1"=="--update" if exist "%VX_PS1%" del /f /q "%VX_PS1%" >nul 2>nul
 if exist "%VX_PS1%" goto have_ps1
 set "VX_URL=https://vexelbox.vercel.app/downloads/VexelShadow.ps1?v=1.0.0"
@@ -22,6 +23,16 @@ start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -
 exit /b 0
 :install
 start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%VX_PS1%"
+exit /b 0
+:stop_engine
+if exist "%VX_PS1%" (
+  echo stop>"%VX_DIR%\stop.flag"
+  ping -n 3 127.0.0.1 >nul
+  if exist "%VX_DIR%\stop.flag" del /f /q "%VX_DIR%\stop.flag" >nul 2>nul
+  echo VexelShadowCore background engine stopped.
+) else (
+  echo VexelShadowCore is not installed yet.
+)
 exit /b 0
 :fail
 echo.

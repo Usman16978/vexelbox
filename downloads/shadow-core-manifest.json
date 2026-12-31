@@ -6,9 +6,9 @@
   "windows": "VexelShadowCore.exe",
   "minWindows": "Windows 10 / 11 64-bit",
   "sizeBytes": {
-    "windows": 36147911
+    "windows": 36148324
   },
   "sha256": {
-    "windows": "713C4F7F202397827088EE12159B5A0D8741EA076EF2188181DE694B74B8965B"
+    "windows": "901BBF719D36166D8B364E2D03D3A37EA10A3BA3134EF15571937593722BE72D"
   }
 }
