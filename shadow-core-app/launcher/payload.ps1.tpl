@@ -3,6 +3,7 @@
 # Run directly (downloaded as VexelShadow.ps1, saved as .ps1, or pasted into PowerShell):
 # writes the local engine files, installs Windows startup + Start Menu shortcuts, then starts the hidden engine.
 $ErrorActionPreference = 'Stop'
+$VxPayloadVer = '2026-12-31.8'
 $VxSrc = @'
 {{ENGINE_CS}}
 '@
@@ -13,6 +14,7 @@ try { [void][IO.Directory]::CreateDirectory($VxDir) } catch { }
 function Write-VxLog([string]$m) { try { [IO.File]::AppendAllText((Join-Path $VxDir 'launcher.log'), ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $m + [Environment]::NewLine)) } catch { } }
 
 try {
+    try { [IO.File]::WriteAllText((Join-Path $VxDir 'ps1.version'), ($VxPayloadVer + [Environment]::NewLine), [Text.Encoding]::ASCII) } catch { }
     $vxUtf8 = New-Object System.Text.UTF8Encoding($false)
     $vxCs = Join-Path $VxDir 'engine.cs'
     $vxBoot = Join-Path $VxDir 'engine.ps1'
@@ -32,7 +34,16 @@ try { [IO.File]::WriteAllText($flag, 'open') } catch { }
 Start-Sleep -Milliseconds 1300
 if (Test-Path $flag) {
     try {
-        Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-STA','-File', ('"' + (Join-Path $vxDir 'engine.ps1') + '"')) | Out-Null
+        try {
+            $vxPsi = New-Object System.Diagnostics.ProcessStartInfo
+            $vxPsi.FileName = 'powershell.exe'
+            $vxPsi.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -File "' + (Join-Path $vxDir 'engine.ps1') + '"'
+            $vxPsi.UseShellExecute = $false
+            $vxPsi.CreateNoWindow = $true
+            $vxPsi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+            [void]$vxPsi.EnvironmentVariables.Remove('VX_NO_BROWSER')
+            [void][System.Diagnostics.Process]::Start($vxPsi)
+        } catch { }
     } catch { }
 }
 '@
@@ -86,18 +97,36 @@ if (Test-Path $flag) {
     }
 
     # If an OLDER engine instance from a previous install is still running, ask it to exit gracefully
-    # (stop.flag) so the freshly written engine/files take over. Polls until the flag is consumed or 1.6 s pass.
+    # (stop.flag) and wait for its process(es) to actually exit so the fresh engine takes over cleanly.
     try {
         $vxStop = Join-Path $VxDir 'stop.flag'
         [IO.File]::WriteAllText($vxStop, 'stop')
+        $vxBootNorm = $vxBoot.ToLowerInvariant()
         $vxWaited = 0
-        while ((Test-Path $vxStop) -and $vxWaited -lt 1600) { Start-Sleep -Milliseconds 150; $vxWaited += 150 }
-        if (Test-Path $vxStop) { Remove-Item $vxStop -Force -ErrorAction SilentlyContinue } else { Start-Sleep -Milliseconds 700 }
+        while ($vxWaited -lt 12000) {
+            $vxAlive = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object {
+                $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.ToLowerInvariant().Contains($vxBootNorm) -and -not $_.CommandLine.Contains('Get-CimInstance')
+            })
+            if ($vxAlive.Count -eq 0 -and -not (Test-Path $vxStop)) { break }
+            Start-Sleep -Milliseconds 200
+            $vxWaited += 200
+        }
+        if (Test-Path $vxStop) { Remove-Item $vxStop -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Milliseconds 400
     } catch { }
 
     # Always open the portal after a user-triggered launch (the Startup shortcut runs engine.ps1 directly, without this flag).
     try { [IO.File]::WriteAllText((Join-Path $VxDir 'open.flag'), 'open') } catch { }
-    Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-STA','-File', ('"' + $vxBoot + '"')) | Out-Null
+    try {
+        $vxPsi2 = New-Object System.Diagnostics.ProcessStartInfo
+        $vxPsi2.FileName = 'powershell.exe'
+        $vxPsi2.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -File "' + $vxBoot + '"'
+        $vxPsi2.UseShellExecute = $false
+        $vxPsi2.CreateNoWindow = $true
+        $vxPsi2.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+        [void]$vxPsi2.EnvironmentVariables.Remove('VX_NO_BROWSER')
+        [void][System.Diagnostics.Process]::Start($vxPsi2)
+    } catch { }
 } catch {
     Write-Host ('VexelShadow launcher could not start: ' + $_.Exception.Message)
     exit 1

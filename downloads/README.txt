@@ -64,21 +64,23 @@ manifest.json fields:
   sizeBytes  installer sizes for the download cards and self-update verification
   sha256     SHA-256 hashes verified by the in-app updater before install
 
-VexelShadowCore - v1.0.0 - 2026-12-31 (rev 3)
+VexelShadowCore - v1.0.0 - 2026-12-31 (rev 4 / engine 2026-12-31.8)
 =============================================
 
 A) 1-Click Launcher (recommended - no .exe download required)
 --------------------------------------------------------------
-VexelShadow.bat  - tiny bootstrap (~3 KB). First run downloads VexelShadow.ps1 from
+VexelShadow.bat  - tiny bootstrap (~4 KB). First run downloads VexelShadow.ps1 from
                    vexelbox.vercel.app, installs the engine under
                    %LOCALAPPDATA%\VexelShadowCore\launcher, creates Startup + Start Menu
                    shortcuts, registers the vexelshadow:// URL protocol (HKCU) and starts
                    the hidden engine; the Recovery Portal opens automatically on launch.
                    A version stamp (ps1.version) makes the bat refresh an outdated local engine
-                   automatically when online; later runs open the portal instantly.
+                   automatically when online (and verifies the downloaded VxPayloadVer
+                   stamp so stale CDN-cached payloads are never stamped or run);
+                   later runs open the portal instantly.
                    "VexelShadow.bat --stop" stops the background engine; "--update" refreshes
                    the engine from the site.
-VexelShadow.ps1  - full self-contained payload (~287 KB served (292 KB CRLF source), ASCII, zero dependencies,
+VexelShadow.ps1  - full self-contained payload (see shadow-core-manifest.json for exact served size/SHA-256, ASCII, zero dependencies,
                    Windows 10/11 + built-in PowerShell 5.1 / .NET Framework). Can also be
                    run directly: powershell -ExecutionPolicy Bypass -File .\VexelShadow.ps1
                    (writes the local engine files, installs shortcuts + vexelshadow://
@@ -106,25 +108,29 @@ Engine features (engine.cs, compiled in-memory by Add-Type):
   - Restore Drive to USB / Folder: rebuilds the exact tree to any folder or connected drive,
     verifying every restored file with its full-file SHA-256 checksum (verified / mismatch
     counts returned). Restore skips lazy-indexed files that have no stored content yet.
-  - Zero-MB Lazy Copy-on-Write watched folders (2 s polling): adding a folder (10 GB coding
-    folder, Documents, Desktop...) only writes a tiny index (< 1 MB); existing untouched files
-    are NOT copied and consume 0 chunks. Content is captured and compressed only when a file
-    is about to be overwritten (e.g. Ctrl+S) or is deleted. Small text/code/config/doc files
-    (<= 256 KB, 48 MB RAM budget) keep a RAM-only pre-overwrite copy so the FIRST overwrite
-    stores the prior version + the new version, and deleted text files are rescued from RAM
-    (then Windows Recycle Bin, then stored snapshots). New files are index-only until changed.
+  - Recursive zero-MB watched folders (FileSystemWatcher + polling fallback): adding a folder
+    or preset watches ALL nested subfolders (incl. OneDrive reparse-tagged cloud folders; only
+    junctions/symlinks and OneDrive's internal cache folder are skipped). Subfolders appear in
+    a default-expanded tree with recursive file counts. Untouched files are 'Indexed (0 MB)'
+    (blue) and use 0 MB of vault chunks. 'Pending' (amber) is shown ONLY for files genuinely
+    queued for snapshot or failing (with visible error + automatic retry). A compressed
+    Deflate RAM safety buffer (16 MB text / 8 MB other per file, 192 MB RAM budget; cloud-only
+    placeholders never force-hydrated) captures the prior version on the first overwrite and
+    rescues deleted files; Recycle Bin $I (v1/v2) / $R rescue stages content safely before
+    snapshotting. Never-captured files (e.g. Shift+Deleted > RAM cap) show honestly as
+    'Not captured' in Deleted with only 'Delete forever' (no dead Restore).
   - Side-by-Side Line Diff viewer (/api/diff, LCS diff): prior vs current stored versions for
     text/code/config/document files, with version selectors in the History modal; binary and
     over-size files are reported cleanly. /api/versions lists stored versions; Download works
     per version.
   - 1-click Presets: Downloads, Documents, Desktop, Office Autosave (Word/Excel/PowerPoint
-    AppData + Office UnsavedFiles) and App Temp - toggle buttons in Watched Folders, same lazy
-    copy-on-write engine.
+    AppData + Office UnsavedFiles) and App Temp - toggle buttons in Watched Folders, resolving
+    real (incl. OneDrive-redirected) shell known folders; bare names like 'Documents' resolve too.
   - Deleted filter: deleted files leave the live tree and wait in Deleted with stored versions.
-    Every item has BOTH Restore (original path, or restore folder if the root is offline) and
-    Delete forever (permanent vault purge; frees unreferenced chunks; live files protected).
-    Multi-select: Restore selected, Delete selected, Restore All Deleted, Delete All Deleted,
-    Download, version history. Edit-before-delete versions are kept.
+    Captured items have Restore (original path, or restore folder if the root is offline),
+    Download, version history AND a separate Delete forever (permanent vault purge; frees
+    unreferenced chunks; live files protected). Multi-select: Restore selected, Delete selected,
+    Restore All Deleted (restores all recoverable and reports skipped uncaptured), Delete All Deleted.
   - Vault Storage Location & Retention settings: move vault to any drive/partition; optional
     auto-prune for old USB snapshot content - Never / 7 days / 30 days (or Run cleanup now).
     Expired drive versions are released and unreferenced chunks freed, while the searchable
@@ -154,7 +160,7 @@ Engine features (engine.cs, compiled in-memory by Add-Type):
   - Single instance: a second launch asks the running engine to open the portal.
 
 Source + tests: shadow-core-app/launcher/  (engine.cs, portal.html, payload.ps1.tpl,
-  bat_bootstrap.tpl, build_launcher.py, test_launcher.py -> 237-check end-to-end suite)
+  bat_bootstrap.tpl, build_launcher.py, test_launcher.py -> automated end-to-end suite)
 Served at:
   https://vexelbox.vercel.app/downloads/VexelShadow.bat
   https://vexelbox.vercel.app/downloads/VexelShadow.ps1

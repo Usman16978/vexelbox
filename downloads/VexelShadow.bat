@@ -6,7 +6,7 @@ rem Windows startup + Start Menu shortcuts + vexelshadow:// protocol, then start
 rem and opens the Recovery Portal automatically.
 rem Later runs: instantly opens the Recovery Portal (hotkey: Ctrl+Alt+S).
 rem "VexelShadow.bat --update" refreshes the engine from the site; "--stop" stops the background engine.
-set "VX_VER=2026-12-31.7"
+set "VX_VER=2026-12-31.8"
 set "VX_DIR=%LOCALAPPDATA%\VexelShadowCore\launcher"
 if defined VEXELSHADOW_DATA set "VX_DIR=%VEXELSHADOW_DATA%\launcher"
 if not exist "%VX_DIR%" mkdir "%VX_DIR%" >nul 2>nul
@@ -21,12 +21,22 @@ set "VX_CUR="
 if exist "%VX_VERFILE%" set /p VX_CUR=<"%VX_VERFILE%"
 if exist "%VX_PS1%" if "%VX_CUR%"=="%VX_VER%" goto have_ps1
 rem New install or outdated engine: try to download the latest payload (falls back to the local copy when offline).
-set "VX_URL=https://vexelbox.vercel.app/downloads/VexelShadow.ps1?v=1.0.0"
+rem Refuses stale cached payloads that do not carry our exact VxPayloadVer stamp (no false ps1.version stamp).
+set "VX_PSMARK=VxPayloadVer = '2026-12-31.8'"
+set "VX_URL=https://vexelbox.vercel.app/downloads/VexelShadow.ps1?v=2026-12-31.8"
 if defined VX_PS1_URL set "VX_URL=%VX_PS1_URL%"
 if exist "%VX_PSNEW%" del /f /q "%VX_PSNEW%" >nul 2>nul
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Uri $env:VX_URL -OutFile $env:VX_PSNEW -TimeoutSec 120 } catch { exit 1 }"
-if not exist "%VX_PSNEW%" goto use_old
-for %%A in ("%VX_PSNEW%") do if %%~zA LSS 50000 goto use_old
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Headers @{'Cache-Control'='no-cache'} -Uri $env:VX_URL -OutFile $env:VX_PSNEW -TimeoutSec 120 } catch { exit 1 }"
+call :check_psnew
+if not errorlevel 1 goto ps_ok
+if not defined VX_PS1_URL (
+  if exist "%VX_PSNEW%" del /f /q "%VX_PSNEW%" >nul 2>nul
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $u = 'https://vexelbox.vercel.app/downloads/VexelShadow.ps1?v=%VX_VER%&r=' + [DateTime]::UtcNow.Ticks; Invoke-WebRequest -UseBasicParsing -Headers @{'Cache-Control'='no-cache';'Pragma'='no-cache'} -Uri $u -OutFile $env:VX_PSNEW -TimeoutSec 120 } catch { exit 1 }"
+  call :check_psnew
+  if not errorlevel 1 goto ps_ok
+)
+goto use_old
+:ps_ok
 copy /y "%VX_PSNEW%" "%VX_PS1%" >nul 2>nul
 del /f /q "%VX_PSNEW%" >nul 2>nul
 echo %VX_VER%>"%VX_VERFILE%"
@@ -61,3 +71,10 @@ echo   Check your internet connection and run VexelShadow.bat again.
 echo.
 pause
 exit /b 1
+
+:check_psnew
+if not exist "%VX_PSNEW%" exit /b 1
+for %%A in ("%VX_PSNEW%") do if %%~zA LSS 50000 exit /b 1
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { if ([IO.File]::ReadAllText($env:VX_PSNEW).Contains($env:VX_PSMARK)) { exit 0 } else { exit 2 } } catch { exit 1 }"
+if errorlevel 1 exit /b 1
+exit /b 0

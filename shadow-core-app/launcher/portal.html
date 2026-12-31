@@ -176,6 +176,7 @@ table.tree tr.picked td{background:#FFF7E0}
 .ico.media{background:var(--gold-soft);color:var(--gold-ink);border-color:var(--gold-line)}
 .ico.code{background:#F1F1EE;color:var(--ink);border-color:var(--line)}
 .ico.full{background:var(--teal-soft);color:var(--teal-dark);border-color:var(--teal-line)}
+.ico.idx{background:#F4F7F6;color:var(--teal-dark);border-color:var(--teal-line)}
 .ico.pend{background:var(--gold-soft);color:var(--gold-ink);border-color:var(--gold-line)}
 .ico.del{background:var(--accent-soft);color:var(--accent-dark);border-color:var(--accent-line)}
 .muted{color:var(--sub)}
@@ -402,11 +403,11 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
             <h3><svg class="ic"><use href="#i-folder"></use></svg>Watched Folders</h3>
             <div class="presets" id="presets"></div>
             <div class="folder-add">
-              <input type="text" id="folderPath" placeholder="C:\Users\Me\Documents">
+              <input type="text" id="folderPath" placeholder="Documents, Downloads, Desktop or C:\path\to\folder">
               <button class="btn sm primary" id="addFolderBtn"><svg class="ic xs"><use href="#i-plus"></use></svg>Watch</button>
             </div>
             <div id="folders"></div>
-            <div class="note" style="margin-top:5px;font-size:10.5px">Zero-MB lazy copy-on-write: existing files are only indexed (a few KB) - content is captured and compressed only when a file is overwritten or deleted.</div>
+            <div class="note" style="margin-top:5px;font-size:10.5px">Watches every subfolder recursively (incl. OneDrive folders). Zero-MB lazy: files show as <b>Indexed (0 MB)</b> until changed/deleted; only queued/failing snapshots show as <b>Pending</b>.</div>
           </div>
           <div class="panel">
             <h3><svg class="ic"><use href="#i-gear"></use></svg>Vault &amp; Retention</h3>
@@ -458,15 +459,18 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
               <button class="btn danger" id="restoreDeletedBtn" style="display:none" title="Restore every deleted file in this source"><svg class="ic xs"><use href="#i-restore"></use></svg>Restore All Deleted</button>
               <button class="btn danger" id="purgeDeletedBtn" style="display:none" title="Permanently remove every deleted entry from the vault"><svg class="ic xs"><use href="#i-trash"></use></svg>Delete All Deleted</button>
             </div>
-            <div class="note" id="restoreNote" style="margin-bottom:11px">Watched folders are <b>zero-MB lazy</b>: files are indexed only, and a compressed snapshot is captured when a file is overwritten or deleted. Deleted files wait in the <b>Deleted</b> filter with both <b>Restore</b> and <b>Delete forever</b>. Every restore is verified with SHA-256 checksums.</div>
+            <div class="note" id="restoreNote" style="margin-bottom:11px"><b>Indexed (0 MB)</b> = tracked in place on disk (0 MB in vault) - only <b>Pending</b> files are queued/failing snapshots. On overwrite/delete, content is saved from the RAM safety buffer or Recycle Bin; huge never-cached files removed with Shift+Delete (or after Recycle Bin is emptied) cannot be recovered. Restore is SHA-256 verified.</div>
             <div class="toolbar">
               <div class="searchbox"><svg class="ic"><use href="#i-search"></use></svg><input type="search" id="search" placeholder="Search files..."></div>
               <div class="tabs" id="tabs">
                 <button data-mode="all" class="on">All</button>
-                <button data-mode="full"><svg class="ic xs"><use href="#i-shield"></use></svg>Full Shadow</button>
-                <button data-mode="pending"><svg class="ic xs"><use href="#i-clock"></use></svg>Pending</button>
+                <button data-mode="full" id="tabFull"><svg class="ic xs"><use href="#i-shield"></use></svg>Full Shadow</button>
+                <button data-mode="indexed" id="tabIndexed"><svg class="ic xs"><use href="#i-layers"></use></svg>Indexed (0 MB)</button>
+                <button data-mode="pending" id="tabPending"><svg class="ic xs"><use href="#i-clock"></use></svg>Pending</button>
                 <button data-mode="deleted" id="tabDeleted"><svg class="ic xs"><use href="#i-trash"></use></svg>Deleted</button>
               </div>
+              <button class="btn sm" id="expandAllBtn" title="Expand every subfolder">Expand all</button>
+              <button class="btn sm" id="collapseAllBtn" title="Collapse every subfolder">Collapse all</button>
               <button class="btn sm" id="loadFilesBtn" title="Reload tree"><svg class="ic xs"><use href="#i-refresh"></use></svg>Reload</button>
             </div>
             <div class="bulkbar">
@@ -533,7 +537,7 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
 
 <script>
 var $=function(id){return document.getElementById(id);};
-var state={status:null,overview:null,sourceId:null,source:null,files:[],filter:'all',query:'',expanded:new Set(),needsSetup:false,revision:-1,modalOpen:false,view:'shadow',selectedFiles:new Set(),visibleFiles:[],stoppedMode:false,presets:[],drives:[]};
+var state={status:null,overview:null,sourceId:null,source:null,files:[],filter:'all',query:'',collapsed:new Set(),needsSetup:false,revision:-1,modalOpen:false,view:'shadow',selectedFiles:new Set(),visibleFiles:[],stoppedMode:false,presets:[],drives:[]};
 var clipState={day:'',kind:'all',q:'',days:[],items:[],total:0,pinned:0,clipRetentionDays:0,truncated:false,selected:new Set()};
 function ic(name,cls){return '<svg class="ic '+(cls||'')+'" aria-hidden="true"><use href="#i-'+name+'"></use></svg>';}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -695,8 +699,9 @@ function renderSources(list){
     var chips='';
     if(isDrive){chips='<span class="chip green">'+ic('shield')+'Full '+Number(s.full_files||0).toLocaleString()+'</span>';}
     else{
-      chips='<span class="chip amber">'+ic('layers')+'Lazy '+Number(s.indexed_files||0).toLocaleString()+'</span>';
-      if(Number(s.full_files||0)>0)chips+='<span class="chip green">'+ic('shield')+'Snapshots '+Number(s.full_files||0).toLocaleString()+'</span>';
+      if(Number(s.indexed_files||0)>0)chips+='<span class="chip blue" title="Indexed in place on disk - 0 MB stored in the vault">'+ic('layers')+'Indexed '+Number(s.indexed_files||0).toLocaleString()+' (0 MB)</span>';
+      if(Number(s.full_files||0)>0)chips+='<span class="chip green" title="Files with compressed snapshots stored in the vault">'+ic('shield')+'Snapshots '+Number(s.full_files||0).toLocaleString()+'</span>';
+      if(Number(s.indexed_files||0)===0&&Number(s.full_files||0)===0)chips+='<span class="chip gray">Scanning...</span>';
     }
     d.innerHTML='<div class="tile sm '+(isDrive?'paper':'gold')+'">'+ic(isDrive?'drive':'folder')+'</div><div class="sbody"><div class="name">'+esc(s.label||s.id)+'</div><div class="path">'+esc(s.root_path||'')+'</div>'+
       '<div class="meta">'+chips+
@@ -837,7 +842,7 @@ function bindActivity(){
   if(ca)ca.onclick=function(){if(!confirm('Clear the entire activity log?'))return;post('/api/events/delete',{all:'1'}).then(function(r){toast('Activity log cleared');openActivity();refreshAll(true);}).catch(function(e){toast(e.message,true);});};
 }
 function selectSource(id){
-  state.sourceId=id;state.expanded=new Set();state.query='';$('search').value='';state.selectedFiles=new Set();
+  state.sourceId=id;state.collapsed=new Set();state.query='';$('search').value='';state.selectedFiles=new Set();
   var list=(state.overview&&state.overview.sources)||[],s=null;
   for(var i=0;i<list.length;i++){if(list[i].id===id){s=list[i];break;}}
   state.source=s||null;renderSources(list);renderSourceHeader();
@@ -851,14 +856,15 @@ function renderSourceHeader(){
   if(!s){$('srcTitle').textContent='Select a shadow source';$('srcSub').textContent='';$('srcBadges').innerHTML='';$('restoreBtnText').textContent='Restore to Folder';return;}
   var isDrive=s.type==='drive';
   $('srcTitle').innerHTML='<span class="tile sm '+(isDrive?'paper':'gold')+'">'+ic(isDrive?'drive':'folder')+'</span>'+esc(s.label||s.id);
-  $('srcSub').textContent=(s.root_path||'')+' - '+Number(s.total_files||0).toLocaleString()+' files - '+fmtBytes(s.total_bytes)+(s.scan_seconds?' - scanned in '+Number(s.scan_seconds).toFixed(2)+'s':'');
+  $('srcSub').textContent=(s.root_path||'')+' - '+Number(s.total_files||0).toLocaleString()+' files'+(isDrive?'':' (incl. subfolders)')+' - '+fmtBytes(s.total_bytes)+(s.scan_seconds?' - scanned in '+Number(s.scan_seconds).toFixed(2)+'s':'');
   var badges='';
   if(isDrive){badges+='<span class="chip green">'+ic('shield')+'Full '+Number(s.full_files||0).toLocaleString()+'</span> ';}
   else{
-    badges+='<span class="chip amber">'+ic('layers')+'Lazy '+Number(s.indexed_files||0).toLocaleString()+'</span> ';
+    if(Number(s.indexed_files||0)>0)badges+='<span class="chip blue" title="Tracked in place on disk - uses 0 MB in the vault until changed or deleted">'+ic('layers')+'Indexed (0 MB) '+Number(s.indexed_files||0).toLocaleString()+'</span> ';
     if(Number(s.full_files||0)>0)badges+='<span class="chip green">'+ic('shield')+'Snapshots '+Number(s.full_files||0).toLocaleString()+'</span> ';
   }
-  badges+='<span class="chip amber">'+ic('clock')+'Pending '+Number(s.pending_files||0).toLocaleString()+'</span> <span class="chip '+(s.connected?'green':'gray')+'"><i class="dot"></i>'+esc(s.status||'')+'</span>';
+  if(Number(s.pending_files||0)>0)badges+='<span class="chip amber" title="Files currently queued for snapshot or retrying after an error">'+ic('clock')+'Pending '+Number(s.pending_files||0).toLocaleString()+'</span> ';
+  badges+='<span class="chip '+(s.connected?'green':'gray')+'"><i class="dot"></i>'+esc(s.status||'')+'</span>';
   $('srcBadges').innerHTML=badges;
   $('restoreBtnText').textContent=isDrive?'Restore Drive to USB / Folder':'Restore Snapshotted Files';
   $('restoreTarget').placeholder=isDrive?'Restore to folder or USB (e.g. E:\\VexelRestore)':'Restore target folder (e.g. C:\\VexelShadowRestore)';
@@ -876,7 +882,8 @@ function loadFiles(quiet){
 function matchesFilter(it){
   var f=state.filter;
   if(f==='full')return !it.is_dir&&it.mode==='full'&&!it.deleted;
-  if(f==='pending')return !it.is_dir&&!it.deleted&&it.mode!=='full';
+  if(f==='indexed')return !it.is_dir&&it.mode==='indexed'&&!it.deleted;
+  if(f==='pending')return !it.is_dir&&!it.deleted&&it.mode==='pending';
   if(f==='deleted')return !it.is_dir&&it.deleted===true;
   return true;
 }
@@ -909,13 +916,26 @@ function fileKindClass(name){
 function fileRowHtml(it,depth,trailing,flat){
   var isDir=!!it.is_dir,isDel=!isDir&&it.deleted===true;
   var picked=!isDir&&state.selectedFiles.has(it.rel_path);
-  var kc=isDir?'folder':(isDel?'del':fileKindClass(it.name)||(it.mode==='full'?'full':'pend'));
+  var kc=isDir?'folder':(isDel?'del':(it.mode==='pending'?'pend':(fileKindClass(it.name)||(it.mode==='full'?'full':'idx'))));
   var ico=isDir?ic('folder'):esc(extBadge(it.name));
   var badge='';
-  if(!isDir){
-    if(isDel)badge='<span class="chip red"><i class="dot"></i>Deleted</span>';
-    else if(it.mode==='full')badge='<span class="chip green">'+ic('shield')+'100% Full Shadow</span>';
-    else badge='<span class="chip amber" title="'+esc(it.error||'queued for shadowing')+'"><i class="dot"></i>Pending</span>';
+  if(isDir){
+    var dc=(state.dirCounts&&typeof state.dirCounts[it.rel_path]==='number')?state.dirCounts[it.rel_path]:0;
+    badge='<span class="chip gray" title="Live files inside this folder and all its subfolders">'+ic('folder')+dc.toLocaleString()+' file'+(dc===1?'':'s')+'</span>';
+  }else if(isDel){
+    if(it.version_id>0){
+      badge='<span class="chip red" title="Deleted from disk - content is stored in the vault"><i class="dot"></i>Deleted</span>';
+    }else{
+      var ncTip=(it.error&&it.error.indexOf('0 MB lazy index')!==0)?it.error:'This file was never snapshotted (0 MB lazy index) and its content has not been found in the Recycle Bin or RAM safety buffer yet. The engine auto-retries the Recycle Bin every 20 seconds for 24 hours.';
+      badge='<span class="chip gray" title="'+esc(ncTip)+'">Not captured</span><div class="note" style="font-size:10px;margin-top:3px;max-width:235px;white-space:normal;line-height:1.35" title="'+esc(ncTip)+'">'+(it.error&&it.error.indexOf('0 MB lazy index')===0?'Never snapshotted; not in Recycle Bin or RAM.':'Never snapshotted (0 MB lazy); checking Recycle Bin...')+'</div>';
+    }
+  }else if(it.mode==='full'){
+    badge='<span class="chip green">'+ic('shield')+'Full Shadow</span>';
+  }else if(it.mode==='indexed'){
+    badge='<span class="chip blue" title="Tracked in place on disk - uses 0 MB in the vault. Content is captured on overwrite/delete from the RAM safety buffer or Recycle Bin.">'+ic('layers')+'Indexed (0 MB)</span>';
+  }else{
+    badge='<span class="chip amber" title="'+esc(it.error||'Queued for snapshot')+'"><i class="dot"></i>Pending</span>'+
+      (it.error?'<div class="note" style="font-size:10px;color:var(--accent-dark);margin-top:3px;max-width:235px;white-space:normal;line-height:1.35" title="'+esc(it.error)+'">Retrying: '+esc(it.error.length>90?it.error.slice(0,90)+'...':it.error)+'</div>':'<div class="note" style="font-size:10px;margin-top:3px">Queued for snapshot...</div>');
   }
   var chk=isDir?'<span style="display:inline-block;width:16px"></span>':'<input type="checkbox" class="chk" data-file-chk="1" data-rel="'+esc(it.rel_path)+'"'+(picked?' checked':'')+' aria-label="Select file">';
   var actions='';
@@ -924,9 +944,9 @@ function fileRowHtml(it,depth,trailing,flat){
       if(it.version_id>0)actions+='<button class="pill-btn green" data-restore="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'">'+ic('restore')+'Restore</button>';
       if(it.version_id>0)actions+='<a class="pill-btn" href="/api/download?version='+it.version_id+'">'+ic('download')+'Download</a>';
       if(Number(it.versions_count||0)>=1)actions+='<button class="pill-btn blue" data-versions="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'">'+ic('history')+'v'+Number(it.versions_count||0)+'</button>';
-      actions+='<button class="pill-btn red" data-purge="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'" title="Permanently delete this file from the vault (cannot be undone)">'+ic('trash')+'Delete forever</button>';
+      actions+='<button class="pill-btn red" data-purge="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'" title="Permanently delete this entry from the vault (cannot be undone)">'+ic('trash')+'Delete forever</button>';
     }else{
-      if(it.mode==='full'&&it.version_id>0)actions+='<a class="pill-btn green" href="/api/download?version='+it.version_id+'">'+ic('download')+'Download</a>';
+      if(it.version_id>0)actions+='<a class="pill-btn green" href="/api/download?version='+it.version_id+'" title="Download stored snapshot">'+ic('download')+'Download</a>';
       if(Number(it.versions_count||0)>=2)actions+='<button class="pill-btn blue" data-diff="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'" title="Side-by-side diff of the stored versions">'+ic('git')+'Diff</button>';
       if(Number(it.versions_count||0)>1||(Number(it.versions_count||0)>=1&&it.mode!=='full'))actions+='<button class="pill-btn" data-versions="1" data-source="'+esc(state.sourceId)+'" data-rel="'+esc(it.rel_path)+'">'+ic('history')+'v'+Number(it.versions_count||0)+'</button>';
     }
@@ -949,41 +969,80 @@ function updateFileBulk(){
   all.indeterminate=n>0&&n<vis.length;
   all.disabled=vis.length===0;
 }
+function allFolderPaths(){
+  var s={};
+  (state.files||[]).forEach(function(it){
+    var parts=String(it.rel_path||'').split('/').filter(Boolean),acc='';
+    var n=it.is_dir?parts.length:parts.length-1;
+    for(var i=0;i<n;i++){acc=acc?acc+'/'+parts[i]:parts[i];s[acc]=true;}
+  });
+  return Object.keys(s);
+}
 function renderTree(){
   var wrap=$('treeWrap'),items=state.files||[];
   var q=state.query.trim().toLowerCase(),f=state.filter;
-  var delCount=items.filter(function(it){return !it.is_dir&&it.deleted===true;}).length;
+  var delCount=0,restorableDel=0,fullCount=0,idxCount=0,pendCount=0;
+  var dirCounts={};
+  items.forEach(function(it){
+    if(it.is_dir){
+      if(!it.deleted){
+        var parts=String(it.rel_path||'').split('/').filter(Boolean);
+        // folder self entry does not add to file count
+      }
+      return;
+    }
+    if(it.deleted){delCount++;if(Number(it.version_id||0)>0)restorableDel++;return;}
+    if(it.mode==='full')fullCount++;else if(it.mode==='indexed')idxCount++;else if(it.mode==='pending')pendCount++;
+    var p=String(it.rel_path||'').split('/'),acc='';
+    for(var i=0;i<p.length-1;i++){acc=acc?acc+'/'+p[i]:p[i];dirCounts[acc]=(dirCounts[acc]||0)+1;}
+  });
+  state.dirCounts=dirCounts;
+  $('tabFull').innerHTML=ic('shield','xs')+'Full Shadow'+(fullCount>0?' ('+fullCount.toLocaleString()+')':'');
+  $('tabIndexed').innerHTML=ic('layers','xs')+'Indexed (0 MB)'+(idxCount>0?' ('+idxCount.toLocaleString()+')':'');
+  $('tabPending').innerHTML=ic('clock','xs')+'Pending'+(pendCount>0?' ('+pendCount.toLocaleString()+')':'');
   $('tabDeleted').innerHTML=ic('trash','xs')+'Deleted'+(delCount>0?' ('+delCount+')':'');
   $('restoreBtn').style.display=(f==='deleted')?'none':'';
   $('restoreDeletedBtn').style.display=(f==='deleted')?'':'none';
-  $('restoreDeletedBtn').disabled=(delCount===0);
+  $('restoreDeletedBtn').disabled=(restorableDel===0);
+  $('restoreDeletedBtn').title=restorableDel+' deleted file(s) have stored content ready to restore'+(delCount>restorableDel?'; '+(delCount-restorableDel)+' have no stored content and will be skipped':'');
   $('purgeDeletedBtn').style.display=(f==='deleted')?'':'none';
   $('purgeDeletedBtn').disabled=(delCount===0);
-  var head='<table class="tree"><thead><tr><th class="chkcell"></th><th>Name / Shadow Tree</th><th style="width:88px">Size</th><th class="hide-sm" style="width:150px">Modified</th><th style="width:160px">Shadow Status</th><th style="width:310px"></th></tr></thead><tbody>';
+  $('expandAllBtn').style.display=(f==='all'&&!q)?'':'none';
+  $('collapseAllBtn').style.display=(f==='all'&&!q)?'':'none';
+  var head='<table class="tree"><thead><tr><th class="chkcell"></th><th>Name / Shadow Tree</th><th style="width:88px">Size</th><th class="hide-sm" style="width:150px">Modified</th><th style="width:175px">Shadow Status</th><th style="width:310px"></th></tr></thead><tbody>';
   var rowsHtml='';state.visibleFiles=[];
-  if(f==='deleted'||q){
+  if(f!=='all'||q){
     var list=items.filter(function(it){return !it.is_dir&&matchesFilter(it)&&(!q||String(it.rel_path||'').toLowerCase().indexOf(q)>=0);});
-    if(!list.length){wrap.innerHTML='<div class="empty">'+ic(f==='deleted'?'trash':'search')+(f==='deleted'?'No deleted files in this source.':'No files match the current filter.')+'</div>';updateFileBulk();return;}
+    if(!list.length){
+      var emptyMsg='No files match the current filter.';
+      if(!q&&f==='deleted')emptyMsg='No deleted files in this source.';
+      else if(!q&&f==='pending')emptyMsg='Nothing is pending. Indexed (0 MB) files are tracked in place on disk and are not pending.';
+      else if(!q&&f==='indexed')emptyMsg='No 0 MB-indexed files (all live files have stored snapshots).';
+      else if(!q&&f==='full')emptyMsg='No files have stored full snapshots yet. Watched-folder files start as Indexed (0 MB) until changed or snapshotted manually.';
+      wrap.innerHTML='<div class="empty">'+ic(f==='deleted'?'trash':'search')+esc(emptyMsg)+'</div>';updateFileBulk();return;
+    }
+    var banner='';
+    if(f==='deleted'&&delCount>restorableDel){
+      banner='<div class="note" style="padding:9px 12px;border-bottom:1px solid var(--line);background:#FFFDF7;color:var(--ink2);font-size:11.5px"><b>Why do some rows say "Not captured"?</b> Those files were 0 MB lazy-indexed when deleted and no content was found in the Recycle Bin or RAM safety buffer yet. The engine keeps checking the Recycle Bin automatically every 20s (for items deleted in the last 24 hours). Never-snapshotted files removed with Shift+Delete (or after emptying the Recycle Bin) that were too large for the RAM buffer cannot be brought back - only <b>Delete forever</b> applies to them.</div>';
+    }
     var shown=list.slice(0,800);
     state.visibleFiles=shown.map(function(x){return x.rel_path;});
     rowsHtml=shown.map(function(it){var picked=state.selectedFiles.has(it.rel_path);return '<tr'+(picked?' class="picked"':'')+'>'+fileRowHtml(it,0,'',true)+'</tr>';}).join('');
-    wrap.innerHTML=head+rowsHtml+'</tbody></table>';updateFileBulk();return;
-  }
-  if(f==='full'||f==='pending'){
-    var fl=items.filter(function(it){return !it.is_dir&&matchesFilter(it);});
-    if(!fl.length){wrap.innerHTML='<div class="empty">'+ic('search')+'No files match the current filter.</div>';updateFileBulk();return;}
-    var fls=fl.slice(0,800);state.visibleFiles=fls.map(function(x){return x.rel_path;});
-    wrap.innerHTML=head+fls.map(function(it){var picked=state.selectedFiles.has(it.rel_path);return '<tr'+(picked?' class="picked"':'')+'>'+fileRowHtml(it,0,'',true)+'</tr>';}).join('')+'</tbody></table>';updateFileBulk();return;
+    if(list.length>800)rowsHtml+='<tr><td colspan="6" class="note" style="text-align:center;padding:10px">Showing first 800 of '+list.length.toLocaleString()+' matches - use search to narrow down.</td></tr>';
+    wrap.innerHTML=banner+head+rowsHtml+'</tbody></table>';updateFileBulk();return;
   }
   var treeItems=items.filter(function(it){return it.is_dir||it.deleted!==true;});
   if(!treeItems.length){wrap.innerHTML='<div class="empty">'+ic('folder')+'This source has no entries yet.</div>';updateFileBulk();return;}
-  var root=buildTree(treeItems),rows=[];
+  var root=buildTree(treeItems),rows=[],truncated=false;
   function walk(node,depth){
+    if(truncated)return;
     node.children.forEach(function(ch){
+      if(truncated)return;
+      if(rows.length>=6000){truncated=true;return;}
       if(ch.isDir){
         var it=ch.item||{name:ch.name,rel_path:ch.path,is_dir:true,mode:'dir'};
-        var exp=state.expanded.has(ch.path);
-        var twist='<button class="twisty" data-path="'+esc(ch.path)+'" style="transform:rotate('+(exp?90:0)+'deg)">'+ic('chevron')+'</button>';
+        var exp=!state.collapsed.has(ch.path);
+        var twist='<button class="twisty" data-path="'+esc(ch.path)+'" title="'+(exp?'Collapse folder':'Expand folder')+'" style="transform:rotate('+(exp?90:0)+'deg)">'+ic('chevron')+'</button>';
         rows.push('<tr class="folder-row" data-folder="'+esc(ch.path)+'">'+fileRowHtml(it,depth,twist,false)+'</tr>');
         if(exp)walk(ch,depth+1);
       }else if(ch.item){
@@ -994,9 +1053,12 @@ function renderTree(){
     });
   }
   walk(root,0);
+  if(truncated)rows.push('<tr><td colspan="6" class="note" style="text-align:center;padding:10px">Large tree: showing the first 6,000 rows. Use search to find deeper items, or collapse folders.</td></tr>');
   wrap.innerHTML=head+rows.join('')+'</tbody></table>';
   updateFileBulk();
 }
+$('expandAllBtn').onclick=function(){state.collapsed=new Set();renderTree();};
+$('collapseAllBtn').onclick=function(){state.collapsed=new Set(allFolderPaths());renderTree();};
 $('treeWrap').addEventListener('click',function(e){
   var pg=e.target.closest('[data-purge]');
   if(pg){purgeFiles([pg.getAttribute('data-rel')]);return;}
@@ -1007,7 +1069,9 @@ $('treeWrap').addEventListener('click',function(e){
   var vb=e.target.closest('[data-versions]');
   if(vb){openVersions(vb.getAttribute('data-source'),vb.getAttribute('data-rel'));return;}
   var tw=e.target.closest('.twisty');
-  if(tw){var p=tw.getAttribute('data-path');if(state.expanded.has(p))state.expanded.delete(p);else state.expanded.add(p);renderTree();return;}
+  if(tw){var p=tw.getAttribute('data-path');if(state.collapsed.has(p))state.collapsed.delete(p);else state.collapsed.add(p);renderTree();return;}
+  var fr=e.target.closest('tr.folder-row');
+  if(fr&&!e.target.closest('input')&&!e.target.closest('a')){var fp=fr.getAttribute('data-folder');if(state.collapsed.has(fp))state.collapsed.delete(fp);else state.collapsed.add(fp);renderTree();return;}
   var row=e.target.closest('tr');
   var chk=e.target.closest('input[data-file-chk]');
   if(chk){var rel=chk.getAttribute('data-rel');if(chk.checked)state.selectedFiles.add(rel);else state.selectedFiles.delete(rel);if(row)row.classList.toggle('picked',chk.checked);updateFileBulk();return;}
@@ -1026,7 +1090,8 @@ $('restoreSelBtn').onclick=function(){
     var msg='Restored '+r.restored+' of '+rels.length+' selected file(s) ('+fmtBytes(r.restored_bytes)+')';
     if(r.fallback)msg+=' - '+r.fallback+' went to the restore folder (original root offline)';
     if(r.failed)msg+=' - '+r.failed+' failed';
-    $('restoreNote').textContent=msg;toast('Restored '+r.restored+' selected file(s)');
+    if(r.skipped)msg+=' - '+r.skipped+' skipped (no stored content)';
+    $('restoreNote').textContent=msg;toast('Restored '+r.restored+' selected file(s)'+(r.skipped?' ('+r.skipped+' skipped)':''));
     state.selectedFiles.clear();
     refreshAll(true);
   }).catch(function(e){toast('Restore selected failed: '+e.message,true);}).then(function(){btn.innerHTML=old;updateFileBulk();});
@@ -1064,12 +1129,13 @@ function restoreFile(source,rel){
 }
 $('restoreDeletedBtn').onclick=function(){
   if(!state.sourceId)return;
-  if(!confirm('Restore all deleted files in this source?'))return;
+  if(!confirm('Restore every deleted file that has stored content in this source? (Uncaptured 0 MB items are skipped safely.)'))return;
   post('/api/restore-deleted',{source:state.sourceId}).then(function(r){
     var msg='Restored '+r.restored+' deleted file(s) ('+fmtBytes(r.restored_bytes)+')';
     if(r.fallback)msg+=' - '+r.fallback+' went to the restore folder (original root offline)';
     if(r.failed)msg+=' - '+r.failed+' failed';
-    $('restoreNote').textContent=msg;toast('Restored '+r.restored+' deleted file(s)');
+    if(r.skipped)msg+=' - '+r.skipped+' skipped (never captured, not in Recycle Bin/RAM)';
+    $('restoreNote').textContent=msg;toast('Restored '+r.restored+' deleted file(s)'+(r.skipped?' ('+r.skipped+' skipped)':''));
     refreshAll(true);
   }).catch(function(e){$('restoreNote').textContent='Restore deleted failed: '+e.message;toast(e.message,true);});
 };
@@ -1096,7 +1162,7 @@ $('restoreBtn').onclick=function(){
 };
 $('addFolderBtn').onclick=function(){
   var p=$('folderPath').value.trim();if(!p)return;
-  post('/api/folders/add',{path:p}).then(function(){$('folderPath').value='';toast('Watching folder - zero-copy lazy: files are only indexed until they change or are deleted');refreshAll(true);}).catch(function(e){$('restoreNote').textContent='Could not watch folder: '+e.message;toast(e.message,true);});
+  post('/api/folders/add',{path:p}).then(function(r){$('folderPath').value='';toast('Watching '+(r.path||'folder')+' and all subfolders recursively (0 MB lazy)');refreshAll(true);}).catch(function(e){$('restoreNote').textContent='Could not watch folder: '+e.message;toast(e.message,true);});
 };
 function closeModal(){$('modalBack').classList.add('hidden');$('modal').innerHTML='';state.modalOpen=false;window.__activity=null;window.__actSel=null;window.__diffCtx=null;}
 $('modalBack').addEventListener('click',function(e){if(e.target===$('modalBack'))closeModal();});
