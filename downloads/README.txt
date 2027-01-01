@@ -64,7 +64,7 @@ manifest.json fields:
   sizeBytes  installer sizes for the download cards and self-update verification
   sha256     SHA-256 hashes verified by the in-app updater before install
 
-VexelShadowCore - v1.0.0 - 2027-01-01 (rev 6 / engine 2027-01-01.10)
+VexelShadowCore - v1.0.0 - 2027-01-01 (rev 7 / engine 2027-01-01.11)
 =============================================
 
 A) 1-Click Launcher (recommended - no .exe download required)

@@ -119,6 +119,9 @@ label.chklbl{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-
 .src .path{font-size:10.5px;color:var(--sub);word-break:break-all;margin-top:2px}
 .src .meta{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}
 .src .meta .chip{font-size:10px;padding:1px 7px}
+.src .src-acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.src .src-acts .pill-btn{font-size:10px;padding:2px 8px}
+.src-head-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .folder-add{display:flex;gap:6px;margin-bottom:9px}
 .folder-add input{padding:7px 10px;font-size:12px}
 .folder-item{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:7px 9px;margin-bottom:6px;font-size:11.5px}
@@ -534,7 +537,7 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
                 <h2 id="srcTitle">Select a shadow source</h2>
                 <div class="sub" id="srcSub">New drives are detected silently and shadowed automatically.</div>
               </div>
-              <div id="srcBadges"></div>
+              <div class="src-head-right"><div id="srcBadges"></div><button type="button" class="btn sm danger" id="removeSourceBtn" style="display:none" title="Remove this source from the vault completely: stops watching it and removes its shadow tree + saved snapshots. Real files on disk are NOT touched."><svg class="ic xs"><use href="#i-trash"></use></svg>Remove source</button></div>
             </div>
             <div class="restore-bar">
               <select class="restore-drive" id="restoreDriveSel" title="Pick a connected USB / external drive"><option value="">USB drive: pick one...</option></select>
@@ -858,10 +861,38 @@ function renderSources(list){
     d.innerHTML='<div class="tile sm '+(isDrive?'paper':'gold')+'">'+ic(isDrive?'drive':'folder')+'</div><div class="sbody"><div class="name" title="'+esc(s.root_path||'')+'">'+esc(sourceDistinctLabel(s,list))+'</div><div class="path">'+esc(s.root_path||'')+'</div>'+
       '<div class="meta">'+chips+
       (Number(s.pending_files||0)>0?'<span class="chip amber">'+ic('clock')+'Pending '+Number(s.pending_files||0).toLocaleString()+'</span>':'')+
-      '<span class="chip">'+esc(fmtBytes(s.total_bytes))+'</span>'+sourceStatusChip(s)+'</div></div>';
+      '<span class="chip">'+esc(fmtBytes(s.total_bytes))+'</span>'+sourceStatusChip(s)+'</div>'+
+      '<div class="src-acts"><button type="button" class="pill-btn red" data-src-remove="'+esc(s.id)+'" title="Remove this source from the vault: stops watching it and removes its shadow tree + saved snapshots. Real files on disk are NOT touched.">'+ic('trash')+'Remove source</button></div></div>';
     d.onclick=function(){selectSource(s.id);};
+    var rb=d.querySelector('[data-src-remove]');
+    if(rb)rb.onclick=function(ev){if(ev&&ev.stopPropagation)ev.stopPropagation();removeSource(s.id);};
     el.appendChild(d);
   });
+}
+function removeSource(sourceId){
+  var list=(state.overview&&state.overview.sources)||[],src=null;
+  list.forEach(function(x){if(x.id===sourceId)src=x;});
+  if(!src)return;
+  var nm=sourceDistinctLabel(src,list);
+  var isDrive=src.type==='drive';
+  var msg='Remove source "'+nm+'" from the shadow vault?\n\n'+
+    (isDrive?'The drive is no longer auto-shadowed (unplug and reconnect it to shadow it again).':(src.connected?'Its folder is no longer watched.':'Its watch entry is cleared.'))+
+    ' Its shadow tree ('+Number(src.total_files||0).toLocaleString()+' file entries) and all saved snapshots of this source are removed, and unused chunks are freed.\n\nYour real files and folders on disk are NOT touched.';
+  if(!confirm(msg))return;
+  post('/api/sources/remove',{source:sourceId}).then(function(r){
+    toast('Source removed - '+Number((r&&r.removed_entries)||0).toLocaleString()+' file entries, '+Number((r&&r.removed_snapshots)||0).toLocaleString()+' snapshot(s)'+((r&&r.freed_chunks)?', '+r.freed_chunks+' chunk(s) freed':''));
+    if(state.sourceId===sourceId){
+      state.sourceId=null;state.source=null;state.files=[];state.selectedFiles=new Set();renderSourceHeader();
+      $('treeWrap').innerHTML='<div class="empty">'+ic('shield')+'Choose a source on the left to inspect its shadow tree.</div>';
+    }
+    if(snapState.sourceOpen===sourceId){
+      snapState.sourceOpen='';snapState.activeId=0;snapState.compare=null;snapState.compareKey='';snapState.selected.clear();
+      snapState.query='';snapState.kind='all';var sq=$('snapSearch');if(sq)sq.value='';
+    }
+    state.presets=[];
+    refreshAll(false);
+    loadSnapshots(true);
+  }).catch(function(e){if(!isGone(e))toast('Remove source failed: '+e.message,true);});
 }
 function renderFolders(list){
   var el=$('folders');
@@ -1051,6 +1082,7 @@ function selectSource(id){
 function renderSourceHeader(){
   var s=state.source;
   $('restoreBtn').disabled=!s;
+  var rmb=$('removeSourceBtn');if(rmb)rmb.style.display=s?'':'none';
   if(!s){$('srcTitle').textContent='Select a shadow source';$('srcSub').textContent='';$('srcBadges').innerHTML='';$('restoreBtnText').textContent='Restore to Folder';return;}
   var isDrive=s.type==='drive';
   $('srcTitle').innerHTML='<span class="tile sm '+(isDrive?'paper':'gold')+'">'+ic(isDrive?'drive':'folder')+'</span>'+esc(s.label||s.id);
@@ -1346,6 +1378,7 @@ $('tabs').addEventListener('click',function(e){
 var searchTimer=0;
 $('search').addEventListener('input',function(){clearTimeout(searchTimer);searchTimer=setTimeout(function(){state.query=$('search').value;renderTree();},160);});
 $('loadFilesBtn').onclick=function(){loadFiles(false);refreshAll(true);};
+$('removeSourceBtn').onclick=function(){if(state.sourceId)removeSource(state.sourceId);};
 $('restoreBtn').onclick=function(){
   if(!state.sourceId)return;
   var target=$('restoreTarget').value.trim();if(!target){toast('Enter a restore target folder.',true);return;}
@@ -1510,6 +1543,7 @@ function renderSnapSourceList(){
         '<div class="acts">'+
           '<button type="button" class="pill-btn blue" data-snap-source-open="'+esc(s.source)+'">'+ic('history')+'Open history</button>'+
           '<button type="button" class="pill-btn red" data-snap-source-del="'+esc(s.source)+'" title="Delete every saved snapshot of this source (live files are not touched)">'+ic('trash')+'Delete all history</button>'+
+          '<button type="button" class="pill-btn" data-snap-source-remove="'+esc(s.source)+'" title="Remove this source from the vault completely: stops watching it and removes its shadow tree + saved snapshots. Real files on disk are NOT touched.">'+ic('x')+'Remove source</button>'+
         '</div>'+
       '</div>'+
     '</div>';
@@ -1523,7 +1557,8 @@ function renderSnapHistoryHead(){
   el.innerHTML='<div class="nm"><span class="tile sm '+(src.source_type==='drive'?'paper':'gold')+'">'+ic(src.source_type==='drive'?'drive':'folder')+'</span><span class="txt" title="'+esc(src.root_path||'')+'">'+esc(snapSourceCardName(src,list))+'</span></div>'+
     '<div class="sub">'+esc(src.root_path||'')+' &middot; '+fc.toLocaleString()+' file'+(fc===1?'':'s')+' with saved history</div>'+
     '<div class="meta-chips">'+snapSourceStatusChip(src)+'<span class="chip">'+ic('history')+n.toLocaleString()+' saved</span><span class="chip">'+ic('database')+esc(fmtBytes(src.total_bytes))+'</span></div>'+
-    '<div class="acts"><button type="button" class="pill-btn red" data-snap-source-del="'+esc(src.source)+'" title="Delete every saved snapshot of this source (live files are not touched)">'+ic('trash')+'Delete all history ('+n.toLocaleString()+')</button></div>';
+    '<div class="acts"><button type="button" class="pill-btn red" data-snap-source-del="'+esc(src.source)+'" title="Delete every saved snapshot of this source (live files are not touched)">'+ic('trash')+'Delete all history ('+n.toLocaleString()+')</button>'+
+    '<button type="button" class="pill-btn" data-snap-source-remove="'+esc(src.source)+'" title="Remove this source from the vault completely: stops watching it and removes its shadow tree + saved snapshots. Real files on disk are NOT touched.">'+ic('x')+'Remove source</button></div>';
 }
 function openSnapSource(source){
   snapState.sourceOpen=String(source||'');snapState.selected.clear();snapState.query='';snapState.kind='all';
@@ -1726,12 +1761,16 @@ $('snapSearch').addEventListener('input',function(){clearTimeout(window.__snapSe
 $('snapKindSel').addEventListener('change',function(){snapState.kind=$('snapKindSel').value||'all';renderSnapList();});
 $('snapBackBtn').onclick=function(){closeSnapSource();};
 $('snapSourceList').addEventListener('click',function(e){
+  var rmv=e.target.closest('[data-snap-source-remove]');
+  if(rmv){e.stopPropagation();removeSource(rmv.getAttribute('data-snap-source-remove'));return;}
   var del=e.target.closest('[data-snap-source-del]');
   if(del){e.stopPropagation();deleteSnapSourceHistory(del.getAttribute('data-snap-source-del'));return;}
   var op=e.target.closest('[data-snap-source-open]');if(!op)return;
   openSnapSource(op.getAttribute('data-snap-source-open'));
 });
 $('snapHistoryPane').addEventListener('click',function(e){
+  var rmv=e.target.closest('[data-snap-source-remove]');
+  if(rmv){removeSource(rmv.getAttribute('data-snap-source-remove'));return;}
   var del=e.target.closest('[data-snap-source-del]');
   if(del){deleteSnapSourceHistory(del.getAttribute('data-snap-source-del'));return;}
 });

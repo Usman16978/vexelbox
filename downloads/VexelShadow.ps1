@@ -3,7 +3,7 @@
 # Run directly (downloaded as VexelShadow.ps1, saved as .ps1, or pasted into PowerShell):
 # writes the local engine files, installs Windows startup + Start Menu shortcuts, then starts the hidden engine.
 $ErrorActionPreference = 'Stop'
-$VxPayloadVer = '2027-01-01.10'
+$VxPayloadVer = '2027-01-01.11'
 $VxSrc = @'
 // VexelShadowCore lightweight launcher engine (self-contained, no .exe download).
 // Compiled in-memory by Windows PowerShell (Add-Type). Windows 10/11 + .NET Framework 4.x, C# 5 compatible.
@@ -210,6 +210,7 @@ public static class VxLauncher
     static string rescueStageDir = "";
     static bool includeFixed = true, ignoreSystem = true;
     static List<string> ignoredDrives = new List<string>();
+    static List<string> removedDriveRoots = new List<string>();
     static int chunkAvg = 65536, chunkMin = 16384, chunkMax = 262144;
     static int retentionDays = 0;
     static int clipRetentionDays = 30;
@@ -528,6 +529,14 @@ public static class VxLauncher
                         if (x.Length >= 2) ignoredDrives.Add(x.Substring(0, 2));
                     }
                 }
+                else if (k.Equals("removedDrive", StringComparison.OrdinalIgnoreCase))
+                {
+                    string r = (v ?? "").Trim().Replace('/', '\\').ToUpperInvariant();
+                    if (r.Length == 1) r += ":\\";
+                    else if (r.Length == 2 && r[1] == ':') r += "\\";
+                    if (r.Length >= 3 && r[2] != '\\') r = r.Substring(0, 2) + "\\";
+                    if (r.Length >= 3 && !removedDriveRoots.Contains(r)) removedDriveRoots.Add(r);
+                }
                 else if (k.Equals("chunkAvg", StringComparison.OrdinalIgnoreCase)) { int cb; if (int.TryParse(v, out cb) && cb >= 4096) chunkAvg = Math.Max(4096, Math.Min(cb, 1048576)); }
                 else if (k.Equals("retentionDays", StringComparison.OrdinalIgnoreCase)) { int rd; if (int.TryParse(v, out rd) && rd >= 0) retentionDays = Math.Min(rd, 3650); }
                 else if (k.Equals("clipRetentionDays", StringComparison.OrdinalIgnoreCase)) { int cd; if (int.TryParse(v, out cd) && cd >= 0) clipRetentionDays = Math.Min(cd, 3650); }
@@ -560,6 +569,7 @@ public static class VxLauncher
                 sb.AppendLine("portalIdleSeconds=" + portalIdleSeconds);
                 sb.AppendLine("folderPollMs=" + folderPollMs);
                 foreach (string wf in watchedFolders) sb.AppendLine("watchedFolder=" + wf);
+                foreach (string rd in removedDriveRoots) sb.AppendLine("removedDrive=" + rd);
             }
             File.WriteAllText(cfgFile, sb.ToString(), new UTF8Encoding(false));
         }
@@ -834,8 +844,16 @@ public static class VxLauncher
     static void SyncDrives()
     {
         List<string> roots = CandidateDriveRoots();
+        bool cfgChanged = false;
         lock (stateLock)
         {
+            // A dismissed drive is re-armed once it has been unplugged, so plugging it back in shadows it again.
+            for (int i = removedDriveRoots.Count - 1; i >= 0; i--)
+            {
+                string rr = removedDriveRoots[i];
+                if (!roots.Exists(delegate(string r) { return r.Equals(rr, StringComparison.OrdinalIgnoreCase); })) { removedDriveRoots.RemoveAt(i); cfgChanged = true; }
+            }
+            roots.RemoveAll(delegate(string r) { return removedDriveRoots.Exists(delegate(string x) { return x.Equals(r, StringComparison.OrdinalIgnoreCase); }); });
             foreach (VxSource s in sources.Values)
             {
                 if (s.Type != "drive" || !s.Connected) continue;
@@ -847,6 +865,7 @@ public static class VxLauncher
                 }
             }
         }
+        if (cfgChanged) SaveConfig();
         foreach (string root in roots)
         {
             VxSource existing = null;
@@ -915,6 +934,7 @@ public static class VxLauncher
         StringBuilder ev = new StringBuilder();
         lock (stateLock)
         {
+            if (removedDriveRoots.Exists(delegate(string x) { return x.Equals(root, StringComparison.OrdinalIgnoreCase); })) return;
             VxSource s;
             if (!sources.TryGetValue(id, out s))
             {
@@ -1747,6 +1767,14 @@ public static class VxLauncher
         bool rescue = (reason == "recycle-rescue" || reason == "memory-rescue");
         lock (stateLock)
         {
+            VxSource current;
+            if (!sources.TryGetValue(s.Id, out current) || !object.ReferenceEquals(current, s))
+            {
+                // Source was removed while this snapshot was streaming: drop it and free any newly written chunks.
+                DeleteUnreferencedChunksLocked();
+                revision++; dirty = true;
+                throw new OperationCanceledException("source-removed");
+            }
             VxEntry e;
             if (!s.Entries.TryGetValue(relPath, out e)) { e = new VxEntry { RelPath = relPath, Name = name, IsDir = false }; s.Entries[relPath] = e; }
             VxVersion latest = null;
@@ -1888,9 +1916,16 @@ public static class VxLauncher
         {
             lock (stateLock)
             {
-                VxEntry e;
-                if (s.Entries.TryGetValue(t.RelPath, out e)) { e.Mode = (e.Deleted && e.VersionId == 0) ? "indexed" : "pending"; }
-                revision++; dirty = true;
+                VxSource current;
+                bool stillThere = sources.TryGetValue(t.SourceId, out current) && object.ReferenceEquals(current, s);
+                if (stillThere)
+                {
+                    VxEntry e;
+                    if (s.Entries.TryGetValue(t.RelPath, out e)) { e.Mode = (e.Deleted && e.VersionId == 0) ? "indexed" : "pending"; }
+                    revision++; dirty = true;
+                }
+                // Free chunks written by a cancelled/aborted stream that were never committed to a version.
+                DeleteUnreferencedChunksLocked();
             }
         }
         catch (Exception ex)
@@ -2594,6 +2629,63 @@ public static class VxLauncher
         SaveIndexNow();
         AddEvent("snapshot-delete", "Deleted " + removed + " saved snapshot(s) (" + freed + " unreferenced chunk(s) freed)");
         return "{\"ok\":true,\"removed\":" + removed + ",\"freed_chunks\":" + freed + "}";
+    }
+
+    // Removes a source from the vault completely (shadow tree + saved snapshots + watch entry).
+    // Real files and folders on disk are NEVER touched.
+    static string RemoveSourceJson(string sourceId)
+    {
+        sourceId = (sourceId ?? "").Trim();
+        if (sourceId.Length == 0) return "{\"error\":\"Source id required.\"}";
+        int removedEntries = 0, removedSnaps = 0, freed = 0;
+        string label = "";
+        bool stoppedWatch = false, dismissedDrive = false, cfgChanged = false;
+        lock (stateLock)
+        {
+            VxSource s;
+            if (!sources.TryGetValue(sourceId, out s)) return "{\"error\":\"Source not found.\"}";
+            label = s.Label ?? s.Id;
+            if (s.Type == "folder")
+            {
+                string root = (s.RootPath ?? "").TrimEnd('\\');
+                int cut = watchedFolders.RemoveAll(delegate(string w) { return (w ?? "").TrimEnd('\\').Equals(root, StringComparison.OrdinalIgnoreCase); });
+                stoppedWatch = cut > 0 || s.Connected;
+                cfgChanged = cut > 0;
+            }
+            else if (s.Type == "drive")
+            {
+                string root = (s.RootPath ?? "").Trim().ToUpperInvariant();
+                if (root.Length == 2 && root[1] == ':') root += "\\";
+                if (root.Length >= 2 && !removedDriveRoots.Exists(delegate(string x) { return x.Equals(root, StringComparison.OrdinalIgnoreCase); }))
+                {
+                    removedDriveRoots.Add(root); cfgChanged = true;
+                }
+                dismissedDrive = cfgChanged;
+            }
+            removedEntries = s.Entries.Count;
+            removedSnaps = s.Versions.Count;
+            foreach (VxVersion v in s.Versions) versionsById.Remove(v.Id);
+            sources.Remove(sourceId);
+            string prefix = sourceId + "|";
+            List<string> stale = new List<string>();
+            foreach (string k in queued) if (k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) stale.Add(k);
+            foreach (string k in stale) queued.Remove(k);
+            stale.Clear();
+            foreach (string k in retryAfter.Keys) if (k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) stale.Add(k);
+            foreach (string k in stale) retryAfter.Remove(k);
+            stale.Clear();
+            foreach (string k in rescueNextTry.Keys) if (k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) stale.Add(k);
+            foreach (string k in stale) rescueNextTry.Remove(k);
+            int before = chunks.Count;
+            DeleteUnreferencedChunksLocked();
+            freed = before - chunks.Count;
+            revision++; dirty = true;
+        }
+        if (cfgChanged) SaveConfig();
+        if (stoppedWatch) SyncFolderWatchers();
+        SaveIndexNow();
+        AddEvent("source-remove", label + ": removed source from vault (" + removedEntries + " file entries, " + removedSnaps + " saved snapshot(s), " + freed + " chunk(s) freed)");
+        return "{\"ok\":true,\"source\":" + JStr(sourceId) + ",\"removed_entries\":" + removedEntries + ",\"removed_snapshots\":" + removedSnaps + ",\"freed_chunks\":" + freed + ",\"stopped_watch\":" + (stoppedWatch ? "true" : "false") + ",\"dismissed_drive\":" + (dismissedDrive ? "true" : "false") + "}";
     }
 
     static string RestoreSnapshotVersionJson(int versionId, string targetDir)
@@ -4470,6 +4562,14 @@ public static class VxLauncher
                 SendJson(ns, 200, "{\"ok\":true,\"id\":" + JStr(fs != null ? fs.Id : "") + ",\"path\":" + JStr(full) + "}", null);
                 return;
             }
+            if (method == "POST" && path == "/api/sources/remove")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                string sid = Q(form, "source"); if (sid.Length == 0) sid = Q(form, "id");
+                string json = RemoveSourceJson(sid);
+                if (json.StartsWith("{\"error\"")) SendJson(ns, 400, json, null); else SendJson(ns, 200, json, null);
+                return;
+            }
             if (method == "POST" && path == "/api/folders/remove")
             {
                 Dictionary<string, string> form = ParseQuery(bodyText);
@@ -4792,6 +4892,9 @@ label.chklbl{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-
 .src .path{font-size:10.5px;color:var(--sub);word-break:break-all;margin-top:2px}
 .src .meta{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}
 .src .meta .chip{font-size:10px;padding:1px 7px}
+.src .src-acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.src .src-acts .pill-btn{font-size:10px;padding:2px 8px}
+.src-head-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .folder-add{display:flex;gap:6px;margin-bottom:9px}
 .folder-add input{padding:7px 10px;font-size:12px}
 .folder-item{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:7px 9px;margin-bottom:6px;font-size:11.5px}
@@ -5207,7 +5310,7 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
                 <h2 id=""srcTitle"">Select a shadow source</h2>
                 <div class=""sub"" id=""srcSub"">New drives are detected silently and shadowed automatically.</div>
               </div>
-              <div id=""srcBadges""></div>
+              <div class=""src-head-right""><div id=""srcBadges""></div><button type=""button"" class=""btn sm danger"" id=""removeSourceBtn"" style=""display:none"" title=""Remove this source from the vault completely: stops watching it and removes its shadow tree + saved snapshots. Real files on disk are NOT touched.""><svg class=""ic xs""><use href=""#i-trash""></use></svg>Remove source</button></div>
             </div>
             <div class=""restore-bar"">
               <select class=""restore-drive"" id=""restoreDriveSel"" title=""Pick a connected USB / external drive""><option value="""">USB drive: pick one...</option></select>
@@ -5531,10 +5634,38 @@ function renderSources(list){
     d.innerHTML='<div class=""tile sm '+(isDrive?'paper':'gold')+'"">'+ic(isDrive?'drive':'folder')+'</div><div class=""sbody""><div class=""name"" title=""'+esc(s.root_path||'')+'"">'+esc(sourceDistinctLabel(s,list))+'</div><div class=""path"">'+esc(s.root_path||'')+'</div>'+
       '<div class=""meta"">'+chips+
       (Number(s.pending_files||0)>0?'<span class=""chip amber"">'+ic('clock')+'Pending '+Number(s.pending_files||0).toLocaleString()+'</span>':'')+
-      '<span class=""chip"">'+esc(fmtBytes(s.total_bytes))+'</span>'+sourceStatusChip(s)+'</div></div>';
+      '<span class=""chip"">'+esc(fmtBytes(s.total_bytes))+'</span>'+sourceStatusChip(s)+'</div>'+
+      '<div class=""src-acts""><button type=""button"" class=""pill-btn red"" data-src-remove=""'+esc(s.id)+'"" title=""Remove this source from the vault: stops watching it and removes its shadow tree + saved snapshots. Real files on disk are NOT touched."">'+ic('trash')+'Remove source</button></div></div>';
     d.onclick=function(){selectSource(s.id);};
+    var rb=d.querySelector('[data-src-remove]');
+    if(rb)rb.onclick=function(ev){if(ev&&ev.stopPropagation)ev.stopPropagation();removeSource(s.id);};
     el.appendChild(d);
   });
+}
+function removeSource(sourceId){
+  var list=(state.overview&&state.overview.sources)||[],src=null;
+  list.forEach(function(x){if(x.id===sourceId)src=x;});
+  if(!src)return;
+  var nm=sourceDistinctLabel(src,list);
+  var isDrive=src.type==='drive';
+  var msg='Remove source ""'+nm+'"" from the shadow vault?\n\n'+
+    (isDrive?'The drive is no longer auto-shadowed (unplug and reconnect it to shadow it again).':(src.connected?'Its folder is no longer watched.':'Its watch entry is cleared.'))+
+    ' Its shadow tree ('+Number(src.total_files||0).toLocaleString()+' file entries) and all saved snapshots of this source are removed, and unused chunks are freed.\n\nYour real files and folders on disk are NOT touched.';
+  if(!confirm(msg))return;
+  post('/api/sources/remove',{source:sourceId}).then(function(r){
+    toast('Source removed - '+Number((r&&r.removed_entries)||0).toLocaleString()+' file entries, '+Number((r&&r.removed_snapshots)||0).toLocaleString()+' snapshot(s)'+((r&&r.freed_chunks)?', '+r.freed_chunks+' chunk(s) freed':''));
+    if(state.sourceId===sourceId){
+      state.sourceId=null;state.source=null;state.files=[];state.selectedFiles=new Set();renderSourceHeader();
+      $('treeWrap').innerHTML='<div class=""empty"">'+ic('shield')+'Choose a source on the left to inspect its shadow tree.</div>';
+    }
+    if(snapState.sourceOpen===sourceId){
+      snapState.sourceOpen='';snapState.activeId=0;snapState.compare=null;snapState.compareKey='';snapState.selected.clear();
+      snapState.query='';snapState.kind='all';var sq=$('snapSearch');if(sq)sq.value='';
+    }
+    state.presets=[];
+    refreshAll(false);
+    loadSnapshots(true);
+  }).catch(function(e){if(!isGone(e))toast('Remove source failed: '+e.message,true);});
 }
 function renderFolders(list){
   var el=$('folders');
@@ -5724,6 +5855,7 @@ function selectSource(id){
 function renderSourceHeader(){
   var s=state.source;
   $('restoreBtn').disabled=!s;
+  var rmb=$('removeSourceBtn');if(rmb)rmb.style.display=s?'':'none';
   if(!s){$('srcTitle').textContent='Select a shadow source';$('srcSub').textContent='';$('srcBadges').innerHTML='';$('restoreBtnText').textContent='Restore to Folder';return;}
   var isDrive=s.type==='drive';
   $('srcTitle').innerHTML='<span class=""tile sm '+(isDrive?'paper':'gold')+'"">'+ic(isDrive?'drive':'folder')+'</span>'+esc(s.label||s.id);
@@ -6019,6 +6151,7 @@ $('tabs').addEventListener('click',function(e){
 var searchTimer=0;
 $('search').addEventListener('input',function(){clearTimeout(searchTimer);searchTimer=setTimeout(function(){state.query=$('search').value;renderTree();},160);});
 $('loadFilesBtn').onclick=function(){loadFiles(false);refreshAll(true);};
+$('removeSourceBtn').onclick=function(){if(state.sourceId)removeSource(state.sourceId);};
 $('restoreBtn').onclick=function(){
   if(!state.sourceId)return;
   var target=$('restoreTarget').value.trim();if(!target){toast('Enter a restore target folder.',true);return;}
@@ -6183,6 +6316,7 @@ function renderSnapSourceList(){
         '<div class=""acts"">'+
           '<button type=""button"" class=""pill-btn blue"" data-snap-source-open=""'+esc(s.source)+'"">'+ic('history')+'Open history</button>'+
           '<button type=""button"" class=""pill-btn red"" data-snap-source-del=""'+esc(s.source)+'"" title=""Delete every saved snapshot of this source (live files are not touched)"">'+ic('trash')+'Delete all history</button>'+
+          '<button type=""button"" class=""pill-btn"" data-snap-source-remove=""'+esc(s.source)+'"" title=""Remove this source from the vault completely: stops watching it and removes its shadow tree + saved snapshots. Real files on disk are NOT touched."">'+ic('x')+'Remove source</button>'+
         '</div>'+
       '</div>'+
     '</div>';
@@ -6196,7 +6330,8 @@ function renderSnapHistoryHead(){
   el.innerHTML='<div class=""nm""><span class=""tile sm '+(src.source_type==='drive'?'paper':'gold')+'"">'+ic(src.source_type==='drive'?'drive':'folder')+'</span><span class=""txt"" title=""'+esc(src.root_path||'')+'"">'+esc(snapSourceCardName(src,list))+'</span></div>'+
     '<div class=""sub"">'+esc(src.root_path||'')+' &middot; '+fc.toLocaleString()+' file'+(fc===1?'':'s')+' with saved history</div>'+
     '<div class=""meta-chips"">'+snapSourceStatusChip(src)+'<span class=""chip"">'+ic('history')+n.toLocaleString()+' saved</span><span class=""chip"">'+ic('database')+esc(fmtBytes(src.total_bytes))+'</span></div>'+
-    '<div class=""acts""><button type=""button"" class=""pill-btn red"" data-snap-source-del=""'+esc(src.source)+'"" title=""Delete every saved snapshot of this source (live files are not touched)"">'+ic('trash')+'Delete all history ('+n.toLocaleString()+')</button></div>';
+    '<div class=""acts""><button type=""button"" class=""pill-btn red"" data-snap-source-del=""'+esc(src.source)+'"" title=""Delete every saved snapshot of this source (live files are not touched)"">'+ic('trash')+'Delete all history ('+n.toLocaleString()+')</button>'+
+    '<button type=""button"" class=""pill-btn"" data-snap-source-remove=""'+esc(src.source)+'"" title=""Remove this source from the vault completely: stops watching it and removes its shadow tree + saved snapshots. Real files on disk are NOT touched."">'+ic('x')+'Remove source</button></div>';
 }
 function openSnapSource(source){
   snapState.sourceOpen=String(source||'');snapState.selected.clear();snapState.query='';snapState.kind='all';
@@ -6399,12 +6534,16 @@ $('snapSearch').addEventListener('input',function(){clearTimeout(window.__snapSe
 $('snapKindSel').addEventListener('change',function(){snapState.kind=$('snapKindSel').value||'all';renderSnapList();});
 $('snapBackBtn').onclick=function(){closeSnapSource();};
 $('snapSourceList').addEventListener('click',function(e){
+  var rmv=e.target.closest('[data-snap-source-remove]');
+  if(rmv){e.stopPropagation();removeSource(rmv.getAttribute('data-snap-source-remove'));return;}
   var del=e.target.closest('[data-snap-source-del]');
   if(del){e.stopPropagation();deleteSnapSourceHistory(del.getAttribute('data-snap-source-del'));return;}
   var op=e.target.closest('[data-snap-source-open]');if(!op)return;
   openSnapSource(op.getAttribute('data-snap-source-open'));
 });
 $('snapHistoryPane').addEventListener('click',function(e){
+  var rmv=e.target.closest('[data-snap-source-remove]');
+  if(rmv){removeSource(rmv.getAttribute('data-snap-source-remove'));return;}
   var del=e.target.closest('[data-snap-source-del]');
   if(del){deleteSnapSourceHistory(del.getAttribute('data-snap-source-del'));return;}
 });

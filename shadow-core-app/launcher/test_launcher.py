@@ -514,10 +514,14 @@ def main():
               "viewSnapsBtn" in txt and "snapsView" in txt and "Old snapshot" in txt and "Live file now" in txt and "Delete selected" in txt and "snapDeleteSelBtn" in txt and "/api/snapshots/compare" in txt and "/api/snapshots/delete" in txt and "preset-card" in txt and "top_items" in txt and "data-preset-act" in txt, "")
         check("portal HTML Snapshots tab is source-first (source list -> full source history -> compare/delete)",
               "Snapshot sources" in txt and "snapSourceList" in txt and "snapHistoryPane" in txt and "snapBackBtn" in txt and "snapKindSel" in txt and "All sources" in txt and "Open history" in txt and "Delete all history" in txt and "data-snap-source-open" in txt and "data-snap-source-del" in txt and "sourceOpen" in txt and "snapFiltered" in txt and "snapSourceName" in txt, "")
+        check("portal HTML Shadow Vault sidebar has per-source Remove source (confirm, live files untouched)",
+              "Remove source" in txt and "data-src-remove" in txt and "removeSource(" in txt and "removeSourceBtn" in txt and "/api/sources/remove" in txt
+              and "data-snap-source-remove" in txt and "Your real files and folders on disk are NOT touched" in txt and "RemoveSourceJson" not in txt, "")
         code, _, _ = c.get("/api/snapshots")
         code2, _, _ = c.post("/api/snapshots/delete", {"ids": "1"})
         code3, _, _ = c.get("/api/snapshot-sources")
-        check("snapshots endpoints locked before login (401)", code == 401 and code2 == 401 and code3 == 401, (code, code2, code3))
+        code4, _, _ = c.post("/api/sources/remove", {"source": "fold:nope"})
+        check("snapshots + source remove endpoints locked before login (401)", code == 401 and code2 == 401 and code3 == 401 and code4 == 401, (code, code2, code3, code4))
         code, _, _ = c.get("/api/overview")
         check("overview locked before login (401)", code == 401, code)
         code, _, _ = c.post("/api/folders/add", {"path": str(watch)})
@@ -1318,6 +1322,88 @@ def main():
               and (nested_root / "second" / "branch" / "s1.txt").is_file(),
               {"ns_rows": len(ns_rows), "removed": sdj.get("removed"), "freed": sdj.get("freed_chunks"), "sources_left": [x.get("source") for x in after_srcs]})
 
+        # ---- .11: Remove source from Shadow Vault completely (paused/offline/watching, with/without snapshots) ----
+        rm_root = tmp / "RemoveSourceWatch"
+        rm_root.mkdir(parents=True, exist_ok=True)
+        rm_file = rm_root / "keep_me.txt"
+        rm_v1 = b"remove source test v1\n" * 90
+        rm_v2 = b"remove source test v2 changed\n" * 110
+        rm_file.write_bytes(rm_v1)
+        code, body, _ = c.post("/api/folders/add", {"path": str(rm_root)})
+        rm_sid = json.loads(body).get("id")
+        rm_ov0 = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 1 and s["indexed_files"] == 1 and s["pending_files"] == 0)(source_by_id(o, rm_sid)), 25, "remove source test indexed")
+        check("remove-source test folder added and indexed", code == 200 and rm_sid and rm_ov0 is not None, body[:100])
+        time.sleep(0.8)
+        rm_file.write_bytes(rm_v2)
+        rm_row = wait_file_row(c, rm_sid, "keep_me.txt", lambda r: r.get("mode") == "full" and r.get("versions_count", 0) >= 1 and r.get("size") == len(rm_v2), 30, "remove source snapshot")
+        rm_ov_snap = wait_overview(c, lambda o: (lambda s: s and s["pending_files"] == 0 and s["full_files"] >= 1 and s["versions"] >= 1)(source_by_id(o, rm_sid)), 20, "remove source snapshots settled")
+        rm_snaps_before = [x for x in (c.json("/api/snapshots")[1] or {}).get("snapshots", []) if x.get("source") == rm_sid]
+        rm_vault = Path(c.json("/api/settings")[1]["vault_path"])
+        rm_chunks_before = c.json("/api/overview")[1]["stats"]["unique_chunks"]
+        check("remove-source test has saved snapshot(s) before removal", rm_row is not None and rm_ov_snap is not None and len(rm_snaps_before) >= 1, (rm_row, len(rm_snaps_before)))
+        code, body, _ = c.post("/api/folders/remove", {"path": str(rm_root)})
+        ov_rm_paused = c.json("/api/overview")[1]
+        check("remove-source test source paused with snapshots kept before full removal",
+              code == 200 and source_by_id(ov_rm_paused, rm_sid) is not None and source_by_id(ov_rm_paused, rm_sid)["status"] == "paused" and source_by_id(ov_rm_paused, rm_sid)["versions"] == len(rm_snaps_before),
+              (source_by_id(ov_rm_paused, rm_sid) or {}).get("status"))
+        rm_first_snap_id = rm_snaps_before[0]["id"]
+        code, body, _ = c.post("/api/sources/remove", {"source": rm_sid})
+        rms = json.loads(body)
+        code_ov, ov_after_rm = c.json("/api/overview")
+        code_sf, _, _ = c.get("/api/files?source=" + urllib.parse.quote(rm_sid))
+        code_raw, _, _ = c.get(f"/api/snapshots/raw?version={rm_first_snap_id}")
+        rows_after_rm = (c.json("/api/snapshots")[1] or {}).get("snapshots", [])
+        srcs_after_rm = (c.json("/api/snapshot-sources")[1] or {}).get("sources", [])
+        check("remove paused source with saved snapshots: gone from vault + snapshot sources, watch cleared, chunks freed, live file untouched",
+              code == 200 and rms.get("ok") is True and rms.get("removed_snapshots") == len(rm_snaps_before) and rms.get("removed_entries", 0) >= 1 and rms.get("freed_chunks", 0) >= 1
+              and code_ov == 200 and source_by_id(ov_after_rm, rm_sid) is None and str(rm_root) not in ov_after_rm.get("watched_folders", [])
+              and code_sf == 404 and code_raw == 404
+              and all(x.get("source") != rm_sid for x in rows_after_rm) and all(x.get("source") != rm_sid for x in srcs_after_rm)
+              and ov_after_rm["stats"]["unique_chunks"] == rm_chunks_before - rms.get("freed_chunks", 0)
+              and ov_after_rm["stats"]["unique_chunks"] == len(list((rm_vault / "chunks").rglob("*.chk")))
+              and rm_file.is_file() and rm_file.read_bytes() == rm_v2,
+              {"resp": rms, "snaps_before": len(rm_snaps_before), "chunks": (rm_chunks_before, ov_after_rm["stats"]["unique_chunks"])})
+        code, _, _ = c.post("/api/sources/remove", {"source": "fold:doesnotexist"})
+        code2, _, _ = c.post("/api/sources/remove", {})
+        check("remove unknown or missing source rejected (400)", code == 400 and code2 == 400, (code, code2))
+        # fresh re-add -> indexed (0 MB), 0 versions, no old snapshots; removing a 0-snapshot watching source works too
+        code, body, _ = c.post("/api/folders/add", {"path": str(rm_root)})
+        rm_sid2 = json.loads(body).get("id")
+        rm_ov_fresh = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 1 and s["indexed_files"] == 1 and s["full_files"] == 0 and s["versions"] == 0 and s["pending_files"] == 0)(source_by_id(o, rm_sid2)), 25, "remove source re-add fresh")
+        rm_fresh_rows = (c.json("/api/snapshots")[1] or {}).get("snapshots", [])
+        check("re-adding the same folder starts fresh: indexed (0 MB), 0 versions, no old snapshots, live file intact",
+              code == 200 and rm_sid2 and rm_ov_fresh is not None and all(x.get("source") != rm_sid2 for x in rm_fresh_rows) and rm_file.read_bytes() == rm_v2, rm_sid2)
+        code, body, _ = c.post("/api/sources/remove", {"source": rm_sid2})
+        rms2 = json.loads(body)
+        ov_z = c.json("/api/overview")[1]
+        check("remove watching source even with 0 saved snapshots: watch stopped, index row removed, live file untouched",
+              code == 200 and rms2.get("ok") is True and rms2.get("removed_snapshots") == 0 and rms2.get("removed_entries", 0) >= 1 and rms2.get("stopped_watch") is True
+              and source_by_id(ov_z, rm_sid2) is None and str(rm_root) not in ov_z.get("watched_folders", []) and rm_file.read_bytes() == rm_v2, rms2)
+        # watching source with snapshots removed
+        code, body, _ = c.post("/api/folders/add", {"path": str(rm_root)})
+        rm_sid3 = json.loads(body).get("id")
+        rm_ov_w = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 1 and s["indexed_files"] == 1 and s["pending_files"] == 0)(source_by_id(o, rm_sid3)), 25, "remove source third add")
+        time.sleep(0.8)
+        rm_v3 = b"remove source test v3 while watching\n" * 120
+        rm_file.write_bytes(rm_v3)
+        rm_row3 = wait_file_row(c, rm_sid3, "keep_me.txt", lambda r: r.get("mode") == "full" and r.get("versions_count", 0) >= 1 and r.get("size") == len(rm_v3), 30, "watching source snapshot")
+        wait_overview(c, lambda o: (lambda s: s and s["pending_files"] == 0)(source_by_id(o, rm_sid3)), 20, "watching source settle")
+        rm_snaps3 = [x for x in (c.json("/api/snapshots")[1] or {}).get("snapshots", []) if x.get("source") == rm_sid3]
+        code, body, _ = c.post("/api/sources/remove", {"source": rm_sid3})
+        rms3 = json.loads(body)
+        ov_w2 = c.json("/api/overview")[1]
+        check("remove watching source with snapshots: stops watching, removes shadow tree + snapshots, live file untouched",
+              rm_ov_w is not None and rm_row3 is not None and len(rm_snaps3) >= 1 and code == 200 and rms3.get("ok") is True and rms3.get("stopped_watch") is True
+              and rms3.get("removed_snapshots") == len(rm_snaps3) and source_by_id(ov_w2, rm_sid3) is None and str(rm_root) not in ov_w2.get("watched_folders", [])
+              and all(x.get("source") != rm_sid3 for x in (c.json("/api/snapshots")[1] or {}).get("snapshots", [])) and rm_file.read_bytes() == rm_v3,
+              {"resp": rms3, "snaps": len(rm_snaps3)})
+        time.sleep(2.2)
+        (rm_root / "after_remove.txt").write_bytes(b"should not be indexed after source removal")
+        time.sleep(2.0)
+        ov_w3 = c.json("/api/overview")[1]
+        check("removed source stays gone: folder no longer watched and new files are not indexed",
+              source_by_id(ov_w3, rm_sid3) is None and str(rm_root) not in ov_w3.get("watched_folders", []), (source_by_id(ov_w3, rm_sid3), ov_w3.get("watched_folders")))
+
         code, body, _ = c.post("/api/settings", {"retention_days": 7})
         st7 = json.loads(body)
         code, ov7 = c.json("/api/overview")
@@ -1358,6 +1444,14 @@ def main():
         code, body, _ = c.post("/api/settings", {"retention_days": 0})
         check("retention can be switched back to Never", code == 200 and json.loads(body).get("retention_days") == 0 and c.json("/api/overview")[1]["stats"]["retention_days"] == 0, body[:80])
         check("state intact (watched-folder version history survives restart + prune)", source_by_id(c.json("/api/overview")[1], sid)["versions"] == phase2_watch_versions and phase2_watch_versions >= 4, (source_by_id(c.json("/api/overview")[1], sid)["versions"], phase2_watch_versions))
+        code, body, _ = c.post("/api/sources/remove", {"source": "drv:X:"})
+        drm = json.loads(body)
+        ov_drv_rm = c.json("/api/overview")[1]
+        code_df, _, _ = c.get("/api/files?source=" + urllib.parse.quote("drv:X:"))
+        dr_srcs = (c.json("/api/snapshot-sources")[1] or {}).get("sources", [])
+        check("remove offline drive source (dismissed from auto-shadow): gone from vault + snapshot sources",
+              code == 200 and drm.get("ok") is True and drm.get("dismissed_drive") is True and find_source(ov_drv_rm, type="drive", root_path="X:\\") is None
+              and code_df == 404 and all(x.get("source") != "drv:X:" for x in dr_srcs), drm)
         check("stop engine before next phase", stop_via_api(c))
         t0 = time.time()
         rc = run_bat(bat, env)
