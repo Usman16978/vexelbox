@@ -1419,6 +1419,8 @@ public static class VxLauncher
         double nowU = NowUnix();
         lock (stateLock)
         {
+            // Drop the scan if this folder was unwatched while the scan was running (prevents stale status/files).
+            if (!watchedFolders.Exists(delegate(string w) { return w.TrimEnd('\\').Equals(rootNorm, StringComparison.OrdinalIgnoreCase); })) return;
             VxSource s;
             if (!sources.TryGetValue(id, out s))
             {
@@ -2261,6 +2263,61 @@ public static class VxLauncher
         catch { status = "error"; return null; }
     }
 
+    static string SnapshotSourceRowsJson()
+    {
+        List<VxSource> list = new List<VxSource>();
+        foreach (VxSource s in sources.Values) if (s.Versions != null && s.Versions.Count > 0) list.Add(s);
+        list.Sort(delegate(VxSource a, VxSource b)
+        {
+            double la = 0, lb = 0;
+            foreach (VxVersion v in a.Versions) if (v.CreatedAt > la) la = v.CreatedAt;
+            foreach (VxVersion v in b.Versions) if (v.CreatedAt > lb) lb = v.CreatedAt;
+            int c = lb.CompareTo(la); if (c != 0) return c;
+            return string.Compare(a.Id ?? "", b.Id ?? "", StringComparison.Ordinal);
+        });
+        StringBuilder sb = new StringBuilder(4096);
+        sb.Append('[');
+        bool first = true;
+        foreach (VxSource s in list)
+        {
+            long bytes = 0; double latest = 0; int latestId = 0;
+            HashSet<string> files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (VxVersion v in s.Versions)
+            {
+                bytes += v.Size;
+                if (v.RelPath != null) files.Add(v.RelPath);
+                if (v.CreatedAt > latest || (v.CreatedAt == latest && v.Id > latestId)) { latest = v.CreatedAt; latestId = v.Id; }
+            }
+            bool watched = s.Type == "drive" ? s.Connected : watchedFolders.Exists(delegate(string w) { return w.Equals(s.RootPath ?? "", StringComparison.OrdinalIgnoreCase); });
+            if (!first) sb.Append(',');
+            first = false;
+            sb.Append("{\"source\":").Append(JStr(s.Id))
+              .Append(",\"source_type\":").Append(JStr(s.Type))
+              .Append(",\"source_label\":").Append(JStr(s.Label ?? s.Id))
+              .Append(",\"source_status\":").Append(JStr(s.Status ?? ""))
+              .Append(",\"root_path\":").Append(JStr(s.RootPath ?? ""))
+              .Append(",\"watched\":").Append(watched ? "true" : "false")
+              .Append(",\"snapshot_count\":").Append(s.Versions.Count)
+              .Append(",\"file_count\":").Append(files.Count)
+              .Append(",\"total_bytes\":").Append(bytes)
+              .Append(",\"latest_at\":").Append(Fmt(latest))
+              .Append(",\"latest_id\":").Append(latestId)
+              .Append('}');
+        }
+        sb.Append(']');
+        return sb.ToString();
+    }
+
+    static string BuildSnapshotSourcesJson()
+    {
+        lock (stateLock)
+        {
+            int total = 0; long totalBytes = 0;
+            foreach (VxSource s in sources.Values) { if (s.Versions == null) continue; total += s.Versions.Count; foreach (VxVersion v in s.Versions) totalBytes += v.Size; }
+            return "{\"sources\":" + SnapshotSourceRowsJson() + ",\"total\":" + total + ",\"total_bytes\":" + totalBytes + "}";
+        }
+    }
+
     static string BuildSnapshotsJson()
     {
         lock (stateLock)
@@ -2330,7 +2387,7 @@ public static class VxLauncher
                   .Append(",\"is_latest\":").Append(entryVid == v.Id ? "true" : "false")
                   .Append('}');
             }
-            sb.Append("],\"total\":").Append(all.Count).Append(",\"total_bytes\":").Append(totalBytes).Append('}');
+            sb.Append("],\"sources\":").Append(SnapshotSourceRowsJson()).Append(",\"total\":").Append(all.Count).Append(",\"total_bytes\":").Append(totalBytes).Append('}');
             return sb.ToString();
         }
     }
@@ -4062,6 +4119,11 @@ public static class VxLauncher
             if (method == "GET" && path == "/api/snapshots")
             {
                 SendJson(ns, 200, BuildSnapshotsJson(), null);
+                return;
+            }
+            if (method == "GET" && path == "/api/snapshot-sources")
+            {
+                SendJson(ns, 200, BuildSnapshotSourcesJson(), null);
                 return;
             }
             if (method == "GET" && path == "/api/snapshots/compare")

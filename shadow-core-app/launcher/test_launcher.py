@@ -512,9 +512,12 @@ def main():
               "Indexed (0 MB)" in txt and "it.mode==='pending'" in txt and "it.mode==='indexed'" in txt and "state.collapsed" in txt and "state.expanded" not in txt and "Not captured" in txt and "#F5F0E6" not in txt and "vexelbox.com" not in txt, "")
         check("portal HTML has Snapshots tab (old vs live compare, delete) + exact-location presets",
               "viewSnapsBtn" in txt and "snapsView" in txt and "Old snapshot" in txt and "Live file now" in txt and "Delete selected" in txt and "snapDeleteSelBtn" in txt and "/api/snapshots/compare" in txt and "/api/snapshots/delete" in txt and "preset-card" in txt and "top_items" in txt and "data-preset-act" in txt, "")
+        check("portal HTML Snapshots tab is source-first (source list -> full source history -> compare/delete)",
+              "Snapshot sources" in txt and "snapSourceList" in txt and "snapHistoryPane" in txt and "snapBackBtn" in txt and "snapKindSel" in txt and "All sources" in txt and "Open history" in txt and "Delete all history" in txt and "data-snap-source-open" in txt and "data-snap-source-del" in txt and "sourceOpen" in txt and "snapFiltered" in txt and "snapSourceName" in txt, "")
         code, _, _ = c.get("/api/snapshots")
         code2, _, _ = c.post("/api/snapshots/delete", {"ids": "1"})
-        check("snapshots endpoints locked before login (401)", code == 401 and code2 == 401, (code, code2))
+        code3, _, _ = c.get("/api/snapshot-sources")
+        check("snapshots endpoints locked before login (401)", code == 401 and code2 == 401 and code3 == 401, (code, code2, code3))
         code, _, _ = c.get("/api/overview")
         check("overview locked before login (401)", code == 401, code)
         code, _, _ = c.post("/api/folders/add", {"path": str(watch)})
@@ -1223,6 +1226,28 @@ def main():
         check("snapshot rows include version numbering, live state and source root",
               ar_old.get("version_no") == 1 and ar_old.get("versions_count") == 2 and ar_new.get("version_no") == 2 and ar_old.get("live_exists") is True and ar_old.get("live_same") is False and ar_old.get("changed") is True and ar_new.get("live_same") is True,
               {"old": ar_old.get("version_no"), "new": ar_new.get("version_no"), "old_changed": ar_old.get("changed")})
+        code, srcs_json = c.json("/api/snapshot-sources")
+        srcs_all = (srcs_json or {}).get("sources", [])
+        src_sid = [x for x in srcs_all if x.get("source") == sid]
+        src_n = [x for x in srcs_all if x.get("source") == nsid]
+        sid_rows = [x for x in sn_all if x.get("source") == sid]
+        check("snapshot-sources endpoint lists one summary per source with saved history (stopped/paused source included, counts/bytes/latest match rows)",
+              code == 200 and len(src_sid) == 1 and len(src_n) == 1
+              and src_sid[0].get("source_type") == "folder" and src_sid[0].get("source_status") == "paused" and src_sid[0].get("watched") is False
+              and len(sid_rows) >= 2 and src_sid[0].get("snapshot_count") == len(sid_rows)
+              and src_sid[0].get("file_count") == len({x.get("rel_path") for x in sid_rows})
+              and src_sid[0].get("total_bytes") == sum(x.get("size", 0) for x in sid_rows)
+              and src_sid[0].get("latest_id") == max(x.get("id") for x in sid_rows)
+              and src_n[0].get("snapshot_count") == 3
+              and srcs_json.get("total") == sr.get("total") and srcs_json.get("total_bytes") == sr.get("total_bytes"),
+              {"sid": src_sid[0] if src_sid else None, "nsid_count": src_n[0].get("snapshot_count") if src_n else None})
+        sn_srcs = (sr or {}).get("sources", [])
+        check("snapshots payload embeds source summaries whose counts and bytes add up to the flat rows",
+              len(sn_srcs) == len(srcs_all)
+              and sum(x.get("snapshot_count", 0) for x in sn_srcs) == sr.get("total")
+              and sum(x.get("total_bytes", 0) for x in sn_srcs) == sr.get("total_bytes")
+              and {x.get("source"): x.get("snapshot_count") for x in sn_srcs} == {x.get("source"): x.get("snapshot_count") for x in srcs_all},
+              [(x.get("source"), x.get("snapshot_count")) for x in sn_srcs])
         code, cmp_old = c.json("/api/snapshots/compare?source=" + urllib.parse.quote(sid) + "&rel=" + urllib.parse.quote("docs/after_restart.txt", safe="") + f"&version={ar_old['id']}")
         cmp_lines = cmp_old.get("lines", []) if isinstance(cmp_old, dict) else []
         rt_txt = "\n".join(l.get("rt", "") for l in cmp_lines if l.get("t") in ("+", "="))
@@ -1278,6 +1303,20 @@ def main():
         check("deleting unknown snapshot id is a clean 400 error", code == 400, code)
         code, _, _ = c.post("/api/snapshots/delete", {"ids": ""})
         check("snapshot delete requires ids (400)", code == 400, code)
+        # source-wide history cleanup: all ids of one source (portal "Delete all history")
+        ns_rows = [x for x in (c.json("/api/snapshots")[1] or {}).get("snapshots", []) if x.get("source") == nsid]
+        code, body, _ = c.post("/api/snapshots/delete", {"ids": ",".join(str(x["id"]) for x in ns_rows)})
+        sdj = json.loads(body)
+        code_s, srcs_after = c.json("/api/snapshot-sources")
+        after_srcs = (srcs_after or {}).get("sources", [])
+        code_f, nf_body, _ = c.get("/api/files?source=" + urllib.parse.quote(nsid))
+        s1_row = {f["rel_path"]: f for f in json.loads(nf_body)["items"]}["second/branch/s1.txt"]
+        check("source-wide history delete removes every snapshot of that source, frees chunks, resets entries to Indexed (0 MB) and drops it from snapshot sources",
+              len(ns_rows) == 2 and code == 200 and sdj.get("ok") is True and sdj.get("removed") == 2 and sdj.get("freed_chunks", 0) >= 1
+              and code_s == 200 and all(x.get("source") != nsid for x in after_srcs)
+              and s1_row["mode"] == "indexed" and s1_row["version_id"] == 0 and s1_row["versions_count"] == 0
+              and (nested_root / "second" / "branch" / "s1.txt").is_file(),
+              {"ns_rows": len(ns_rows), "removed": sdj.get("removed"), "freed": sdj.get("freed_chunks"), "sources_left": [x.get("source") for x in after_srcs]})
 
         code, body, _ = c.post("/api/settings", {"retention_days": 7})
         st7 = json.loads(body)

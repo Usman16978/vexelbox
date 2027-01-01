@@ -3,7 +3,7 @@
 # Run directly (downloaded as VexelShadow.ps1, saved as .ps1, or pasted into PowerShell):
 # writes the local engine files, installs Windows startup + Start Menu shortcuts, then starts the hidden engine.
 $ErrorActionPreference = 'Stop'
-$VxPayloadVer = '2027-01-01.9'
+$VxPayloadVer = '2027-01-01.10'
 $VxSrc = @'
 {{ENGINE_CS}}
 '@

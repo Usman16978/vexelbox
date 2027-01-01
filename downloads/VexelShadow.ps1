@@ -3,7 +3,7 @@
 # Run directly (downloaded as VexelShadow.ps1, saved as .ps1, or pasted into PowerShell):
 # writes the local engine files, installs Windows startup + Start Menu shortcuts, then starts the hidden engine.
 $ErrorActionPreference = 'Stop'
-$VxPayloadVer = '2027-01-01.9'
+$VxPayloadVer = '2027-01-01.10'
 $VxSrc = @'
 // VexelShadowCore lightweight launcher engine (self-contained, no .exe download).
 // Compiled in-memory by Windows PowerShell (Add-Type). Windows 10/11 + .NET Framework 4.x, C# 5 compatible.
@@ -1426,6 +1426,8 @@ public static class VxLauncher
         double nowU = NowUnix();
         lock (stateLock)
         {
+            // Drop the scan if this folder was unwatched while the scan was running (prevents stale status/files).
+            if (!watchedFolders.Exists(delegate(string w) { return w.TrimEnd('\\').Equals(rootNorm, StringComparison.OrdinalIgnoreCase); })) return;
             VxSource s;
             if (!sources.TryGetValue(id, out s))
             {
@@ -2268,6 +2270,61 @@ public static class VxLauncher
         catch { status = "error"; return null; }
     }
 
+    static string SnapshotSourceRowsJson()
+    {
+        List<VxSource> list = new List<VxSource>();
+        foreach (VxSource s in sources.Values) if (s.Versions != null && s.Versions.Count > 0) list.Add(s);
+        list.Sort(delegate(VxSource a, VxSource b)
+        {
+            double la = 0, lb = 0;
+            foreach (VxVersion v in a.Versions) if (v.CreatedAt > la) la = v.CreatedAt;
+            foreach (VxVersion v in b.Versions) if (v.CreatedAt > lb) lb = v.CreatedAt;
+            int c = lb.CompareTo(la); if (c != 0) return c;
+            return string.Compare(a.Id ?? "", b.Id ?? "", StringComparison.Ordinal);
+        });
+        StringBuilder sb = new StringBuilder(4096);
+        sb.Append('[');
+        bool first = true;
+        foreach (VxSource s in list)
+        {
+            long bytes = 0; double latest = 0; int latestId = 0;
+            HashSet<string> files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (VxVersion v in s.Versions)
+            {
+                bytes += v.Size;
+                if (v.RelPath != null) files.Add(v.RelPath);
+                if (v.CreatedAt > latest || (v.CreatedAt == latest && v.Id > latestId)) { latest = v.CreatedAt; latestId = v.Id; }
+            }
+            bool watched = s.Type == "drive" ? s.Connected : watchedFolders.Exists(delegate(string w) { return w.Equals(s.RootPath ?? "", StringComparison.OrdinalIgnoreCase); });
+            if (!first) sb.Append(',');
+            first = false;
+            sb.Append("{\"source\":").Append(JStr(s.Id))
+              .Append(",\"source_type\":").Append(JStr(s.Type))
+              .Append(",\"source_label\":").Append(JStr(s.Label ?? s.Id))
+              .Append(",\"source_status\":").Append(JStr(s.Status ?? ""))
+              .Append(",\"root_path\":").Append(JStr(s.RootPath ?? ""))
+              .Append(",\"watched\":").Append(watched ? "true" : "false")
+              .Append(",\"snapshot_count\":").Append(s.Versions.Count)
+              .Append(",\"file_count\":").Append(files.Count)
+              .Append(",\"total_bytes\":").Append(bytes)
+              .Append(",\"latest_at\":").Append(Fmt(latest))
+              .Append(",\"latest_id\":").Append(latestId)
+              .Append('}');
+        }
+        sb.Append(']');
+        return sb.ToString();
+    }
+
+    static string BuildSnapshotSourcesJson()
+    {
+        lock (stateLock)
+        {
+            int total = 0; long totalBytes = 0;
+            foreach (VxSource s in sources.Values) { if (s.Versions == null) continue; total += s.Versions.Count; foreach (VxVersion v in s.Versions) totalBytes += v.Size; }
+            return "{\"sources\":" + SnapshotSourceRowsJson() + ",\"total\":" + total + ",\"total_bytes\":" + totalBytes + "}";
+        }
+    }
+
     static string BuildSnapshotsJson()
     {
         lock (stateLock)
@@ -2337,7 +2394,7 @@ public static class VxLauncher
                   .Append(",\"is_latest\":").Append(entryVid == v.Id ? "true" : "false")
                   .Append('}');
             }
-            sb.Append("],\"total\":").Append(all.Count).Append(",\"total_bytes\":").Append(totalBytes).Append('}');
+            sb.Append("],\"sources\":").Append(SnapshotSourceRowsJson()).Append(",\"total\":").Append(all.Count).Append(",\"total_bytes\":").Append(totalBytes).Append('}');
             return sb.ToString();
         }
     }
@@ -4071,6 +4128,11 @@ public static class VxLauncher
                 SendJson(ns, 200, BuildSnapshotsJson(), null);
                 return;
             }
+            if (method == "GET" && path == "/api/snapshot-sources")
+            {
+                SendJson(ns, 200, BuildSnapshotSourcesJson(), null);
+                return;
+            }
             if (method == "GET" && path == "/api/snapshots/compare")
             {
                 int svid = 0; int.TryParse(Q(q, "version"), out svid);
@@ -4937,6 +4999,19 @@ table.tree tr.picked td{background:#FFF7E0}
 .snap-card .acts{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;align-items:center}
 .snap-card .meta-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
 .snap-card .meta-chips .chip{font-size:9.5px;padding:1px 6px}
+.snap-pane-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px}
+.snap-pane-head h3{margin:0;font-size:14px;font-weight:700}
+.snap-pane-head .sub{font-size:11px;color:var(--sub);margin-top:3px}
+.snap-hist-head{margin-bottom:10px}
+.snap-hist-head .nm,.snap-hist-title .nm{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;min-width:0}
+.snap-hist-head .nm .txt,.snap-hist-title .nm .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snap-hist-head .sub{font-size:10.5px;color:var(--sub);margin-top:4px;word-break:break-all}
+.snap-hist-title{margin-top:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+.snap-hist-title .sub{font-size:10.5px;color:var(--sub);margin-top:4px;word-break:break-all}
+.snap-hist-title .meta-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.snap-hist-title .meta-chips .chip{font-size:9.5px;padding:1px 6px}
+.snap-hist-title .acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.snap-src-card .tile.sm{flex:none;margin-top:1px}
 .snap-cmp{min-height:340px}
 .snap-cmp-head{display:flex;gap:9px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
 .snap-cmp-head h3{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:7px;word-break:break-all}
@@ -5173,25 +5248,45 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
       <div class=""snaps-hero"">
         <div>
           <h2><span class=""tile red""><svg class=""ic lg""><use href=""#i-history""></use></svg></span>Snapshots</h2>
-          <div class=""sub"">Every saved snapshot from all sources - watched or stopped. Click one to compare old snapshot vs live file.</div>
+          <div class=""sub"">Snapshots are grouped by source first. Pick a source to open its full saved history - old and new versions - then compare old snapshot vs live file, restore or delete.</div>
         </div>
         <div class=""hstats"" id=""snapStats""></div>
       </div>
       <div class=""snaps-layout"">
         <div class=""panel"">
-          <div class=""snap-tools"">
-            <div class=""searchbox""><svg class=""ic""><use href=""#i-search""></use></svg><input type=""search"" id=""snapSearch"" placeholder=""Search snapshots...""></div>
-            <select id=""snapSourceSel"" title=""Filter by source""><option value=""all"">All sources</option></select>
+          <div id=""snapSourcesPane"">
+            <div class=""snap-pane-head"">
+              <div>
+                <h3>Snapshot sources</h3>
+                <div class=""sub"">Sources that have saved snapshots. Open a source to view and manage all of its history.</div>
+              </div>
+            </div>
+            <div class=""snap-list"" id=""snapSourceList""><div class=""empty""><svg class=""ic""><use href=""#i-history""></use></svg>Loading snapshot sources...</div></div>
           </div>
-          <div class=""snap-bulk"">
-            <label class=""chklbl""><input type=""checkbox"" class=""chk"" id=""snapSelectAll"">Select all shown</label>
-            <span class=""cnt"" id=""snapSelCount""><b>0</b> selected</span>
-            <button class=""btn sm danger"" id=""snapDeleteSelBtn"" disabled><svg class=""ic xs""><use href=""#i-trash""></use></svg>Delete selected</button>
-            <button class=""btn sm"" id=""snapClearSelBtn"" disabled>Clear</button>
+          <div id=""snapHistoryPane"" class=""hidden"">
+            <div class=""snap-hist-head"">
+              <button type=""button"" class=""btn sm"" id=""snapBackBtn""><svg class=""ic xs""><use href=""#i-history""></use></svg>All sources</button>
+              <div class=""snap-hist-title"" id=""snapHistTitle""></div>
+            </div>
+            <div class=""snap-tools"">
+              <div class=""searchbox""><svg class=""ic""><use href=""#i-search""></use></svg><input type=""search"" id=""snapSearch"" placeholder=""Search this source's history...""></div>
+              <select id=""snapKindSel"" title=""Filter history"">
+                <option value=""all"">All history</option>
+                <option value=""old"">Old versions</option>
+                <option value=""latest"">Latest per file</option>
+                <option value=""deleted"">Deleted files</option>
+              </select>
+            </div>
+            <div class=""snap-bulk"">
+              <label class=""chklbl""><input type=""checkbox"" class=""chk"" id=""snapSelectAll"">Select all shown</label>
+              <span class=""cnt"" id=""snapSelCount""><b>0</b> selected</span>
+              <button class=""btn sm danger"" id=""snapDeleteSelBtn"" disabled><svg class=""ic xs""><use href=""#i-trash""></use></svg>Delete selected</button>
+              <button class=""btn sm"" id=""snapClearSelBtn"" disabled>Clear</button>
+            </div>
+            <div class=""snap-list"" id=""snapList""><div class=""empty""><svg class=""ic""><use href=""#i-history""></use></svg>Loading snapshots...</div></div>
           </div>
-          <div class=""snap-list"" id=""snapList""><div class=""empty""><svg class=""ic""><use href=""#i-history""></use></svg>Loading snapshots...</div></div>
         </div>
-        <div class=""panel snap-cmp"" id=""snapCompare""><div class=""empty""><svg class=""ic""><use href=""#i-history""></use></svg>Select a snapshot to compare old snapshot vs live file now.</div></div>
+        <div class=""panel snap-cmp"" id=""snapCompare""><div class=""empty""><svg class=""ic""><use href=""#i-history""></use></svg>Pick a snapshot from a source's history to compare old snapshot vs live file now.</div></div>
       </div>
     </div>
 
@@ -5247,7 +5342,7 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
 var $=function(id){return document.getElementById(id);};
 var state={status:null,overview:null,sourceId:null,source:null,files:[],filter:'all',query:'',collapsed:new Set(),needsSetup:false,revision:-1,modalOpen:false,view:'shadow',selectedFiles:new Set(),visibleFiles:[],stoppedMode:false,presets:[],drives:[]};
 var clipState={day:'',kind:'all',q:'',days:[],items:[],total:0,pinned:0,clipRetentionDays:0,truncated:false,selected:new Set()};
-var snapState={items:[],total:0,totalBytes:0,selected:new Set(),query:'',source:'all',activeId:0,activeSource:'',activeRel:'',compare:null,restoreDir:''};
+var snapState={items:[],sources:[],total:0,totalBytes:0,selected:new Set(),query:'',kind:'all',sourceOpen:'',activeId:0,activeSource:'',activeRel:'',compare:null,restoreDir:'',compareKey:'',restoreSource:''};
 function ic(name,cls){return '<svg class=""ic '+(cls||'')+'"" aria-hidden=""true""><use href=""#i-'+name+'""></use></svg>';}
 function esc(s){return String(s==null?'':s).replace(/[&<>""']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','""':'&quot;',""'"":'&#39;'}[c];});}
 function fmtBytes(n){n=Number(n)||0;if(n<1024)return n+' B';var u=['KB','MB','GB','TB'],i=-1;do{n/=1024;i++;}while(n>=1024&&i<u.length-1);return (n>=100?n.toFixed(0):n>=10?n.toFixed(1):n.toFixed(2))+' '+u[i];}
@@ -6003,40 +6098,128 @@ function snapSourceName(it){
   if(it.source_type==='folder'&&/\\OneDrive\\/i.test(String(it.root_path||'')))lbl+=' (OneDrive)';
   return lbl;
 }
+function snapSourcesList(){
+  if(snapState.sources&&snapState.sources.length)return snapState.sources;
+  var seen={},order=[];
+  (snapState.items||[]).forEach(function(it){
+    if(!seen[it.source]){
+      seen[it.source]={source:it.source,source_type:it.source_type,source_label:it.source_label,source_status:it.source_status,root_path:it.root_path,watched:it.watched,snapshot_count:0,file_count:0,total_bytes:0,latest_at:0,latest_id:0};
+      order.push(seen[it.source]);
+    }
+    var s=seen[it.source];s.snapshot_count++;s.total_bytes+=Number(it.size)||0;
+    if(Number(it.created_at)>Number(s.latest_at||0)){s.latest_at=Number(it.created_at);s.latest_id=it.id;}
+  });
+  return order;
+}
+function snapSourceCardName(src,list){
+  var lbl=snapSourceName(src);
+  var dup=0;(list||[]).forEach(function(x){if(snapSourceName(x)===lbl)dup++;});
+  if(dup>1){var m=String(src&&src.root_path||'').match(/^([A-Za-z]:)\\/);if(m)lbl+=' - '+m[1]+'\\';}
+  return lbl;
+}
+function snapSourceStatusChip(src){
+  if(!src)return '';
+  if(src.source_type==='drive')return src.watched?'<span class=""chip green""><i class=""dot live""></i>Online</span>':'<span class=""chip gray""><i class=""dot""></i>Offline</span>';
+  if(src.source_status==='watching'&&src.watched!==false)return '<span class=""chip green"" title=""Source is being watched now""><i class=""dot live""></i>Watching</span>';
+  if(src.source_status==='paused')return '<span class=""chip gray"" title=""Watch stopped by user - saved snapshots are kept""><i class=""dot""></i>Paused</span>';
+  return '<span class=""chip gray"" title=""Source watch is stopped - saved snapshots are kept""><i class=""dot""></i>Stopped</span>';
+}
+function currentSnapSource(){
+  if(!snapState.sourceOpen)return null;
+  var list=snapSourcesList();
+  for(var i=0;i<list.length;i++)if(list[i].source===snapState.sourceOpen)return list[i];
+  return null;
+}
+function renderSnapStats(){
+  var st=$('snapStats');if(!st)return;
+  var srcs=snapSourcesList();
+  st.innerHTML='<span class=""chip"">'+ic('folder')+Number(srcs.length).toLocaleString()+' source'+(srcs.length===1?'':'s')+'</span><span class=""chip violet"">'+ic('history')+Number(snapState.total||0).toLocaleString()+' saved</span><span class=""chip"">'+ic('database')+esc(fmtBytes(snapState.totalBytes))+'</span>';
+}
 function loadSnapshots(quiet){
-  if(!quiet){var l=$('snapList');if(l)l.innerHTML='<div class=""empty"">'+ic('refresh')+'Loading snapshots...</div>';}
+  if(!quiet){
+    var l=snapState.sourceOpen?$('snapList'):$('snapSourceList');
+    if(l)l.innerHTML='<div class=""empty"">'+ic('refresh')+'Loading snapshots...</div>';
+  }
   return api('/api/snapshots').then(function(d){
-    snapState.items=(d&&d.snapshots)||[];snapState.total=Number(d&&d.total)||snapState.items.length;snapState.totalBytes=Number(d&&d.total_bytes)||0;
+    snapState.items=(d&&d.snapshots)||[];
+    snapState.sources=(d&&d.sources)||[];
+    snapState.total=Number(d&&d.total)||snapState.items.length;snapState.totalBytes=Number(d&&d.total_bytes)||0;
     var alive={};(snapState.items||[]).forEach(function(it){alive[it.id]=true;});
     Array.from(snapState.selected).forEach(function(id){if(!alive[id])snapState.selected.delete(id);});
-    if(snapState.activeId&&!alive[snapState.activeId]){snapState.activeId=0;snapState.compare=null;}
+    if(snapState.sourceOpen){
+      var still=false,all=snapSourcesList();
+      for(var i=0;i<all.length;i++)if(all[i].source===snapState.sourceOpen)still=true;
+      if(!still){snapState.sourceOpen='';snapState.query='';snapState.kind='all';snapState.selected.clear();var q0=$('snapSearch');if(q0)q0.value='';}
+    }
+    if(snapState.activeId&&!alive[snapState.activeId]){snapState.activeId=0;snapState.compare=null;snapState.compareKey='';}
     var tc=$('snapTabCount');if(tc){tc.textContent=Number(snapState.total||0).toLocaleString();tc.classList.toggle('hidden',snapState.total<=0);}
-    renderSnapSources();renderSnapList();
+    renderSnapStats();renderSnapSourceList();
+    if(snapState.sourceOpen){renderSnapHistoryHead();renderSnapList();}
     if(snapState.activeId)loadSnapCompare(snapState.activeSource,snapState.activeRel,snapState.activeId,true);
     else renderSnapCompare();
-  }).catch(function(e){if(!isGone(e)&&!quiet){var l2=$('snapList');if(l2)l2.innerHTML='<div class=""empty"">'+ic('alert')+'Could not load snapshots: '+esc(e.message)+'</div>';}});
+  }).catch(function(e){if(!isGone(e)&&!quiet){var l2=snapState.sourceOpen?$('snapList'):$('snapSourceList');if(l2)l2.innerHTML='<div class=""empty"">'+ic('alert')+'Could not load snapshots: '+esc(e.message)+'</div>';}});
+}
+function renderSnapSourceList(){
+  var el=$('snapSourceList');if(!el)return;
+  var sp=$('snapSourcesPane'),hp=$('snapHistoryPane');
+  if(sp)sp.classList.toggle('hidden',!!snapState.sourceOpen);
+  if(hp)hp.classList.toggle('hidden',!snapState.sourceOpen);
+  if(snapState.sourceOpen)return;
+  var list=snapSourcesList();
+  if(!list.length){
+    el.innerHTML='<div class=""empty"">'+ic('history')+'No snapshot sources yet. Once a watched file is overwritten or deleted, its source appears here with all of its saved history.</div>';
+    return;
+  }
+  var html='';
+  list.forEach(function(s){
+    var n=Number(s.snapshot_count||0),fc=Number(s.file_count||0);
+    html+='<div class=""snap-card snap-src-card"" data-snap-source-open=""'+esc(s.source)+'"">'+
+      '<div class=""tile sm '+(s.source_type==='drive'?'paper':'gold')+'"">'+ic(s.source_type==='drive'?'drive':'folder')+'</div>'+
+      '<div class=""sb"">'+
+        '<div class=""nm""><span class=""txt"" title=""'+esc(s.root_path||'')+'"">'+esc(snapSourceCardName(s,list))+'</span></div>'+
+        '<div class=""root"" title=""'+esc(s.root_path||'')+'"">'+esc(s.root_path||s.source_label||'')+'</div>'+
+        '<div class=""sub""><span>'+n.toLocaleString()+' saved snapshot'+(n===1?'':'s')+'</span><span>&middot;</span><span>'+fc.toLocaleString()+' file'+(fc===1?'':'s')+'</span><span>&middot;</span><span>'+esc(fmtBytes(s.total_bytes))+'</span></div>'+
+        '<div class=""meta-chips"">'+snapSourceStatusChip(s)+'<span class=""chip gray"" title=""Newest saved snapshot of this source"">Latest '+esc(fmtTime(s.latest_at))+'</span></div>'+
+        '<div class=""acts"">'+
+          '<button type=""button"" class=""pill-btn blue"" data-snap-source-open=""'+esc(s.source)+'"">'+ic('history')+'Open history</button>'+
+          '<button type=""button"" class=""pill-btn red"" data-snap-source-del=""'+esc(s.source)+'"" title=""Delete every saved snapshot of this source (live files are not touched)"">'+ic('trash')+'Delete all history</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  });
+  el.innerHTML=html;
+}
+function renderSnapHistoryHead(){
+  var el=$('snapHistTitle');if(!el)return;
+  var src=currentSnapSource();if(!src){el.innerHTML='';return;}
+  var list=snapSourcesList(),n=Number(src.snapshot_count||0),fc=Number(src.file_count||0);
+  el.innerHTML='<div class=""nm""><span class=""tile sm '+(src.source_type==='drive'?'paper':'gold')+'"">'+ic(src.source_type==='drive'?'drive':'folder')+'</span><span class=""txt"" title=""'+esc(src.root_path||'')+'"">'+esc(snapSourceCardName(src,list))+'</span></div>'+
+    '<div class=""sub"">'+esc(src.root_path||'')+' &middot; '+fc.toLocaleString()+' file'+(fc===1?'':'s')+' with saved history</div>'+
+    '<div class=""meta-chips"">'+snapSourceStatusChip(src)+'<span class=""chip"">'+ic('history')+n.toLocaleString()+' saved</span><span class=""chip"">'+ic('database')+esc(fmtBytes(src.total_bytes))+'</span></div>'+
+    '<div class=""acts""><button type=""button"" class=""pill-btn red"" data-snap-source-del=""'+esc(src.source)+'"" title=""Delete every saved snapshot of this source (live files are not touched)"">'+ic('trash')+'Delete all history ('+n.toLocaleString()+')</button></div>';
+}
+function openSnapSource(source){
+  snapState.sourceOpen=String(source||'');snapState.selected.clear();snapState.query='';snapState.kind='all';
+  var q=$('snapSearch');if(q)q.value='';var k=$('snapKindSel');if(k)k.value='all';
+  if(snapState.activeId&&snapState.activeSource!==snapState.sourceOpen){snapState.activeId=0;snapState.compare=null;snapState.compareKey='';}
+  renderSnapSourceList();renderSnapHistoryHead();renderSnapList();renderSnapCompare();
+}
+function closeSnapSource(){
+  snapState.sourceOpen='';snapState.selected.clear();snapState.query='';snapState.kind='all';
+  snapState.activeId=0;snapState.compare=null;snapState.compareKey='';
+  var q=$('snapSearch');if(q)q.value='';var k=$('snapKindSel');if(k)k.value='all';
+  renderSnapSourceList();renderSnapStats();renderSnapCompare();
 }
 function snapFiltered(){
-  var q=(snapState.query||'').toLowerCase(),src=snapState.source||'all';
+  var q=(snapState.query||'').toLowerCase(),src=snapState.sourceOpen||'',kind=snapState.kind||'all';
   return (snapState.items||[]).filter(function(it){
-    if(src!=='all'&&it.source!==src)return false;
+    if(src&&it.source!==src)return false;
+    if(kind==='old'&&it.is_latest)return false;
+    if(kind==='latest'&&!it.is_latest)return false;
+    if(kind==='deleted'&&!it.entry_deleted)return false;
     if(!q)return true;
-    return (String(it.name||'')+' '+String(it.rel_path||'')+' '+String(it.root_path||'')+' '+String(it.source_label||'')).toLowerCase().indexOf(q)>=0;
+    return (String(it.name||'')+' '+String(it.rel_path||'')+' '+String(it.reason||'')+' '+String(it.created_at||'')).toLowerCase().indexOf(q)>=0;
   });
-}
-function renderSnapSources(){
-  var sel=$('snapSourceSel');if(!sel)return;
-  var seen={},order=[],counts={};
-  (snapState.items||[]).forEach(function(it){if(!seen[it.source]){seen[it.source]=it;order.push(it.source);}counts[it.source]=(counts[it.source]||0)+1;});
-  if(snapState.source!=='all'&&!seen[snapState.source])snapState.source='all';
-  var opts='<option value=""all"">All sources ('+Number((snapState.items||[]).length).toLocaleString()+')</option>';
-  order.forEach(function(sid){
-    var it=seen[sid];
-    opts+='<option value=""'+esc(sid)+'"">'+esc(snapSourceName(it))+' - '+Number(counts[sid]||0).toLocaleString()+'</option>';
-  });
-  sel.innerHTML=opts;sel.value=snapState.source;
-  var st=$('snapStats');
-  if(st)st.innerHTML='<span class=""chip violet"">'+ic('history')+Number(snapState.total||0).toLocaleString()+' saved</span><span class=""chip"">'+ic('database')+esc(fmtBytes(snapState.totalBytes))+'</span>';
 }
 function updateSnapBulk(){
   var items=snapFiltered();var n=0;items.forEach(function(it){if(snapState.selected.has(it.id))n++;});
@@ -6048,27 +6231,31 @@ function updateSnapBulk(){
 }
 function renderSnapList(){
   var el=$('snapList');if(!el)return;
-  if(!snapState.items.length){
-    el.innerHTML='<div class=""empty"">'+ic('history')+'No saved snapshots yet. Once a watched file is overwritten or deleted, every stored version appears here.</div>';
+  if(!snapState.sourceOpen)return;
+  var srcAll=(snapState.items||[]).filter(function(it){return it.source===snapState.sourceOpen;});
+  if(!srcAll.length){
+    el.innerHTML='<div class=""empty"">'+ic('history')+'This source has no saved snapshots right now.</div>';
     updateSnapBulk();return;
   }
   var items=snapFiltered();
   if(!items.length){
-    el.innerHTML='<div class=""empty"">'+ic('search')+'No snapshots match this filter.</div>';
+    el.innerHTML='<div class=""empty"">'+ic('search')+'No snapshots in this source match this filter.</div>';
     updateSnapBulk();return;
   }
   var html='';
   items.forEach(function(it){
     var st=snapStatus(it),picked=snapState.selected.has(it.id),on=it.id===snapState.activeId;
     var kc=fileKindClass(it.name)||'doc';
+    var vno=Number(it.version_no||1),vc=Number(it.versions_count||1);
     html+='<div class=""snap-card'+(on?' on':'')+'"" data-snap-id=""'+it.id+'"" data-snap-source=""'+esc(it.source)+'"" data-snap-rel=""'+esc(it.rel_path)+'"">'+
       '<input type=""checkbox"" class=""chk"" data-snap-chk=""1"" data-id=""'+it.id+'""'+(picked?' checked':'')+' aria-label=""Select snapshot"">'+
       '<div class=""sb"">'+
         '<div class=""nm""><span class=""ico '+kc+'"">'+esc(extBadge(it.name))+'</span><span class=""txt"" title=""'+esc(it.rel_path)+'"">'+esc(it.name)+'</span></div>'+
-        '<div class=""root"" title=""'+esc(it.root_path)+'"">'+esc(it.root_path)+'</div>'+
-        '<div class=""sub""><span>'+esc(fmtTime(it.created_at))+'</span><span>&middot;</span><span>'+esc(fmtBytes(it.size))+'</span><span>&middot;</span><span>v'+Number(it.version_no||1)+' of '+Number(it.versions_count||1)+'</span></div>'+
-        '<div class=""meta-chips""><span class=""chip '+(it.watched?'green':'gray')+'"" title=""'+(it.watched?'Source is being watched now':'Source watch is stopped - snapshot is kept')+'"">'+(it.watched?'Watching':'Stopped')+'</span><span class=""chip gray"" title=""'+esc(it.root_path)+'"">'+esc(snapSourceName(it))+'</span><span class=""snap-status '+st.cls+'"">'+esc(st.label)+'</span></div>'+
+        '<div class=""root"" title=""'+esc(it.rel_path)+'"">'+esc(it.rel_path)+'</div>'+
+        '<div class=""sub""><span>'+esc(fmtTime(it.created_at))+'</span><span>&middot;</span><span>'+esc(fmtBytes(it.size))+'</span><span>&middot;</span><span>v'+vno+' of '+vc+'</span></div>'+
+        '<div class=""meta-chips"">'+(it.is_latest?'<span class=""chip green"" title=""Newest saved snapshot of this file"">'+ic('shield')+'Latest</span>':'<span class=""chip gray"" title=""Older saved version of this file"">'+ic('history')+'Old version</span>')+'<span class=""snap-status '+st.cls+'"">'+esc(st.label)+'</span></div>'+
         '<div class=""acts"">'+
+          '<button type=""button"" class=""pill-btn blue"" data-snap-id=""'+it.id+'"" title=""Compare this old snapshot side by side with the live file on disk now"">'+ic('git')+'Old vs Live</button>'+
           '<button type=""button"" class=""pill-btn red"" data-snap-del=""'+it.id+'"" title=""Delete this saved snapshot (live file is not touched)"">'+ic('trash')+'Delete</button>'+
           '<a class=""pill-btn"" href=""/api/download?version='+it.id+'"" title=""Download this snapshot"">'+ic('download')+'Download</a>'+
         '</div>'+
@@ -6167,22 +6354,37 @@ function openSnap(id){
 }
 window.openSnapCompare=function(source,rel,vid){
   closeModal();
-  snapState.activeId=Number(vid);snapState.activeSource=source;snapState.activeRel=rel;snapState.compare=null;
+  snapState.sourceOpen=String(source||'');snapState.selected.clear();snapState.query='';snapState.kind='all';
+  var q=$('snapSearch');if(q)q.value='';var k=$('snapKindSel');if(k)k.value='all';
+  snapState.activeId=Number(vid);snapState.activeSource=source;snapState.activeRel=rel;snapState.compare=null;snapState.compareKey='';
   showView('snaps');
 };
-window.deleteSnapshots=function(ids,cb){
+function doDeleteSnapshots(ids,cb){
   ids=(ids||[]).map(Number).filter(function(x){return x>0;});
   if(!ids.length)return;
-  var msg=ids.length===1?'Delete this saved snapshot permanently?\n\nIts content and chunks used only by it are removed. Your live file on disk is NOT touched.':('Delete '+ids.length+' saved snapshots permanently?\n\nTheir content and chunks used only by them are removed. Live files on disk are NOT touched.');
-  if(!confirm(msg))return;
-  post('/api/snapshots/delete',{ids:ids.join(',')}).then(function(r){
+  return post('/api/snapshots/delete',{ids:ids.join(',')}).then(function(r){
     ids.forEach(function(id){snapState.selected.delete(id);});
     if(ids.indexOf(snapState.activeId)>=0){snapState.activeId=0;snapState.compare=null;snapState.compareKey='';}
     toast('Deleted '+((r&&r.removed)||0)+' snapshot(s)'+((r&&r.freed_chunks)?' - '+r.freed_chunks+' chunk(s) freed':''));
     loadSnapshots(true);refreshAll(true);
     if(cb)cb(r);
   }).catch(function(e){if(!isGone(e))toast('Delete failed: '+e.message,true);});
+}
+window.deleteSnapshots=function(ids,cb){
+  ids=(ids||[]).map(Number).filter(function(x){return x>0;});
+  if(!ids.length)return;
+  var msg=ids.length===1?'Delete this saved snapshot permanently?\n\nIts content and chunks used only by it are removed. Your live file on disk is NOT touched.':('Delete '+ids.length+' saved snapshots permanently?\n\nTheir content and chunks used only by them are removed. Live files on disk are NOT touched.');
+  if(!confirm(msg))return;
+  doDeleteSnapshots(ids,cb);
 };
+function deleteSnapSourceHistory(source){
+  var ids=[];(snapState.items||[]).forEach(function(it){if(it.source===source)ids.push(it.id);});
+  if(!ids.length){toast('No saved snapshots for this source');return;}
+  var list=snapSourcesList(),src=null;list.forEach(function(s){if(s.source===source)src=s;});
+  var nm=src?snapSourceCardName(src,list):source;
+  if(!confirm('Delete ALL saved history for ""'+nm+'""?\n\n'+ids.length+' snapshot(s) will be permanently removed from the vault. Live files on disk and the watched folder are NOT touched.'))return;
+  doDeleteSnapshots(ids);
+}
 function restoreSnapshot(){
   var id=snapState.activeId;if(!id)return;
   var inp=$('snapRestoreDir'),target=(inp?inp.value:snapState.restoreDir||'').trim();
@@ -6194,7 +6396,18 @@ function restoreSnapshot(){
   }).catch(function(e){if(btn)btn.disabled=false;if(!isGone(e))toast('Restore failed: '+e.message,true);});
 }
 $('snapSearch').addEventListener('input',function(){clearTimeout(window.__snapSearchT);window.__snapSearchT=setTimeout(function(){snapState.query=$('snapSearch').value;renderSnapList();},160);});
-$('snapSourceSel').addEventListener('change',function(){snapState.source=$('snapSourceSel').value||'all';renderSnapList();});
+$('snapKindSel').addEventListener('change',function(){snapState.kind=$('snapKindSel').value||'all';renderSnapList();});
+$('snapBackBtn').onclick=function(){closeSnapSource();};
+$('snapSourceList').addEventListener('click',function(e){
+  var del=e.target.closest('[data-snap-source-del]');
+  if(del){e.stopPropagation();deleteSnapSourceHistory(del.getAttribute('data-snap-source-del'));return;}
+  var op=e.target.closest('[data-snap-source-open]');if(!op)return;
+  openSnapSource(op.getAttribute('data-snap-source-open'));
+});
+$('snapHistoryPane').addEventListener('click',function(e){
+  var del=e.target.closest('[data-snap-source-del]');
+  if(del){deleteSnapSourceHistory(del.getAttribute('data-snap-source-del'));return;}
+});
 $('snapSelectAll').addEventListener('change',function(){
   var all=this.checked,items=snapFiltered();
   items.forEach(function(it){if(all)snapState.selected.add(it.id);else snapState.selected.delete(it.id);});
