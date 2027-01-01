@@ -3,7 +3,7 @@
 # Run directly (downloaded as VexelShadow.ps1, saved as .ps1, or pasted into PowerShell):
 # writes the local engine files, installs Windows startup + Start Menu shortcuts, then starts the hidden engine.
 $ErrorActionPreference = 'Stop'
-$VxPayloadVer = '2026-12-31.8'
+$VxPayloadVer = '2027-01-01.9'
 $VxSrc = @'
 // VexelShadowCore lightweight launcher engine (self-contained, no .exe download).
 // Compiled in-memory by Windows PowerShell (Add-Type). Windows 10/11 + .NET Framework 4.x, C# 5 compatible.
@@ -1933,7 +1933,7 @@ public static class VxLauncher
                 }
                 else if (s.Type == "folder")
                 {
-                    string want = s.Connected ? "watching" : "offline";
+                    string want = s.Connected ? "watching" : (s.Status == "paused" ? "paused" : "offline");
                     if (s.Status != want) { s.Status = want; revision++; dirty = true; }
                 }
             }
@@ -2147,6 +2147,454 @@ public static class VxLauncher
             sb.Append("]}");
             return sb.ToString();
         }
+    }
+
+    // ---------------------------------------------------------------- snapshots hub (all saved versions, old vs live)
+    static byte[] ReadVersionBytes(VxVersion v)
+    {
+        try
+        {
+            using (MemoryStream ms = new MemoryStream())
+            {
+                foreach (VxChunkRef cr in v.Chunks)
+                {
+                    byte[] d = ReadChunk(cr.Hash);
+                    ms.Write(d, 0, d.Length);
+                }
+                return ms.ToArray();
+            }
+        }
+        catch { return null; }
+    }
+
+    static string SourceAbsPath(VxSource s, string rel)
+    {
+        try
+        {
+            if (s == null) return null;
+            string root = s.RootPath ?? "";
+            if (s.Type == "drive") root = root.TrimEnd('\\') + "\\";
+            return FolderAbs(root, rel);
+        }
+        catch { return null; }
+    }
+
+    static double TicksToUnix(long ticks)
+    {
+        try { return new DateTime(ticks, DateTimeKind.Utc).Subtract(new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds; }
+        catch { return 0; }
+    }
+
+    static bool LooksBinaryBytes(byte[] b)
+    {
+        if (b == null) return false;
+        int check = Math.Min(b.Length, 4000);
+        for (int i = 0; i < check; i++) if (b[i] == 0) return true;
+        return false;
+    }
+
+    static bool IsImageName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        string e = Path.GetExtension(name).ToLowerInvariant();
+        return e == ".png" || e == ".jpg" || e == ".jpeg" || e == ".gif" || e == ".bmp" || e == ".webp" || e == ".ico";
+    }
+
+    static string ImageContentType(string name)
+    {
+        string e = Path.GetExtension(name ?? "").ToLowerInvariant();
+        if (e == ".png") return "image/png";
+        if (e == ".jpg" || e == ".jpeg") return "image/jpeg";
+        if (e == ".gif") return "image/gif";
+        if (e == ".bmp") return "image/bmp";
+        if (e == ".webp") return "image/webp";
+        if (e == ".ico") return "image/x-icon";
+        return "application/octet-stream";
+    }
+
+    static string SafeHeaderFileName(string name)
+    {
+        StringBuilder fn = new StringBuilder();
+        foreach (char ch in (name ?? "shadow-file")) { if (ch > 32 && ch < 127 && ch != '"' && ch != '\\' && ch != '/' && ch != '%') fn.Append(ch); else fn.Append('_'); }
+        if (fn.Length == 0) fn.Append("shadow-file");
+        return fn.ToString();
+    }
+
+    // Never triggers OneDrive/cloud hydration: offline placeholders are reported, not downloaded.
+    static void StatLiveFile(string abs, out bool exists, out bool offline, out long size, out long mtimeTicks)
+    {
+        exists = false; offline = false; size = 0; mtimeTicks = 0;
+        try
+        {
+            if (string.IsNullOrEmpty(abs) || !File.Exists(abs)) return;
+            FileInfo fi = new FileInfo(abs);
+            size = fi.Length; mtimeTicks = fi.LastWriteTimeUtc.Ticks;
+            FileAttributes fa = fi.Attributes;
+            offline = ((fa & FileAttributes.Offline) != 0 || ((int)fa & 0x00400000) != 0 || ((int)fa & 0x00040000) != 0);
+            exists = true;
+        }
+        catch { exists = false; }
+    }
+
+    // Reads live bytes only when the file is local (not a cloud placeholder). status: ok / missing / offline / too_large / error
+    static byte[] ReadLiveFileSafe(string abs, long maxBytes, out string status, out long fullSize, out long mtimeTicks)
+    {
+        status = "missing"; fullSize = 0; mtimeTicks = 0;
+        try
+        {
+            if (string.IsNullOrEmpty(abs) || !File.Exists(abs)) return null;
+            FileInfo fi = new FileInfo(abs);
+            fullSize = fi.Length; mtimeTicks = fi.LastWriteTimeUtc.Ticks;
+            FileAttributes fa = fi.Attributes;
+            if ((fa & FileAttributes.Offline) != 0 || ((int)fa & 0x00400000) != 0 || ((int)fa & 0x00040000) != 0) { status = "offline"; return null; }
+            if (maxBytes > 0 && fullSize > maxBytes) { status = "too_large"; return null; }
+            using (FileStream fs = new FileStream(abs, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (MemoryStream ms = new MemoryStream(fullSize > 0 && fullSize < 64 * 1024 * 1024 ? (int)fullSize : 0))
+            {
+                byte[] buf = new byte[65536];
+                long total = 0;
+                int n;
+                while ((n = fs.Read(buf, 0, buf.Length)) > 0)
+                {
+                    total += n;
+                    if (maxBytes > 0 && total > maxBytes) { status = "too_large"; return null; }
+                    ms.Write(buf, 0, n);
+                }
+                fullSize = total;
+                status = "ok";
+                return ms.ToArray();
+            }
+        }
+        catch { status = "error"; return null; }
+    }
+
+    static string BuildSnapshotsJson()
+    {
+        lock (stateLock)
+        {
+            List<VxVersion> all = new List<VxVersion>();
+            Dictionary<int, VxSource> owner = new Dictionary<int, VxSource>();
+            Dictionary<string, List<VxVersion>> bySrcRel = new Dictionary<string, List<VxVersion>>(StringComparer.OrdinalIgnoreCase);
+            foreach (VxSource s in sources.Values)
+            {
+                foreach (VxVersion v in s.Versions)
+                {
+                    all.Add(v); owner[v.Id] = s;
+                    string k = s.Id + "|" + v.RelPath.ToLowerInvariant();
+                    List<VxVersion> l; if (!bySrcRel.TryGetValue(k, out l)) { l = new List<VxVersion>(); bySrcRel[k] = l; }
+                    l.Add(v);
+                }
+            }
+            foreach (List<VxVersion> l in bySrcRel.Values) l.Sort(delegate(VxVersion a, VxVersion b) { return a.Id.CompareTo(b.Id); });
+            all.Sort(delegate(VxVersion a, VxVersion b) { int c = b.CreatedAt.CompareTo(a.CreatedAt); if (c != 0) return c; return b.Id.CompareTo(a.Id); });
+            StringBuilder sb = new StringBuilder(16384);
+            sb.Append("{\"snapshots\":[");
+            bool first = true;
+            long totalBytes = 0;
+            foreach (VxVersion v in all)
+            {
+                VxSource s = owner[v.Id];
+                VxEntry e = null;
+                s.Entries.TryGetValue(v.RelPath, out e);
+                List<VxVersion> sibs; bySrcRel.TryGetValue(s.Id + "|" + v.RelPath.ToLowerInvariant(), out sibs);
+                int vno = 1, vcount = 1;
+                if (sibs != null) { vcount = sibs.Count; for (int i = 0; i < sibs.Count; i++) if (sibs[i].Id == v.Id) { vno = i + 1; break; } }
+                bool watched = s.Type == "drive" ? s.Connected : watchedFolders.Exists(delegate(string w) { return w.Equals(s.RootPath ?? "", StringComparison.OrdinalIgnoreCase); });
+                string abs = SourceAbsPath(s, v.RelPath);
+                bool lex, loff; long lsize, lmtime;
+                StatLiveFile(abs, out lex, out loff, out lsize, out lmtime);
+                bool entryDeleted = e != null && e.Deleted;
+                int entryVid = e != null ? e.VersionId : 0;
+                string entryMode = e != null ? (e.Mode ?? "") : "";
+                bool same = lex && !loff && lsize == v.Size && lmtime == v.MtimeUtcTicks && entryVid == v.Id && !entryDeleted;
+                bool changed = lex && !loff && !same;
+                if (!first) sb.Append(',');
+                first = false;
+                totalBytes += v.Size;
+                sb.Append("{\"id\":").Append(v.Id)
+                  .Append(",\"source\":").Append(JStr(s.Id))
+                  .Append(",\"source_type\":").Append(JStr(s.Type))
+                  .Append(",\"source_label\":").Append(JStr(s.Label ?? s.Id))
+                  .Append(",\"source_status\":").Append(JStr(s.Status ?? ""))
+                  .Append(",\"root_path\":").Append(JStr(s.RootPath ?? ""))
+                  .Append(",\"watched\":").Append(watched ? "true" : "false")
+                  .Append(",\"rel_path\":").Append(JStr(v.RelPath))
+                  .Append(",\"name\":").Append(JStr(v.Name ?? ""))
+                  .Append(",\"size\":").Append(v.Size)
+                  .Append(",\"created_at\":").Append(Fmt(v.CreatedAt))
+                  .Append(",\"reason\":").Append(JStr(v.Reason ?? ""))
+                  .Append(",\"version_no\":").Append(vno)
+                  .Append(",\"versions_count\":").Append(vcount)
+                  .Append(",\"entry_deleted\":").Append(entryDeleted ? "true" : "false")
+                  .Append(",\"entry_version_id\":").Append(entryVid)
+                  .Append(",\"entry_mode\":").Append(JStr(entryMode))
+                  .Append(",\"live_exists\":").Append(lex ? "true" : "false")
+                  .Append(",\"live_offline\":").Append(loff ? "true" : "false")
+                  .Append(",\"live_size\":").Append(lsize)
+                  .Append(",\"live_mtime\":").Append(Fmt(TicksToUnix(lmtime)))
+                  .Append(",\"live_same\":").Append(same ? "true" : "false")
+                  .Append(",\"changed\":").Append(changed ? "true" : "false")
+                  .Append(",\"is_latest\":").Append(entryVid == v.Id ? "true" : "false")
+                  .Append('}');
+            }
+            sb.Append("],\"total\":").Append(all.Count).Append(",\"total_bytes\":").Append(totalBytes).Append('}');
+            return sb.ToString();
+        }
+    }
+
+    static string BuildSnapshotCompareJson(string sourceId, string rel, int versionId)
+    {
+        VxVersion v = null; VxSource s = null;
+        bool watched = false;
+        lock (stateLock)
+        {
+            if (versionId > 0)
+            {
+                versionsById.TryGetValue(versionId, out v);
+                if (v != null)
+                {
+                    if (!string.IsNullOrEmpty(sourceId) && !v.SourceId.Equals(sourceId, StringComparison.OrdinalIgnoreCase)) v = null;
+                    else if (!string.IsNullOrEmpty(rel) && !v.RelPath.Equals(rel, StringComparison.OrdinalIgnoreCase)) v = null;
+                    if (v != null) { sourceId = v.SourceId; rel = v.RelPath; sources.TryGetValue(sourceId, out s); }
+                }
+            }
+            else if (!string.IsNullOrEmpty(sourceId) && !string.IsNullOrEmpty(rel))
+            {
+                sources.TryGetValue(sourceId, out s);
+                if (s != null)
+                {
+                    VxVersion newest = null;
+                    foreach (VxVersion xv in s.Versions) if (xv.RelPath.Equals(rel, StringComparison.OrdinalIgnoreCase) && (newest == null || xv.Id > newest.Id)) newest = xv;
+                    v = newest;
+                }
+            }
+            if (v != null && s == null) sources.TryGetValue(v.SourceId, out s);
+            if (s != null)
+            {
+                string root = s.RootPath ?? "";
+                watched = s.Type == "drive" ? s.Connected : watchedFolders.Exists(delegate(string w) { return w.Equals(root, StringComparison.OrdinalIgnoreCase); });
+            }
+        }
+        if (s == null) return null;
+        if (v == null) return "{\"error\":\"Snapshot not found.\"}";
+        VxEntry entry = null;
+        List<VxVersion> allvs = new List<VxVersion>();
+        lock (stateLock)
+        {
+            s.Entries.TryGetValue(v.RelPath, out entry);
+            foreach (VxVersion xv in s.Versions) if (xv.RelPath.Equals(v.RelPath, StringComparison.OrdinalIgnoreCase)) allvs.Add(xv);
+        }
+        allvs.Sort(delegate(VxVersion a1, VxVersion b1) { return a1.Id.CompareTo(b1.Id); });
+        int vno = 1, vcount = allvs.Count;
+        for (int i = 0; i < allvs.Count; i++) if (allvs[i].Id == v.Id) { vno = i + 1; break; }
+        string abs = SourceAbsPath(s, v.RelPath);
+        bool lex, loff; long lsize, lmtime;
+        StatLiveFile(abs, out lex, out loff, out lsize, out lmtime);
+        bool entryDeleted = entry != null && entry.Deleted;
+        int entryVid = entry != null ? entry.VersionId : 0;
+        string lstatus = lex ? (loff ? "offline" : "ok") : "missing";
+        bool same = lex && !loff && lsize == v.Size && lmtime == v.MtimeUtcTicks && entryVid == v.Id && !entryDeleted;
+        bool isImg = IsImageName(v.Name);
+        StringBuilder sb = new StringBuilder(32768);
+        sb.Append("{\"source\":").Append(JStr(s.Id))
+          .Append(",\"source_label\":").Append(JStr(s.Label ?? s.Id))
+          .Append(",\"source_type\":").Append(JStr(s.Type))
+          .Append(",\"root_path\":").Append(JStr(s.RootPath ?? ""))
+          .Append(",\"source_status\":").Append(JStr(s.Status ?? ""))
+          .Append(",\"watched\":").Append(watched ? "true" : "false")
+          .Append(",\"rel_path\":").Append(JStr(v.RelPath))
+          .Append(",\"name\":").Append(JStr(v.Name ?? ""))
+          .Append(",\"live_path\":").Append(JStr(abs ?? ""))
+          .Append(",\"live_status\":").Append(JStr(lstatus))
+          .Append(",\"entry_deleted\":").Append(entryDeleted ? "true" : "false")
+          .Append(",\"entry_version_id\":").Append(entryVid)
+          .Append(",\"a\":{\"id\":").Append(v.Id).Append(",\"version_no\":").Append(vno).Append(",\"versions_count\":").Append(vcount)
+          .Append(",\"size\":").Append(v.Size).Append(",\"created_at\":").Append(Fmt(v.CreatedAt)).Append(",\"reason\":").Append(JStr(v.Reason ?? ""))
+          .Append(",\"hash\":").Append(JStr(v.Hash ?? "")).Append(",\"mtime\":").Append(Fmt(TicksToUnix(v.MtimeUtcTicks))).Append(",\"is_snapshot\":true}")
+          .Append(",\"b\":{\"id\":0,\"exists\":").Append(lex ? "true" : "false").Append(",\"offline\":").Append(loff ? "true" : "false")
+          .Append(",\"status\":").Append(JStr(lstatus)).Append(",\"size\":").Append(lsize).Append(",\"mtime\":").Append(Fmt(TicksToUnix(lmtime))).Append(",\"is_snapshot\":false}");
+        sb.Append(",\"versions\":[");
+        for (int i = 0; i < allvs.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            sb.Append("{\"id\":").Append(allvs[i].Id).Append(",\"version_no\":").Append(i + 1).Append(",\"created_at\":").Append(Fmt(allvs[i].CreatedAt)).Append(",\"size\":").Append(allvs[i].Size).Append(",\"reason\":").Append(JStr(allvs[i].Reason ?? "")).Append(",\"is_current\":").Append(allvs[i].Id == v.Id ? "true" : "false").Append('}');
+        }
+        sb.Append("]");
+        sb.Append(",\"same\":").Append(same ? "true" : "false").Append(",\"is_image\":").Append(isImg ? "true" : "false");
+        long maxCmp = 3L * 1024 * 1024;
+        if (v.Size > maxCmp || lsize > maxCmp)
+        {
+            sb.Append(",\"binary\":false,\"too_large\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0,\"note\":\"File too large for line diff (limit 3 MB).\"}");
+            return sb.ToString();
+        }
+        byte[] ab = ReadVersionBytes(v);
+        if (ab == null) { sb.Append(",\"binary\":false,\"too_large\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0,\"note\":\"Could not read snapshot content.\"}"); return sb.ToString(); }
+        byte[] bb = null;
+        if (lstatus == "ok")
+        {
+            string st2; long fs2, mt2;
+            bb = ReadLiveFileSafe(abs, maxCmp, out st2, out fs2, out mt2);
+            if (bb == null) { if (st2 == "offline") lstatus = "offline"; else if (st2 == "too_large") lstatus = "too_large"; }
+        }
+        if (LooksBinaryBytes(ab) || LooksBinaryBytes(bb))
+        {
+            sb.Append(",\"binary\":true,\"too_large\":false,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0}");
+            return sb.ToString();
+        }
+        string ta = Encoding.UTF8.GetString(ab);
+        string tb = bb != null ? Encoding.UTF8.GetString(bb) : null;
+        List<string> la = SplitLines(ta);
+        if (tb == null)
+        {
+            if (la.Count > 1200) { sb.Append(",\"binary\":false,\"too_large\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0,\"note\":\"Too many lines for side-by-side diff (limit 1200 lines).\"}"); return sb.ToString(); }
+            sb.Append(",\"binary\":false,\"too_large\":false,\"lines\":[");
+            for (int i = 0; i < la.Count; i++) { if (i > 0) sb.Append(','); sb.Append("{\"t\":\"-\",\"ln\":").Append(i + 1).Append(",\"rn\":0,\"lt\":").Append(JStr(la[i])).Append(",\"rt\":\"\"}"); }
+            sb.Append("],\"added\":0,\"removed\":").Append(la.Count).Append(",\"unchanged\":0}");
+            return sb.ToString();
+        }
+        List<string> lb = SplitLines(tb);
+        if (la.Count > 1200 || lb.Count > 1200) { sb.Append(",\"binary\":false,\"too_large\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0,\"note\":\"Too many lines for side-by-side diff (limit 1200 lines).\"}"); return sb.ToString(); }
+        int n = la.Count, m = lb.Count;
+        int[,] dp = new int[n + 1, m + 1];
+        for (int i = n - 1; i >= 0; i--)
+            for (int j = m - 1; j >= 0; j--)
+                dp[i, j] = (la[i] == lb[j]) ? dp[i + 1, j + 1] + 1 : Math.Max(dp[i + 1, j], dp[i, j + 1]);
+        int added = 0, removed = 0, sameLines = 0, x = 0, y = 0;
+        sb.Append(",\"binary\":false,\"too_large\":false,\"lines\":[");
+        bool firstLine = true;
+        while (x < n || y < m)
+        {
+            if (!firstLine) sb.Append(',');
+            firstLine = false;
+            if (x < n && y < m && la[x] == lb[y])
+            {
+                sb.Append("{\"t\":\"=\",\"ln\":").Append(x + 1).Append(",\"rn\":").Append(y + 1).Append(",\"lt\":").Append(JStr(la[x])).Append(",\"rt\":").Append(JStr(lb[y])).Append('}');
+                x++; y++; sameLines++;
+            }
+            else if (x < n && (y >= m || dp[x + 1, y] >= dp[x, y + 1]))
+            {
+                sb.Append("{\"t\":\"-\",\"ln\":").Append(x + 1).Append(",\"rn\":0,\"lt\":").Append(JStr(la[x])).Append(",\"rt\":\"\"}");
+                x++; removed++;
+            }
+            else
+            {
+                sb.Append("{\"t\":\"+\",\"ln\":0,\"rn\":").Append(y + 1).Append(",\"lt\":\"\",\"rt\":").Append(JStr(lb[y])).Append('}');
+                y++; added++;
+            }
+        }
+        sb.Append("],\"added\":").Append(added).Append(",\"removed\":").Append(removed).Append(",\"unchanged\":").Append(sameLines).Append('}');
+        return sb.ToString();
+    }
+
+    static string DeleteSnapshotVersionsJson(string idsCsv)
+    {
+        List<int> ids = ParseIds(idsCsv, "");
+        if (ids.Count == 0) return "{\"error\":\"No snapshot selected.\"}";
+        int removed = 0, freed = 0;
+        lock (stateLock)
+        {
+            HashSet<string> affected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (int id in ids)
+            {
+                VxVersion v;
+                if (!versionsById.TryGetValue(id, out v)) continue;
+                VxSource s;
+                if (sources.TryGetValue(v.SourceId, out s))
+                {
+                    for (int i = s.Versions.Count - 1; i >= 0; i--) if (s.Versions[i].Id == id) s.Versions.RemoveAt(i);
+                    affected.Add(v.SourceId + "|" + v.RelPath);
+                }
+                versionsById.Remove(id);
+                removed++;
+            }
+            foreach (string key in affected)
+            {
+                int cut = key.IndexOf('|');
+                if (cut <= 0) continue;
+                string sid = key.Substring(0, cut), rel = key.Substring(cut + 1);
+                VxSource s; VxEntry e;
+                if (!sources.TryGetValue(sid, out s) || !s.Entries.TryGetValue(rel, out e) || e.IsDir) continue;
+                VxVersion newest = null;
+                foreach (VxVersion x in s.Versions) if (x.RelPath.Equals(rel, StringComparison.OrdinalIgnoreCase) && (newest == null || x.Id > newest.Id)) newest = x;
+                if (newest != null)
+                {
+                    e.VersionId = newest.Id; e.Hash = newest.Hash ?? "";
+                    if (!e.Deleted) e.Mode = "full";
+                }
+                else
+                {
+                    e.VersionId = 0; e.Hash = "";
+                    if (!e.Deleted) e.Mode = "indexed";
+                    else e.Mode = "pending";
+                }
+            }
+            int before = chunks.Count;
+            DeleteUnreferencedChunksLocked();
+            freed = before - chunks.Count;
+            if (removed > 0) { revision++; dirty = true; }
+        }
+        if (removed == 0) return "{\"error\":\"Snapshot not found.\"}";
+        SaveIndexNow();
+        AddEvent("snapshot-delete", "Deleted " + removed + " saved snapshot(s) (" + freed + " unreferenced chunk(s) freed)");
+        return "{\"ok\":true,\"removed\":" + removed + ",\"freed_chunks\":" + freed + "}";
+    }
+
+    static string RestoreSnapshotVersionJson(int versionId, string targetDir)
+    {
+        VxVersion v;
+        lock (stateLock) { versionsById.TryGetValue(versionId, out v); }
+        if (v == null) return "{\"error\":\"Snapshot not found.\"}";
+        string dir = SafeFullPath(targetDir);
+        if (string.IsNullOrEmpty(dir)) return "{\"error\":\"Enter a restore target folder.\"}";
+        try
+        {
+            Directory.CreateDirectory(dir);
+            string full = SafeTarget(dir, v.RelPath);
+            long bytes = 0; bool verified = false;
+            RestoreVersionTo(v.RelPath, versionId, dir, out bytes, out verified);
+            AddEvent("restore", "snapshot v" + versionId + " restored: " + v.RelPath + " -> " + full);
+            return "{\"ok\":true,\"path\":" + JStr(full) + ",\"bytes\":" + bytes + ",\"verified\":" + (verified ? "true" : "false") + "}";
+        }
+        catch (Exception ex) { return "{\"error\":" + JStr(ex.Message) + "}"; }
+    }
+
+    static void StreamSnapshotRaw(NetworkStream ns, int versionId, bool inline)
+    {
+        VxVersion v;
+        lock (stateLock) { versionsById.TryGetValue(versionId, out v); }
+        if (v == null) { SendJson(ns, 404, "{\"error\":\"Version not found\"}", null); return; }
+        if (v.Size > 64L * 1024 * 1024) { SendJson(ns, 400, "{\"error\":\"Too large for inline preview\"}", null); return; }
+        byte[] data = ReadVersionBytes(v);
+        if (data == null) { SendJson(ns, 404, "{\"error\":\"Snapshot content missing\"}", null); return; }
+        bool img = inline && IsImageName(v.Name);
+        string ctype = img ? ImageContentType(v.Name) : "application/octet-stream";
+        List<string> hdrs = new List<string>();
+        hdrs.Add("Content-Disposition: " + (img ? "inline" : "attachment") + "; filename=\"" + SafeHeaderFileName(v.Name) + "\"");
+        if (img) hdrs.Add("Content-Security-Policy: default-src 'none'");
+        WriteResponse(ns, 200, ctype, data, hdrs);
+    }
+
+    static void StreamLiveFile(NetworkStream ns, string sourceId, string rel, bool inline)
+    {
+        VxSource s;
+        lock (stateLock) { sources.TryGetValue(sourceId ?? "", out s); }
+        if (s == null) { SendJson(ns, 404, "{\"error\":\"Source not found\"}", null); return; }
+        if (string.IsNullOrEmpty(rel)) { SendJson(ns, 400, "{\"error\":\"Missing file path\"}", null); return; }
+        string abs = SourceAbsPath(s, rel);
+        bool exists, offline; long size, mt;
+        StatLiveFile(abs, out exists, out offline, out size, out mt);
+        if (!exists) { SendJson(ns, 404, "{\"error\":\"File is not on disk now\"}", null); return; }
+        if (offline) { SendJson(ns, 404, "{\"error\":\"OneDrive offline placeholder - not downloaded.\"}", null); return; }
+        if (size > 64L * 1024 * 1024) { SendJson(ns, 400, "{\"error\":\"Too large for inline preview\"}", null); return; }
+        string st; long fs2, mt2;
+        byte[] data = ReadLiveFileSafe(abs, 64L * 1024 * 1024, out st, out fs2, out mt2);
+        if (data == null) { SendJson(ns, 404, "{\"error\":\"Could not read live file\"}", null); return; }
+        bool img = inline && IsImageName(rel);
+        string ctype = img ? ImageContentType(rel) : "application/octet-stream";
+        List<string> hdrs = new List<string>();
+        hdrs.Add("Content-Disposition: " + (img ? "inline" : "attachment") + "; filename=\"" + SafeHeaderFileName(Path.GetFileName(rel)) + "\"");
+        if (img) hdrs.Add("Content-Security-Policy: default-src 'none'");
+        WriteResponse(ns, 200, ctype, data, hdrs);
     }
 
     static string RunRestore(string sourceId, string targetDir)
@@ -2405,6 +2853,19 @@ public static class VxLauncher
         if (full != null && Directory.Exists(full) && !outList.Exists(delegate(string x) { return x.Equals(full, StringComparison.OrdinalIgnoreCase); })) outList.Add(full);
     }
 
+    static bool IsPathUnder(string child, string parent)
+    {
+        if (string.IsNullOrEmpty(child) || string.IsNullOrEmpty(parent)) return false;
+        string p = parent.TrimEnd('\\') + "\\";
+        return child.StartsWith(p, StringComparison.OrdinalIgnoreCase);
+    }
+
+    static int CountTopItems(string folder)
+    {
+        try { if (!Directory.Exists(folder)) return 0; return Directory.GetFileSystemEntries(folder).Length; }
+        catch { return 0; }
+    }
+
     // Resolves real Windows known folders (including OneDrive redirection). Test overrides VX_PRESET_* take precedence.
     static List<string> PresetPaths(string key)
     {
@@ -2452,10 +2913,38 @@ public static class VxLauncher
         }
         else if (key == "documents")
         {
-            AddFirstExisting(outList, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-            AddFirstExisting(outList, ReadUserShellFolder("Personal"));
-            if (!string.IsNullOrEmpty(oneDrive)) AddFirstExisting(outList, Path.Combine(oneDrive, "Documents"));
-            AddFirstExisting(outList, Path.Combine(profile, "Documents"));
+            // Some PCs redirect Documents inside Desktop (for example OneDrive\Desktop\Documents).
+            // Prefer the real top-level Documents folder outside Desktop when one exists.
+            List<string> cand = new List<string>();
+            AddFirstExisting(cand, ReadUserShellFolder("Personal"));
+            if (!string.IsNullOrEmpty(oneDrive)) AddFirstExisting(cand, Path.Combine(oneDrive, "Documents"));
+            List<string> desktopRoots = new List<string>();
+            AddFirstExisting(desktopRoots, Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            AddFirstExisting(desktopRoots, ReadUserShellFolder("Desktop"));
+            if (!string.IsNullOrEmpty(oneDrive)) AddFirstExisting(desktopRoots, Path.Combine(oneDrive, "Desktop"));
+            AddFirstExisting(desktopRoots, Path.Combine(profile, "Desktop"));
+            // If Desktop lives inside a synced root (OneDrive\Desktop), its sibling Documents is the real one.
+            foreach (string d in desktopRoots)
+            {
+                try
+                {
+                    string parent = Path.GetDirectoryName(d.TrimEnd('\\'));
+                    if (!string.IsNullOrEmpty(parent)) AddFirstExisting(cand, Path.Combine(parent, "Documents"));
+                }
+                catch { }
+            }
+            AddFirstExisting(cand, Path.Combine(profile, "Documents"));
+            AddFirstExisting(cand, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+            List<string> outside = new List<string>();
+            foreach (string c in cand)
+            {
+                bool nested = false;
+                foreach (string d in desktopRoots) { if (IsPathUnder(c, d)) { nested = true; break; } }
+                if (!nested) outside.Add(c);
+            }
+            if (outside.Count > 0) outList.Add(outside[0]);
+            else if (cand.Count > 0) outList.Add(cand[0]);
+            return outList;
         }
         // Known folders return their single real target (office/temp return their multiple app folders).
         if (outList.Count > 1 && (key == "downloads" || key == "desktop" || key == "documents")) return new List<string> { outList[0] };
@@ -2503,6 +2992,17 @@ public static class VxLauncher
             string label = key == "downloads" ? "Downloads" : key == "documents" ? "Documents" : key == "desktop" ? "Desktop" : key == "office" ? "Office Autosave" : "App Temp";
             sb.Append("{\"key\":").Append(JStr(key)).Append(",\"label\":").Append(JStr(label)).Append(",\"watched\":").Append(watched ? "true" : "false").Append(",\"paths\":[");
             for (int i = 0; i < paths.Count; i++) { if (i > 0) sb.Append(','); sb.Append(JStr(paths[i])); }
+            sb.Append("],\"details\":[");
+            for (int i = 0; i < paths.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                string pp = paths[i];
+                bool exists = false, pw = false;
+                try { exists = Directory.Exists(pp); } catch { }
+                int topItems = exists ? CountTopItems(pp) : 0;
+                lock (stateLock) { pw = watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); }); }
+                sb.Append("{\"path\":").Append(JStr(pp)).Append(",\"exists\":").Append(exists ? "true" : "false").Append(",\"watching\":").Append(pw ? "true" : "false").Append(",\"top_items\":").Append(topItems).Append('}');
+            }
             sb.Append("]}");
         }
         sb.Append("]}");
@@ -3566,6 +4066,46 @@ public static class VxLauncher
                 StreamDownload(ns, vid);
                 return;
             }
+            if (method == "GET" && path == "/api/snapshots")
+            {
+                SendJson(ns, 200, BuildSnapshotsJson(), null);
+                return;
+            }
+            if (method == "GET" && path == "/api/snapshots/compare")
+            {
+                int svid = 0; int.TryParse(Q(q, "version"), out svid);
+                string json = BuildSnapshotCompareJson(Q(q, "source"), Q(q, "rel"), svid);
+                if (json == null) { SendJson(ns, 404, "{\"error\":\"Source not found\"}", null); return; }
+                if (json.StartsWith("{\"error\"")) SendJson(ns, 400, json, null); else SendJson(ns, 200, json, null);
+                return;
+            }
+            if (method == "GET" && path == "/api/snapshots/raw")
+            {
+                int svid = 0;
+                if (!int.TryParse(Q(q, "version"), out svid)) { SendJson(ns, 400, "{\"error\":\"Bad version id\"}", null); return; }
+                StreamSnapshotRaw(ns, svid, Q(q, "inline") == "1");
+                return;
+            }
+            if (method == "GET" && path == "/api/snapshots/live")
+            {
+                StreamLiveFile(ns, Q(q, "source"), Q(q, "rel"), Q(q, "inline") == "1");
+                return;
+            }
+            if (method == "POST" && path == "/api/snapshots/delete")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                string json = DeleteSnapshotVersionsJson(Q(form, "ids"));
+                if (json.StartsWith("{\"error\"")) SendJson(ns, 400, json, null); else SendJson(ns, 200, json, null);
+                return;
+            }
+            if (method == "POST" && path == "/api/snapshots/restore")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                int svid = 0; int.TryParse(Q(form, "version"), out svid);
+                string json = RestoreSnapshotVersionJson(svid, Q(form, "target_dir"));
+                if (json.StartsWith("{\"error\"")) SendJson(ns, 400, json, null); else SendJson(ns, 200, json, null);
+                return;
+            }
             if (method == "POST" && path == "/api/restore")
             {
                 Dictionary<string, string> form = ParseQuery(bodyText);
@@ -3625,37 +4165,57 @@ public static class VxLauncher
             {
                 Dictionary<string, string> form = ParseQuery(bodyText);
                 string key = Q(form, "key");
-                List<string> paths = PresetPaths(key);
-                if (paths.Count == 0) { SendJson(ns, 400, "{\"error\":\"That preset folder was not found on this PC.\"}", null); return; }
+                string action = Q(form, "action").Trim().ToLowerInvariant();
+                string customPath = Q(form, "path").Trim();
+                if (action != "" && action != "on" && action != "off" && action != "toggle") { SendJson(ns, 400, "{\"error\":\"Unknown preset action.\"}", null); return; }
+                List<string> paths;
+                if (customPath.Length > 0)
+                {
+                    string resolved = ResolveFolderInput(customPath);
+                    if (resolved == null || !Directory.Exists(resolved)) { SendJson(ns, 400, "{\"error\":\"Folder does not exist.\"}", null); return; }
+                    paths = new List<string> { resolved };
+                }
+                else
+                {
+                    paths = PresetPaths(key);
+                    if (paths.Count == 0) { SendJson(ns, 400, "{\"error\":\"That preset folder was not found on this PC.\"}", null); return; }
+                }
                 bool allWatchedList = true;
                 lock (stateLock) { foreach (string pp in paths) { if (!watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); })) { allWatchedList = false; break; } } }
-                if (allWatchedList)
+                bool makeOn = action == "on" ? true : (action == "off" ? false : !allWatchedList);
+                bool anyChanged = false;
+                if (!makeOn)
                 {
                     foreach (string pp in paths)
                     {
+                        bool was = false;
                         lock (stateLock)
                         {
+                            was = watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); });
                             watchedFolders.RemoveAll(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); });
                             VxSource fs; if (sources.TryGetValue(FolderSourceId(pp), out fs)) { fs.Connected = false; fs.Status = "paused"; }
-                            revision++; dirty = true;
+                            if (was) { revision++; dirty = true; anyChanged = true; }
                         }
-                        AddEvent("watch-removed", pp);
+                        if (was) AddEvent("watch-removed", pp);
                     }
-                    SaveConfig();
-                    SyncFolderWatchers();
-                    SendJson(ns, 200, "{\"ok\":true,\"watched\":false}", null);
+                    if (anyChanged) { SaveConfig(); SyncFolderWatchers(); }
                 }
                 else
                 {
                     foreach (string pp in paths)
                     {
-                        lock (stateLock) { if (!watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); })) { watchedFolders.Add(pp); dirty = true; } }
-                        EnsureFolderSource(pp, true);
+                        bool added = false;
+                        lock (stateLock)
+                        {
+                            if (!watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); })) { watchedFolders.Add(pp); dirty = true; anyChanged = true; added = true; }
+                        }
+                        EnsureFolderSource(pp, added);
                     }
-                    SaveConfig();
-                    SyncFolderWatchers();
-                    SendJson(ns, 200, "{\"ok\":true,\"watched\":true}", null);
+                    if (anyChanged) { SaveConfig(); SyncFolderWatchers(); }
                 }
+                StringBuilder pb = new StringBuilder();
+                for (int i = 0; i < paths.Count; i++) { if (i > 0) pb.Append(','); pb.Append(JStr(paths[i])); }
+                SendJson(ns, 200, "{\"ok\":true,\"watched\":" + (makeOn ? "true" : "false") + ",\"paths\":[" + pb.ToString() + "]}", null);
                 return;
             }
             if (method == "POST" && path == "/api/snapshot")
@@ -4329,7 +4889,76 @@ table.tree tr.picked td{background:#FFF7E0}
 .set-path{font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:6px 8px;word-break:break-all;color:var(--ink2)}
 .set-sel{border:1.5px solid var(--line);background:#FFFFFF;color:var(--ink);border-radius:10px;padding:8px 10px;outline:none;width:100%;font-family:var(--sans);font-weight:600;font-size:12.5px;cursor:pointer}
 .set-sel:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(224,64,42,.12)}
-.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.presets{display:block;margin-bottom:10px}
+.preset-list{display:flex;flex-direction:column;gap:6px}
+.preset-card{border:1px solid var(--line);border-radius:11px;padding:7px 8px;background:var(--card2)}
+.preset-card.on{border-color:var(--teal-line);background:var(--teal-soft)}
+.preset-card .pt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.preset-card .pt b{font-size:11.5px;font-weight:700;color:var(--ink)}
+.preset-card .pt .acts{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.preset-card .pbtn{border:1px solid var(--line);background:#FFFFFF;border-radius:7px;padding:2px 7px;font-size:10px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:3px}
+.preset-card .pbtn:hover{border-color:var(--ink)}
+.preset-card .pbtn.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.preset-card .pbtn.stop{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-dark)}
+.preset-card .pbtn .ic{width:11px;height:11px;vertical-align:0}
+.preset-paths{margin-top:5px;display:flex;flex-direction:column;gap:4px}
+.preset-path{display:flex;gap:5px;align-items:flex-start;flex-wrap:wrap;background:#FFFFFF;border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+.preset-path .pp{flex:1;min-width:120px;font-size:10px;line-height:1.4;color:var(--ink2);word-break:break-all;font-family:ui-monospace,Consolas,monospace}
+.preset-path .pm{font-size:9.5px;font-weight:700;color:var(--sub);white-space:nowrap}
+.preset-path .pm.ok{color:var(--teal-dark)}
+.preset-path .pm.bad{color:var(--accent-dark)}
+.preset-edit{margin-top:5px;display:flex;gap:5px;align-items:center}
+.preset-edit input{flex:1;min-width:0;padding:4px 7px;font-size:10.5px}
+.preset-edit .pbtn{flex:none}
+/* snapshots hub */
+.viewtabs .vcount{font-size:9.5px;font-weight:700;background:#FFFFFF;border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:1px;color:var(--ink2)}
+.viewtabs button.on .vcount{background:rgba(255,255,255,.18);border-color:transparent;color:#fff}
+.snaps-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.snaps-hero h2{margin:0;font-family:var(--disp);font-weight:400;font-size:23px;letter-spacing:.02em;display:flex;align-items:center;gap:9px}
+.snaps-hero .sub{font-size:11.5px;color:var(--sub);margin-top:3px}
+.snaps-hero .hstats{display:flex;gap:6px;flex-wrap:wrap}
+.snaps-layout{display:grid;grid-template-columns:minmax(290px,390px) minmax(0,1fr);gap:16px;align-items:start}
+.snap-tools{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:9px}
+.snap-tools .searchbox{flex:1;min-width:140px;max-width:none}
+.snap-tools select{border:1.5px solid var(--line);background:#FFFFFF;color:var(--ink);border-radius:10px;padding:7px 9px;font:600 11.5px var(--sans);outline:none;max-width:190px}
+.snap-bulk{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:9px;padding:6px 9px;border:1px dashed var(--line);border-radius:10px;background:var(--card2)}
+.snap-bulk .cnt{font-size:11px;font-weight:700;color:var(--sub);flex:1;min-width:80px}
+.snap-bulk .cnt b{color:var(--accent-dark)}
+.snap-list{display:flex;flex-direction:column;gap:7px;max-height:calc(100vh - 330px);overflow:auto;padding-right:2px}
+.snap-card{display:flex;gap:9px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 10px;cursor:pointer;transition:.14s}
+.snap-card:hover{border-color:rgba(20,20,19,.3);background:#FFFFFF;box-shadow:var(--sh-card)}
+.snap-card.on{border-color:var(--ink);background:#FFFFFF;box-shadow:0 0 0 3px rgba(224,64,42,.12)}
+.snap-card .chk{margin-top:3px;flex:none}
+.snap-card .sb{flex:1;min-width:0}
+.snap-card .nm{font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:5px;min-width:0}
+.snap-card .nm .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snap-card .sub{font-size:10.5px;color:var(--sub);margin-top:2px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.snap-card .root{font-size:10px;color:var(--faint);margin-top:2px;word-break:break-all;font-family:ui-monospace,Consolas,monospace}
+.snap-card .acts{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;align-items:center}
+.snap-card .meta-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.snap-card .meta-chips .chip{font-size:9.5px;padding:1px 6px}
+.snap-cmp{min-height:340px}
+.snap-cmp-head{display:flex;gap:9px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.snap-cmp-head h3{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:7px;word-break:break-all}
+.snap-cmp-head .sub{font-size:10.5px;color:var(--sub);margin-top:3px;word-break:break-all}
+.snap-cmp-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px 9px;border:1px solid var(--line);border-radius:11px;background:var(--card2)}
+.snap-cmp-actions input{flex:1;min-width:170px;padding:6px 9px;font-size:11.5px}
+.snap-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.snap-meta .m{border:1px solid var(--line);border-radius:11px;padding:8px 10px;background:#FFFFFF;min-width:0}
+.snap-meta .m .k{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--sub);font-weight:700}
+.snap-meta .m .v{font-size:12.5px;font-weight:700;margin-top:3px;word-break:break-word}
+.snap-meta .m .s{font-size:10.5px;color:var(--sub);margin-top:2px;word-break:break-word}
+.snap-panes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.snap-pane{border:1px solid var(--line);border-radius:12px;background:#FFFFFF;overflow:hidden;min-width:0}
+.snap-pane .ph{padding:7px 10px;background:var(--soft);border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--sub);font-weight:700;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.snap-pane .pb{padding:10px;min-height:120px;display:flex;align-items:center;justify-content:center;background:var(--card2)}
+.snap-pane .pb img{max-width:100%;max-height:340px;border-radius:8px;border:1px solid var(--line);background:#FFFFFF}
+.snap-pane .pb .missing{padding:18px 10px;text-align:center;font-size:11.5px;color:var(--sub);font-weight:600}
+.snap-pane .pb .filechip{padding:16px 10px;text-align:center;font-size:12px;color:var(--ink2);display:flex;flex-direction:column;align-items:center;gap:7px}
+.snap-status{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--ink2);white-space:nowrap}
+.snap-status.same{background:var(--teal-soft);border-color:var(--teal-line);color:var(--teal-dark)}
+.snap-status.chg{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-ink)}
+.snap-status.miss{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-dark)}
 .preset-btn{border:1px solid var(--line);background:#FFFFFF;border-radius:999px;padding:3px 9px;font-size:10.5px;font-weight:700;color:var(--sub);display:inline-flex;align-items:center;gap:4px;transition:.14s}
 .preset-btn .ic{width:12px;height:12px;vertical-align:-2px}
 .preset-btn:hover{border-color:var(--ink);color:var(--ink)}
@@ -4368,8 +4997,9 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
 .clip-app .ic{width:11px;height:11px;vertical-align:-1px}
 .clips-layout .searchbox{max-width:360px}
 
-@media(max-width:1120px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.layout{grid-template-columns:1fr}.side{position:static;max-height:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.clips-layout{grid-template-columns:1fr}}
+@media(max-width:1120px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.layout{grid-template-columns:1fr}.side{position:static;max-height:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.clips-layout{grid-template-columns:1fr}.snaps-layout{grid-template-columns:1fr}.snap-list{max-height:380px}}
 @media(max-width:820px){.side{grid-template-columns:1fr}.viewtabs{order:5;margin-left:0;width:100%;justify-content:stretch}.viewtabs button{flex:1;justify-content:center}}
+@media(max-width:700px){.snap-panes,.snap-meta{grid-template-columns:1fr}}
 @media(max-width:640px){.page{padding:14px 12px 34px}.topbar{padding:10px 14px;gap:9px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:11px;gap:9px}.tile{width:32px;height:32px}.stat .v{font-size:18px}.tree-wrap{max-height:none}.hide-sm{display:none}.clip-thumb{width:74px;height:62px}.brand small{display:none}.clips-hero{padding:13px}.login-card{padding:22px}.panel-head h2{font-size:20px}}
 </style>
 </head>
@@ -4433,6 +5063,7 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
     <div class=""brand""><b>Vexel<em>Shadow</em>Core</b><small>Recovery Portal &middot; local &amp; private &middot; 127.0.0.1</small></div>
     <div class=""viewtabs"" role=""tablist"">
       <button type=""button"" id=""viewShadowBtn"" class=""on""><svg class=""ic xs""><use href=""#i-shield""></use></svg>Shadow Vault</button>
+      <button type=""button"" id=""viewSnapsBtn""><svg class=""ic xs""><use href=""#i-history""></use></svg>Snapshots<span class=""vcount hidden"" id=""snapTabCount"">0</span></button>
       <button type=""button"" id=""viewClipsBtn""><svg class=""ic xs""><use href=""#i-clipboard""></use></svg>Clipboard History</button>
     </div>
     <div class=""top-actions"">
@@ -4454,11 +5085,11 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
             <h3><svg class=""ic""><use href=""#i-folder""></use></svg>Watched Folders</h3>
             <div class=""presets"" id=""presets""></div>
             <div class=""folder-add"">
-              <input type=""text"" id=""folderPath"" placeholder=""Documents, Downloads, Desktop or C:\path\to\folder"">
+              <input type=""text"" id=""folderPath"" placeholder=""Folder name or full path"">
               <button class=""btn sm primary"" id=""addFolderBtn""><svg class=""ic xs""><use href=""#i-plus""></use></svg>Watch</button>
             </div>
             <div id=""folders""></div>
-            <div class=""note"" style=""margin-top:5px;font-size:10.5px"">Watches every subfolder recursively (incl. OneDrive folders). Zero-MB lazy: files show as <b>Indexed (0 MB)</b> until changed/deleted; only queued/failing snapshots show as <b>Pending</b>.</div>
+            <div class=""note"" style=""margin-top:5px;font-size:10.5px"" title=""Every subfolder is watched recursively (including OneDrive folders). Untouched files stay Indexed (0 MB) on disk; only queued or failing snapshots show as Pending."">Recursive watch. Untouched files stay <b>Indexed (0 MB)</b>; only queued/failing snapshots show <b>Pending</b>.</div>
           </div>
           <div class=""panel"">
             <h3><svg class=""ic""><use href=""#i-gear""></use></svg>Vault &amp; Retention</h3>
@@ -4469,7 +5100,7 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
                 <input type=""text"" id=""vaultMovePath"" placeholder=""D:\VexelVault"">
                 <button class=""btn sm"" id=""moveVaultBtn"" title=""Move the whole vault to another drive or folder"">Move</button>
               </div>
-              <div class=""note"" style=""font-size:10.5px"">Move the vault to any drive or partition (e.g. D:\VexelVault) to keep C: free. Chunks, index, clips and activity move with it.</div>
+              <div class=""note"" style=""font-size:10.5px"" title=""Move the vault to any drive or partition (for example D:\VexelVault) to keep C: free. Chunks, index, clips and activity move with it."">Move the whole vault to another drive to keep C: free.</div>
             </div>
             <div class=""set-block"" style=""margin-top:12px"">
               <label class=""set-lbl"" for=""retentionSel"">Auto-prune old USB drive chunks</label>
@@ -4478,7 +5109,7 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
                 <option value=""7"">After 7 days</option>
                 <option value=""30"">After 30 days</option>
               </select>
-              <div class=""note"" style=""font-size:10.5px;margin-top:5px"">Only old USB snapshot content is released; the searchable file tree stays forever. Shared chunks are freed only when nothing references them.</div>
+              <div class=""note"" style=""font-size:10.5px;margin-top:5px"" title=""Only old USB snapshot content is released; the searchable file tree stays forever. Shared chunks are freed only when nothing references them."">Releases old USB snapshot chunks; file tree stays.</div>
               <div><button class=""btn sm"" id=""pruneNowBtn"" style=""margin-top:7px""><svg class=""ic xs""><use href=""#i-refresh""></use></svg>Run cleanup now</button></div>
             </div>
           </div>
@@ -4491,7 +5122,7 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
             <div class=""engine-row""><i class=""pulse""></i>Running hidden &middot; starts with Windows</div>
             <div class=""engine-row""><svg class=""ic xs""><use href=""#i-clock""></use></svg>Hotkey: Ctrl + Alt + S &middot; vexelshadow://open</div>
             <div class=""engine-actions""><button class=""btn sm"" id=""quitEngineBtn""><svg class=""ic xs""><use href=""#i-power""></use></svg>Quit engine</button></div>
-            <div class=""note"" style=""font-size:10px"">To stop it later from a terminal: <code>VexelShadow.bat --stop</code>. It returns at next sign-in or run <code>VexelShadow.bat</code> again.</div>
+            <div class=""note"" style=""font-size:10px"" title=""To stop it later from a terminal run VexelShadow.bat --stop. It returns at next sign-in or when you run VexelShadow.bat again."">Terminal stop: <code>VexelShadow.bat --stop</code></div>
           </div>
         </div>
         <div class=""main"">
@@ -4510,7 +5141,7 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
               <button class=""btn danger"" id=""restoreDeletedBtn"" style=""display:none"" title=""Restore every deleted file in this source""><svg class=""ic xs""><use href=""#i-restore""></use></svg>Restore All Deleted</button>
               <button class=""btn danger"" id=""purgeDeletedBtn"" style=""display:none"" title=""Permanently remove every deleted entry from the vault""><svg class=""ic xs""><use href=""#i-trash""></use></svg>Delete All Deleted</button>
             </div>
-            <div class=""note"" id=""restoreNote"" style=""margin-bottom:11px""><b>Indexed (0 MB)</b> = tracked in place on disk (0 MB in vault) - only <b>Pending</b> files are queued/failing snapshots. On overwrite/delete, content is saved from the RAM safety buffer or Recycle Bin; huge never-cached files removed with Shift+Delete (or after Recycle Bin is emptied) cannot be recovered. Restore is SHA-256 verified.</div>
+            <div class=""note"" id=""restoreNote"" style=""margin-bottom:11px"" title=""Indexed (0 MB) = tracked in place on disk (0 MB in vault). Only Pending files are queued or failing snapshots. On overwrite or delete, content is saved from the RAM safety buffer or Recycle Bin; huge never-cached files removed with Shift+Delete (or after Recycle Bin is emptied) cannot be recovered. Restore is SHA-256 verified.""><b>Indexed (0 MB)</b> = tracked in place, 0 MB stored. <b>Pending</b> = queued or retrying. Restore is SHA-256 verified.</div>
             <div class=""toolbar"">
               <div class=""searchbox""><svg class=""ic""><use href=""#i-search""></use></svg><input type=""search"" id=""search"" placeholder=""Search files...""></div>
               <div class=""tabs"" id=""tabs"">
@@ -4538,13 +5169,39 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
       </div>
     </div>
 
+    <div id=""snapsView"" class=""hidden"">
+      <div class=""snaps-hero"">
+        <div>
+          <h2><span class=""tile red""><svg class=""ic lg""><use href=""#i-history""></use></svg></span>Snapshots</h2>
+          <div class=""sub"">Every saved snapshot from all sources - watched or stopped. Click one to compare old snapshot vs live file.</div>
+        </div>
+        <div class=""hstats"" id=""snapStats""></div>
+      </div>
+      <div class=""snaps-layout"">
+        <div class=""panel"">
+          <div class=""snap-tools"">
+            <div class=""searchbox""><svg class=""ic""><use href=""#i-search""></use></svg><input type=""search"" id=""snapSearch"" placeholder=""Search snapshots...""></div>
+            <select id=""snapSourceSel"" title=""Filter by source""><option value=""all"">All sources</option></select>
+          </div>
+          <div class=""snap-bulk"">
+            <label class=""chklbl""><input type=""checkbox"" class=""chk"" id=""snapSelectAll"">Select all shown</label>
+            <span class=""cnt"" id=""snapSelCount""><b>0</b> selected</span>
+            <button class=""btn sm danger"" id=""snapDeleteSelBtn"" disabled><svg class=""ic xs""><use href=""#i-trash""></use></svg>Delete selected</button>
+            <button class=""btn sm"" id=""snapClearSelBtn"" disabled>Clear</button>
+          </div>
+          <div class=""snap-list"" id=""snapList""><div class=""empty""><svg class=""ic""><use href=""#i-history""></use></svg>Loading snapshots...</div></div>
+        </div>
+        <div class=""panel snap-cmp"" id=""snapCompare""><div class=""empty""><svg class=""ic""><use href=""#i-history""></use></svg>Select a snapshot to compare old snapshot vs live file now.</div></div>
+      </div>
+    </div>
+
     <div id=""clipsView"" class=""hidden"">
       <div class=""clips-hero"">
         <div class=""hh"">
           <div class=""tile red""><svg class=""ic lg""><use href=""#i-clipboard""></use></svg></div>
           <div>
             <h2>Clipboard History</h2>
-            <div class=""sub"">Everything you copy (text, links, code, OTPs, images, file lists) is saved locally day-wise with its source app and auto-tags. Search by text, app, tag or date (try <b>chrome</b>, <b>otp</b>, <b>link</b>, <b>2026-12-31</b>). Pin clips so they are never auto-deleted.</div>
+            <div class=""sub"" title=""Everything you copy (text, links, code, OTPs, images, file lists) is saved locally day-wise with its source app and auto-tags. Search by text, app, tag or date (try chrome, otp, link, 2026-12-31). Pin clips so they are never auto-deleted."">Every copied text, link, code, OTP or image is saved locally by day. Search or pin anytime.</div>
           </div>
         </div>
         <div class=""clip-stats"" id=""clipStats""></div>
@@ -4590,6 +5247,7 @@ table.diff tr.rem td.ln.l{background:#FADFD8;color:var(--accent-dark)}
 var $=function(id){return document.getElementById(id);};
 var state={status:null,overview:null,sourceId:null,source:null,files:[],filter:'all',query:'',collapsed:new Set(),needsSetup:false,revision:-1,modalOpen:false,view:'shadow',selectedFiles:new Set(),visibleFiles:[],stoppedMode:false,presets:[],drives:[]};
 var clipState={day:'',kind:'all',q:'',days:[],items:[],total:0,pinned:0,clipRetentionDays:0,truncated:false,selected:new Set()};
+var snapState={items:[],total:0,totalBytes:0,selected:new Set(),query:'',source:'all',activeId:0,activeSource:'',activeRel:'',compare:null,restoreDir:''};
 function ic(name,cls){return '<svg class=""ic '+(cls||'')+'"" aria-hidden=""true""><use href=""#i-'+name+'""></use></svg>';}
 function esc(s){return String(s==null?'':s).replace(/[&<>""']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','""':'&quot;',""'"":'&#39;'}[c];});}
 function fmtBytes(n){n=Number(n)||0;if(n<1024)return n+' B';var u=['KB','MB','GB','TB'],i=-1;do{n/=1024;i++;}while(n>=1024&&i<u.length-1);return (n>=100?n.toFixed(0):n>=10?n.toFixed(1):n.toFixed(2))+' '+u[i];}
@@ -4700,14 +5358,18 @@ $('quitEngineBtn').onclick=function(){
 function showView(v){
   state.view=v;
   $('shadowView').classList.toggle('hidden',v!=='shadow');
+  $('snapsView').classList.toggle('hidden',v!=='snaps');
   $('clipsView').classList.toggle('hidden',v!=='clips');
   $('viewShadowBtn').classList.toggle('on',v==='shadow');
+  $('viewSnapsBtn').classList.toggle('on',v==='snaps');
   $('viewClipsBtn').classList.toggle('on',v==='clips');
   if(v==='clips')loadClips();
+  else if(v==='snaps')loadSnapshots(false);
 }
 $('viewShadowBtn').onclick=function(){showView('shadow');};
+$('viewSnapsBtn').onclick=function(){showView('snaps');};
 $('viewClipsBtn').onclick=function(){showView('clips');};
-$('refreshBtn').onclick=function(){if(state.view==='clips')loadClips();else refreshAll(false);};
+$('refreshBtn').onclick=function(){if(state.view==='clips')loadClips();else if(state.view==='snaps')loadSnapshots(false);else refreshAll(false);};
 
 /* ---------- shadow vault ---------- */
 function refreshAll(silent){
@@ -4736,8 +5398,26 @@ function renderStats(st){
     ['Versions',Number(st.versions||0).toLocaleString(),'snapshots kept','history','paper']
   ];
   $('stats').innerHTML=items.map(function(x){return '<div class=""stat""><div class=""tile '+x[4]+'"">'+ic(x[3])+'</div><div class=""txt""><div class=""k"">'+esc(x[0])+'</div><div class=""v"">'+esc(x[1])+'</div><div class=""s"">'+esc(x[2])+'</div></div></div>';}).join('');
+  var tc=$('snapTabCount');if(tc){var vc=Number(st.versions||0);tc.textContent=vc.toLocaleString();tc.classList.toggle('hidden',vc<=0);}
   var total=Number(st.logical_source_bytes)||0,vault=Number(st.vault_bytes)||0,pct=Number(st.saved_percent)||0;
-  $('savedBar').innerHTML='<div class=""tile gold"">'+ic('savings')+'</div><div><div class=""big"">'+esc(fmtBytes(total))+' Source &nbsp;&rarr;&nbsp; '+esc(fmtBytes(vault))+' Shadow Vault <span class=""chip teal"" style=""background:var(--teal-soft);border-color:var(--teal-line);color:var(--teal-dark)"">'+pct+'% saved</span></div><div class=""sub"">64 KB content-defined chunks (SHA-256) &middot; Dedup saved '+esc(fmtBytes(st.dedup_saved_bytes))+' ('+(st.dedup_percent||0)+'%) &middot; Compression saved '+esc(fmtBytes(st.compression_saved_bytes))+' ('+(st.compression_percent||0)+'%)'+(Number(st.pending_files||0)>0?' &middot; '+Number(st.pending_files).toLocaleString()+' pending':'')+'</div></div><div class=""progress"" title=""Vault vs Source""><i style=""width:'+(total>0?Math.max(1,Math.min(100,(vault/Math.max(1,total))*100)):0)+'%""></i></div>';
+  $('savedBar').innerHTML='<div class=""tile gold"">'+ic('savings')+'</div><div><div class=""big"">'+esc(fmtBytes(total))+' Source &nbsp;&rarr;&nbsp; '+esc(fmtBytes(vault))+' Shadow Vault <span class=""chip teal"" style=""background:var(--teal-soft);border-color:var(--teal-line);color:var(--teal-dark)"">'+pct+'% saved</span></div><div class=""sub"">64 KB dedup chunks &middot; Saved '+esc(fmtBytes((Number(st.dedup_saved_bytes)||0)+(Number(st.compression_saved_bytes)||0)))+' &middot; Dedup '+(st.dedup_percent||0)+'% &middot; Compression '+(st.compression_percent||0)+'%'+(Number(st.pending_files||0)>0?' &middot; '+Number(st.pending_files).toLocaleString()+' pending':'')+'</div></div><div class=""progress"" title=""Vault vs Source""><i style=""width:'+(total>0?Math.max(1,Math.min(100,(vault/Math.max(1,total))*100)):0)+'%""></i></div>';
+}
+function sourceDistinctLabel(s,list){
+  var lbl=String(s.label||s.id||'');
+  if(s.type==='drive')return lbl;
+  var root=String(s.root_path||'');
+  var dup=0;(list||[]).forEach(function(x){if(x.type===s.type&&String(x.label||x.id)===lbl)dup++;});
+  var isOne=/\\OneDrive\\/i.test(root);
+  if(dup<2)return (isOne&&!/\(OneDrive\)/.test(lbl))?(lbl+' (OneDrive)'):lbl;
+  var m=root.match(/^([A-Za-z]:)\\/);var q=isOne?'OneDrive':(m?m[1]:'');
+  return q?(lbl+' ('+q+')'):lbl;
+}
+function sourceStatusChip(s){
+  if(s.type==='drive')return s.connected?'<span class=""chip green""><i class=""dot live""></i>Online</span>':'<span class=""chip gray""><i class=""dot""></i>Offline</span>';
+  var st=String(s.status||'');
+  if(st==='watching')return '<span class=""chip green""><i class=""dot live""></i>Watching</span>';
+  if(st==='paused')return '<span class=""chip gray"" title=""Watch stopped by user - saved snapshots are kept""><i class=""dot""></i>Paused</span>';
+  return '<span class=""chip gray""><i class=""dot""></i>Offline</span>';
 }
 function renderSources(list){
   var el=$('sources');
@@ -4746,25 +5426,24 @@ function renderSources(list){
   list.forEach(function(s){
     var d=document.createElement('div');d.className='src'+(s.id===state.sourceId?' on':'');
     var isDrive=s.type==='drive';
-    var conn=s.connected?'<span class=""chip green""><i class=""dot live""></i>Online</span>':'<span class=""chip gray""><i class=""dot""></i>Offline</span>';
     var chips='';
     if(isDrive){chips='<span class=""chip green"">'+ic('shield')+'Full '+Number(s.full_files||0).toLocaleString()+'</span>';}
     else{
       if(Number(s.indexed_files||0)>0)chips+='<span class=""chip blue"" title=""Indexed in place on disk - 0 MB stored in the vault"">'+ic('layers')+'Indexed '+Number(s.indexed_files||0).toLocaleString()+' (0 MB)</span>';
       if(Number(s.full_files||0)>0)chips+='<span class=""chip green"" title=""Files with compressed snapshots stored in the vault"">'+ic('shield')+'Snapshots '+Number(s.full_files||0).toLocaleString()+'</span>';
-      if(Number(s.indexed_files||0)===0&&Number(s.full_files||0)===0)chips+='<span class=""chip gray"">Scanning...</span>';
+      if(Number(s.indexed_files||0)===0&&Number(s.full_files||0)===0)chips+='<span class=""chip gray"">'+(s.status==='watching'?'Scanning...':'No files')+'</span>';
     }
-    d.innerHTML='<div class=""tile sm '+(isDrive?'paper':'gold')+'"">'+ic(isDrive?'drive':'folder')+'</div><div class=""sbody""><div class=""name"">'+esc(s.label||s.id)+'</div><div class=""path"">'+esc(s.root_path||'')+'</div>'+
+    d.innerHTML='<div class=""tile sm '+(isDrive?'paper':'gold')+'"">'+ic(isDrive?'drive':'folder')+'</div><div class=""sbody""><div class=""name"" title=""'+esc(s.root_path||'')+'"">'+esc(sourceDistinctLabel(s,list))+'</div><div class=""path"">'+esc(s.root_path||'')+'</div>'+
       '<div class=""meta"">'+chips+
       (Number(s.pending_files||0)>0?'<span class=""chip amber"">'+ic('clock')+'Pending '+Number(s.pending_files||0).toLocaleString()+'</span>':'')+
-      '<span class=""chip"">'+esc(fmtBytes(s.total_bytes))+'</span>'+conn+'</div></div>';
+      '<span class=""chip"">'+esc(fmtBytes(s.total_bytes))+'</span>'+sourceStatusChip(s)+'</div></div>';
     d.onclick=function(){selectSource(s.id);};
     el.appendChild(d);
   });
 }
 function renderFolders(list){
   var el=$('folders');
-  if(!list||!list.length){el.innerHTML='<div class=""note"">No watched folders yet. Toggle a preset above or add any folder - zero-copy lazy: files are indexed, not copied.</div>';return;}
+  if(!list||!list.length){el.innerHTML='<div class=""note"">No watched folders yet. Pick a preset above or add a folder.</div>';return;}
   el.innerHTML='';
   list.forEach(function(p){
     var d=document.createElement('div');d.className='folder-item';
@@ -4777,21 +5456,67 @@ function renderFolders(list){
 function loadPresets(){
   return api('/api/presets').then(function(r){state.presets=(r&&r.presets)||[];renderPresets();}).catch(function(e){});
 }
+function presetDetails(p){
+  if(p.details&&p.details.length)return p.details;
+  return (p.paths||[]).map(function(x){return {path:x,exists:true,watching:!!p.watched,top_items:0};});
+}
 function renderPresets(){
   var el=$('presets');if(!el)return;
   var list=state.presets||[];
   if(!list.length){el.innerHTML='';return;}
-  var html='<div class=""preset-lbl"">1-click presets</div>';
+  var html='<div class=""preset-lbl"">Presets &middot; exact location</div><div class=""preset-list"">';
   list.forEach(function(p){
-    html+='<button type=""button"" class=""preset-btn'+(p.watched?' on':'')+'"" data-preset=""'+esc(p.key)+'"" title=""'+esc((p.paths||[]).join('  |  '))+'"">'+ic(p.watched?'check':'plus','xs')+esc(p.label)+'</button>';
+    var det=presetDetails(p);
+    var anyWatch=det.some(function(d){return d.watching;});
+    var pathsHtml='';
+    det.forEach(function(d){
+      var pm=d.exists?('<span class=""pm ok"">Found &middot; '+Number(d.top_items||0).toLocaleString()+' items</span>'):'<span class=""pm bad"">Not found on this PC</span>';
+      pathsHtml+='<div class=""preset-path""><span class=""pp"">'+esc(d.path)+'</span>'+pm+'</div>';
+    });
+    var firstPath=det.length?det[0].path:'';
+    html+='<div class=""preset-card'+(anyWatch?' on':'')+'"" data-preset-card=""'+esc(p.key)+'"">'+
+      '<div class=""pt"">'+ic(anyWatch?'check':'folder','xs')+'<b>'+esc(p.label)+'</b>'+
+      '<span class=""pm '+(anyWatch?'ok':'')+'"">'+(anyWatch?'Watching':'Off')+'</span>'+
+      '<span class=""acts"">'+
+        (anyWatch?'<button type=""button"" class=""pbtn stop"" data-preset-act=""off"" data-preset-key=""'+esc(p.key)+'"">'+ic('x','xs')+'Stop</button>':'<button type=""button"" class=""pbtn on"" data-preset-act=""on"" data-preset-key=""'+esc(p.key)+'"">'+ic('plus','xs')+'Watch</button>')+
+        '<button type=""button"" class=""pbtn"" data-preset-change=""'+esc(p.key)+'"" title=""Use a different exact folder for this preset"">Change</button>'+
+      '</span></div>'+
+      '<div class=""preset-paths"">'+pathsHtml+'</div>'+
+      '<div class=""preset-edit hidden""><input type=""text"" class=""preset-input"" value=""'+esc(firstPath)+'"" placeholder=""Exact folder path"" aria-label=""Exact folder path for '+esc(p.label)+'""><button type=""button"" class=""pbtn on"" data-preset-set=""'+esc(p.key)+'"">Set &amp; Watch</button></div>'+
+    '</div>';
   });
+  html+='</div>';
   el.innerHTML=html;
 }
 $('presets').addEventListener('click',function(e){
-  var b=e.target.closest('[data-preset]');if(!b)return;
-  post('/api/presets/toggle',{key:b.getAttribute('data-preset')}).then(function(r){
-    toast(r.watched?'Preset added - zero-copy lazy watching is on':'Preset removed');loadPresets();refreshAll(true);
-  }).catch(function(err){if(!isGone(err))toast(err.message,true);});
+  var act=e.target.closest('[data-preset-act]');
+  if(act){
+    var key=act.getAttribute('data-preset-key'),on=act.getAttribute('data-preset-act')==='on';
+    act.disabled=true;
+    post('/api/presets/toggle',{key:key,action:on?'on':'off'}).then(function(r){
+      var paths=r.paths||[];
+      toast((r.watched?'Watching ':'Stopped ')+(paths.length?paths.join(', '):key));loadPresets();refreshAll(true);
+    }).catch(function(err){act.disabled=false;if(!isGone(err))toast(err.message,true);});
+    return;
+  }
+  var chg=e.target.closest('[data-preset-change]');
+  if(chg){
+    var card=chg.closest('[data-preset-card]');if(!card)return;
+    var ed=card.querySelector('.preset-edit');if(!ed)return;
+    ed.classList.toggle('hidden');
+    if(!ed.classList.contains('hidden')){var inp=ed.querySelector('.preset-input');if(inp){inp.focus();inp.select();}}
+    return;
+  }
+  var setb=e.target.closest('[data-preset-set]');
+  if(setb){
+    var card2=setb.closest('[data-preset-card]');if(!card2)return;
+    var inp2=card2.querySelector('.preset-input');var path=(inp2?inp2.value:'').trim();
+    if(!path){toast('Enter the exact folder path first.',true);return;}
+    setb.disabled=true;
+    post('/api/presets/toggle',{key:setb.getAttribute('data-preset-set'),action:'on',path:path}).then(function(r){
+      toast('Watching '+(r.paths&&r.paths[0]?r.paths[0]:path));loadPresets();refreshAll(true);
+    }).catch(function(err){setb.disabled=false;if(!isGone(err))toast(err.message,true);});
+  }
 });
 function renderSettings(st){
   if(!st)return;
@@ -4978,15 +5703,14 @@ function fileRowHtml(it,depth,trailing,flat){
       badge='<span class=""chip red"" title=""Deleted from disk - content is stored in the vault""><i class=""dot""></i>Deleted</span>';
     }else{
       var ncTip=(it.error&&it.error.indexOf('0 MB lazy index')!==0)?it.error:'This file was never snapshotted (0 MB lazy index) and its content has not been found in the Recycle Bin or RAM safety buffer yet. The engine auto-retries the Recycle Bin every 20 seconds for 24 hours.';
-      badge='<span class=""chip gray"" title=""'+esc(ncTip)+'"">Not captured</span><div class=""note"" style=""font-size:10px;margin-top:3px;max-width:235px;white-space:normal;line-height:1.35"" title=""'+esc(ncTip)+'"">'+(it.error&&it.error.indexOf('0 MB lazy index')===0?'Never snapshotted; not in Recycle Bin or RAM.':'Never snapshotted (0 MB lazy); checking Recycle Bin...')+'</div>';
+      badge='<span class=""chip gray"" title=""'+esc(ncTip)+'"">Not captured</span>';
     }
   }else if(it.mode==='full'){
     badge='<span class=""chip green"">'+ic('shield')+'Full Shadow</span>';
   }else if(it.mode==='indexed'){
     badge='<span class=""chip blue"" title=""Tracked in place on disk - uses 0 MB in the vault. Content is captured on overwrite/delete from the RAM safety buffer or Recycle Bin."">'+ic('layers')+'Indexed (0 MB)</span>';
   }else{
-    badge='<span class=""chip amber"" title=""'+esc(it.error||'Queued for snapshot')+'""><i class=""dot""></i>Pending</span>'+
-      (it.error?'<div class=""note"" style=""font-size:10px;color:var(--accent-dark);margin-top:3px;max-width:235px;white-space:normal;line-height:1.35"" title=""'+esc(it.error)+'"">Retrying: '+esc(it.error.length>90?it.error.slice(0,90)+'...':it.error)+'</div>':'<div class=""note"" style=""font-size:10px;margin-top:3px"">Queued for snapshot...</div>');
+    badge='<span class=""chip amber"" title=""'+esc(it.error?('Retrying: '+it.error):'Queued for snapshot')+'""><i class=""dot""></i>Pending</span>';
   }
   var chk=isDir?'<span style=""display:inline-block;width:16px""></span>':'<input type=""checkbox"" class=""chk"" data-file-chk=""1"" data-rel=""'+esc(it.rel_path)+'""'+(picked?' checked':'')+' aria-label=""Select file"">';
   var actions='';
@@ -5224,7 +5948,7 @@ function openVersions(source,rel,autoDiff){
     var opts=vs.map(function(v){return '<option value=""'+v.id+'"">v'+v.version_no+' - '+esc(fmtTime(v.created_at))+' - '+esc(fmtBytes(v.size))+'</option>';}).join('');
     var rows=vs.slice().reverse().map(function(v){
       var isLatest=vs.length>0&&v.id===vs[vs.length-1].id;
-      return '<div class=""ver-row""><span class=""chip '+(isLatest?'green':'gray')+'"">'+ic(isLatest?'shield':'history')+(isLatest?'Current':'Prior')+'</span><b>v'+esc(v.version_no)+'</b><span class=""muted"">'+esc(fmtTime(v.created_at))+'</span><span>'+esc(fmtBytes(v.size))+'</span><span class=""muted"">'+esc(v.reason||'')+'</span><span style=""margin-left:auto""><a class=""pill-btn green"" href=""/api/download?version='+v.id+'"">'+ic('download')+'Download</a></span></div>';
+      return '<div class=""ver-row""><span class=""chip '+(isLatest?'green':'gray')+'"">'+ic(isLatest?'shield':'history')+(isLatest?'Current':'Prior')+'</span><b>v'+esc(v.version_no)+'</b><span class=""muted"">'+esc(fmtTime(v.created_at))+'</span><span>'+esc(fmtBytes(v.size))+'</span><span class=""muted"">'+esc(v.reason||'')+'</span><span style=""margin-left:auto;display:flex;gap:5px;flex-wrap:wrap""><button type=""button"" class=""pill-btn blue"" data-live-cmp=""'+v.id+'"" title=""Compare this old snapshot side by side with the live file on disk now"">'+ic('git')+'Old vs Live</button><a class=""pill-btn green"" href=""/api/download?version='+v.id+'"">'+ic('download')+'Download</a></span></div>';
     }).join('');
     var diffBlock='';
     if(vs.length>=2){
@@ -5235,6 +5959,7 @@ function openVersions(source,rel,autoDiff){
       diffBlock='<div class=""note"" style=""margin-bottom:12px;padding:9px 11px;border:1px dashed var(--line);border-radius:11px;background:var(--card2)"">Only one stored version so far. Overwrite or save this file again and the prior version is kept here - then a side-by-side line diff appears automatically.</div>';
     }
     showModal('Version history & diff','history','<div class=""note"" style=""margin-bottom:8px"">'+esc(r.rel_path||'')+' - '+vs.length+' stored version(s)</div>'+diffBlock+'<div class=""set-lbl"" style=""margin:12px 0 4px"">Stored versions</div>'+(rows||'<div class=""empty"">No versions.</div>'));
+    $('modal').querySelectorAll('[data-live-cmp]').forEach(function(btn){btn.onclick=function(){window.openSnapCompare(source,rel,Number(btn.getAttribute('data-live-cmp')));};});
     if(window.__diffCtx){
       $('diffA').value=String(window.__diffCtx.defA);$('diffB').value=String(window.__diffCtx.defB);
       $('diffGo').onclick=function(){runDiff(source,rel,Number($('diffA').value),Number($('diffB').value));};
@@ -5263,6 +5988,240 @@ function runDiff(source,rel,a,b){
   }).catch(function(e){if(isGone(e))return;var o=$('diffOut');if(o)o.innerHTML='<div class=""note"">Could not compute diff: '+esc(e.message)+'</div>';});
 }
 window.closeModal=closeModal;
+
+/* ---------- snapshots hub ---------- */
+function snapStatus(it){
+  if(it.live_same)return {cls:'same',label:'Same as live'};
+  if(it.live_exists&&it.live_offline)return {cls:'chg',label:'Live offline'};
+  if(it.live_exists&&it.changed)return {cls:'chg',label:'Live changed'};
+  if(!it.live_exists)return {cls:'miss',label:it.entry_deleted?'Deleted from disk':'Not on disk'};
+  return {cls:'',label:'Snapshot'};
+}
+function snapSourceName(it){
+  if(!it)return '';
+  var lbl=String(it.source_label||it.source||'');
+  if(it.source_type==='folder'&&/\\OneDrive\\/i.test(String(it.root_path||'')))lbl+=' (OneDrive)';
+  return lbl;
+}
+function loadSnapshots(quiet){
+  if(!quiet){var l=$('snapList');if(l)l.innerHTML='<div class=""empty"">'+ic('refresh')+'Loading snapshots...</div>';}
+  return api('/api/snapshots').then(function(d){
+    snapState.items=(d&&d.snapshots)||[];snapState.total=Number(d&&d.total)||snapState.items.length;snapState.totalBytes=Number(d&&d.total_bytes)||0;
+    var alive={};(snapState.items||[]).forEach(function(it){alive[it.id]=true;});
+    Array.from(snapState.selected).forEach(function(id){if(!alive[id])snapState.selected.delete(id);});
+    if(snapState.activeId&&!alive[snapState.activeId]){snapState.activeId=0;snapState.compare=null;}
+    var tc=$('snapTabCount');if(tc){tc.textContent=Number(snapState.total||0).toLocaleString();tc.classList.toggle('hidden',snapState.total<=0);}
+    renderSnapSources();renderSnapList();
+    if(snapState.activeId)loadSnapCompare(snapState.activeSource,snapState.activeRel,snapState.activeId,true);
+    else renderSnapCompare();
+  }).catch(function(e){if(!isGone(e)&&!quiet){var l2=$('snapList');if(l2)l2.innerHTML='<div class=""empty"">'+ic('alert')+'Could not load snapshots: '+esc(e.message)+'</div>';}});
+}
+function snapFiltered(){
+  var q=(snapState.query||'').toLowerCase(),src=snapState.source||'all';
+  return (snapState.items||[]).filter(function(it){
+    if(src!=='all'&&it.source!==src)return false;
+    if(!q)return true;
+    return (String(it.name||'')+' '+String(it.rel_path||'')+' '+String(it.root_path||'')+' '+String(it.source_label||'')).toLowerCase().indexOf(q)>=0;
+  });
+}
+function renderSnapSources(){
+  var sel=$('snapSourceSel');if(!sel)return;
+  var seen={},order=[],counts={};
+  (snapState.items||[]).forEach(function(it){if(!seen[it.source]){seen[it.source]=it;order.push(it.source);}counts[it.source]=(counts[it.source]||0)+1;});
+  if(snapState.source!=='all'&&!seen[snapState.source])snapState.source='all';
+  var opts='<option value=""all"">All sources ('+Number((snapState.items||[]).length).toLocaleString()+')</option>';
+  order.forEach(function(sid){
+    var it=seen[sid];
+    opts+='<option value=""'+esc(sid)+'"">'+esc(snapSourceName(it))+' - '+Number(counts[sid]||0).toLocaleString()+'</option>';
+  });
+  sel.innerHTML=opts;sel.value=snapState.source;
+  var st=$('snapStats');
+  if(st)st.innerHTML='<span class=""chip violet"">'+ic('history')+Number(snapState.total||0).toLocaleString()+' saved</span><span class=""chip"">'+ic('database')+esc(fmtBytes(snapState.totalBytes))+'</span>';
+}
+function updateSnapBulk(){
+  var items=snapFiltered();var n=0;items.forEach(function(it){if(snapState.selected.has(it.id))n++;});
+  var cnt=snapState.selected.size;
+  var c=$('snapSelCount');if(c)c.innerHTML='<b>'+cnt+'</b> selected';
+  var db=$('snapDeleteSelBtn');if(db)db.disabled=cnt===0;
+  var cb=$('snapClearSelBtn');if(cb)cb.disabled=cnt===0;
+  var all=$('snapSelectAll');if(all){all.checked=items.length>0&&n===items.length;all.indeterminate=n>0&&n<items.length;all.disabled=items.length===0;}
+}
+function renderSnapList(){
+  var el=$('snapList');if(!el)return;
+  if(!snapState.items.length){
+    el.innerHTML='<div class=""empty"">'+ic('history')+'No saved snapshots yet. Once a watched file is overwritten or deleted, every stored version appears here.</div>';
+    updateSnapBulk();return;
+  }
+  var items=snapFiltered();
+  if(!items.length){
+    el.innerHTML='<div class=""empty"">'+ic('search')+'No snapshots match this filter.</div>';
+    updateSnapBulk();return;
+  }
+  var html='';
+  items.forEach(function(it){
+    var st=snapStatus(it),picked=snapState.selected.has(it.id),on=it.id===snapState.activeId;
+    var kc=fileKindClass(it.name)||'doc';
+    html+='<div class=""snap-card'+(on?' on':'')+'"" data-snap-id=""'+it.id+'"" data-snap-source=""'+esc(it.source)+'"" data-snap-rel=""'+esc(it.rel_path)+'"">'+
+      '<input type=""checkbox"" class=""chk"" data-snap-chk=""1"" data-id=""'+it.id+'""'+(picked?' checked':'')+' aria-label=""Select snapshot"">'+
+      '<div class=""sb"">'+
+        '<div class=""nm""><span class=""ico '+kc+'"">'+esc(extBadge(it.name))+'</span><span class=""txt"" title=""'+esc(it.rel_path)+'"">'+esc(it.name)+'</span></div>'+
+        '<div class=""root"" title=""'+esc(it.root_path)+'"">'+esc(it.root_path)+'</div>'+
+        '<div class=""sub""><span>'+esc(fmtTime(it.created_at))+'</span><span>&middot;</span><span>'+esc(fmtBytes(it.size))+'</span><span>&middot;</span><span>v'+Number(it.version_no||1)+' of '+Number(it.versions_count||1)+'</span></div>'+
+        '<div class=""meta-chips""><span class=""chip '+(it.watched?'green':'gray')+'"" title=""'+(it.watched?'Source is being watched now':'Source watch is stopped - snapshot is kept')+'"">'+(it.watched?'Watching':'Stopped')+'</span><span class=""chip gray"" title=""'+esc(it.root_path)+'"">'+esc(snapSourceName(it))+'</span><span class=""snap-status '+st.cls+'"">'+esc(st.label)+'</span></div>'+
+        '<div class=""acts"">'+
+          '<button type=""button"" class=""pill-btn red"" data-snap-del=""'+it.id+'"" title=""Delete this saved snapshot (live file is not touched)"">'+ic('trash')+'Delete</button>'+
+          '<a class=""pill-btn"" href=""/api/download?version='+it.id+'"" title=""Download this snapshot"">'+ic('download')+'Download</a>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  });
+  el.innerHTML=html;
+  updateSnapBulk();
+}
+function renderSnapCompare(){
+  var el=$('snapCompare');if(!el)return;
+  var c=snapState.compare;
+  if(!c||!snapState.activeId){
+    el.innerHTML='<div class=""empty"">'+ic('history')+'Select a snapshot to compare old snapshot vs live file now.</div>';return;
+  }
+  if(c.error){el.innerHTML='<div class=""empty"">'+ic('alert')+esc(c.error)+'</div>';return;}
+  var a=c.a||{},b=c.b||{},vno=Number(a.version_no||1),vcount=Number(a.versions_count||1);
+  var banner;
+  if(c.same)banner='<span class=""snap-status same"">'+ic('check','xs')+'Same as live</span>';
+  else if(b.status==='offline')banner='<span class=""snap-status chg"">'+ic('clock','xs')+'Live offline placeholder</span>';
+  else if(!b.exists)banner='<span class=""snap-status miss"">'+ic('alert','xs')+'Live file not on disk now</span>';
+  else banner='<span class=""snap-status chg"">'+ic('git','xs')+'Changed since snapshot</span>';
+  var kc=fileKindClass(c.name)||'doc';
+  var src=encodeURIComponent(c.source||''),rel=encodeURIComponent(c.rel_path||'');
+  var liveUrl='/api/snapshots/live?source='+src+'&rel='+rel;
+  var snapRaw='/api/snapshots/raw?version='+a.id+'&inline=1';
+  var cmpKey=String(c.source)+'|'+String(c.rel_path)+'|'+String(a.id);
+  if(snapState.compareKey!==cmpKey){
+    snapState.compareKey=cmpKey;
+    if(!snapState.restoreDir||snapState.restoreSource!==c.source){
+      snapState.restoreSource=c.source;
+      var safe=String(c.source_label||'snapshot').replace(/[^A-Za-z0-9._-]+/g,'_');
+      snapState.restoreDir='C:\\VexelShadowRestore\\'+safe;
+    }
+  }
+  var liveSub=b.exists?('modified '+fmtTime(b.mtime)):(b.status==='offline'?'OneDrive offline placeholder - not downloaded':'deleted or moved');
+  var html='<div class=""snap-cmp-head""><div><h3><span class=""ico '+kc+'"">'+esc(extBadge(c.name))+'</span>'+esc(c.name)+'</h3>'+
+    '<div class=""sub"">'+esc(c.rel_path)+' &middot; '+esc(c.root_path)+' ('+esc(snapSourceName(c))+')</div></div><div>'+banner+'</div></div>'+
+    '<div class=""snap-cmp-actions"">'+
+      '<input type=""text"" id=""snapRestoreDir"" value=""'+esc(snapState.restoreDir)+'"" placeholder=""Restore old snapshot to folder"" title=""Old snapshot is extracted to this folder. Your live file is never overwritten automatically."">'+
+      '<button type=""button"" class=""btn sm green"" id=""snapRestoreBtn"">'+ic('restore','xs')+'Restore snapshot</button>'+
+      '<a class=""pill-btn green"" href=""/api/download?version='+a.id+'"">'+ic('download')+'Download snapshot</a>'+
+      '<button type=""button"" class=""pill-btn red"" id=""snapCmpDelBtn"">'+ic('trash')+'Delete snapshot</button>'+
+    '</div>'+
+    '<div class=""snap-meta"">'+
+      '<div class=""m""><div class=""k"">Old snapshot &middot; v'+vno+' of '+vcount+'</div><div class=""v"">'+esc(fmtBytes(a.size))+'</div><div class=""s"">saved '+esc(fmtTime(a.created_at))+(a.reason?' &middot; '+esc(a.reason):'')+'</div></div>'+
+      '<div class=""m""><div class=""k"">Live file now</div><div class=""v"">'+(b.exists?esc(fmtBytes(b.size)):'Not on disk')+'</div><div class=""s"">'+esc(liveSub)+'</div></div>'+
+    '</div>';
+  var leftPane,rightPane;
+  if(c.binary||c.too_large){
+    if(c.is_image){
+      leftPane='<img src=""'+snapRaw+'"" alt=""Old snapshot preview"">';
+      if(b.exists&&b.status==='ok')rightPane='<img src=""'+liveUrl+'&inline=1&v='+Date.now()+'"" alt=""Live file preview"">';
+      else rightPane='<div class=""missing"">'+(b.status==='offline'?'OneDrive offline placeholder - not downloaded.':'Live file is not on disk now.')+'</div>';
+    }else{
+      leftPane='<div class=""filechip""><b>'+esc(fmtBytes(a.size))+'</b><span class=""muted"">'+(c.binary?'Binary file':'Too large for text preview')+'</span></div>';
+      rightPane=b.exists?('<div class=""filechip""><b>'+esc(fmtBytes(b.size))+'</b><span class=""muted"">'+(b.status==='offline'?'OneDrive offline placeholder':'Live copy on disk')+'</span>'+(b.status==='ok'?'<a class=""pill-btn"" href=""'+liveUrl+'"">'+ic('download')+'Download live copy</a>':'')+'</div>'):'<div class=""missing"">'+(b.status==='offline'?'OneDrive offline placeholder - not downloaded.':'Live file is not on disk now.')+'</div>';
+    }
+    html+='<div class=""snap-panes"">'+
+      '<div class=""snap-pane""><div class=""ph""><span>Old snapshot v'+vno+'</span><span>'+esc(fmtBytes(a.size))+'</span></div><div class=""pb"">'+leftPane+'</div></div>'+
+      '<div class=""snap-pane""><div class=""ph""><span>Live file now</span><span>'+(b.exists?esc(fmtBytes(b.size)):'missing')+'</span></div><div class=""pb"">'+rightPane+'</div></div>'+
+    '</div>';
+    if(c.too_large&&!c.binary)html+='<div class=""note"" style=""margin-bottom:10px"">'+esc(c.note||'File too large for line diff.')+'</div>';
+  }else{
+    var lines=c.lines||[];
+    if(!lines.length){
+      html+='<div class=""note"" style=""margin-bottom:10px"">'+(!b.exists?'The old snapshot is empty and the live file is not on disk now.':'Both the snapshot and the live file are empty.')+'</div>';
+    }else{
+      html+='<div class=""diff-summary""><span>Old snapshot v'+vno+' &rarr; Live file now</span><span class=""add"">+'+Number(c.added||0)+' added</span><span class=""del"">-'+Number(c.removed||0)+' removed</span><span>'+Number(c.unchanged||0)+' unchanged</span></div>';
+      var rows=lines.map(function(l){
+        if(l.t==='=')return '<tr><td class=""ln l"">'+l.ln+'</td><td>'+esc(l.lt)+'</td><td class=""ln r"">'+l.rn+'</td><td>'+esc(l.rt)+'</td></tr>';
+        if(l.t==='-')return '<tr class=""rem""><td class=""ln l"">'+l.ln+'</td><td class=""del"">'+esc(l.lt)+'</td><td class=""ln r""></td><td class=""nil""></td></tr>';
+        return '<tr class=""ins""><td class=""ln l""></td><td class=""nil""></td><td class=""ln r"">'+l.rn+'</td><td class=""add"">'+esc(l.rt)+'</td></tr>';
+      }).join('');
+      html+='<div class=""diff-wrap""><table class=""diff""><thead><tr><th style=""width:38px""></th><th>Old snapshot v'+vno+'</th><th style=""width:38px""></th><th>Live file now</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    }
+  }
+  el.innerHTML=html;
+}
+function loadSnapCompare(source,rel,id,quiet){
+  var el=$('snapCompare');
+  if(!quiet&&el)el.innerHTML='<div class=""empty"">'+ic('refresh')+'Comparing old snapshot vs live file...</div>';
+  return api('/api/snapshots/compare?source='+encodeURIComponent(source)+'&rel='+encodeURIComponent(rel)+'&version='+encodeURIComponent(id)).then(function(d){
+    if(snapState.activeId!==Number(id))return;
+    snapState.compare=d;renderSnapCompare();
+  }).catch(function(e){
+    if(isGone(e))return;
+    if(snapState.activeId===Number(id)){snapState.compare={error:e.message};renderSnapCompare();}
+  });
+}
+function openSnap(id){
+  var it=null;for(var i=0;i<snapState.items.length;i++){if(snapState.items[i].id===Number(id)){it=snapState.items[i];break;}}
+  if(!it)return;
+  snapState.activeId=it.id;snapState.activeSource=it.source;snapState.activeRel=it.rel_path;
+  renderSnapList();loadSnapCompare(it.source,it.rel_path,it.id,false);
+}
+window.openSnapCompare=function(source,rel,vid){
+  closeModal();
+  snapState.activeId=Number(vid);snapState.activeSource=source;snapState.activeRel=rel;snapState.compare=null;
+  showView('snaps');
+};
+window.deleteSnapshots=function(ids,cb){
+  ids=(ids||[]).map(Number).filter(function(x){return x>0;});
+  if(!ids.length)return;
+  var msg=ids.length===1?'Delete this saved snapshot permanently?\n\nIts content and chunks used only by it are removed. Your live file on disk is NOT touched.':('Delete '+ids.length+' saved snapshots permanently?\n\nTheir content and chunks used only by them are removed. Live files on disk are NOT touched.');
+  if(!confirm(msg))return;
+  post('/api/snapshots/delete',{ids:ids.join(',')}).then(function(r){
+    ids.forEach(function(id){snapState.selected.delete(id);});
+    if(ids.indexOf(snapState.activeId)>=0){snapState.activeId=0;snapState.compare=null;snapState.compareKey='';}
+    toast('Deleted '+((r&&r.removed)||0)+' snapshot(s)'+((r&&r.freed_chunks)?' - '+r.freed_chunks+' chunk(s) freed':''));
+    loadSnapshots(true);refreshAll(true);
+    if(cb)cb(r);
+  }).catch(function(e){if(!isGone(e))toast('Delete failed: '+e.message,true);});
+};
+function restoreSnapshot(){
+  var id=snapState.activeId;if(!id)return;
+  var inp=$('snapRestoreDir'),target=(inp?inp.value:snapState.restoreDir||'').trim();
+  if(!target){toast('Enter a restore folder first.',true);return;}
+  var btn=$('snapRestoreBtn');if(btn)btn.disabled=true;
+  post('/api/snapshots/restore',{version:id,target_dir:target}).then(function(r){
+    toast('Snapshot restored to '+(r.path||target)+(r.verified?' - SHA-256 verified':''));
+    if(btn)btn.disabled=false;
+  }).catch(function(e){if(btn)btn.disabled=false;if(!isGone(e))toast('Restore failed: '+e.message,true);});
+}
+$('snapSearch').addEventListener('input',function(){clearTimeout(window.__snapSearchT);window.__snapSearchT=setTimeout(function(){snapState.query=$('snapSearch').value;renderSnapList();},160);});
+$('snapSourceSel').addEventListener('change',function(){snapState.source=$('snapSourceSel').value||'all';renderSnapList();});
+$('snapSelectAll').addEventListener('change',function(){
+  var all=this.checked,items=snapFiltered();
+  items.forEach(function(it){if(all)snapState.selected.add(it.id);else snapState.selected.delete(it.id);});
+  renderSnapList();
+});
+$('snapClearSelBtn').onclick=function(){snapState.selected.clear();renderSnapList();};
+$('snapDeleteSelBtn').onclick=function(){deleteSnapshots(Array.from(snapState.selected));};
+$('snapList').addEventListener('click',function(e){
+  var del=e.target.closest('[data-snap-del]');
+  if(del){e.stopPropagation();deleteSnapshots([Number(del.getAttribute('data-snap-del'))]);return;}
+  if(e.target.closest('a')||e.target.closest('input'))return;
+  var card=e.target.closest('[data-snap-id]');if(!card)return;
+  openSnap(Number(card.getAttribute('data-snap-id')));
+});
+$('snapList').addEventListener('change',function(e){
+  var c=e.target.closest('[data-snap-chk]');if(!c)return;
+  var id=Number(c.getAttribute('data-id'));
+  if(c.checked)snapState.selected.add(id);else snapState.selected.delete(id);
+  updateSnapBulk();
+});
+$('snapCompare').addEventListener('input',function(e){
+  if(e.target&&e.target.id==='snapRestoreDir')snapState.restoreDir=e.target.value;
+});
+$('snapCompare').addEventListener('click',function(e){
+  if(e.target.closest('#snapRestoreBtn')){restoreSnapshot();return;}
+  if(e.target.closest('#snapCmpDelBtn')){if(snapState.activeId)deleteSnapshots([snapState.activeId]);return;}
+});
 
 /* ---------- clipboard history ---------- */
 function dayLabel(day){
@@ -5422,6 +6381,7 @@ $('clipList').addEventListener('click',function(e){
 setInterval(function(){
   if(document.hidden||$('app').classList.contains('hidden')||state.modalOpen)return;
   if(state.view==='shadow')refreshAll(true);
+  else if(state.view==='snaps'){if(document.activeElement!==$('snapSearch'))loadSnapshots(true);}
   else if(document.activeElement!==$('clipSearch'))loadClips();
 },3000);
 setInterval(function(){

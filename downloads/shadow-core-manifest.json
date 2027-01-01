@@ -2,18 +2,18 @@
   "_note": "VexelShadowCore downloads. Relative names resolve under downloads/. Launcher hashes/sizes are for the served LF-normalized text files.",
   "name": "VexelShadowCore",
   "version": "1.0.0",
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "windows": "VexelShadowCore.exe",
   "minWindows": "Windows 10 / 11 64-bit",
   "sizeBytes": {
     "windows": 36149457,
     "launcher": 3937,
-    "launcherPayload": 319494
+    "launcherPayload": 379989
   },
   "sha256": {
     "windows": "0CB343EAE82405ED387E9B7579CA68132EB06166970863248B70128EDB555A28",
-    "launcher": "28F4E669F017D228770CC7FF39CC8A423E37ADD6889BDD4C5D0A310DA8B59646",
-    "launcherPayload": "1655DCA02AE245619E136ECCB76FB56F2CD10313FF85FA9E368A21F7CE8F165A"
+    "launcher": "0AFE1FAFB7A8465ABA85B4BCF4970490BA1ED86F84E358926C57EF15839DB9E5",
+    "launcherPayload": "010A47E9F28BB1D4E89B9857D3F53404605BE27E88D06809469A46F6B6AF805F"
   },
   "launcher": "VexelShadow.bat",
   "launcherPayload": "VexelShadow.ps1"

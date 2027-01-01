@@ -1926,7 +1926,7 @@ public static class VxLauncher
                 }
                 else if (s.Type == "folder")
                 {
-                    string want = s.Connected ? "watching" : "offline";
+                    string want = s.Connected ? "watching" : (s.Status == "paused" ? "paused" : "offline");
                     if (s.Status != want) { s.Status = want; revision++; dirty = true; }
                 }
             }
@@ -2140,6 +2140,454 @@ public static class VxLauncher
             sb.Append("]}");
             return sb.ToString();
         }
+    }
+
+    // ---------------------------------------------------------------- snapshots hub (all saved versions, old vs live)
+    static byte[] ReadVersionBytes(VxVersion v)
+    {
+        try
+        {
+            using (MemoryStream ms = new MemoryStream())
+            {
+                foreach (VxChunkRef cr in v.Chunks)
+                {
+                    byte[] d = ReadChunk(cr.Hash);
+                    ms.Write(d, 0, d.Length);
+                }
+                return ms.ToArray();
+            }
+        }
+        catch { return null; }
+    }
+
+    static string SourceAbsPath(VxSource s, string rel)
+    {
+        try
+        {
+            if (s == null) return null;
+            string root = s.RootPath ?? "";
+            if (s.Type == "drive") root = root.TrimEnd('\\') + "\\";
+            return FolderAbs(root, rel);
+        }
+        catch { return null; }
+    }
+
+    static double TicksToUnix(long ticks)
+    {
+        try { return new DateTime(ticks, DateTimeKind.Utc).Subtract(new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds; }
+        catch { return 0; }
+    }
+
+    static bool LooksBinaryBytes(byte[] b)
+    {
+        if (b == null) return false;
+        int check = Math.Min(b.Length, 4000);
+        for (int i = 0; i < check; i++) if (b[i] == 0) return true;
+        return false;
+    }
+
+    static bool IsImageName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        string e = Path.GetExtension(name).ToLowerInvariant();
+        return e == ".png" || e == ".jpg" || e == ".jpeg" || e == ".gif" || e == ".bmp" || e == ".webp" || e == ".ico";
+    }
+
+    static string ImageContentType(string name)
+    {
+        string e = Path.GetExtension(name ?? "").ToLowerInvariant();
+        if (e == ".png") return "image/png";
+        if (e == ".jpg" || e == ".jpeg") return "image/jpeg";
+        if (e == ".gif") return "image/gif";
+        if (e == ".bmp") return "image/bmp";
+        if (e == ".webp") return "image/webp";
+        if (e == ".ico") return "image/x-icon";
+        return "application/octet-stream";
+    }
+
+    static string SafeHeaderFileName(string name)
+    {
+        StringBuilder fn = new StringBuilder();
+        foreach (char ch in (name ?? "shadow-file")) { if (ch > 32 && ch < 127 && ch != '"' && ch != '\\' && ch != '/' && ch != '%') fn.Append(ch); else fn.Append('_'); }
+        if (fn.Length == 0) fn.Append("shadow-file");
+        return fn.ToString();
+    }
+
+    // Never triggers OneDrive/cloud hydration: offline placeholders are reported, not downloaded.
+    static void StatLiveFile(string abs, out bool exists, out bool offline, out long size, out long mtimeTicks)
+    {
+        exists = false; offline = false; size = 0; mtimeTicks = 0;
+        try
+        {
+            if (string.IsNullOrEmpty(abs) || !File.Exists(abs)) return;
+            FileInfo fi = new FileInfo(abs);
+            size = fi.Length; mtimeTicks = fi.LastWriteTimeUtc.Ticks;
+            FileAttributes fa = fi.Attributes;
+            offline = ((fa & FileAttributes.Offline) != 0 || ((int)fa & 0x00400000) != 0 || ((int)fa & 0x00040000) != 0);
+            exists = true;
+        }
+        catch { exists = false; }
+    }
+
+    // Reads live bytes only when the file is local (not a cloud placeholder). status: ok / missing / offline / too_large / error
+    static byte[] ReadLiveFileSafe(string abs, long maxBytes, out string status, out long fullSize, out long mtimeTicks)
+    {
+        status = "missing"; fullSize = 0; mtimeTicks = 0;
+        try
+        {
+            if (string.IsNullOrEmpty(abs) || !File.Exists(abs)) return null;
+            FileInfo fi = new FileInfo(abs);
+            fullSize = fi.Length; mtimeTicks = fi.LastWriteTimeUtc.Ticks;
+            FileAttributes fa = fi.Attributes;
+            if ((fa & FileAttributes.Offline) != 0 || ((int)fa & 0x00400000) != 0 || ((int)fa & 0x00040000) != 0) { status = "offline"; return null; }
+            if (maxBytes > 0 && fullSize > maxBytes) { status = "too_large"; return null; }
+            using (FileStream fs = new FileStream(abs, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (MemoryStream ms = new MemoryStream(fullSize > 0 && fullSize < 64 * 1024 * 1024 ? (int)fullSize : 0))
+            {
+                byte[] buf = new byte[65536];
+                long total = 0;
+                int n;
+                while ((n = fs.Read(buf, 0, buf.Length)) > 0)
+                {
+                    total += n;
+                    if (maxBytes > 0 && total > maxBytes) { status = "too_large"; return null; }
+                    ms.Write(buf, 0, n);
+                }
+                fullSize = total;
+                status = "ok";
+                return ms.ToArray();
+            }
+        }
+        catch { status = "error"; return null; }
+    }
+
+    static string BuildSnapshotsJson()
+    {
+        lock (stateLock)
+        {
+            List<VxVersion> all = new List<VxVersion>();
+            Dictionary<int, VxSource> owner = new Dictionary<int, VxSource>();
+            Dictionary<string, List<VxVersion>> bySrcRel = new Dictionary<string, List<VxVersion>>(StringComparer.OrdinalIgnoreCase);
+            foreach (VxSource s in sources.Values)
+            {
+                foreach (VxVersion v in s.Versions)
+                {
+                    all.Add(v); owner[v.Id] = s;
+                    string k = s.Id + "|" + v.RelPath.ToLowerInvariant();
+                    List<VxVersion> l; if (!bySrcRel.TryGetValue(k, out l)) { l = new List<VxVersion>(); bySrcRel[k] = l; }
+                    l.Add(v);
+                }
+            }
+            foreach (List<VxVersion> l in bySrcRel.Values) l.Sort(delegate(VxVersion a, VxVersion b) { return a.Id.CompareTo(b.Id); });
+            all.Sort(delegate(VxVersion a, VxVersion b) { int c = b.CreatedAt.CompareTo(a.CreatedAt); if (c != 0) return c; return b.Id.CompareTo(a.Id); });
+            StringBuilder sb = new StringBuilder(16384);
+            sb.Append("{\"snapshots\":[");
+            bool first = true;
+            long totalBytes = 0;
+            foreach (VxVersion v in all)
+            {
+                VxSource s = owner[v.Id];
+                VxEntry e = null;
+                s.Entries.TryGetValue(v.RelPath, out e);
+                List<VxVersion> sibs; bySrcRel.TryGetValue(s.Id + "|" + v.RelPath.ToLowerInvariant(), out sibs);
+                int vno = 1, vcount = 1;
+                if (sibs != null) { vcount = sibs.Count; for (int i = 0; i < sibs.Count; i++) if (sibs[i].Id == v.Id) { vno = i + 1; break; } }
+                bool watched = s.Type == "drive" ? s.Connected : watchedFolders.Exists(delegate(string w) { return w.Equals(s.RootPath ?? "", StringComparison.OrdinalIgnoreCase); });
+                string abs = SourceAbsPath(s, v.RelPath);
+                bool lex, loff; long lsize, lmtime;
+                StatLiveFile(abs, out lex, out loff, out lsize, out lmtime);
+                bool entryDeleted = e != null && e.Deleted;
+                int entryVid = e != null ? e.VersionId : 0;
+                string entryMode = e != null ? (e.Mode ?? "") : "";
+                bool same = lex && !loff && lsize == v.Size && lmtime == v.MtimeUtcTicks && entryVid == v.Id && !entryDeleted;
+                bool changed = lex && !loff && !same;
+                if (!first) sb.Append(',');
+                first = false;
+                totalBytes += v.Size;
+                sb.Append("{\"id\":").Append(v.Id)
+                  .Append(",\"source\":").Append(JStr(s.Id))
+                  .Append(",\"source_type\":").Append(JStr(s.Type))
+                  .Append(",\"source_label\":").Append(JStr(s.Label ?? s.Id))
+                  .Append(",\"source_status\":").Append(JStr(s.Status ?? ""))
+                  .Append(",\"root_path\":").Append(JStr(s.RootPath ?? ""))
+                  .Append(",\"watched\":").Append(watched ? "true" : "false")
+                  .Append(",\"rel_path\":").Append(JStr(v.RelPath))
+                  .Append(",\"name\":").Append(JStr(v.Name ?? ""))
+                  .Append(",\"size\":").Append(v.Size)
+                  .Append(",\"created_at\":").Append(Fmt(v.CreatedAt))
+                  .Append(",\"reason\":").Append(JStr(v.Reason ?? ""))
+                  .Append(",\"version_no\":").Append(vno)
+                  .Append(",\"versions_count\":").Append(vcount)
+                  .Append(",\"entry_deleted\":").Append(entryDeleted ? "true" : "false")
+                  .Append(",\"entry_version_id\":").Append(entryVid)
+                  .Append(",\"entry_mode\":").Append(JStr(entryMode))
+                  .Append(",\"live_exists\":").Append(lex ? "true" : "false")
+                  .Append(",\"live_offline\":").Append(loff ? "true" : "false")
+                  .Append(",\"live_size\":").Append(lsize)
+                  .Append(",\"live_mtime\":").Append(Fmt(TicksToUnix(lmtime)))
+                  .Append(",\"live_same\":").Append(same ? "true" : "false")
+                  .Append(",\"changed\":").Append(changed ? "true" : "false")
+                  .Append(",\"is_latest\":").Append(entryVid == v.Id ? "true" : "false")
+                  .Append('}');
+            }
+            sb.Append("],\"total\":").Append(all.Count).Append(",\"total_bytes\":").Append(totalBytes).Append('}');
+            return sb.ToString();
+        }
+    }
+
+    static string BuildSnapshotCompareJson(string sourceId, string rel, int versionId)
+    {
+        VxVersion v = null; VxSource s = null;
+        bool watched = false;
+        lock (stateLock)
+        {
+            if (versionId > 0)
+            {
+                versionsById.TryGetValue(versionId, out v);
+                if (v != null)
+                {
+                    if (!string.IsNullOrEmpty(sourceId) && !v.SourceId.Equals(sourceId, StringComparison.OrdinalIgnoreCase)) v = null;
+                    else if (!string.IsNullOrEmpty(rel) && !v.RelPath.Equals(rel, StringComparison.OrdinalIgnoreCase)) v = null;
+                    if (v != null) { sourceId = v.SourceId; rel = v.RelPath; sources.TryGetValue(sourceId, out s); }
+                }
+            }
+            else if (!string.IsNullOrEmpty(sourceId) && !string.IsNullOrEmpty(rel))
+            {
+                sources.TryGetValue(sourceId, out s);
+                if (s != null)
+                {
+                    VxVersion newest = null;
+                    foreach (VxVersion xv in s.Versions) if (xv.RelPath.Equals(rel, StringComparison.OrdinalIgnoreCase) && (newest == null || xv.Id > newest.Id)) newest = xv;
+                    v = newest;
+                }
+            }
+            if (v != null && s == null) sources.TryGetValue(v.SourceId, out s);
+            if (s != null)
+            {
+                string root = s.RootPath ?? "";
+                watched = s.Type == "drive" ? s.Connected : watchedFolders.Exists(delegate(string w) { return w.Equals(root, StringComparison.OrdinalIgnoreCase); });
+            }
+        }
+        if (s == null) return null;
+        if (v == null) return "{\"error\":\"Snapshot not found.\"}";
+        VxEntry entry = null;
+        List<VxVersion> allvs = new List<VxVersion>();
+        lock (stateLock)
+        {
+            s.Entries.TryGetValue(v.RelPath, out entry);
+            foreach (VxVersion xv in s.Versions) if (xv.RelPath.Equals(v.RelPath, StringComparison.OrdinalIgnoreCase)) allvs.Add(xv);
+        }
+        allvs.Sort(delegate(VxVersion a1, VxVersion b1) { return a1.Id.CompareTo(b1.Id); });
+        int vno = 1, vcount = allvs.Count;
+        for (int i = 0; i < allvs.Count; i++) if (allvs[i].Id == v.Id) { vno = i + 1; break; }
+        string abs = SourceAbsPath(s, v.RelPath);
+        bool lex, loff; long lsize, lmtime;
+        StatLiveFile(abs, out lex, out loff, out lsize, out lmtime);
+        bool entryDeleted = entry != null && entry.Deleted;
+        int entryVid = entry != null ? entry.VersionId : 0;
+        string lstatus = lex ? (loff ? "offline" : "ok") : "missing";
+        bool same = lex && !loff && lsize == v.Size && lmtime == v.MtimeUtcTicks && entryVid == v.Id && !entryDeleted;
+        bool isImg = IsImageName(v.Name);
+        StringBuilder sb = new StringBuilder(32768);
+        sb.Append("{\"source\":").Append(JStr(s.Id))
+          .Append(",\"source_label\":").Append(JStr(s.Label ?? s.Id))
+          .Append(",\"source_type\":").Append(JStr(s.Type))
+          .Append(",\"root_path\":").Append(JStr(s.RootPath ?? ""))
+          .Append(",\"source_status\":").Append(JStr(s.Status ?? ""))
+          .Append(",\"watched\":").Append(watched ? "true" : "false")
+          .Append(",\"rel_path\":").Append(JStr(v.RelPath))
+          .Append(",\"name\":").Append(JStr(v.Name ?? ""))
+          .Append(",\"live_path\":").Append(JStr(abs ?? ""))
+          .Append(",\"live_status\":").Append(JStr(lstatus))
+          .Append(",\"entry_deleted\":").Append(entryDeleted ? "true" : "false")
+          .Append(",\"entry_version_id\":").Append(entryVid)
+          .Append(",\"a\":{\"id\":").Append(v.Id).Append(",\"version_no\":").Append(vno).Append(",\"versions_count\":").Append(vcount)
+          .Append(",\"size\":").Append(v.Size).Append(",\"created_at\":").Append(Fmt(v.CreatedAt)).Append(",\"reason\":").Append(JStr(v.Reason ?? ""))
+          .Append(",\"hash\":").Append(JStr(v.Hash ?? "")).Append(",\"mtime\":").Append(Fmt(TicksToUnix(v.MtimeUtcTicks))).Append(",\"is_snapshot\":true}")
+          .Append(",\"b\":{\"id\":0,\"exists\":").Append(lex ? "true" : "false").Append(",\"offline\":").Append(loff ? "true" : "false")
+          .Append(",\"status\":").Append(JStr(lstatus)).Append(",\"size\":").Append(lsize).Append(",\"mtime\":").Append(Fmt(TicksToUnix(lmtime))).Append(",\"is_snapshot\":false}");
+        sb.Append(",\"versions\":[");
+        for (int i = 0; i < allvs.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            sb.Append("{\"id\":").Append(allvs[i].Id).Append(",\"version_no\":").Append(i + 1).Append(",\"created_at\":").Append(Fmt(allvs[i].CreatedAt)).Append(",\"size\":").Append(allvs[i].Size).Append(",\"reason\":").Append(JStr(allvs[i].Reason ?? "")).Append(",\"is_current\":").Append(allvs[i].Id == v.Id ? "true" : "false").Append('}');
+        }
+        sb.Append("]");
+        sb.Append(",\"same\":").Append(same ? "true" : "false").Append(",\"is_image\":").Append(isImg ? "true" : "false");
+        long maxCmp = 3L * 1024 * 1024;
+        if (v.Size > maxCmp || lsize > maxCmp)
+        {
+            sb.Append(",\"binary\":false,\"too_large\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0,\"note\":\"File too large for line diff (limit 3 MB).\"}");
+            return sb.ToString();
+        }
+        byte[] ab = ReadVersionBytes(v);
+        if (ab == null) { sb.Append(",\"binary\":false,\"too_large\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0,\"note\":\"Could not read snapshot content.\"}"); return sb.ToString(); }
+        byte[] bb = null;
+        if (lstatus == "ok")
+        {
+            string st2; long fs2, mt2;
+            bb = ReadLiveFileSafe(abs, maxCmp, out st2, out fs2, out mt2);
+            if (bb == null) { if (st2 == "offline") lstatus = "offline"; else if (st2 == "too_large") lstatus = "too_large"; }
+        }
+        if (LooksBinaryBytes(ab) || LooksBinaryBytes(bb))
+        {
+            sb.Append(",\"binary\":true,\"too_large\":false,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0}");
+            return sb.ToString();
+        }
+        string ta = Encoding.UTF8.GetString(ab);
+        string tb = bb != null ? Encoding.UTF8.GetString(bb) : null;
+        List<string> la = SplitLines(ta);
+        if (tb == null)
+        {
+            if (la.Count > 1200) { sb.Append(",\"binary\":false,\"too_large\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0,\"note\":\"Too many lines for side-by-side diff (limit 1200 lines).\"}"); return sb.ToString(); }
+            sb.Append(",\"binary\":false,\"too_large\":false,\"lines\":[");
+            for (int i = 0; i < la.Count; i++) { if (i > 0) sb.Append(','); sb.Append("{\"t\":\"-\",\"ln\":").Append(i + 1).Append(",\"rn\":0,\"lt\":").Append(JStr(la[i])).Append(",\"rt\":\"\"}"); }
+            sb.Append("],\"added\":0,\"removed\":").Append(la.Count).Append(",\"unchanged\":0}");
+            return sb.ToString();
+        }
+        List<string> lb = SplitLines(tb);
+        if (la.Count > 1200 || lb.Count > 1200) { sb.Append(",\"binary\":false,\"too_large\":true,\"lines\":[],\"added\":0,\"removed\":0,\"unchanged\":0,\"note\":\"Too many lines for side-by-side diff (limit 1200 lines).\"}"); return sb.ToString(); }
+        int n = la.Count, m = lb.Count;
+        int[,] dp = new int[n + 1, m + 1];
+        for (int i = n - 1; i >= 0; i--)
+            for (int j = m - 1; j >= 0; j--)
+                dp[i, j] = (la[i] == lb[j]) ? dp[i + 1, j + 1] + 1 : Math.Max(dp[i + 1, j], dp[i, j + 1]);
+        int added = 0, removed = 0, sameLines = 0, x = 0, y = 0;
+        sb.Append(",\"binary\":false,\"too_large\":false,\"lines\":[");
+        bool firstLine = true;
+        while (x < n || y < m)
+        {
+            if (!firstLine) sb.Append(',');
+            firstLine = false;
+            if (x < n && y < m && la[x] == lb[y])
+            {
+                sb.Append("{\"t\":\"=\",\"ln\":").Append(x + 1).Append(",\"rn\":").Append(y + 1).Append(",\"lt\":").Append(JStr(la[x])).Append(",\"rt\":").Append(JStr(lb[y])).Append('}');
+                x++; y++; sameLines++;
+            }
+            else if (x < n && (y >= m || dp[x + 1, y] >= dp[x, y + 1]))
+            {
+                sb.Append("{\"t\":\"-\",\"ln\":").Append(x + 1).Append(",\"rn\":0,\"lt\":").Append(JStr(la[x])).Append(",\"rt\":\"\"}");
+                x++; removed++;
+            }
+            else
+            {
+                sb.Append("{\"t\":\"+\",\"ln\":0,\"rn\":").Append(y + 1).Append(",\"lt\":\"\",\"rt\":").Append(JStr(lb[y])).Append('}');
+                y++; added++;
+            }
+        }
+        sb.Append("],\"added\":").Append(added).Append(",\"removed\":").Append(removed).Append(",\"unchanged\":").Append(sameLines).Append('}');
+        return sb.ToString();
+    }
+
+    static string DeleteSnapshotVersionsJson(string idsCsv)
+    {
+        List<int> ids = ParseIds(idsCsv, "");
+        if (ids.Count == 0) return "{\"error\":\"No snapshot selected.\"}";
+        int removed = 0, freed = 0;
+        lock (stateLock)
+        {
+            HashSet<string> affected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (int id in ids)
+            {
+                VxVersion v;
+                if (!versionsById.TryGetValue(id, out v)) continue;
+                VxSource s;
+                if (sources.TryGetValue(v.SourceId, out s))
+                {
+                    for (int i = s.Versions.Count - 1; i >= 0; i--) if (s.Versions[i].Id == id) s.Versions.RemoveAt(i);
+                    affected.Add(v.SourceId + "|" + v.RelPath);
+                }
+                versionsById.Remove(id);
+                removed++;
+            }
+            foreach (string key in affected)
+            {
+                int cut = key.IndexOf('|');
+                if (cut <= 0) continue;
+                string sid = key.Substring(0, cut), rel = key.Substring(cut + 1);
+                VxSource s; VxEntry e;
+                if (!sources.TryGetValue(sid, out s) || !s.Entries.TryGetValue(rel, out e) || e.IsDir) continue;
+                VxVersion newest = null;
+                foreach (VxVersion x in s.Versions) if (x.RelPath.Equals(rel, StringComparison.OrdinalIgnoreCase) && (newest == null || x.Id > newest.Id)) newest = x;
+                if (newest != null)
+                {
+                    e.VersionId = newest.Id; e.Hash = newest.Hash ?? "";
+                    if (!e.Deleted) e.Mode = "full";
+                }
+                else
+                {
+                    e.VersionId = 0; e.Hash = "";
+                    if (!e.Deleted) e.Mode = "indexed";
+                    else e.Mode = "pending";
+                }
+            }
+            int before = chunks.Count;
+            DeleteUnreferencedChunksLocked();
+            freed = before - chunks.Count;
+            if (removed > 0) { revision++; dirty = true; }
+        }
+        if (removed == 0) return "{\"error\":\"Snapshot not found.\"}";
+        SaveIndexNow();
+        AddEvent("snapshot-delete", "Deleted " + removed + " saved snapshot(s) (" + freed + " unreferenced chunk(s) freed)");
+        return "{\"ok\":true,\"removed\":" + removed + ",\"freed_chunks\":" + freed + "}";
+    }
+
+    static string RestoreSnapshotVersionJson(int versionId, string targetDir)
+    {
+        VxVersion v;
+        lock (stateLock) { versionsById.TryGetValue(versionId, out v); }
+        if (v == null) return "{\"error\":\"Snapshot not found.\"}";
+        string dir = SafeFullPath(targetDir);
+        if (string.IsNullOrEmpty(dir)) return "{\"error\":\"Enter a restore target folder.\"}";
+        try
+        {
+            Directory.CreateDirectory(dir);
+            string full = SafeTarget(dir, v.RelPath);
+            long bytes = 0; bool verified = false;
+            RestoreVersionTo(v.RelPath, versionId, dir, out bytes, out verified);
+            AddEvent("restore", "snapshot v" + versionId + " restored: " + v.RelPath + " -> " + full);
+            return "{\"ok\":true,\"path\":" + JStr(full) + ",\"bytes\":" + bytes + ",\"verified\":" + (verified ? "true" : "false") + "}";
+        }
+        catch (Exception ex) { return "{\"error\":" + JStr(ex.Message) + "}"; }
+    }
+
+    static void StreamSnapshotRaw(NetworkStream ns, int versionId, bool inline)
+    {
+        VxVersion v;
+        lock (stateLock) { versionsById.TryGetValue(versionId, out v); }
+        if (v == null) { SendJson(ns, 404, "{\"error\":\"Version not found\"}", null); return; }
+        if (v.Size > 64L * 1024 * 1024) { SendJson(ns, 400, "{\"error\":\"Too large for inline preview\"}", null); return; }
+        byte[] data = ReadVersionBytes(v);
+        if (data == null) { SendJson(ns, 404, "{\"error\":\"Snapshot content missing\"}", null); return; }
+        bool img = inline && IsImageName(v.Name);
+        string ctype = img ? ImageContentType(v.Name) : "application/octet-stream";
+        List<string> hdrs = new List<string>();
+        hdrs.Add("Content-Disposition: " + (img ? "inline" : "attachment") + "; filename=\"" + SafeHeaderFileName(v.Name) + "\"");
+        if (img) hdrs.Add("Content-Security-Policy: default-src 'none'");
+        WriteResponse(ns, 200, ctype, data, hdrs);
+    }
+
+    static void StreamLiveFile(NetworkStream ns, string sourceId, string rel, bool inline)
+    {
+        VxSource s;
+        lock (stateLock) { sources.TryGetValue(sourceId ?? "", out s); }
+        if (s == null) { SendJson(ns, 404, "{\"error\":\"Source not found\"}", null); return; }
+        if (string.IsNullOrEmpty(rel)) { SendJson(ns, 400, "{\"error\":\"Missing file path\"}", null); return; }
+        string abs = SourceAbsPath(s, rel);
+        bool exists, offline; long size, mt;
+        StatLiveFile(abs, out exists, out offline, out size, out mt);
+        if (!exists) { SendJson(ns, 404, "{\"error\":\"File is not on disk now\"}", null); return; }
+        if (offline) { SendJson(ns, 404, "{\"error\":\"OneDrive offline placeholder - not downloaded.\"}", null); return; }
+        if (size > 64L * 1024 * 1024) { SendJson(ns, 400, "{\"error\":\"Too large for inline preview\"}", null); return; }
+        string st; long fs2, mt2;
+        byte[] data = ReadLiveFileSafe(abs, 64L * 1024 * 1024, out st, out fs2, out mt2);
+        if (data == null) { SendJson(ns, 404, "{\"error\":\"Could not read live file\"}", null); return; }
+        bool img = inline && IsImageName(rel);
+        string ctype = img ? ImageContentType(rel) : "application/octet-stream";
+        List<string> hdrs = new List<string>();
+        hdrs.Add("Content-Disposition: " + (img ? "inline" : "attachment") + "; filename=\"" + SafeHeaderFileName(Path.GetFileName(rel)) + "\"");
+        if (img) hdrs.Add("Content-Security-Policy: default-src 'none'");
+        WriteResponse(ns, 200, ctype, data, hdrs);
     }
 
     static string RunRestore(string sourceId, string targetDir)
@@ -2398,6 +2846,19 @@ public static class VxLauncher
         if (full != null && Directory.Exists(full) && !outList.Exists(delegate(string x) { return x.Equals(full, StringComparison.OrdinalIgnoreCase); })) outList.Add(full);
     }
 
+    static bool IsPathUnder(string child, string parent)
+    {
+        if (string.IsNullOrEmpty(child) || string.IsNullOrEmpty(parent)) return false;
+        string p = parent.TrimEnd('\\') + "\\";
+        return child.StartsWith(p, StringComparison.OrdinalIgnoreCase);
+    }
+
+    static int CountTopItems(string folder)
+    {
+        try { if (!Directory.Exists(folder)) return 0; return Directory.GetFileSystemEntries(folder).Length; }
+        catch { return 0; }
+    }
+
     // Resolves real Windows known folders (including OneDrive redirection). Test overrides VX_PRESET_* take precedence.
     static List<string> PresetPaths(string key)
     {
@@ -2445,10 +2906,38 @@ public static class VxLauncher
         }
         else if (key == "documents")
         {
-            AddFirstExisting(outList, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-            AddFirstExisting(outList, ReadUserShellFolder("Personal"));
-            if (!string.IsNullOrEmpty(oneDrive)) AddFirstExisting(outList, Path.Combine(oneDrive, "Documents"));
-            AddFirstExisting(outList, Path.Combine(profile, "Documents"));
+            // Some PCs redirect Documents inside Desktop (for example OneDrive\Desktop\Documents).
+            // Prefer the real top-level Documents folder outside Desktop when one exists.
+            List<string> cand = new List<string>();
+            AddFirstExisting(cand, ReadUserShellFolder("Personal"));
+            if (!string.IsNullOrEmpty(oneDrive)) AddFirstExisting(cand, Path.Combine(oneDrive, "Documents"));
+            List<string> desktopRoots = new List<string>();
+            AddFirstExisting(desktopRoots, Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            AddFirstExisting(desktopRoots, ReadUserShellFolder("Desktop"));
+            if (!string.IsNullOrEmpty(oneDrive)) AddFirstExisting(desktopRoots, Path.Combine(oneDrive, "Desktop"));
+            AddFirstExisting(desktopRoots, Path.Combine(profile, "Desktop"));
+            // If Desktop lives inside a synced root (OneDrive\Desktop), its sibling Documents is the real one.
+            foreach (string d in desktopRoots)
+            {
+                try
+                {
+                    string parent = Path.GetDirectoryName(d.TrimEnd('\\'));
+                    if (!string.IsNullOrEmpty(parent)) AddFirstExisting(cand, Path.Combine(parent, "Documents"));
+                }
+                catch { }
+            }
+            AddFirstExisting(cand, Path.Combine(profile, "Documents"));
+            AddFirstExisting(cand, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+            List<string> outside = new List<string>();
+            foreach (string c in cand)
+            {
+                bool nested = false;
+                foreach (string d in desktopRoots) { if (IsPathUnder(c, d)) { nested = true; break; } }
+                if (!nested) outside.Add(c);
+            }
+            if (outside.Count > 0) outList.Add(outside[0]);
+            else if (cand.Count > 0) outList.Add(cand[0]);
+            return outList;
         }
         // Known folders return their single real target (office/temp return their multiple app folders).
         if (outList.Count > 1 && (key == "downloads" || key == "desktop" || key == "documents")) return new List<string> { outList[0] };
@@ -2496,6 +2985,17 @@ public static class VxLauncher
             string label = key == "downloads" ? "Downloads" : key == "documents" ? "Documents" : key == "desktop" ? "Desktop" : key == "office" ? "Office Autosave" : "App Temp";
             sb.Append("{\"key\":").Append(JStr(key)).Append(",\"label\":").Append(JStr(label)).Append(",\"watched\":").Append(watched ? "true" : "false").Append(",\"paths\":[");
             for (int i = 0; i < paths.Count; i++) { if (i > 0) sb.Append(','); sb.Append(JStr(paths[i])); }
+            sb.Append("],\"details\":[");
+            for (int i = 0; i < paths.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                string pp = paths[i];
+                bool exists = false, pw = false;
+                try { exists = Directory.Exists(pp); } catch { }
+                int topItems = exists ? CountTopItems(pp) : 0;
+                lock (stateLock) { pw = watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); }); }
+                sb.Append("{\"path\":").Append(JStr(pp)).Append(",\"exists\":").Append(exists ? "true" : "false").Append(",\"watching\":").Append(pw ? "true" : "false").Append(",\"top_items\":").Append(topItems).Append('}');
+            }
             sb.Append("]}");
         }
         sb.Append("]}");
@@ -3559,6 +4059,46 @@ public static class VxLauncher
                 StreamDownload(ns, vid);
                 return;
             }
+            if (method == "GET" && path == "/api/snapshots")
+            {
+                SendJson(ns, 200, BuildSnapshotsJson(), null);
+                return;
+            }
+            if (method == "GET" && path == "/api/snapshots/compare")
+            {
+                int svid = 0; int.TryParse(Q(q, "version"), out svid);
+                string json = BuildSnapshotCompareJson(Q(q, "source"), Q(q, "rel"), svid);
+                if (json == null) { SendJson(ns, 404, "{\"error\":\"Source not found\"}", null); return; }
+                if (json.StartsWith("{\"error\"")) SendJson(ns, 400, json, null); else SendJson(ns, 200, json, null);
+                return;
+            }
+            if (method == "GET" && path == "/api/snapshots/raw")
+            {
+                int svid = 0;
+                if (!int.TryParse(Q(q, "version"), out svid)) { SendJson(ns, 400, "{\"error\":\"Bad version id\"}", null); return; }
+                StreamSnapshotRaw(ns, svid, Q(q, "inline") == "1");
+                return;
+            }
+            if (method == "GET" && path == "/api/snapshots/live")
+            {
+                StreamLiveFile(ns, Q(q, "source"), Q(q, "rel"), Q(q, "inline") == "1");
+                return;
+            }
+            if (method == "POST" && path == "/api/snapshots/delete")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                string json = DeleteSnapshotVersionsJson(Q(form, "ids"));
+                if (json.StartsWith("{\"error\"")) SendJson(ns, 400, json, null); else SendJson(ns, 200, json, null);
+                return;
+            }
+            if (method == "POST" && path == "/api/snapshots/restore")
+            {
+                Dictionary<string, string> form = ParseQuery(bodyText);
+                int svid = 0; int.TryParse(Q(form, "version"), out svid);
+                string json = RestoreSnapshotVersionJson(svid, Q(form, "target_dir"));
+                if (json.StartsWith("{\"error\"")) SendJson(ns, 400, json, null); else SendJson(ns, 200, json, null);
+                return;
+            }
             if (method == "POST" && path == "/api/restore")
             {
                 Dictionary<string, string> form = ParseQuery(bodyText);
@@ -3618,37 +4158,57 @@ public static class VxLauncher
             {
                 Dictionary<string, string> form = ParseQuery(bodyText);
                 string key = Q(form, "key");
-                List<string> paths = PresetPaths(key);
-                if (paths.Count == 0) { SendJson(ns, 400, "{\"error\":\"That preset folder was not found on this PC.\"}", null); return; }
+                string action = Q(form, "action").Trim().ToLowerInvariant();
+                string customPath = Q(form, "path").Trim();
+                if (action != "" && action != "on" && action != "off" && action != "toggle") { SendJson(ns, 400, "{\"error\":\"Unknown preset action.\"}", null); return; }
+                List<string> paths;
+                if (customPath.Length > 0)
+                {
+                    string resolved = ResolveFolderInput(customPath);
+                    if (resolved == null || !Directory.Exists(resolved)) { SendJson(ns, 400, "{\"error\":\"Folder does not exist.\"}", null); return; }
+                    paths = new List<string> { resolved };
+                }
+                else
+                {
+                    paths = PresetPaths(key);
+                    if (paths.Count == 0) { SendJson(ns, 400, "{\"error\":\"That preset folder was not found on this PC.\"}", null); return; }
+                }
                 bool allWatchedList = true;
                 lock (stateLock) { foreach (string pp in paths) { if (!watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); })) { allWatchedList = false; break; } } }
-                if (allWatchedList)
+                bool makeOn = action == "on" ? true : (action == "off" ? false : !allWatchedList);
+                bool anyChanged = false;
+                if (!makeOn)
                 {
                     foreach (string pp in paths)
                     {
+                        bool was = false;
                         lock (stateLock)
                         {
+                            was = watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); });
                             watchedFolders.RemoveAll(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); });
                             VxSource fs; if (sources.TryGetValue(FolderSourceId(pp), out fs)) { fs.Connected = false; fs.Status = "paused"; }
-                            revision++; dirty = true;
+                            if (was) { revision++; dirty = true; anyChanged = true; }
                         }
-                        AddEvent("watch-removed", pp);
+                        if (was) AddEvent("watch-removed", pp);
                     }
-                    SaveConfig();
-                    SyncFolderWatchers();
-                    SendJson(ns, 200, "{\"ok\":true,\"watched\":false}", null);
+                    if (anyChanged) { SaveConfig(); SyncFolderWatchers(); }
                 }
                 else
                 {
                     foreach (string pp in paths)
                     {
-                        lock (stateLock) { if (!watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); })) { watchedFolders.Add(pp); dirty = true; } }
-                        EnsureFolderSource(pp, true);
+                        bool added = false;
+                        lock (stateLock)
+                        {
+                            if (!watchedFolders.Exists(delegate(string w) { return w.Equals(pp, StringComparison.OrdinalIgnoreCase); })) { watchedFolders.Add(pp); dirty = true; anyChanged = true; added = true; }
+                        }
+                        EnsureFolderSource(pp, added);
                     }
-                    SaveConfig();
-                    SyncFolderWatchers();
-                    SendJson(ns, 200, "{\"ok\":true,\"watched\":true}", null);
+                    if (anyChanged) { SaveConfig(); SyncFolderWatchers(); }
                 }
+                StringBuilder pb = new StringBuilder();
+                for (int i = 0; i < paths.Count; i++) { if (i > 0) pb.Append(','); pb.Append(JStr(paths[i])); }
+                SendJson(ns, 200, "{\"ok\":true,\"watched\":" + (makeOn ? "true" : "false") + ",\"paths\":[" + pb.ToString() + "]}", null);
                 return;
             }
             if (method == "POST" && path == "/api/snapshot")

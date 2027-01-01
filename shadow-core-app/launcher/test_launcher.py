@@ -510,6 +510,11 @@ def main():
         check("portal HTML VexelBox palette + new hotkey hint", code == 200 and "#FFFFFF" in txt and "#141413" in txt and "#E0402A" in txt and "#F0B429" in txt and "#1F7A6B" in txt and "Ctrl + Alt + S" in txt and "Ctrl + Alt + Shift" not in txt, len(txt))
         check("portal HTML separates Indexed (0 MB) from Pending + default-expanded tree + Not captured honesty",
               "Indexed (0 MB)" in txt and "it.mode==='pending'" in txt and "it.mode==='indexed'" in txt and "state.collapsed" in txt and "state.expanded" not in txt and "Not captured" in txt and "#F5F0E6" not in txt and "vexelbox.com" not in txt, "")
+        check("portal HTML has Snapshots tab (old vs live compare, delete) + exact-location presets",
+              "viewSnapsBtn" in txt and "snapsView" in txt and "Old snapshot" in txt and "Live file now" in txt and "Delete selected" in txt and "snapDeleteSelBtn" in txt and "/api/snapshots/compare" in txt and "/api/snapshots/delete" in txt and "preset-card" in txt and "top_items" in txt and "data-preset-act" in txt, "")
+        code, _, _ = c.get("/api/snapshots")
+        code2, _, _ = c.post("/api/snapshots/delete", {"ids": "1"})
+        check("snapshots endpoints locked before login (401)", code == 401 and code2 == 401, (code, code2))
         code, _, _ = c.get("/api/overview")
         check("overview locked before login (401)", code == 401, code)
         code, _, _ = c.post("/api/folders/add", {"path": str(watch)})
@@ -547,6 +552,37 @@ def main():
         check("office preset toggles back off", code == 200 and json.loads(body).get("watched") is False)
         code, _, _ = c.post("/api/presets/toggle", {"key": "nope"})
         check("unknown preset rejected (400)", code == 400, code)
+
+        # ---- .9: presets expose exact resolved folders + details, explicit on/off, custom path ----
+        code, pr = c.json("/api/presets")
+        pkeys = {p["key"]: p for p in pr["presets"]}
+        d_dl = (pkeys.get("downloads", {}).get("details") or [{}])[0]
+        check("preset details expose exact path, exists, watching, top_items",
+              d_dl.get("path") == str(fake_profile / "Downloads") and d_dl.get("exists") is True and d_dl.get("watching") is False and d_dl.get("top_items", 0) >= 1, d_dl)
+        check("documents preset resolves exact profile Documents folder (not nested)",
+              (pkeys.get("documents", {}).get("details") or [{}])[0].get("path") == str(fake_profile / "Documents") and pkeys["documents"]["paths"] == [str(fake_profile / "Documents")], pkeys.get("documents"))
+        code, body, _ = c.post("/api/presets/toggle", {"key": "downloads", "action": "on"})
+        rj = json.loads(body)
+        check("preset explicit action=on watches and returns resolved paths", code == 200 and rj.get("watched") is True and rj.get("paths") == [str(fake_profile / "Downloads")], rj)
+        code, pr = c.json("/api/presets")
+        d_dl2 = {p["key"]: p for p in pr["presets"]}["downloads"]["details"][0]
+        check("preset detail reports watching after action=on", d_dl2.get("watching") is True, d_dl2)
+        code, body, _ = c.post("/api/presets/toggle", {"key": "downloads", "action": "on"})
+        check("preset action=on is idempotent", code == 200 and json.loads(body).get("watched") is True, body[:100])
+        code, body, _ = c.post("/api/presets/toggle", {"key": "downloads", "action": "off"})
+        check("preset explicit action=off stops watching", code == 200 and json.loads(body).get("watched") is False and str(fake_profile / "Downloads") not in c.json("/api/overview")[1]["watched_folders"], body[:100])
+        custom_dir = tmp / "PresetCustom"
+        custom_dir.mkdir(parents=True, exist_ok=True)
+        (custom_dir / "custom_note.txt").write_bytes(b"custom preset folder file\n" * 5)
+        code, body, _ = c.post("/api/presets/toggle", {"key": "documents", "action": "on", "path": str(custom_dir)})
+        rcj = json.loads(body)
+        check("preset custom path watches the exact given folder", code == 200 and rcj.get("watched") is True and rcj.get("paths") == [str(custom_dir)] and str(custom_dir) in c.json("/api/overview")[1]["watched_folders"], rcj)
+        code, _, _ = c.post("/api/presets/toggle", {"key": "documents", "action": "on", "path": str(tmp / "NoSuchPresetFolder")})
+        check("preset custom path must exist (400)", code == 400, code)
+        code, body, _ = c.post("/api/presets/toggle", {"key": "documents", "action": "off", "path": str(custom_dir)})
+        check("preset custom path can be stopped again", code == 200 and json.loads(body).get("watched") is False and str(custom_dir) not in c.json("/api/overview")[1]["watched_folders"], body[:100])
+        code, _, _ = c.post("/api/presets/toggle", {"key": "downloads", "action": "bogus"})
+        check("preset unknown action rejected (400)", code == 400, code)
 
         code, body, _ = c.post("/api/folders/add", {"path": str(watch)})
         added = json.loads(body)
@@ -1174,6 +1210,75 @@ def main():
         code, ov = c.json("/api/overview")
         code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
         check("removed folder no longer indexes new files", source_by_id(ov, sid)["status"] in ("paused", "offline") and not any(f["rel_path"] == "docs/ignored_after_remove.txt" for f in json.loads(body)["items"]), source_by_id(ov, sid)["status"])
+
+        # ---- .9: Snapshots hub across stopped sources (list, old-vs-live compare, raw/live, restore, delete) ----
+        code, sr = c.json("/api/snapshots")
+        sn_all = (sr or {}).get("snapshots", [])
+        sn_ar = [x for x in sn_all if x.get("source") == sid and x.get("rel_path") == "docs/after_restart.txt"]
+        check("snapshots endpoint lists saved snapshots from a stopped/unwatched folder source",
+              code == 200 and len(sn_ar) == 2 and all(x.get("watched") is False and x.get("source_status") == "paused" for x in sn_ar) and sr.get("total") == len(sn_all),
+              (len(sn_ar), sr.get("total"), sorted({str(x.get("source_status")) for x in sn_ar})))
+        ar_old = [x for x in sn_ar if x.get("size") == len(ar_v1)][0]
+        ar_new = [x for x in sn_ar if x.get("size") == len(ar_v2)][0]
+        check("snapshot rows include version numbering, live state and source root",
+              ar_old.get("version_no") == 1 and ar_old.get("versions_count") == 2 and ar_new.get("version_no") == 2 and ar_old.get("live_exists") is True and ar_old.get("live_same") is False and ar_old.get("changed") is True and ar_new.get("live_same") is True,
+              {"old": ar_old.get("version_no"), "new": ar_new.get("version_no"), "old_changed": ar_old.get("changed")})
+        code, cmp_old = c.json("/api/snapshots/compare?source=" + urllib.parse.quote(sid) + "&rel=" + urllib.parse.quote("docs/after_restart.txt", safe="") + f"&version={ar_old['id']}")
+        cmp_lines = cmp_old.get("lines", []) if isinstance(cmp_old, dict) else []
+        rt_txt = "\n".join(l.get("rt", "") for l in cmp_lines if l.get("t") in ("+", "="))
+        lt_txt = "\n".join(l.get("lt", "") for l in cmp_lines if l.get("t") in ("-", "="))
+        check("snapshot compare: left=old snapshot right=live file on disk (old vs live line diff)",
+              code == 200 and cmp_old.get("a", {}).get("id") == ar_old["id"] and cmp_old.get("b", {}).get("exists") is True and cmp_old.get("b", {}).get("size") == len(ar_v2) and cmp_old.get("same") is False and cmp_old.get("added", 0) > 0 and cmp_old.get("removed", 0) > 0 and "created while engine was restarted" in lt_txt and "second version" in rt_txt,
+              {k: cmp_old.get(k) for k in ("same", "added", "removed", "live_status", "watched") if isinstance(cmp_old, dict)})
+        code, cmp_new = c.json("/api/snapshots/compare?source=" + urllib.parse.quote(sid) + "&rel=" + urllib.parse.quote("docs/after_restart.txt", safe="") + f"&version={ar_new['id']}")
+        check("snapshot compare with current live snapshot reports same", code == 200 and cmp_new.get("same") is True and cmp_new.get("added") == 0 and cmp_new.get("removed") == 0, {k: cmp_new.get(k) for k in ("same", "added", "removed") if isinstance(cmp_new, dict)})
+        code, raw_old, _ = c.get(f"/api/snapshots/raw?version={ar_old['id']}&inline=1")
+        check("snapshot raw endpoint returns old snapshot bytes", code == 200 and raw_old == ar_v1, (code, len(raw_old) if raw_old else 0))
+        code, live_txt, _ = c.get("/api/snapshots/live?source=" + urllib.parse.quote(sid) + "&rel=" + urllib.parse.quote("docs/after_restart.txt", safe=""))
+        check("snapshot live endpoint reads current live file bytes without hydration", code == 200 and live_txt == ar_v2, (code, len(live_txt) if live_txt else 0))
+        snap_restore_dir = tmp / "SnapshotRestore"
+        code, body, _ = c.post("/api/snapshots/restore", {"version": ar_old["id"], "target_dir": str(snap_restore_dir)})
+        rsj = json.loads(body)
+        restored_path = snap_restore_dir / "docs" / "after_restart.txt"
+        check("snapshot restore extracts old version to target folder SHA-256 verified, live file untouched",
+              code == 200 and rsj.get("ok") is True and rsj.get("verified") is True and restored_path.is_file() and restored_path.read_bytes() == ar_v1 and (watch / "docs" / "after_restart.txt").read_bytes() == ar_v2, rsj)
+        # deleted-file snapshot compare (live file missing)
+        code, nver_body, _ = c.get(f"/api/versions?source={urllib.parse.quote(nsid)}&rel=" + urllib.parse.quote("alpha/a1.txt", safe=""))
+        a1_vid = json.loads(nver_body)["versions"][0]["id"]
+        code, cmp_gone = c.json("/api/snapshots/compare?source=" + urllib.parse.quote(nsid) + "&rel=" + urllib.parse.quote("alpha/a1.txt", safe="") + f"&version={a1_vid}")
+        check("snapshot compare reports missing live file honestly (old snapshot still readable)",
+              code == 200 and cmp_gone.get("b", {}).get("exists") is False and cmp_gone.get("live_status") == "missing" and cmp_gone.get("same") is False and any(l.get("t") == "-" and l.get("lt") == "alpha file" for l in cmp_gone.get("lines", [])),
+              {k: cmp_gone.get(k) for k in ("live_status", "same") if isinstance(cmp_gone, dict)})
+        # delete newest version first: entry pointer must fall back to the remaining older snapshot
+        code, body, _ = c.post("/api/snapshots/delete", {"ids": str(ar_new["id"])})
+        dj = json.loads(body)
+        check("snapshot delete removes only the selected version and frees unreferenced chunks", code == 200 and dj.get("ok") is True and dj.get("removed") == 1 and dj.get("freed_chunks", 0) >= 1, dj)
+        code, dl_still, _ = c.get(f"/api/download?version={ar_old['id']}")
+        check("remaining old snapshot stays downloadable byte-identical after sibling delete", code == 200 and dl_still == ar_v1, (code, len(dl_still)))
+        code, vr_body, _ = c.get(f"/api/versions?source={urllib.parse.quote(sid)}&rel=" + urllib.parse.quote("docs/after_restart.txt", safe=""))
+        vr = json.loads(vr_body)["versions"]
+        check("versions list after delete has only remaining snapshot", len(vr) == 1 and vr[0]["id"] == ar_old["id"], vr)
+        code, fr_body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
+        fr = {f["rel_path"]: f for f in json.loads(fr_body)["items"]}["docs/after_restart.txt"]
+        check("entry version pointer falls back to remaining snapshot after newest delete", fr["version_id"] == ar_old["id"] and fr["versions_count"] == 1 and fr["mode"] == "full", fr)
+        # delete last snapshot of a live file: live file untouched, entry back to Indexed (0 MB), version_id 0
+        code, body, _ = c.post("/api/snapshots/delete", {"ids": str(ar_old["id"])})
+        dj2 = json.loads(body)
+        code, fr_body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
+        fr2 = {f["rel_path"]: f for f in json.loads(fr_body)["items"]}["docs/after_restart.txt"]
+        check("deleting last snapshot leaves live file untouched and entry back to Indexed (0 MB) / version 0",
+              code == 200 and dj2.get("removed") == 1 and fr2["mode"] == "indexed" and fr2["version_id"] == 0 and fr2["versions_count"] == 0 and (watch / "docs" / "after_restart.txt").read_bytes() == ar_v2,
+              {"mode": fr2["mode"], "vid": fr2["version_id"]})
+        # delete snapshot of a deleted file: row stays honest Not captured (deleted, version 0)
+        code, body, _ = c.post("/api/snapshots/delete", {"ids": str(a1_vid)})
+        code, nf_body, _ = c.get("/api/files?source=" + urllib.parse.quote(nsid))
+        a1_row = {f["rel_path"]: f for f in json.loads(nf_body)["items"]}["alpha/a1.txt"]
+        check("deleting deleted-file snapshot keeps honest Not captured row (deleted, version_id 0)", code == 200 and a1_row["deleted"] is True and a1_row["version_id"] == 0, {k: a1_row.get(k) for k in ("deleted", "version_id", "mode")})
+        code, _, _ = c.post("/api/snapshots/delete", {"ids": "999999"})
+        check("deleting unknown snapshot id is a clean 400 error", code == 400, code)
+        code, _, _ = c.post("/api/snapshots/delete", {"ids": ""})
+        check("snapshot delete requires ids (400)", code == 400, code)
+
         code, body, _ = c.post("/api/settings", {"retention_days": 7})
         st7 = json.loads(body)
         code, ov7 = c.json("/api/overview")
@@ -1227,6 +1332,10 @@ def main():
         rc = run_ps1(ps1, env)
         check("VexelShadow.ps1 from PowerShell returns quickly (detaches hidden engine)", rc == 0, rc)
         check("ps1 launch starts hidden engine AND opens the portal automatically", wait_engine(1, 30) and wait_port(True, 25))
+        for _ in range(25):
+            if not (ldir / "open.flag").exists():
+                break
+            time.sleep(0.2)
         check("ps1 launch consumed open.flag", not (ldir / "open.flag").exists())
         check("ps1 path refreshes engine files + shortcuts", all((ldir / n).is_file() for n in ("engine.cs", "engine.ps1", "open.ps1")) and (shortcuts / "VexelShadowCore.lnk").is_file())
         c = Client()
