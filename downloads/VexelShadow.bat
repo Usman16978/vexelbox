@@ -6,7 +6,7 @@ rem Windows startup + Start Menu shortcuts + vexelshadow:// protocol, then start
 rem and opens the Recovery Portal automatically.
 rem Later runs: instantly opens the Recovery Portal (hotkey: Ctrl+Alt+S).
 rem "VexelShadow.bat --update" refreshes the engine from the site; "--stop" stops the background engine.
-set "VX_VER=2027-01-01.11"
+set "VX_VER=2027-01-01.12"
 set "VX_DIR=%LOCALAPPDATA%\VexelShadowCore\launcher"
 if defined VEXELSHADOW_DATA set "VX_DIR=%VEXELSHADOW_DATA%\launcher"
 if not exist "%VX_DIR%" mkdir "%VX_DIR%" >nul 2>nul
@@ -22,8 +22,8 @@ if exist "%VX_VERFILE%" set /p VX_CUR=<"%VX_VERFILE%"
 if exist "%VX_PS1%" if "%VX_CUR%"=="%VX_VER%" goto have_ps1
 rem New install or outdated engine: try to download the latest payload (falls back to the local copy when offline).
 rem Refuses stale cached payloads that do not carry our exact VxPayloadVer stamp (no false ps1.version stamp).
-set "VX_PSMARK=VxPayloadVer = '2027-01-01.11'"
-set "VX_URL=https://vexelbox.vercel.app/downloads/VexelShadow.ps1?v=2027-01-01.11"
+set "VX_PSMARK=VxPayloadVer = '2027-01-01.12'"
+set "VX_URL=https://vexelbox.vercel.app/downloads/VexelShadow.ps1?v=2027-01-01.12"
 if defined VX_PS1_URL set "VX_URL=%VX_PS1_URL%"
 if exist "%VX_PSNEW%" del /f /q "%VX_PSNEW%" >nul 2>nul
 powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Headers @{'Cache-Control'='no-cache'} -Uri $env:VX_URL -OutFile $env:VX_PSNEW -TimeoutSec 120 } catch { exit 1 }"
@@ -49,6 +49,7 @@ if not exist "%VX_PS1%" goto fail
 if "%VX_FRESH%"=="1" goto install
 if not exist "%VX_DIR%\engine.ps1" goto install
 if not exist "%VX_DIR%\open.ps1" goto install
+if not exist "%VX_DIR%\watchdog.ps1" goto install
 start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%VX_DIR%\open.ps1"
 exit /b 0
 :install
@@ -56,6 +57,7 @@ start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -
 exit /b 0
 :stop_engine
 if exist "%VX_PS1%" (
+  echo stop>"%VX_DIR%\stopped.flag"
   echo stop>"%VX_DIR%\stop.flag"
   ping -n 3 127.0.0.1 >nul
   if exist "%VX_DIR%\stop.flag" del /f /q "%VX_DIR%\stop.flag" >nul 2>nul

@@ -122,12 +122,19 @@ public class VxWin : NativeWindow
     [DllImport("user32.dll", SetLastError = true)]
     static extern bool UnregisterDeviceNotification(IntPtr handle);
 
+    public bool TryRegisterHotkey()
+    {
+        if (HotkeyOk) return true;
+        // Short stealth hotkey: Ctrl + Alt + S (VK_S = 0x53), no auto-repeat
+        try { HotkeyOk = RegisterHotKey(this.Handle, HOTKEY_ID, 0x0001 | 0x0002 | 0x4000, 0x53); }
+        catch { HotkeyOk = false; }
+        return HotkeyOk;
+    }
+
     public VxWin()
     {
         CreateHandle(new CreateParams());
-        // Short stealth hotkey: Ctrl + Alt + S (VK_S = 0x53)
-        try { HotkeyOk = RegisterHotKey(this.Handle, HOTKEY_ID, 0x0001 | 0x0002 | 0x4000, 0x53); }
-        catch { HotkeyOk = false; }
+        TryRegisterHotkey();
         try
         {
             byte[] gb = new Guid("{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}").ToByteArray();
@@ -177,7 +184,7 @@ public static class VxLauncher
     public const int PORT = 47890;
     public const string VER = "1.0.0";
 
-    static string baseDir, bootDir, dataDir, pointerFile, chunksDir, indexFile, cfgFile, authFile, logFile, openFlagFile, stopFlagFile;
+    static string baseDir, bootDir, dataDir, pointerFile, chunksDir, indexFile, cfgFile, authFile, logFile, openFlagFile, stopFlagFile, stoppedFlagFile;
     static readonly object stateLock = new object();
     static readonly object logLock = new object();
     static readonly object portalLock = new object();
@@ -216,6 +223,8 @@ public static class VxLauncher
     static Mutex appMutex;
     static VxWin win;
     static System.Windows.Forms.Timer uiTimer;
+    static int uiThreadAlive = 0;
+    static volatile bool portalLoopAlive = false;
 
     // portal state
     static TcpListener portalListener;
@@ -614,12 +623,14 @@ public static class VxLauncher
 
     static void SaveIndexNow()
     {
+        string tmp = indexFile + ".tmp." + Process.GetCurrentProcess().Id.ToString() + "." + DateTime.UtcNow.Ticks.ToString();
         try
         {
-            string tmp = indexFile + ".tmp";
             StringBuilder sb = new StringBuilder(8192);
+            long revAtBuild;
             lock (stateLock)
             {
+                revAtBuild = revision;
                 sb.Append("VXSIDX1\n");
                 sb.Append("NEXTVER\t").Append(nextVersionId).Append('\n');
                 foreach (VxSource s in sources.Values)
@@ -637,14 +648,40 @@ public static class VxLauncher
                     }
                 }
                 foreach (VxChunkInfo c in chunks.Values) sb.Append("C\t").Append(c.Hash).Append('\t').Append(c.Stored).Append('\t').Append(c.Plain).Append('\t').Append(c.Comp).Append('\n');
-                dirty = false;
-                lastSaveAt = NowUnix();
-                File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
             }
-            try { if (File.Exists(indexFile)) File.Replace(tmp, indexFile, null); else File.Move(tmp, indexFile); }
-            catch { try { File.Copy(tmp, indexFile, true); File.Delete(tmp); } catch { } }
+            File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
+            bool placed = false;
+            for (int attempt = 0; attempt < 6 && !placed; attempt++)
+            {
+                try
+                {
+                    if (File.Exists(indexFile)) File.Replace(tmp, indexFile, null); else File.Move(tmp, indexFile);
+                    placed = true;
+                }
+                catch
+                {
+                    try
+                    {
+                        if (File.Exists(indexFile)) File.Copy(tmp, indexFile, true); else File.Move(tmp, indexFile);
+                        placed = true;
+                    }
+                    catch { Thread.Sleep(60); }
+                }
+            }
+            if (!placed) throw new IOException("index file is busy");
+            lock (stateLock)
+            {
+                if (revision == revAtBuild) dirty = false;
+                lastSaveAt = NowUnix();
+            }
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
         }
-        catch (Exception e) { Log("save index: " + e.Message); }
+        catch (Exception e)
+        {
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+            try { lastSaveAt = NowUnix(); } catch { }
+            Log("save index: " + e.Message);
+        }
     }
 
     static double ParseD(string s)
@@ -1043,9 +1080,9 @@ public static class VxLauncher
     static readonly object priorLock = new object();
     static readonly Dictionary<string, VxPrior> priorCache = new Dictionary<string, VxPrior>(StringComparer.OrdinalIgnoreCase);
     static long priorCacheBytes = 0;
-    const long priorCacheBudget = 192L * 1024 * 1024;
-    const long priorCacheMaxText = 16L * 1024 * 1024;
-    const long priorCacheMaxOther = 8L * 1024 * 1024;
+    const long priorCacheBudget = 256L * 1024 * 1024;
+    const long priorCacheMaxText = 32L * 1024 * 1024;
+    const long priorCacheMaxOther = 32L * 1024 * 1024;
     static readonly HashSet<string> TextExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "txt","md","markdown","json","xml","yml","yaml","ini","cfg","conf","csv","tsv",
         "js","mjs","cjs","ts","tsx","jsx","html","htm","css","scss","less","py","cs","java","c","h","cpp","hpp","cc","ino",
@@ -1313,7 +1350,7 @@ public static class VxLauncher
     }
 
     // Attempt RAM safety buffer (when it matches last known mtime), then Recycle Bin ($I v2/v1 + staged copy). Outside stateLock.
-    static void RescueDeletedEntry(string id, string root, string label, string rel, long oldMtime, bool isNewDelete)
+    static void RescueDeletedEntry(string id, string root, string label, string rel, long oldMtime, bool isNewDelete, Dictionary<string, string> recycleMap)
     {
         string key = id + "|" + rel;
         try
@@ -1338,7 +1375,8 @@ public static class VxLauncher
                 }
             }
             string fullAbs = Path.Combine(root, rel.Replace('/', '\\'));
-            string rp = FindRecycleContent(fullAbs);
+            if (recycleMap == null) recycleMap = RecycleContentMap();
+            string rp = FindRecycleContent(fullAbs, recycleMap);
             if (rp != null)
             {
                 long expSz = -1; try { expSz = new FileInfo(rp).Length; } catch { }
@@ -1536,7 +1574,7 @@ public static class VxLauncher
         }
         // Disk reads / RAM decompression / Recycle Bin staging happen OUTSIDE stateLock so the portal stays responsive.
         cacheList.Sort(delegate(ScanAction a, ScanAction b) { return a.Size.CompareTo(b.Size); });
-        int maxCache = Math.Min(cacheList.Count, 600);
+        int maxCache = Math.Min(cacheList.Count, 4000);
         for (int i = 0; i < maxCache; i++)
         {
             if (stopRequested) break;
@@ -1550,8 +1588,10 @@ public static class VxLauncher
             EnqueueTask(id, ch.Rel, "watchdog", null, priorBytes, ch.OldMtime);
             EnsurePriorCached(id, ch.Rel, ch.Abs, ch.Name, ch.Size, ch.OldMtime);
         }
-        foreach (ScanAction d in newDelList) RescueDeletedEntry(id, root, srcLabel, d.Rel, d.OldMtime, true);
-        foreach (ScanAction d in retryDelList) RescueDeletedEntry(id, root, srcLabel, d.Rel, d.OldMtime, false);
+        Dictionary<string, string> recycleMap = null;
+        if (newDelList.Count > 0 || retryDelList.Count > 0) recycleMap = RecycleContentMap();
+        foreach (ScanAction d in newDelList) RescueDeletedEntry(id, root, srcLabel, d.Rel, d.OldMtime, true, recycleMap);
+        foreach (ScanAction d in retryDelList) RescueDeletedEntry(id, root, srcLabel, d.Rel, d.OldMtime, false, recycleMap);
     }
 
     // ---------------------------------------------------------------- task execution
@@ -1645,60 +1685,87 @@ public static class VxLauncher
         return string.IsNullOrEmpty(orig) ? null : orig;
     }
 
-    // Find the content file ($R...) of a recently deleted file inside the Windows Recycle Bin (last 24 hours).
-    static string FindRecycleContent(string originalAbsPath)
+    // Scan the Windows Recycle Bin ($I metadata + matching $R content, ALL ages - no 24h cutoff) on every fixed drive and
+    // map the original full path -> best $R content path. Built once per scan and reused for all deletions in that scan.
+    static Dictionary<string, string> RecycleContentMap()
     {
+        Dictionary<string, string> map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, DateTime> bestAt = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            string pathFull = Path.GetFullPath(originalAbsPath);
-            string root = Path.GetPathRoot(pathFull);
-            if (string.IsNullOrEmpty(root)) return null;
-            string rb = Path.Combine(root, "$Recycle.Bin");
-            if (!Directory.Exists(rb)) return null;
-            DateTime minTime = DateTime.UtcNow.AddHours(-24);
-            string best = null;
-            DateTime bestTime = DateTime.MinValue;
-            string[] sidDirs;
-            try { sidDirs = Directory.GetDirectories(rb); } catch { return null; }
-            foreach (string sidDir in sidDirs)
+            List<string> roots = new List<string>();
+            try
             {
-                string[] infos;
-                try { infos = Directory.GetFiles(sidDir, "$I*"); } catch { continue; }
-                foreach (string info in infos)
+                foreach (DriveInfo d in DriveInfo.GetDrives())
                 {
                     try
                     {
-                        FileInfo fi = new FileInfo(info);
-                        if (fi.LastWriteTimeUtc < minTime) continue;
-                        long flen = fi.Length;
-                        if (flen < 28 || flen > 1048576) continue;
-                        byte[] data = new byte[(int)flen];
-                        int read = 0;
-                        using (FileStream fs = new FileStream(info, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                        {
-                            int n;
-                            while (read < data.Length && (n = fs.Read(data, read, data.Length - read)) > 0) read += n;
-                        }
-                        long origSize; DateTime delTime;
-                        string orig = ParseRecycleInfo(data, read, out origSize, out delTime);
-                        if (orig == null) continue;
-                        if (delTime < minTime && fi.LastWriteTimeUtc < minTime) continue;
-                        string normOrig;
-                        try { normOrig = Path.GetFullPath(orig); } catch { normOrig = orig; }
-                        if (!normOrig.Equals(pathFull, StringComparison.OrdinalIgnoreCase)) continue;
-                        int star = info.LastIndexOf("$I", StringComparison.Ordinal);
-                        if (star < 0) continue;
-                        string content = Path.Combine(sidDir, "$R" + info.Substring(star + 2));
-                        FileInfo cfi = new FileInfo(content);
-                        if (!cfi.Exists) continue;
-                        if (origSize >= 0 && cfi.Length != origSize) continue;
-                        DateTime dt = delTime != DateTime.MinValue ? delTime : fi.LastWriteTimeUtc;
-                        if (best == null || dt > bestTime) { best = content; bestTime = dt; }
+                        if (!d.IsReady) continue;
+                        if (d.DriveType != DriveType.Fixed) continue;
+                        roots.Add(d.RootDirectory.FullName);
                     }
                     catch { }
                 }
             }
-            return best;
+            catch { }
+            foreach (string root in roots)
+            {
+                string rb = Path.Combine(root, "$Recycle.Bin");
+                string[] sidDirs;
+                try { if (!Directory.Exists(rb)) continue; sidDirs = Directory.GetDirectories(rb); } catch { continue; }
+                foreach (string sidDir in sidDirs)
+                {
+                    string[] infos;
+                    try { infos = Directory.GetFiles(sidDir, "$I*"); } catch { continue; }
+                    foreach (string info in infos)
+                    {
+                        try
+                        {
+                            FileInfo fi = new FileInfo(info);
+                            long flen = fi.Length;
+                            if (flen < 28 || flen > 1048576) continue;
+                            byte[] data = new byte[(int)flen];
+                            int read = 0;
+                            using (FileStream fs = new FileStream(info, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                            {
+                                int n;
+                                while (read < data.Length && (n = fs.Read(data, read, data.Length - read)) > 0) read += n;
+                            }
+                            long origSize; DateTime delTime;
+                            string orig = ParseRecycleInfo(data, read, out origSize, out delTime);
+                            if (orig == null) continue;
+                            string normOrig;
+                            try { normOrig = Path.GetFullPath(orig); } catch { normOrig = orig; }
+                            int star = info.LastIndexOf("$I", StringComparison.Ordinal);
+                            if (star < 0) continue;
+                            string content = Path.Combine(sidDir, "$R" + info.Substring(star + 2));
+                            FileInfo cfi = new FileInfo(content);
+                            if (!cfi.Exists) continue;
+                            if (origSize >= 0 && cfi.Length != origSize) continue;
+                            DateTime dt = delTime != DateTime.MinValue ? delTime : fi.LastWriteTimeUtc;
+                            DateTime prev;
+                            if (bestAt.TryGetValue(normOrig, out prev) && prev >= dt) continue;
+                            bestAt[normOrig] = dt;
+                            map[normOrig] = content;
+                        }
+                        catch { }
+                    }
+                }
+            }
+        }
+        catch { }
+        return map;
+    }
+
+    static string FindRecycleContent(string originalAbsPath, Dictionary<string, string> map)
+    {
+        try
+        {
+            string pathFull = Path.GetFullPath(originalAbsPath);
+            if (map == null) map = RecycleContentMap();
+            string hit;
+            if (map.TryGetValue(pathFull, out hit) && File.Exists(hit)) return hit;
+            return null;
         }
         catch { return null; }
     }
@@ -2128,6 +2195,17 @@ public static class VxLauncher
         return sb.ToString();
     }
 
+    // A deleted entry is listed (and restorable/downloadable) ONLY when its stored snapshot content is really in the vault.
+    // Deleted entries without stored content stay hidden in the index (and keep retrying Recycle Bin / RAM rescue in the background).
+    static bool IsRecoverableDeletedLocked(VxEntry e)
+    {
+        if (e == null || !e.Deleted || e.IsDir) return false;
+        VxVersion v;
+        if (e.VersionId <= 0 || !versionsById.TryGetValue(e.VersionId, out v)) return false;
+        foreach (VxChunkRef cr in v.Chunks) if (!chunks.ContainsKey(cr.Hash)) return false;
+        return true;
+    }
+
     static string BuildFilesJson(string sourceId)
     {
         lock (stateLock)
@@ -2136,7 +2214,12 @@ public static class VxLauncher
             if (!sources.TryGetValue(sourceId, out s)) return null;
             Dictionary<string, int> vcount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (VxVersion v in s.Versions) { int c; vcount.TryGetValue(v.RelPath, out c); vcount[v.RelPath] = c + 1; }
-            List<VxEntry> list = new List<VxEntry>(s.Entries.Values);
+            List<VxEntry> list = new List<VxEntry>();
+            foreach (VxEntry en in s.Entries.Values)
+            {
+                if (en.Deleted && !IsRecoverableDeletedLocked(en)) continue;
+                list.Add(en);
+            }
             list.Sort(delegate(VxEntry a, VxEntry b) { return string.Compare(a.RelPath, b.RelPath, StringComparison.OrdinalIgnoreCase); });
             StringBuilder sb = new StringBuilder(16384);
             sb.Append("{\"source_id\":").Append(JStr(s.Id)).Append(",\"items\":[");
@@ -2609,8 +2692,7 @@ public static class VxLauncher
                 else
                 {
                     e.VersionId = 0; e.Hash = "";
-                    if (!e.Deleted) e.Mode = "indexed";
-                    else e.Mode = "pending";
+                    e.Mode = "indexed";
                 }
             }
             int before = chunks.Count;
@@ -3805,8 +3887,8 @@ public static class VxLauncher
             if (!sources.TryGetValue(sourceId, out s)) return null;
             foreach (VxEntry e in s.Entries.Values)
             {
-                if (e.IsDir || !e.Deleted) continue;
-                if (e.VersionId > 0) rels.Add(e.RelPath); else skipped++;
+                if (!IsRecoverableDeletedLocked(e)) continue;
+                rels.Add(e.RelPath);
             }
         }
         int restored = 0, failed = 0, fallback = 0;
@@ -3875,26 +3957,40 @@ public static class VxLauncher
     {
         lock (portalLock)
         {
-            if (portalListener != null) { portalLastActivity = DateTime.UtcNow; return true; }
-            try
+            if (portalListener != null)
             {
-                TcpListener l = new TcpListener(IPAddress.Loopback, PORT);
-                l.Start(32);
-                portalListener = l;
-                portalLastActivity = DateTime.UtcNow;
-                Thread th = new Thread(PortalAcceptLoop);
-                th.IsBackground = true; th.Name = "vx-portal"; th.Start();
-                AddEvent("portal", "Recovery Portal opened on http://127.0.0.1:" + PORT);
-                return true;
+                if (portalLoopAlive) { portalLastActivity = DateTime.UtcNow; return true; }
+                try { portalListener.Stop(); } catch { }
+                portalListener = null;
+                portalLoopAlive = false;
             }
-            catch (Exception e) { Log("portal bind failed: " + e.Message); portalListener = null; return false; }
+            TcpListener l = null;
+            for (int attempt = 0; attempt < 2 && l == null; attempt++)
+            {
+                try
+                {
+                    TcpListener cand = new TcpListener(IPAddress.Loopback, PORT);
+                    if (attempt > 0) cand.Server.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+                    cand.Start(64);
+                    l = cand;
+                }
+                catch (Exception e) { if (attempt > 0) Log("portal bind failed: " + e.Message); }
+            }
+            if (l == null) { portalListener = null; portalLoopAlive = false; return false; }
+            portalListener = l;
+            portalLoopAlive = true;
+            portalLastActivity = DateTime.UtcNow;
+            Thread th = new Thread(PortalAcceptLoop);
+            th.IsBackground = true; th.Name = "vx-portal"; th.Start(l);
+            AddEvent("portal", "Recovery Portal opened on http://127.0.0.1:" + PORT);
+            return true;
         }
     }
 
     static void StopPortal(string why)
     {
         TcpListener l;
-        lock (portalLock) { l = portalListener; portalListener = null; sessions.Clear(); }
+        lock (portalLock) { l = portalListener; portalListener = null; portalLoopAlive = false; sessions.Clear(); }
         if (l != null)
         {
             try { l.Stop(); } catch { }
@@ -3902,24 +3998,38 @@ public static class VxLauncher
         }
     }
 
-    static void PortalAcceptLoop()
+    static void PortalAcceptLoop(object state)
     {
-        while (true)
+        TcpListener mine = state as TcpListener;
+        if (mine == null) return;
+        try
         {
-            TcpListener l;
-            lock (portalLock) { l = portalListener; }
-            if (l == null) break;
-            try
+            while (mine != null)
             {
-                if (!l.Pending()) { Thread.Sleep(25); continue; }
-                TcpClient c = l.AcceptTcpClient();
-                portalLastActivity = DateTime.UtcNow;
-                try { HandleClient(c); } catch (Exception e) { Log("portal request: " + e.Message); }
-                try { c.Close(); } catch { }
+                TcpListener l;
+                lock (portalLock) { l = portalListener; }
+                if (l == null || !object.ReferenceEquals(l, mine)) break;
+                try
+                {
+                    if (!l.Pending()) { Thread.Sleep(20); continue; }
+                    TcpClient c = l.AcceptTcpClient();
+                    portalLastActivity = DateTime.UtcNow;
+                    // Each request runs on its own thread so a slow restore/download can never stall the accept loop.
+                    Thread worker = new Thread(delegate()
+                    {
+                        try { HandleClient(c); } catch (Exception e) { Log("portal request: " + e.Message); }
+                        finally { try { c.Close(); } catch { } }
+                    });
+                    worker.IsBackground = true; worker.Name = "vx-http"; worker.Start();
+                }
+                catch (SocketException) { bool same; lock (portalLock) { same = object.ReferenceEquals(portalListener, mine); } if (!same) break; Thread.Sleep(50); }
+                catch (InvalidOperationException) { break; }
+                catch (Exception e) { Log("portal loop: " + e.Message); Thread.Sleep(80); }
             }
-            catch (SocketException) { bool same; lock (portalLock) { same = (portalListener == l); } if (!same) break; Thread.Sleep(50); }
-            catch (InvalidOperationException) { break; }
-            catch (Exception e) { Log("portal loop: " + e.Message); Thread.Sleep(80); }
+        }
+        finally
+        {
+            lock (portalLock) { if (object.ReferenceEquals(portalListener, mine)) portalLoopAlive = false; }
         }
     }
 
@@ -4527,7 +4637,15 @@ public static class VxLauncher
                 {
                     string rel = raw.Trim(); if (rel.Length == 0) continue;
                     bool hasVer = false;
-                    lock (stateLock) { VxEntry ce; if (chk.Entries.TryGetValue(rel, out ce) && !ce.IsDir && ce.VersionId > 0) hasVer = true; }
+                    lock (stateLock)
+                    {
+                        VxEntry ce;
+                        if (chk.Entries.TryGetValue(rel, out ce) && !ce.IsDir)
+                        {
+                            if (ce.Deleted) hasVer = IsRecoverableDeletedLocked(ce);
+                            else { VxVersion cv; hasVer = ce.VersionId > 0 && versionsById.TryGetValue(ce.VersionId, out cv); }
+                        }
+                    }
                     if (!hasVer) { rSkip++; continue; }
                     string rpath, err; bool orig; long bytes;
                     if (RestoreOneFileCore(sid, rel, out rpath, out orig, out bytes, out err)) { rOk++; rBytes += bytes; if (!orig) rFallback++; }
@@ -4582,6 +4700,7 @@ public static class VxLauncher
             }
             if (method == "POST" && path == "/api/stop")
             {
+                try { File.WriteAllText(stoppedFlagFile, "stop"); } catch { }
                 SendJson(ns, 200, "{\"ok\":true}", null);
                 AddEvent("engine", "Stop requested from Recovery Portal");
                 stopRequested = true;
@@ -4613,6 +4732,7 @@ public static class VxLauncher
 
     static void StartUiThread()
     {
+        if (Interlocked.CompareExchange(ref uiThreadAlive, 1, 0) != 0) return;
         Thread t = new Thread(delegate()
         {
             try
@@ -4625,6 +4745,12 @@ public static class VxLauncher
                 Application.Run();
             }
             catch (Exception ex) { Log("ui thread: " + ex.Message); }
+            finally
+            {
+                try { if (uiTimer != null) { uiTimer.Stop(); uiTimer.Dispose(); uiTimer = null; } } catch { }
+                try { if (win != null) { win.DisposeWin(); win = null; } } catch { }
+                Interlocked.Exchange(ref uiThreadAlive, 0);
+            }
         });
         t.IsBackground = true;
         t.SetApartmentState(ApartmentState.STA);
@@ -4659,6 +4785,15 @@ public static class VxLauncher
         logFile = Path.Combine(bootDir, "launcher.log");
         openFlagFile = Path.Combine(bootDir, "open.flag");
         stopFlagFile = Path.Combine(bootDir, "stop.flag");
+        stoppedFlagFile = Path.Combine(bootDir, "stopped.flag");
+        try
+        {
+            AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs ue)
+            {
+                try { Log("unhandled exception: " + (ue.ExceptionObject != null ? ue.ExceptionObject.ToString() : "unknown")); } catch { }
+            };
+        }
+        catch { }
         clipsDir = Path.Combine(dataDir, "clips");
         clipsFile = Path.Combine(dataDir, "clips.txt");
         eventsFile = Path.Combine(dataDir, "events.txt");
@@ -4690,6 +4825,8 @@ public static class VxLauncher
             return;
         }
 
+        // A fresh engine start is always a user/startup launch: clear any stale "user quit" marker so the watchdog keeps it alive.
+        try { if (File.Exists(stoppedFlagFile)) File.Delete(stoppedFlagFile); } catch { }
         Log("VexelShadowCore launcher engine starting (data=" + dataDir + ")");
         LoadConfig();
         LoadIndex();
@@ -4703,7 +4840,7 @@ public static class VxLauncher
 
         StartUiThread();
         StartClipboardThread();
-        Thread.Sleep(250);
+        for (int wi = 0; wi < 20 && win == null; wi++) Thread.Sleep(100);
         bool hk = false, dev = false;
         try { if (win != null) { hk = win.HotkeyOk; dev = win.DeviceOk; } } catch { }
         if (!hk) AddEvent("hotkey", "Ctrl+Alt+S could not be registered (another app may own it) - run VexelShadow.bat again or open VexelShadowCore from the Start Menu");
@@ -4717,14 +4854,50 @@ public static class VxLauncher
             OpenPortal();
         }
         nextPruneAt = 0;
-        PollFolders();
+        try { PollFolders(); } catch (Exception pex) { Log("startup poll: " + pex.Message); }
 
         double nextDrivePoll = 0, nextFolderPoll = NowUnix() + (folderPollMs / 1000.0), nextStatusAt = 0, folderEventDue = 0;
+        double nextUiCheck = 0, nextHotkeyCheck = 0, nextPortalCheck = 0;
         while (!stopRequested)
         {
             try
             {
                 double now = NowUnix();
+                // Self-healing health checks: UI thread / hotkey, portal listener and stop marker never stay dead silently.
+                if (now >= nextUiCheck)
+                {
+                    nextUiCheck = now + 1.0;
+                    if (Interlocked.CompareExchange(ref uiThreadAlive, 0, 0) == 0)
+                    {
+                        Log("ui thread not running -> restarting");
+                        StartUiThread();
+                    }
+                    try
+                    {
+                        if (win != null && !win.HotkeyOk && now >= nextHotkeyCheck)
+                        {
+                            nextHotkeyCheck = now + 5.0;
+                            if (win.TryRegisterHotkey()) { Log("hotkey re-registered"); AddEvent("hotkey", "Ctrl+Alt+S registered"); }
+                        }
+                    }
+                    catch { }
+                    if (File.Exists(openFlagFile) && Interlocked.CompareExchange(ref uiThreadAlive, 0, 0) == 0)
+                    {
+                        try { File.Delete(openFlagFile); } catch { }
+                        OpenPortal();
+                    }
+                    if (File.Exists(stopFlagFile))
+                    {
+                        try { File.Delete(stopFlagFile); } catch { }
+                        stopRequested = true;
+                        break;
+                    }
+                    if (!portalLoopAlive && now >= nextPortalCheck)
+                    {
+                        nextPortalCheck = now + 2.0;
+                        if (EnsurePortalListening()) Log("portal listener re-bound on port " + PORT);
+                    }
+                }
                 if (Interlocked.CompareExchange(ref deviceEvent, 0, 0) != 0) { SyncDrives(); nextDrivePoll = now + 2.0; }
                 if (now >= nextDrivePoll) { SyncDrives(); nextDrivePoll = now + 2.0; }
                 if (Interlocked.CompareExchange(ref folderEventPending, 0, 1) == 1) folderEventDue = now + 0.3;
@@ -4754,6 +4927,8 @@ public static class VxLauncher
         }
 
         Log("engine stopping");
+        // Explicit user/system stop: write the marker the watchdog checks, so it exits instead of restarting the engine.
+        try { File.WriteAllText(stoppedFlagFile, "stop"); } catch { }
         DisposeFolderWatchers();
         StopPortal("shutdown");
         SaveIndexNow();

@@ -64,7 +64,7 @@ manifest.json fields:
   sizeBytes  installer sizes for the download cards and self-update verification
   sha256     SHA-256 hashes verified by the in-app updater before install
 
-VexelShadowCore - v1.0.0 - 2027-01-01 (rev 7 / engine 2027-01-01.11)
+VexelShadowCore - v1.0.0 - 2027-01-01 (rev 8 / engine 2027-01-01.12)
 =============================================
 
 A) 1-Click Launcher (recommended - no .exe download required)
@@ -72,14 +72,18 @@ A) 1-Click Launcher (recommended - no .exe download required)
 VexelShadow.bat  - tiny bootstrap (~4 KB). First run downloads VexelShadow.ps1 from
                    vexelbox.vercel.app, installs the engine under
                    %LOCALAPPDATA%\VexelShadowCore\launcher, creates Startup + Start Menu
-                   shortcuts, registers the vexelshadow:// URL protocol (HKCU) and starts
-                   the hidden engine; the Recovery Portal opens automatically on launch.
+                   shortcuts + an HKCU Run auto-start entry, registers the vexelshadow://
+                   URL protocol (HKCU) and starts the hidden watchdog + engine; the
+                   Recovery Portal opens automatically on launch.
                    A version stamp (ps1.version) makes the bat refresh an outdated local engine
                    automatically when online (and verifies the downloaded VxPayloadVer
                    stamp so stale CDN-cached payloads are never stamped or run);
                    later runs open the portal instantly.
-                   "VexelShadow.bat --stop" stops the background engine; "--update" refreshes
-                   the engine from the site.
+                   A built-in watchdog supervisor keeps the hidden engine running until you
+                   explicitly quit (portal Quit engine or "VexelShadow.bat --stop"); after a
+                   crash or unexpected exit the watchdog restarts it automatically, and the
+                   engine starts by itself on Windows restart/sign-in (Startup shortcut +
+                   HKCU Run). "--update" refreshes the engine from the site.
 VexelShadow.ps1  - full self-contained payload (see shadow-core-manifest.json for exact served size/SHA-256, ASCII, zero dependencies,
                    Windows 10/11 + built-in PowerShell 5.1 / .NET Framework). Can also be
                    run directly: powershell -ExecutionPolicy Bypass -File .\VexelShadow.ps1
@@ -93,7 +97,8 @@ listener stays up, so reloading the page always works), vexelshadow://open, Star
 Quit engine, or VexelShadow.bat --stop.
 Vault:  %LOCALAPPDATA%\VexelShadowCore\launcher  (index.txt, config.txt, auth.txt,
         chunks\xx\<sha256>.chk, clips\<YYYY-MM-DD>\*, clips.txt, events.txt, engine.cs,
-        engine.ps1, open.ps1, VexelShadow.ps1, launcher.log; override base with VEXELSHADOW_DATA).
+        engine.ps1, open.ps1, watchdog.ps1, VexelShadow.ps1, launcher.log; override base with
+        VEXELSHADOW_DATA).
         Portal -> Vault & Retention -> Move can relocate the whole vault (chunks, index, clips,
         events) to any drive/folder (e.g. D:\VexelVault); a pointer file
         launcher\vault_location.txt remembers it and control files stay in launcher\.
@@ -114,11 +119,13 @@ Engine features (engine.cs, compiled in-memory by Add-Type):
     a default-expanded tree with recursive file counts. Untouched files are 'Indexed (0 MB)'
     (blue) and use 0 MB of vault chunks. 'Pending' (amber) is shown ONLY for files genuinely
     queued for snapshot or failing (with visible error + automatic retry). A compressed
-    Deflate RAM safety buffer (16 MB text / 8 MB other per file, 192 MB RAM budget; cloud-only
-    placeholders never force-hydrated) captures the prior version on the first overwrite and
-    rescues deleted files; Recycle Bin $I (v1/v2) / $R rescue stages content safely before
-    snapshotting. Never-captured files (e.g. Shift+Deleted > RAM cap) show honestly as
-    'Not captured' in Deleted with only 'Delete forever' (no dead Restore).
+    Deflate RAM safety buffer (32 MB per file, 256 MB RAM budget; cloud-only placeholders
+    never force-hydrated) captures the prior version on the first overwrite and rescues
+    deleted files; Recycle Bin $I (v1/v2) / $R rescue scans ALL fixed drives and ALL ages
+    (no 24h cutoff) and stages content safely before snapshotting. A deleted file with no
+    stored content is never listed as a fake Deleted row; the engine keeps retrying it in
+    the background and shows it once content is captured (files indexed in the first
+    second before the RAM buffer warmed up are recovered from the Recycle Bin).
   - Side-by-Side Line Diff viewer (/api/diff, LCS diff): prior vs current stored versions for
     text/code/config/document files, with version selectors in the History modal; binary and
     over-size files are reported cleanly. /api/versions lists stored versions; Download works
@@ -127,10 +134,11 @@ Engine features (engine.cs, compiled in-memory by Add-Type):
     AppData + Office UnsavedFiles) and App Temp - toggle buttons in Watched Folders, resolving
     real (incl. OneDrive-redirected) shell known folders; bare names like 'Documents' resolve too.
   - Deleted filter: deleted files leave the live tree and wait in Deleted with stored versions.
-    Captured items have Restore (original path, or restore folder if the root is offline),
-    Download, version history AND a separate Delete forever (permanent vault purge; frees
-    unreferenced chunks; live files protected). Multi-select: Restore selected, Delete selected,
-    Restore All Deleted (restores all recoverable and reports skipped uncaptured), Delete All Deleted.
+    EVERY listed item has real stored content and always offers Restore (original path, or
+    restore folder if the root is offline), Download, version history (when >1) AND a separate
+    Delete forever (permanent vault purge; frees unreferenced chunks; live files protected).
+    Multi-select: Restore selected, Delete selected, Restore All Deleted (restores every
+    listed deleted file, zero skipped), Delete All Deleted.
   - Vault Storage Location & Retention settings: move vault to any drive/partition; optional
     auto-prune for old USB snapshot content - Never / 7 days / 30 days (or Run cleanup now).
     Expired drive versions are released and unreferenced chunks freed, while the searchable
@@ -158,6 +166,13 @@ Engine features (engine.cs, compiled in-memory by Add-Type):
     presets, watched folders, Vault & Retention settings, recent + all activity, engine panel)
     and Clipboard History. Quit engine lives in the sidebar Background Service panel.
   - Single instance: a second launch asks the running engine to open the portal.
+  - Always-on reliability: a single-instance watchdog.ps1 supervisor restarts the hidden
+    engine if it exits unexpectedly and only exits on explicit user quit (portal Quit /
+    bat --stop writes stopped.flag); Startup shortcut + HKCU Run both launch the watchdog
+    at Windows sign-in; the engine self-heals its UI thread, Ctrl+Alt+S hotkey registration
+    (retried every 5s if lost) and portal listener, and logs unhandled exceptions to
+    launcher.log. Index saves use unique temp files + atomic retry so a transient lock
+    never loses an index update.
 
 Source + tests: shadow-core-app/launcher/  (engine.cs, portal.html, payload.ps1.tpl,
   bat_bootstrap.tpl, build_launcher.py, test_launcher.py -> automated end-to-end suite)

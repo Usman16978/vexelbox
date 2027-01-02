@@ -42,6 +42,9 @@ PASSED = 0
 ENGINE_MATCH = "$_.ProcessId -ne $PID -and $_.CommandLine -notlike '*Get-CimInstance*' -and (($_.CommandLine -like '*-File*\\launcher\\engine.ps1*') -or ($_.CommandLine -like '*-File*\\launcher\\VexelShadow.ps1*') -or ($_.CommandLine -like '*-File*VexelShadow_launcher.ps1*'))"
 ENGINE_ENV_PS = "(Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { " + ENGINE_MATCH + " } | Measure-Object).Count"
 KILL_ENGINE_PS = "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { " + ENGINE_MATCH + " } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+WATCHDOG_MATCH = "$_.ProcessId -ne $PID -and $_.CommandLine -notlike '*Get-CimInstance*' -and ($_.CommandLine -like '*-File*\\launcher\\watchdog.ps1*')"
+WATCHDOG_ENV_PS = "(Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { " + WATCHDOG_MATCH + " } | Measure-Object).Count"
+KILL_APP_PS = "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { (" + ENGINE_MATCH + ") -or (" + WATCHDOG_MATCH + ") } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -92,6 +95,26 @@ def wait_engine(expected=1, timeout=25.0):
             return True
         time.sleep(0.4)
     print("  engine_count last =", last, "expected", expected)
+    return False
+
+
+def watchdog_count():
+    try:
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-Command", WATCHDOG_ENV_PS], capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW)
+        return int((r.stdout or "0").strip().splitlines()[-1])
+    except Exception:
+        return -1
+
+
+def wait_watchdog(expected=1, timeout=25.0):
+    t0 = time.time()
+    last = None
+    while time.time() - t0 < timeout:
+        last = watchdog_count()
+        if last == expected:
+            return True
+        time.sleep(0.4)
+    print("  watchdog_count last =", last, "expected", expected)
     return False
 
 
@@ -227,7 +250,8 @@ def stop_via_api(client: Client):
         ok = False
     closed = wait_port(False, 15)
     gone = wait_engine(0, 20)
-    return ok and closed and gone
+    wd_gone = wait_watchdog(0, 15)
+    return ok and closed and gone and wd_gone
 
 
 def login(client: Client, pw="LauncherPass#2026"):
@@ -322,6 +346,45 @@ Write-Output $removed
         return int((r.stdout or "0").strip().splitlines()[-1])
     except Exception:
         return 0
+
+
+def ps_make_fake_recycle(orig_path: Path, data_path: Path, days_old: int = 400) -> str:
+    """Create a synthetic old $I/$R pair in the current user's Recycle Bin for orig_path. Returns 'ip|rp' or ''."""
+    env2 = dict(os.environ)
+    env2["VX_RB_ORIG"] = str(orig_path)
+    env2["VX_RB_DATA"] = str(data_path)
+    env2["VX_RB_DAYS"] = str(days_old)
+    script = r"""
+$orig = [IO.Path]::GetFullPath($env:VX_RB_ORIG)
+$root = [IO.Path]::GetPathRoot($orig)
+$sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$dir = Join-Path (Join-Path $root '$Recycle.Bin') $sid
+[void][IO.Directory]::CreateDirectory($dir)
+$name = '$I' + [Guid]::NewGuid().ToString('N').ToUpper()
+$ip = Join-Path $dir $name
+$rp = Join-Path $dir ('$R' + $name.Substring(2))
+$fi = New-Object IO.FileInfo($env:VX_RB_DATA)
+$pathBytes = [Text.Encoding]::Unicode.GetBytes($orig)
+$ms = New-Object IO.MemoryStream
+$bw = New-Object IO.BinaryWriter($ms)
+$bw.Write([int]2)
+$bw.Write([int]0)
+$bw.Write([long]$fi.Length)
+$when = [DateTime]::UtcNow.AddDays(-[double]$env:VX_RB_DAYS)
+$bw.Write([long]$when.ToFileTimeUtc())
+$bw.Write([int]($orig.Length + 1))
+$bw.Write($pathBytes)
+$bw.Write([uint16]0)
+$bw.Flush()
+[IO.File]::WriteAllBytes($ip, $ms.ToArray())
+[IO.File]::Copy($env:VX_RB_DATA, $rp, $true)
+[IO.File]::SetLastWriteTimeUtc($ip, $when)
+[IO.File]::SetLastWriteTimeUtc($rp, $when)
+Write-Output ($ip + '|' + $rp)
+"""
+    r = subprocess.run(["powershell.exe", "-NoProfile", "-Command", script], env=env2, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120, creationflags=NO_WINDOW)
+    out = (r.stdout or "").strip()
+    return out.splitlines()[-1] if (r.returncode == 0 and "|" in out) else ""
 
 
 def test_recycle_info_parser():
@@ -437,6 +500,7 @@ def main():
     env["VX_RESTORE_DIR"] = str(tmp / "restorebase")
     reg_base = "HKCU:\\Software\\Classes\\VxShadowTest_" + str(os.getpid())
     env["VX_REG_BASE"] = reg_base
+    env["VX_RUN_KEY"] = reg_base + "\\Run"
     fake_profile = tmp / "FakeProfile"
     fake_appdata = tmp / "FakeAppData"
     fake_local = tmp / "FakeLocal"
@@ -490,12 +554,17 @@ def main():
         check("first run downloads VexelShadow.ps1 and starts the engine + portal", wait_port(True, 45), "port 47890")
         check("engine process is running hidden", wait_engine(1, 25))
         check("ps1 payload downloaded into launcher dir", (ldir / "VexelShadow.ps1").is_file() and (ldir / "VexelShadow.ps1").stat().st_size > 80000, (ldir / "VexelShadow.ps1").stat().st_size if (ldir / "VexelShadow.ps1").is_file() else 0)
-        check("install writes engine.cs / engine.ps1 / open.ps1", all((ldir / n).is_file() for n in ("engine.cs", "engine.ps1", "open.ps1")))
+        check("install writes engine.cs / engine.ps1 / open.ps1 / watchdog.ps1", all((ldir / n).is_file() for n in ("engine.cs", "engine.ps1", "open.ps1", "watchdog.ps1")))
+        check("watchdog supervisor + single engine are running (watchdog keeps engine alive)", watchdog_count() == 1 and engine_count() == 1, (watchdog_count(), engine_count()))
         lnk_startup = shortcuts / "VexelShadowCore.lnk"
         lnk_menu = shortcuts / "Programs" / "VexelShadowCore.lnk"
         ok_lnk = lnk_startup.is_file() and lnk_menu.is_file()
-        check("Startup shortcut installed (auto-start with Windows)", ok_lnk and lnk_has(lnk_startup, "engine.ps1") and lnk_has(lnk_startup, "powershell"), (lnk_startup.stat().st_size if lnk_startup.is_file() else 0))
+        check("Startup shortcut installed (auto-start watchdog with Windows)", ok_lnk and lnk_has(lnk_startup, "watchdog.ps1") and lnk_has(lnk_startup, "powershell"), (lnk_startup.stat().st_size if lnk_startup.is_file() else 0))
         check("Start Menu quick-open shortcut installed", ok_lnk and lnk_has(lnk_menu, "open.ps1"), (lnk_menu.stat().st_size if lnk_menu.is_file() else 0))
+        run_out = subprocess.run(["powershell.exe", "-NoProfile", "-Command",
+            "$k=Get-ItemProperty -Path '" + reg_base + "\\Run' -Name 'VexelShadowCore' -ErrorAction SilentlyContinue; if ($k) { Write-Output ('run=' + $k.VexelShadowCore) } else { Write-Output 'run-missing' }"],
+            capture_output=True, text=True, timeout=40, creationflags=NO_WINDOW).stdout
+        check("HKCU Run auto-start entry registered for watchdog.ps1", "watchdog.ps1" in run_out and "powershell" in run_out.lower() and "run-missing" not in run_out, run_out.strip()[:220])
         reg_out = subprocess.run(["powershell.exe", "-NoProfile", "-Command",
             "$k='" + reg_base + "\\vexelshadow'; if (Test-Path $k) { $i=Get-Item $k; Write-Output ('def=' + $i.GetValue('')); Write-Output ('proto=' + ($i.GetValueNames() -contains 'URL Protocol')); Write-Output ('cmd=' + (Get-Item ($k + '\\shell\\open\\command')).GetValue('')) } else { Write-Output 'missing' }"],
             capture_output=True, text=True, timeout=40, creationflags=NO_WINDOW).stdout
@@ -508,8 +577,11 @@ def main():
         code, html, _ = c.get("/")
         txt = html.decode("utf-8", "replace")
         check("portal HTML VexelBox palette + new hotkey hint", code == 200 and "#FFFFFF" in txt and "#141413" in txt and "#E0402A" in txt and "#F0B429" in txt and "#1F7A6B" in txt and "Ctrl + Alt + S" in txt and "Ctrl + Alt + Shift" not in txt, len(txt))
-        check("portal HTML separates Indexed (0 MB) from Pending + default-expanded tree + Not captured honesty",
-              "Indexed (0 MB)" in txt and "it.mode==='pending'" in txt and "it.mode==='indexed'" in txt and "state.collapsed" in txt and "state.expanded" not in txt and "Not captured" in txt and "#F5F0E6" not in txt and "vexelbox.com" not in txt, "")
+        check("portal HTML separates Indexed (0 MB) from Pending + default-expanded tree + every Deleted row offers Restore & Download (no Not captured / skipped excuses)",
+              "Indexed (0 MB)" in txt and "it.mode==='pending'" in txt and "it.mode==='indexed'" in txt and "state.collapsed" in txt and "state.expanded" not in txt
+              and "Not captured" not in txt and "skipped (no stored content)" not in txt and "skipped (never captured" not in txt
+              and "stored content is ready to restore or download" in txt and "Download the stored deleted file" in txt
+              and "#F5F0E6" not in txt and "vexelbox.com" not in txt, "")
         check("portal HTML has Snapshots tab (old vs live compare, delete) + exact-location presets",
               "viewSnapsBtn" in txt and "snapsView" in txt and "Old snapshot" in txt and "Live file now" in txt and "Delete selected" in txt and "snapDeleteSelBtn" in txt and "/api/snapshots/compare" in txt and "/api/snapshots/delete" in txt and "preset-card" in txt and "top_items" in txt and "data-preset-act" in txt, "")
         check("portal HTML Snapshots tab is source-first (source list -> full source history -> compare/delete)",
@@ -533,6 +605,15 @@ def main():
         check("auth file written", (ldir / "auth.txt").is_file())
         code, ov = c.json("/api/overview")
         check("overview after setup", code == 200 and ov["stats"]["sources"] == 0 and ov["stats"]["full_files"] == 0, ov["stats"] if ov else None)
+
+        # ---- .12: watchdog keeps the engine alive (forced engine crash -> automatic restart; explicit stop -> stays stopped) ----
+        subprocess.run(["powershell.exe", "-NoProfile", "-Command", KILL_ENGINE_PS], capture_output=True, timeout=30, creationflags=NO_WINDOW)
+        wd_killed = wait_engine(0, 10)
+        restarted = wait_engine(1, 30) and wait_port(True, 20)
+        check(".12 watchdog automatically restarts the engine after it is force-killed", wd_killed and restarted and watchdog_count() == 1 and not (ldir / "stopped.flag").exists(), (wd_killed, restarted, watchdog_count()))
+        log_wd = (ldir / "launcher.log").read_text(encoding="utf-8", errors="replace")
+        check("watchdog logs the unexpected engine exit + restart", "watchdog: engine process exited unexpectedly" in log_wd and log_wd.count("engine starting") >= 2, log_wd[-260:])
+        check("login after watchdog restart works (fresh engine, persisted vault)", login(c) and c.json("/api/overview")[0] == 200)
 
         code, _, _ = c.post("/api/folders/add", {"path": str(tmp / "does-not-exist")})
         check("folders/add rejects missing folder (400)", code == 400, code)
@@ -752,8 +833,9 @@ def main():
         check("new small text file is lazy-indexed only", ov is not None, "")
         time.sleep(0.05)
         (watch / "docs" / "note.txt").unlink()
-        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 4 and s["indexed_files"] == 1 and s["pending_files"] == 0 and s["versions"] >= 5)(source_by_id(o, sid)), 25, "note deleted rescued")
-        check("deleted text file is rescued from pre-overwrite RAM buffer (no Recycle Bin needed)", ov is not None, "")
+        note_row = wait_file_row(c, sid, "docs/note.txt", lambda r: r.get("deleted") is True and r.get("version_id", 0) > 0 and r.get("mode") == "full" and r.get("versions_count") == 1, 25, "note deleted rescued")
+        ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 4 and s["indexed_files"] == 1 and s["pending_files"] == 0 and s["versions"] >= 6)(source_by_id(o, sid)), 25, "note deleted rescued")
+        check("deleted text file is rescued from pre-overwrite RAM buffer (no Recycle Bin needed) and listed", ov is not None and note_row is not None, "")
         code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
         by = {f["rel_path"]: f for f in json.loads(body)["items"]}
         check("deleted note listed in Deleted filter with a recovered version", by["docs/note.txt"]["deleted"] is True and by["docs/note.txt"]["version_id"] > 0 and by["docs/note.txt"]["mode"] == "full" and by["docs/note.txt"]["versions_count"] == 1, by["docs/note.txt"])
@@ -780,36 +862,35 @@ def main():
         (watch / "docs" / "report.txt").unlink()
         ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 3 and s["full_files"] == 2 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "report deleted again")
         check("report deleted again after restore", ov is not None, "")
-        # ---- photo (1.5 MB, RAM-cached) rescued on delete; huge.bin (9 MB > 8 MB RAM cap, bypassing Recycle Bin) honestly uncaptured ----
-        huge_bytes = os.urandom(9 * 1024 * 1024)
+        # ---- photo (1.5 MB, RAM-cached) rescued on delete; huge.bin (34 MB > 32 MB RAM cap, bypassing Recycle Bin) never listed until captured ----
+        huge_bytes = os.urandom(34 * 1024 * 1024)
         (watch / "pics" / "huge.bin").write_bytes(huge_bytes)
         ov_h = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 4 and s["indexed_files"] == 2 and s["full_files"] == 2 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "huge.bin lazy indexed")
-        check("9 MB file (> 8 MB RAM prior cap) lazy-indexed at 0 MB without Pending", ov_h is not None, "")
+        check("34 MB file (> 32 MB RAM prior cap) lazy-indexed at 0 MB without Pending", ov_h is not None, "")
         time.sleep(1.5)
         time.sleep(0.05)
         (watch / "pics" / "photo.bin").unlink()
         (watch / "pics" / "huge.bin").unlink()
         photo_rescued = False
-        huge_uncaptured = False
+        huge_hidden = False
         t_ph = time.time()
         by = {}
         while time.time() - t_ph < 25:
             code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
             by = {f["rel_path"]: f for f in json.loads(body)["items"]}
             pr = by.get("pics/photo.bin", {})
-            hr = by.get("pics/huge.bin", {})
             photo_rescued = pr.get("deleted") is True and pr.get("version_id", 0) > 0 and pr.get("mode") == "full" and pr.get("versions_count") == 1
-            huge_uncaptured = hr.get("deleted") is True and hr.get("version_id") == 0 and hr.get("versions_count") == 0 and hr.get("mode") == "indexed" and bool(hr.get("error"))
-            if photo_rescued and huge_uncaptured:
+            huge_hidden = "pics/huge.bin" not in by
+            if photo_rescued and huge_hidden:
                 break
             time.sleep(0.4)
         ov = c.json("/api/overview")[1]
         check("deleted 1.5 MB binary rescued from RAM safety buffer (version_id > 0, byte-identical download)",
               photo_rescued and c.get(f"/api/download?version={by['pics/photo.bin']['version_id']}")[1] == photo, by.get("pics/photo.bin"))
-        check("never-captured 9 MB file Shift/permanent-deleted stays version_id=0 with honest reason (never Pending)",
-              huge_uncaptured and source_by_id(ov, sid)["pending_files"] == 0 and source_by_id(ov, sid)["total_files"] == 2 and source_by_id(ov, sid)["indexed_files"] == 0, by.get("pics/huge.bin"))
+        check("never-captured 34 MB file (no RAM cache, not in Recycle Bin) is NOT listed in Deleted (no 0-restored/fake row)",
+              huge_hidden and source_by_id(ov, sid)["pending_files"] == 0 and source_by_id(ov, sid)["total_files"] == 2 and source_by_id(ov, sid)["indexed_files"] == 0, by.get("pics/huge.bin"))
         code, body, _ = c.post("/api/restore-file", {"source": sid, "rel": "pics/huge.bin"})
-        check("restore-file on uncaptured version_id=0 item returns honest 400 (no dead restore)", code == 400 and b"No stored content" in body, (code, body[:160]))
+        check("restore-file on hidden uncaptured item returns 400 (never a dead UI restore)", code == 400 and b"No stored content" in body, (code, body[:160]))
         # cleanup huge.bin RAM-free test bytes reference
         del huge_bytes
 
@@ -833,22 +914,22 @@ def main():
         note_row = [f for f in json.loads(body)["items"] if f["rel_path"] == "docs/note.txt"][0]
         check("restored note live with 1 version", ov is not None and note_row["deleted"] is False and note_row["mode"] == "full" and note_row["versions_count"] == 1, note_row)
 
-        # Restore All Deleted (report + RAM-rescued photo restored; never-captured huge.bin skipped + reported honestly)
+        # Restore All Deleted (report + RAM-rescued photo restored; hidden never-captured huge.bin is not listed and not counted as skipped)
         code, body, _ = c.post("/api/restore-deleted", {"source": sid})
         rd = json.loads(body)
-        check("restore all deleted restores every captured deleted file and reports uncaptured skipped",
-              code == 200 and rd.get("restored") == 2 and rd.get("failed") == 0 and rd.get("skipped") == 1
+        check("restore all deleted restores every listed deleted file with zero skipped",
+              code == 200 and rd.get("restored") == 2 and rd.get("failed") == 0 and rd.get("skipped") == 0
               and (watch / "docs" / "report.txt").read_bytes() == report_v2
               and (watch / "pics" / "photo.bin").read_bytes() == photo
               and not (watch / "pics" / "huge.bin").exists(), rd)
         ov = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 5 and s["full_files"] == 5 and s["pending_files"] == 0)(source_by_id(o, sid)), 20, "restored files live after restore-deleted")
         code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
         fmap_rd = {f["rel_path"]: f for f in json.loads(body)["items"]}
-        check("restore all deleted leaves no duplicate versions and keeps uncaptured entry deletable via Delete forever",
+        check("restore all deleted leaves no duplicate versions and hidden uncaptured entry stays unlisted",
               ov is not None and fmap_rd["docs/report.txt"]["deleted"] is False and fmap_rd["docs/report.txt"]["versions_count"] == 2
               and fmap_rd["pics/photo.bin"]["deleted"] is False and fmap_rd["pics/photo.bin"]["versions_count"] == 1
-              and fmap_rd["pics/huge.bin"]["deleted"] is True and fmap_rd["pics/huge.bin"]["version_id"] == 0,
-              {k: (fmap_rd[k]["deleted"], fmap_rd[k]["versions_count"]) for k in ("docs/report.txt", "pics/photo.bin", "pics/huge.bin")})
+              and "pics/huge.bin" not in fmap_rd,
+              {k: (fmap_rd[k]["deleted"], fmap_rd[k]["versions_count"]) for k in ("docs/report.txt", "pics/photo.bin") if k in fmap_rd})
 
         # restore-many (deleted + live + one uncaptured skipped)
         time.sleep(0.05)
@@ -890,15 +971,15 @@ def main():
         code, _, _ = c.post("/api/restore-file", {"source": sid, "rel": "docs/report.txt"})
         check("permanently deleted entry can no longer be restored (400)", code == 400, code)
 
-        # ---- Real Windows Recycle Bin rescue: 8.5 MB .jpg (> 8 MB RAM prior cap) deleted via Shell Recycle Bin ----
+        # ---- Real Windows Recycle Bin rescue: 33 MB .jpg (> 32 MB RAM prior cap, so RAM cache cannot help) deleted via Shell Recycle Bin ----
         jpg_path = watch / "pics" / "holiday_test.jpg"
-        jpg_bytes = b"\xff\xd8\xff\xe0" + os.urandom(int(8.5 * 1024 * 1024))
+        jpg_bytes = b"\xff\xd8\xff\xe0" + os.urandom(int(33 * 1024 * 1024))
         jpg_path.write_bytes(jpg_bytes)
         ov_j = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 4 and s["indexed_files"] == 1 and s["full_files"] == 3 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "jpg lazy indexed before recycle")
-        check("8.5 MB .jpg (above RAM cap) indexed at 0 MB (0 chunks for it)", ov_j is not None, "")
+        check("33 MB .jpg (above RAM cap) indexed at 0 MB (0 chunks for it)", ov_j is not None, "")
         time.sleep(1.5)
         try:
-            check("sent 8.5 MB test .jpg to Windows Recycle Bin", ps_recycle_file(jpg_path) and not jpg_path.exists())
+            check("sent 33 MB test .jpg to Windows Recycle Bin", ps_recycle_file(jpg_path) and not jpg_path.exists())
             rb_ver = 0
             t_rb = time.time()
             rb_row = {}
@@ -930,6 +1011,49 @@ def main():
         ov_jd = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 3 and s["pending_files"] == 0)(source_by_id(o, sid)), 20, "jpg removed for cleanup")
         c.post("/api/purge", {"source": sid, "rels": "pics/holiday_test.jpg"})
         del jpg_bytes
+
+        # ---- .12: OLD Recycle Bin item rescue (400 days old, no 24h cutoff) + every listed Deleted row downloadable/restorable ----
+        oldbin_path = watch / "pics" / "oldbin.bin"
+        oldbin_bytes = bytes((33 * 1024 * 1024) + 321)  # > 32 MB RAM cap -> RAM safety buffer cannot help
+        oldbin_path.write_bytes(oldbin_bytes)
+        ov_ob = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 4 and s["indexed_files"] == 1 and s["pending_files"] == 0)(source_by_id(o, sid)), 25, "oldbin lazy indexed")
+        check("33 MB zero file indexed at 0 MB without RAM cache", ov_ob is not None, "")
+        fake_pair = ps_make_fake_recycle(oldbin_path, oldbin_path, 400)
+        fake_ip, fake_rp = (fake_pair.split("|") + ["", ""])[:2]
+        try:
+            check("synthetic 400-day-old Recycle Bin $I/$R pair created", bool(fake_ip and fake_rp) and Path(fake_ip).is_file() and Path(fake_rp).is_file(), fake_pair)
+            oldbin_path.unlink()
+            ob_row = {}
+            t_ob = time.time()
+            while time.time() - t_ob < 35:
+                code, body, _ = c.get("/api/files?source=" + urllib.parse.quote(sid))
+                ob_row = {f["rel_path"]: f for f in json.loads(body)["items"]}.get("pics/oldbin.bin", {})
+                if ob_row.get("deleted") is True and ob_row.get("version_id", 0) > 0 and ob_row.get("mode") == "full":
+                    break
+                time.sleep(0.4)
+            check("old (400-day) Recycle Bin item is rescued beyond the old 24h cutoff (deleted=true, version_id>0, full)",
+                  ob_row.get("deleted") is True and ob_row.get("version_id", 0) > 0 and ob_row.get("mode") == "full" and ob_row.get("versions_count") == 1, ob_row)
+            code, dl_ob, _ = c.get(f"/api/download?version={ob_row.get('version_id', 0)}") if ob_row.get("version_id", 0) > 0 else (0, b"", None)
+            check("old Recycle Bin rescued deleted file downloads byte-identical (Download option works for Deleted rows)",
+                  code == 200 and dl_ob == oldbin_bytes, (code, len(dl_ob) if dl_ob else 0))
+            code, body, _ = c.post("/api/restore-file", {"source": sid, "rel": "pics/oldbin.bin"})
+            rf_ob = json.loads(body)
+            check("old Recycle Bin rescued deleted file restores immediately to original path byte-identical",
+                  code == 200 and rf_ob.get("ok") is True and rf_ob.get("original") is True and oldbin_path.is_file() and oldbin_path.stat().st_size == len(oldbin_bytes), rf_ob)
+            del dl_ob
+        finally:
+            for fp in (fake_ip, fake_rp):
+                if fp:
+                    try:
+                        Path(fp).unlink()
+                    except FileNotFoundError:
+                        pass
+            if oldbin_path.is_file():
+                oldbin_path.unlink()
+            del oldbin_bytes
+        ov_ob2 = wait_overview(c, lambda o: (lambda s: s and s["total_files"] == 3 and s["pending_files"] == 0)(source_by_id(o, sid)), 20, "oldbin removed for cleanup")
+        c.post("/api/purge", {"source": sid, "rels": "pics/oldbin.bin"})
+        check("watch folder back to 3 live files after old Recycle Bin rescue test", ov_ob2 is not None, "")
 
         code, _, _ = c.post("/api/logout", {})
         code, _, _ = c.post("/api/logout", {})
@@ -1052,8 +1176,8 @@ def main():
         check("engine stops cleanly after refresh", stop_via_api(c))
 
         # ------------------------------------------------ Phase 2: silent autostart + Ctrl+Alt+S hotkey + persistence + drive flow
-        start_engine_direct(ldir / "engine.ps1", env)
-        check("engine started silently from local install (Startup shortcut path)", wait_engine(1, 30))
+        start_engine_direct(ldir / "watchdog.ps1", env)
+        check("engine started silently from local install (Startup shortcut path -> watchdog)", wait_engine(1, 30) and wait_watchdog(1, 15))
         time.sleep(3.0)
         check("silent start keeps localhost listener up so reloads never fail", wait_port(True, 20))
         c0 = Client()
@@ -1298,11 +1422,14 @@ def main():
         check("deleting last snapshot leaves live file untouched and entry back to Indexed (0 MB) / version 0",
               code == 200 and dj2.get("removed") == 1 and fr2["mode"] == "indexed" and fr2["version_id"] == 0 and fr2["versions_count"] == 0 and (watch / "docs" / "after_restart.txt").read_bytes() == ar_v2,
               {"mode": fr2["mode"], "vid": fr2["version_id"]})
-        # delete snapshot of a deleted file: row stays honest Not captured (deleted, version 0)
+        # delete snapshot of a deleted file: without stored content the entry is no longer listed as a Deleted row
+        # (every row shown under Deleted must be restorable/downloadable immediately; the uncaptured entry stays hidden in the index)
         code, body, _ = c.post("/api/snapshots/delete", {"ids": str(a1_vid)})
         code, nf_body, _ = c.get("/api/files?source=" + urllib.parse.quote(nsid))
-        a1_row = {f["rel_path"]: f for f in json.loads(nf_body)["items"]}["alpha/a1.txt"]
-        check("deleting deleted-file snapshot keeps honest Not captured row (deleted, version_id 0)", code == 200 and a1_row["deleted"] is True and a1_row["version_id"] == 0, {k: a1_row.get(k) for k in ("deleted", "version_id", "mode")})
+        nf_items = {f["rel_path"]: f for f in json.loads(nf_body)["items"]}
+        check("deleting deleted-file snapshot removes the now-uncapturable row from Deleted (no Not captured / 0-restored row)",
+              code == 200 and "alpha/a1.txt" not in nf_items and not any(f.get("deleted") is True and f.get("version_id", 0) == 0 for f in nf_items.values()),
+              nf_items.get("alpha/a1.txt"))
         code, _, _ = c.post("/api/snapshots/delete", {"ids": "999999"})
         check("deleting unknown snapshot id is a clean 400 error", code == 400, code)
         code, _, _ = c.post("/api/snapshots/delete", {"ids": ""})
@@ -1422,8 +1549,8 @@ def main():
         check("test download server stopped (offline mode)", True)
         n_back = backdate_drive_versions(moved_dir / "index.txt")
         check("test setup: backdated drive snapshot timestamps in vault index", n_back >= 3, n_back)
-        start_engine_direct(ldir / "engine.ps1", env)
-        check("engine can start offline after install", wait_engine(1, 30))
+        start_engine_direct(ldir / "watchdog.ps1", env)
+        check("engine can start offline after install (via watchdog)", wait_engine(1, 30) and wait_watchdog(1, 15))
         check("portal listener stays up on silent start (reloads always work)", wait_port(True, 20))
         time.sleep(2.5)
         check("launcher open flag not consumed before launcher is clicked", not (ldir / "open.flag").exists())
@@ -1453,24 +1580,33 @@ def main():
               code == 200 and drm.get("ok") is True and drm.get("dismissed_drive") is True and find_source(ov_drv_rm, type="drive", root_path="X:\\") is None
               and code_df == 404 and all(x.get("source") != "drv:X:" for x in dr_srcs), drm)
         check("stop engine before next phase", stop_via_api(c))
+        time.sleep(3.5)
+        check(".12 explicit stop stays stopped: watchdog exits and does not auto-restart the engine",
+              engine_count() == 0 and watchdog_count() == 0 and not port_open() and (ldir / "stopped.flag").exists(), (engine_count(), watchdog_count(), port_open(), (ldir / "stopped.flag").exists()))
         t0 = time.time()
         rc = run_bat(bat, env)
-        check("bat (offline, engine stopped) starts engine + opens portal", rc == 0 and wait_engine(1, 30) and wait_port(True, 20), f"{time.time() - t0:.1f}s")
+        check("bat (offline, engine stopped) starts engine + opens portal", rc == 0 and wait_engine(1, 30) and wait_watchdog(1, 15) and wait_port(True, 20), f"{time.time() - t0:.1f}s")
+        check(".12 user launch clears stopped.flag and starts watchdog", not (ldir / "stopped.flag").exists() and watchdog_count() == 1)
         c = Client()
         check("login after launcher-started engine", login(c))
         rc = run_bat(bat, env, "--stop")
         check("VexelShadow.bat --stop stops the background engine", rc == 0 and wait_port(False, 15) and wait_engine(0, 20), rc)
+        check("VexelShadow.bat --stop also stops the watchdog supervisor", wait_watchdog(0, 15))
+        time.sleep(3.5)
+        check(".12 --stop stays stopped (watchdog exited, engine not restarted, stopped.flag kept)",
+              engine_count() == 0 and watchdog_count() == 0 and not port_open() and (ldir / "stopped.flag").exists(), (engine_count(), watchdog_count(), port_open()))
 
         # ------------------------------------------------ Phase 4: standalone PowerShell path (ps1 download / paste)
         rc = run_ps1(ps1, env)
         check("VexelShadow.ps1 from PowerShell returns quickly (detaches hidden engine)", rc == 0, rc)
-        check("ps1 launch starts hidden engine AND opens the portal automatically", wait_engine(1, 30) and wait_port(True, 25))
+        check("ps1 launch starts hidden engine AND opens the portal automatically", wait_engine(1, 30) and wait_watchdog(1, 15) and wait_port(True, 25))
+        check("ps1 launch clears stopped.flag left by --stop", not (ldir / "stopped.flag").exists())
         for _ in range(25):
             if not (ldir / "open.flag").exists():
                 break
             time.sleep(0.2)
         check("ps1 launch consumed open.flag", not (ldir / "open.flag").exists())
-        check("ps1 path refreshes engine files + shortcuts", all((ldir / n).is_file() for n in ("engine.cs", "engine.ps1", "open.ps1")) and (shortcuts / "VexelShadowCore.lnk").is_file())
+        check("ps1 path refreshes engine files + shortcuts", all((ldir / n).is_file() for n in ("engine.cs", "engine.ps1", "open.ps1", "watchdog.ps1")) and (shortcuts / "VexelShadowCore.lnk").is_file())
         c = Client()
         code, st = c.json("/api/status")
         check("portal reachable from ps1 launch, locked", code == 200 and st["locked"] is True and st["needs_setup"] is False, st)
@@ -1479,10 +1615,10 @@ def main():
         check("ps1-started engine loaded persisted vault", ov["stats"]["versions"] >= phase2_watch_versions and ov["stats"]["full_files"] >= 2 and ov["stats"]["vault_path"] == str(moved_dir), ov["stats"])
         check("ps1 engine stops cleanly", stop_via_api(c))
         # silent background start (Startup shortcut path) keeps the portal closed; running ps1 again wakes it
-        start_engine_direct(ldir / "engine.ps1", env)
-        check("Startup shortcut style start keeps engine hidden + portal locked on localhost", wait_engine(1, 30) and wait_port(True, 20) and Client().json("/api/status")[1]["locked"] is True)
+        start_engine_direct(ldir / "watchdog.ps1", env)
+        check("Startup shortcut style start keeps engine hidden + portal locked on localhost", wait_engine(1, 30) and wait_watchdog(1, 15) and wait_port(True, 20) and Client().json("/api/status")[1]["locked"] is True)
         rc = run_ps1(ps1, env)
-        check("running VexelShadow.ps1 while engine is hidden wakes the portal", rc == 0 and wait_port(True, 25), rc)
+        check("running VexelShadow.ps1 while engine is hidden wakes the portal (and replaces running watchdog/engine)", rc == 0 and wait_engine(1, 30) and wait_watchdog(1, 20) and wait_port(True, 25), rc)
         c = Client()
         check("login on woken ps1 portal", login(c))
         check("ps1 engine stops cleanly (2)", stop_via_api(c))
@@ -1502,7 +1638,7 @@ def main():
         except Exception:
             pass
         try:
-            subprocess.run(["powershell.exe", "-NoProfile", "-Command", KILL_ENGINE_PS], capture_output=True, timeout=30, creationflags=NO_WINDOW)
+            subprocess.run(["powershell.exe", "-NoProfile", "-Command", KILL_APP_PS], capture_output=True, timeout=30, creationflags=NO_WINDOW)
         except Exception:
             pass
         shutil.rmtree(tmp, ignore_errors=True)

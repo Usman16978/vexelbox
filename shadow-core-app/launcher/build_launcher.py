@@ -64,10 +64,10 @@ def main() -> int:
     payload = payload_tpl.replace("{{ENGINE_CS}}", engine_built)
     if not payload.isascii():
         raise SystemExit("payload must be ASCII-only")
-    # the only line that may be a lone '@ terminator is the C# here-string close (plus the open.ps1 literal)
+    # the only lines that may be lone '@ terminators are the here-string closes: C# engine, open.ps1 and watchdog.ps1
     terminators = [i for i, ln in enumerate(payload.split("\n"), 1) if ln == "'@"]
-    if len(terminators) != 2:
-        raise SystemExit(f"payload should have exactly two '@ terminator lines (C# + open.ps1), found {terminators}")
+    if len(terminators) != 3:
+        raise SystemExit(f"payload should have exactly three '@ terminator lines (C# + open.ps1 + watchdog.ps1), found {terminators}")
 
     ps1_text = crlf(payload)
     bat_text = crlf(bat_tpl)

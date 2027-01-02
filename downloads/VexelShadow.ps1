@@ -3,7 +3,7 @@
 # Run directly (downloaded as VexelShadow.ps1, saved as .ps1, or pasted into PowerShell):
 # writes the local engine files, installs Windows startup + Start Menu shortcuts, then starts the hidden engine.
 $ErrorActionPreference = 'Stop'
-$VxPayloadVer = '2027-01-01.11'
+$VxPayloadVer = '2027-01-01.12'
 $VxSrc = @'
 // VexelShadowCore lightweight launcher engine (self-contained, no .exe download).
 // Compiled in-memory by Windows PowerShell (Add-Type). Windows 10/11 + .NET Framework 4.x, C# 5 compatible.
@@ -129,12 +129,19 @@ public class VxWin : NativeWindow
     [DllImport("user32.dll", SetLastError = true)]
     static extern bool UnregisterDeviceNotification(IntPtr handle);
 
+    public bool TryRegisterHotkey()
+    {
+        if (HotkeyOk) return true;
+        // Short stealth hotkey: Ctrl + Alt + S (VK_S = 0x53), no auto-repeat
+        try { HotkeyOk = RegisterHotKey(this.Handle, HOTKEY_ID, 0x0001 | 0x0002 | 0x4000, 0x53); }
+        catch { HotkeyOk = false; }
+        return HotkeyOk;
+    }
+
     public VxWin()
     {
         CreateHandle(new CreateParams());
-        // Short stealth hotkey: Ctrl + Alt + S (VK_S = 0x53)
-        try { HotkeyOk = RegisterHotKey(this.Handle, HOTKEY_ID, 0x0001 | 0x0002 | 0x4000, 0x53); }
-        catch { HotkeyOk = false; }
+        TryRegisterHotkey();
         try
         {
             byte[] gb = new Guid("{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}").ToByteArray();
@@ -184,7 +191,7 @@ public static class VxLauncher
     public const int PORT = 47890;
     public const string VER = "1.0.0";
 
-    static string baseDir, bootDir, dataDir, pointerFile, chunksDir, indexFile, cfgFile, authFile, logFile, openFlagFile, stopFlagFile;
+    static string baseDir, bootDir, dataDir, pointerFile, chunksDir, indexFile, cfgFile, authFile, logFile, openFlagFile, stopFlagFile, stoppedFlagFile;
     static readonly object stateLock = new object();
     static readonly object logLock = new object();
     static readonly object portalLock = new object();
@@ -223,6 +230,8 @@ public static class VxLauncher
     static Mutex appMutex;
     static VxWin win;
     static System.Windows.Forms.Timer uiTimer;
+    static int uiThreadAlive = 0;
+    static volatile bool portalLoopAlive = false;
 
     // portal state
     static TcpListener portalListener;
@@ -621,12 +630,14 @@ public static class VxLauncher
 
     static void SaveIndexNow()
     {
+        string tmp = indexFile + ".tmp." + Process.GetCurrentProcess().Id.ToString() + "." + DateTime.UtcNow.Ticks.ToString();
         try
         {
-            string tmp = indexFile + ".tmp";
             StringBuilder sb = new StringBuilder(8192);
+            long revAtBuild;
             lock (stateLock)
             {
+                revAtBuild = revision;
                 sb.Append("VXSIDX1\n");
                 sb.Append("NEXTVER\t").Append(nextVersionId).Append('\n');
                 foreach (VxSource s in sources.Values)
@@ -644,14 +655,40 @@ public static class VxLauncher
                     }
                 }
                 foreach (VxChunkInfo c in chunks.Values) sb.Append("C\t").Append(c.Hash).Append('\t').Append(c.Stored).Append('\t').Append(c.Plain).Append('\t').Append(c.Comp).Append('\n');
-                dirty = false;
-                lastSaveAt = NowUnix();
-                File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
             }
-            try { if (File.Exists(indexFile)) File.Replace(tmp, indexFile, null); else File.Move(tmp, indexFile); }
-            catch { try { File.Copy(tmp, indexFile, true); File.Delete(tmp); } catch { } }
+            File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
+            bool placed = false;
+            for (int attempt = 0; attempt < 6 && !placed; attempt++)
+            {
+                try
+                {
+                    if (File.Exists(indexFile)) File.Replace(tmp, indexFile, null); else File.Move(tmp, indexFile);
+                    placed = true;
+                }
+                catch
+                {
+                    try
+                    {
+                        if (File.Exists(indexFile)) File.Copy(tmp, indexFile, true); else File.Move(tmp, indexFile);
+                        placed = true;
+                    }
+                    catch { Thread.Sleep(60); }
+                }
+            }
+            if (!placed) throw new IOException("index file is busy");
+            lock (stateLock)
+            {
+                if (revision == revAtBuild) dirty = false;
+                lastSaveAt = NowUnix();
+            }
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
         }
-        catch (Exception e) { Log("save index: " + e.Message); }
+        catch (Exception e)
+        {
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+            try { lastSaveAt = NowUnix(); } catch { }
+            Log("save index: " + e.Message);
+        }
     }
 
     static double ParseD(string s)
@@ -1050,9 +1087,9 @@ public static class VxLauncher
     static readonly object priorLock = new object();
     static readonly Dictionary<string, VxPrior> priorCache = new Dictionary<string, VxPrior>(StringComparer.OrdinalIgnoreCase);
     static long priorCacheBytes = 0;
-    const long priorCacheBudget = 192L * 1024 * 1024;
-    const long priorCacheMaxText = 16L * 1024 * 1024;
-    const long priorCacheMaxOther = 8L * 1024 * 1024;
+    const long priorCacheBudget = 256L * 1024 * 1024;
+    const long priorCacheMaxText = 32L * 1024 * 1024;
+    const long priorCacheMaxOther = 32L * 1024 * 1024;
     static readonly HashSet<string> TextExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "txt","md","markdown","json","xml","yml","yaml","ini","cfg","conf","csv","tsv",
         "js","mjs","cjs","ts","tsx","jsx","html","htm","css","scss","less","py","cs","java","c","h","cpp","hpp","cc","ino",
@@ -1320,7 +1357,7 @@ public static class VxLauncher
     }
 
     // Attempt RAM safety buffer (when it matches last known mtime), then Recycle Bin ($I v2/v1 + staged copy). Outside stateLock.
-    static void RescueDeletedEntry(string id, string root, string label, string rel, long oldMtime, bool isNewDelete)
+    static void RescueDeletedEntry(string id, string root, string label, string rel, long oldMtime, bool isNewDelete, Dictionary<string, string> recycleMap)
     {
         string key = id + "|" + rel;
         try
@@ -1345,7 +1382,8 @@ public static class VxLauncher
                 }
             }
             string fullAbs = Path.Combine(root, rel.Replace('/', '\\'));
-            string rp = FindRecycleContent(fullAbs);
+            if (recycleMap == null) recycleMap = RecycleContentMap();
+            string rp = FindRecycleContent(fullAbs, recycleMap);
             if (rp != null)
             {
                 long expSz = -1; try { expSz = new FileInfo(rp).Length; } catch { }
@@ -1543,7 +1581,7 @@ public static class VxLauncher
         }
         // Disk reads / RAM decompression / Recycle Bin staging happen OUTSIDE stateLock so the portal stays responsive.
         cacheList.Sort(delegate(ScanAction a, ScanAction b) { return a.Size.CompareTo(b.Size); });
-        int maxCache = Math.Min(cacheList.Count, 600);
+        int maxCache = Math.Min(cacheList.Count, 4000);
         for (int i = 0; i < maxCache; i++)
         {
             if (stopRequested) break;
@@ -1557,8 +1595,10 @@ public static class VxLauncher
             EnqueueTask(id, ch.Rel, "watchdog", null, priorBytes, ch.OldMtime);
             EnsurePriorCached(id, ch.Rel, ch.Abs, ch.Name, ch.Size, ch.OldMtime);
         }
-        foreach (ScanAction d in newDelList) RescueDeletedEntry(id, root, srcLabel, d.Rel, d.OldMtime, true);
-        foreach (ScanAction d in retryDelList) RescueDeletedEntry(id, root, srcLabel, d.Rel, d.OldMtime, false);
+        Dictionary<string, string> recycleMap = null;
+        if (newDelList.Count > 0 || retryDelList.Count > 0) recycleMap = RecycleContentMap();
+        foreach (ScanAction d in newDelList) RescueDeletedEntry(id, root, srcLabel, d.Rel, d.OldMtime, true, recycleMap);
+        foreach (ScanAction d in retryDelList) RescueDeletedEntry(id, root, srcLabel, d.Rel, d.OldMtime, false, recycleMap);
     }
 
     // ---------------------------------------------------------------- task execution
@@ -1652,60 +1692,87 @@ public static class VxLauncher
         return string.IsNullOrEmpty(orig) ? null : orig;
     }
 
-    // Find the content file ($R...) of a recently deleted file inside the Windows Recycle Bin (last 24 hours).
-    static string FindRecycleContent(string originalAbsPath)
+    // Scan the Windows Recycle Bin ($I metadata + matching $R content, ALL ages - no 24h cutoff) on every fixed drive and
+    // map the original full path -> best $R content path. Built once per scan and reused for all deletions in that scan.
+    static Dictionary<string, string> RecycleContentMap()
     {
+        Dictionary<string, string> map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, DateTime> bestAt = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            string pathFull = Path.GetFullPath(originalAbsPath);
-            string root = Path.GetPathRoot(pathFull);
-            if (string.IsNullOrEmpty(root)) return null;
-            string rb = Path.Combine(root, "$Recycle.Bin");
-            if (!Directory.Exists(rb)) return null;
-            DateTime minTime = DateTime.UtcNow.AddHours(-24);
-            string best = null;
-            DateTime bestTime = DateTime.MinValue;
-            string[] sidDirs;
-            try { sidDirs = Directory.GetDirectories(rb); } catch { return null; }
-            foreach (string sidDir in sidDirs)
+            List<string> roots = new List<string>();
+            try
             {
-                string[] infos;
-                try { infos = Directory.GetFiles(sidDir, "$I*"); } catch { continue; }
-                foreach (string info in infos)
+                foreach (DriveInfo d in DriveInfo.GetDrives())
                 {
                     try
                     {
-                        FileInfo fi = new FileInfo(info);
-                        if (fi.LastWriteTimeUtc < minTime) continue;
-                        long flen = fi.Length;
-                        if (flen < 28 || flen > 1048576) continue;
-                        byte[] data = new byte[(int)flen];
-                        int read = 0;
-                        using (FileStream fs = new FileStream(info, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                        {
-                            int n;
-                            while (read < data.Length && (n = fs.Read(data, read, data.Length - read)) > 0) read += n;
-                        }
-                        long origSize; DateTime delTime;
-                        string orig = ParseRecycleInfo(data, read, out origSize, out delTime);
-                        if (orig == null) continue;
-                        if (delTime < minTime && fi.LastWriteTimeUtc < minTime) continue;
-                        string normOrig;
-                        try { normOrig = Path.GetFullPath(orig); } catch { normOrig = orig; }
-                        if (!normOrig.Equals(pathFull, StringComparison.OrdinalIgnoreCase)) continue;
-                        int star = info.LastIndexOf("$I", StringComparison.Ordinal);
-                        if (star < 0) continue;
-                        string content = Path.Combine(sidDir, "$R" + info.Substring(star + 2));
-                        FileInfo cfi = new FileInfo(content);
-                        if (!cfi.Exists) continue;
-                        if (origSize >= 0 && cfi.Length != origSize) continue;
-                        DateTime dt = delTime != DateTime.MinValue ? delTime : fi.LastWriteTimeUtc;
-                        if (best == null || dt > bestTime) { best = content; bestTime = dt; }
+                        if (!d.IsReady) continue;
+                        if (d.DriveType != DriveType.Fixed) continue;
+                        roots.Add(d.RootDirectory.FullName);
                     }
                     catch { }
                 }
             }
-            return best;
+            catch { }
+            foreach (string root in roots)
+            {
+                string rb = Path.Combine(root, "$Recycle.Bin");
+                string[] sidDirs;
+                try { if (!Directory.Exists(rb)) continue; sidDirs = Directory.GetDirectories(rb); } catch { continue; }
+                foreach (string sidDir in sidDirs)
+                {
+                    string[] infos;
+                    try { infos = Directory.GetFiles(sidDir, "$I*"); } catch { continue; }
+                    foreach (string info in infos)
+                    {
+                        try
+                        {
+                            FileInfo fi = new FileInfo(info);
+                            long flen = fi.Length;
+                            if (flen < 28 || flen > 1048576) continue;
+                            byte[] data = new byte[(int)flen];
+                            int read = 0;
+                            using (FileStream fs = new FileStream(info, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                            {
+                                int n;
+                                while (read < data.Length && (n = fs.Read(data, read, data.Length - read)) > 0) read += n;
+                            }
+                            long origSize; DateTime delTime;
+                            string orig = ParseRecycleInfo(data, read, out origSize, out delTime);
+                            if (orig == null) continue;
+                            string normOrig;
+                            try { normOrig = Path.GetFullPath(orig); } catch { normOrig = orig; }
+                            int star = info.LastIndexOf("$I", StringComparison.Ordinal);
+                            if (star < 0) continue;
+                            string content = Path.Combine(sidDir, "$R" + info.Substring(star + 2));
+                            FileInfo cfi = new FileInfo(content);
+                            if (!cfi.Exists) continue;
+                            if (origSize >= 0 && cfi.Length != origSize) continue;
+                            DateTime dt = delTime != DateTime.MinValue ? delTime : fi.LastWriteTimeUtc;
+                            DateTime prev;
+                            if (bestAt.TryGetValue(normOrig, out prev) && prev >= dt) continue;
+                            bestAt[normOrig] = dt;
+                            map[normOrig] = content;
+                        }
+                        catch { }
+                    }
+                }
+            }
+        }
+        catch { }
+        return map;
+    }
+
+    static string FindRecycleContent(string originalAbsPath, Dictionary<string, string> map)
+    {
+        try
+        {
+            string pathFull = Path.GetFullPath(originalAbsPath);
+            if (map == null) map = RecycleContentMap();
+            string hit;
+            if (map.TryGetValue(pathFull, out hit) && File.Exists(hit)) return hit;
+            return null;
         }
         catch { return null; }
     }
@@ -2135,6 +2202,17 @@ public static class VxLauncher
         return sb.ToString();
     }
 
+    // A deleted entry is listed (and restorable/downloadable) ONLY when its stored snapshot content is really in the vault.
+    // Deleted entries without stored content stay hidden in the index (and keep retrying Recycle Bin / RAM rescue in the background).
+    static bool IsRecoverableDeletedLocked(VxEntry e)
+    {
+        if (e == null || !e.Deleted || e.IsDir) return false;
+        VxVersion v;
+        if (e.VersionId <= 0 || !versionsById.TryGetValue(e.VersionId, out v)) return false;
+        foreach (VxChunkRef cr in v.Chunks) if (!chunks.ContainsKey(cr.Hash)) return false;
+        return true;
+    }
+
     static string BuildFilesJson(string sourceId)
     {
         lock (stateLock)
@@ -2143,7 +2221,12 @@ public static class VxLauncher
             if (!sources.TryGetValue(sourceId, out s)) return null;
             Dictionary<string, int> vcount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (VxVersion v in s.Versions) { int c; vcount.TryGetValue(v.RelPath, out c); vcount[v.RelPath] = c + 1; }
-            List<VxEntry> list = new List<VxEntry>(s.Entries.Values);
+            List<VxEntry> list = new List<VxEntry>();
+            foreach (VxEntry en in s.Entries.Values)
+            {
+                if (en.Deleted && !IsRecoverableDeletedLocked(en)) continue;
+                list.Add(en);
+            }
             list.Sort(delegate(VxEntry a, VxEntry b) { return string.Compare(a.RelPath, b.RelPath, StringComparison.OrdinalIgnoreCase); });
             StringBuilder sb = new StringBuilder(16384);
             sb.Append("{\"source_id\":").Append(JStr(s.Id)).Append(",\"items\":[");
@@ -2616,8 +2699,7 @@ public static class VxLauncher
                 else
                 {
                     e.VersionId = 0; e.Hash = "";
-                    if (!e.Deleted) e.Mode = "indexed";
-                    else e.Mode = "pending";
+                    e.Mode = "indexed";
                 }
             }
             int before = chunks.Count;
@@ -3812,8 +3894,8 @@ public static class VxLauncher
             if (!sources.TryGetValue(sourceId, out s)) return null;
             foreach (VxEntry e in s.Entries.Values)
             {
-                if (e.IsDir || !e.Deleted) continue;
-                if (e.VersionId > 0) rels.Add(e.RelPath); else skipped++;
+                if (!IsRecoverableDeletedLocked(e)) continue;
+                rels.Add(e.RelPath);
             }
         }
         int restored = 0, failed = 0, fallback = 0;
@@ -3882,26 +3964,40 @@ public static class VxLauncher
     {
         lock (portalLock)
         {
-            if (portalListener != null) { portalLastActivity = DateTime.UtcNow; return true; }
-            try
+            if (portalListener != null)
             {
-                TcpListener l = new TcpListener(IPAddress.Loopback, PORT);
-                l.Start(32);
-                portalListener = l;
-                portalLastActivity = DateTime.UtcNow;
-                Thread th = new Thread(PortalAcceptLoop);
-                th.IsBackground = true; th.Name = "vx-portal"; th.Start();
-                AddEvent("portal", "Recovery Portal opened on http://127.0.0.1:" + PORT);
-                return true;
+                if (portalLoopAlive) { portalLastActivity = DateTime.UtcNow; return true; }
+                try { portalListener.Stop(); } catch { }
+                portalListener = null;
+                portalLoopAlive = false;
             }
-            catch (Exception e) { Log("portal bind failed: " + e.Message); portalListener = null; return false; }
+            TcpListener l = null;
+            for (int attempt = 0; attempt < 2 && l == null; attempt++)
+            {
+                try
+                {
+                    TcpListener cand = new TcpListener(IPAddress.Loopback, PORT);
+                    if (attempt > 0) cand.Server.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+                    cand.Start(64);
+                    l = cand;
+                }
+                catch (Exception e) { if (attempt > 0) Log("portal bind failed: " + e.Message); }
+            }
+            if (l == null) { portalListener = null; portalLoopAlive = false; return false; }
+            portalListener = l;
+            portalLoopAlive = true;
+            portalLastActivity = DateTime.UtcNow;
+            Thread th = new Thread(PortalAcceptLoop);
+            th.IsBackground = true; th.Name = "vx-portal"; th.Start(l);
+            AddEvent("portal", "Recovery Portal opened on http://127.0.0.1:" + PORT);
+            return true;
         }
     }
 
     static void StopPortal(string why)
     {
         TcpListener l;
-        lock (portalLock) { l = portalListener; portalListener = null; sessions.Clear(); }
+        lock (portalLock) { l = portalListener; portalListener = null; portalLoopAlive = false; sessions.Clear(); }
         if (l != null)
         {
             try { l.Stop(); } catch { }
@@ -3909,24 +4005,38 @@ public static class VxLauncher
         }
     }
 
-    static void PortalAcceptLoop()
+    static void PortalAcceptLoop(object state)
     {
-        while (true)
+        TcpListener mine = state as TcpListener;
+        if (mine == null) return;
+        try
         {
-            TcpListener l;
-            lock (portalLock) { l = portalListener; }
-            if (l == null) break;
-            try
+            while (mine != null)
             {
-                if (!l.Pending()) { Thread.Sleep(25); continue; }
-                TcpClient c = l.AcceptTcpClient();
-                portalLastActivity = DateTime.UtcNow;
-                try { HandleClient(c); } catch (Exception e) { Log("portal request: " + e.Message); }
-                try { c.Close(); } catch { }
+                TcpListener l;
+                lock (portalLock) { l = portalListener; }
+                if (l == null || !object.ReferenceEquals(l, mine)) break;
+                try
+                {
+                    if (!l.Pending()) { Thread.Sleep(20); continue; }
+                    TcpClient c = l.AcceptTcpClient();
+                    portalLastActivity = DateTime.UtcNow;
+                    // Each request runs on its own thread so a slow restore/download can never stall the accept loop.
+                    Thread worker = new Thread(delegate()
+                    {
+                        try { HandleClient(c); } catch (Exception e) { Log("portal request: " + e.Message); }
+                        finally { try { c.Close(); } catch { } }
+                    });
+                    worker.IsBackground = true; worker.Name = "vx-http"; worker.Start();
+                }
+                catch (SocketException) { bool same; lock (portalLock) { same = object.ReferenceEquals(portalListener, mine); } if (!same) break; Thread.Sleep(50); }
+                catch (InvalidOperationException) { break; }
+                catch (Exception e) { Log("portal loop: " + e.Message); Thread.Sleep(80); }
             }
-            catch (SocketException) { bool same; lock (portalLock) { same = (portalListener == l); } if (!same) break; Thread.Sleep(50); }
-            catch (InvalidOperationException) { break; }
-            catch (Exception e) { Log("portal loop: " + e.Message); Thread.Sleep(80); }
+        }
+        finally
+        {
+            lock (portalLock) { if (object.ReferenceEquals(portalListener, mine)) portalLoopAlive = false; }
         }
     }
 
@@ -4534,7 +4644,15 @@ public static class VxLauncher
                 {
                     string rel = raw.Trim(); if (rel.Length == 0) continue;
                     bool hasVer = false;
-                    lock (stateLock) { VxEntry ce; if (chk.Entries.TryGetValue(rel, out ce) && !ce.IsDir && ce.VersionId > 0) hasVer = true; }
+                    lock (stateLock)
+                    {
+                        VxEntry ce;
+                        if (chk.Entries.TryGetValue(rel, out ce) && !ce.IsDir)
+                        {
+                            if (ce.Deleted) hasVer = IsRecoverableDeletedLocked(ce);
+                            else { VxVersion cv; hasVer = ce.VersionId > 0 && versionsById.TryGetValue(ce.VersionId, out cv); }
+                        }
+                    }
                     if (!hasVer) { rSkip++; continue; }
                     string rpath, err; bool orig; long bytes;
                     if (RestoreOneFileCore(sid, rel, out rpath, out orig, out bytes, out err)) { rOk++; rBytes += bytes; if (!orig) rFallback++; }
@@ -4589,6 +4707,7 @@ public static class VxLauncher
             }
             if (method == "POST" && path == "/api/stop")
             {
+                try { File.WriteAllText(stoppedFlagFile, "stop"); } catch { }
                 SendJson(ns, 200, "{\"ok\":true}", null);
                 AddEvent("engine", "Stop requested from Recovery Portal");
                 stopRequested = true;
@@ -4620,6 +4739,7 @@ public static class VxLauncher
 
     static void StartUiThread()
     {
+        if (Interlocked.CompareExchange(ref uiThreadAlive, 1, 0) != 0) return;
         Thread t = new Thread(delegate()
         {
             try
@@ -4632,6 +4752,12 @@ public static class VxLauncher
                 Application.Run();
             }
             catch (Exception ex) { Log("ui thread: " + ex.Message); }
+            finally
+            {
+                try { if (uiTimer != null) { uiTimer.Stop(); uiTimer.Dispose(); uiTimer = null; } } catch { }
+                try { if (win != null) { win.DisposeWin(); win = null; } } catch { }
+                Interlocked.Exchange(ref uiThreadAlive, 0);
+            }
         });
         t.IsBackground = true;
         t.SetApartmentState(ApartmentState.STA);
@@ -4666,6 +4792,15 @@ public static class VxLauncher
         logFile = Path.Combine(bootDir, "launcher.log");
         openFlagFile = Path.Combine(bootDir, "open.flag");
         stopFlagFile = Path.Combine(bootDir, "stop.flag");
+        stoppedFlagFile = Path.Combine(bootDir, "stopped.flag");
+        try
+        {
+            AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs ue)
+            {
+                try { Log("unhandled exception: " + (ue.ExceptionObject != null ? ue.ExceptionObject.ToString() : "unknown")); } catch { }
+            };
+        }
+        catch { }
         clipsDir = Path.Combine(dataDir, "clips");
         clipsFile = Path.Combine(dataDir, "clips.txt");
         eventsFile = Path.Combine(dataDir, "events.txt");
@@ -4697,6 +4832,8 @@ public static class VxLauncher
             return;
         }
 
+        // A fresh engine start is always a user/startup launch: clear any stale "user quit" marker so the watchdog keeps it alive.
+        try { if (File.Exists(stoppedFlagFile)) File.Delete(stoppedFlagFile); } catch { }
         Log("VexelShadowCore launcher engine starting (data=" + dataDir + ")");
         LoadConfig();
         LoadIndex();
@@ -4710,7 +4847,7 @@ public static class VxLauncher
 
         StartUiThread();
         StartClipboardThread();
-        Thread.Sleep(250);
+        for (int wi = 0; wi < 20 && win == null; wi++) Thread.Sleep(100);
         bool hk = false, dev = false;
         try { if (win != null) { hk = win.HotkeyOk; dev = win.DeviceOk; } } catch { }
         if (!hk) AddEvent("hotkey", "Ctrl+Alt+S could not be registered (another app may own it) - run VexelShadow.bat again or open VexelShadowCore from the Start Menu");
@@ -4724,14 +4861,50 @@ public static class VxLauncher
             OpenPortal();
         }
         nextPruneAt = 0;
-        PollFolders();
+        try { PollFolders(); } catch (Exception pex) { Log("startup poll: " + pex.Message); }
 
         double nextDrivePoll = 0, nextFolderPoll = NowUnix() + (folderPollMs / 1000.0), nextStatusAt = 0, folderEventDue = 0;
+        double nextUiCheck = 0, nextHotkeyCheck = 0, nextPortalCheck = 0;
         while (!stopRequested)
         {
             try
             {
                 double now = NowUnix();
+                // Self-healing health checks: UI thread / hotkey, portal listener and stop marker never stay dead silently.
+                if (now >= nextUiCheck)
+                {
+                    nextUiCheck = now + 1.0;
+                    if (Interlocked.CompareExchange(ref uiThreadAlive, 0, 0) == 0)
+                    {
+                        Log("ui thread not running -> restarting");
+                        StartUiThread();
+                    }
+                    try
+                    {
+                        if (win != null && !win.HotkeyOk && now >= nextHotkeyCheck)
+                        {
+                            nextHotkeyCheck = now + 5.0;
+                            if (win.TryRegisterHotkey()) { Log("hotkey re-registered"); AddEvent("hotkey", "Ctrl+Alt+S registered"); }
+                        }
+                    }
+                    catch { }
+                    if (File.Exists(openFlagFile) && Interlocked.CompareExchange(ref uiThreadAlive, 0, 0) == 0)
+                    {
+                        try { File.Delete(openFlagFile); } catch { }
+                        OpenPortal();
+                    }
+                    if (File.Exists(stopFlagFile))
+                    {
+                        try { File.Delete(stopFlagFile); } catch { }
+                        stopRequested = true;
+                        break;
+                    }
+                    if (!portalLoopAlive && now >= nextPortalCheck)
+                    {
+                        nextPortalCheck = now + 2.0;
+                        if (EnsurePortalListening()) Log("portal listener re-bound on port " + PORT);
+                    }
+                }
                 if (Interlocked.CompareExchange(ref deviceEvent, 0, 0) != 0) { SyncDrives(); nextDrivePoll = now + 2.0; }
                 if (now >= nextDrivePoll) { SyncDrives(); nextDrivePoll = now + 2.0; }
                 if (Interlocked.CompareExchange(ref folderEventPending, 0, 1) == 1) folderEventDue = now + 0.3;
@@ -4761,6 +4934,8 @@ public static class VxLauncher
         }
 
         Log("engine stopping");
+        // Explicit user/system stop: write the marker the watchdog checks, so it exits instead of restarting the engine.
+        try { File.WriteAllText(stoppedFlagFile, "stop"); } catch { }
         DisposeFolderWatchers();
         StopPortal("shutdown");
         SaveIndexNow();
@@ -5926,12 +6101,7 @@ function fileRowHtml(it,depth,trailing,flat){
     var dc=(state.dirCounts&&typeof state.dirCounts[it.rel_path]==='number')?state.dirCounts[it.rel_path]:0;
     badge='<span class=""chip gray"" title=""Live files inside this folder and all its subfolders"">'+ic('folder')+dc.toLocaleString()+' file'+(dc===1?'':'s')+'</span>';
   }else if(isDel){
-    if(it.version_id>0){
-      badge='<span class=""chip red"" title=""Deleted from disk - content is stored in the vault""><i class=""dot""></i>Deleted</span>';
-    }else{
-      var ncTip=(it.error&&it.error.indexOf('0 MB lazy index')!==0)?it.error:'This file was never snapshotted (0 MB lazy index) and its content has not been found in the Recycle Bin or RAM safety buffer yet. The engine auto-retries the Recycle Bin every 20 seconds for 24 hours.';
-      badge='<span class=""chip gray"" title=""'+esc(ncTip)+'"">Not captured</span>';
-    }
+    badge='<span class=""chip red"" title=""Deleted from disk - stored content is ready to restore or download""><i class=""dot""></i>Deleted</span>';
   }else if(it.mode==='full'){
     badge='<span class=""chip green"">'+ic('shield')+'Full Shadow</span>';
   }else if(it.mode==='indexed'){
@@ -5943,8 +6113,8 @@ function fileRowHtml(it,depth,trailing,flat){
   var actions='';
   if(!isDir){
     if(isDel){
-      if(it.version_id>0)actions+='<button class=""pill-btn green"" data-restore=""1"" data-source=""'+esc(state.sourceId)+'"" data-rel=""'+esc(it.rel_path)+'"">'+ic('restore')+'Restore</button>';
-      if(it.version_id>0)actions+='<a class=""pill-btn"" href=""/api/download?version='+it.version_id+'"">'+ic('download')+'Download</a>';
+      actions+='<button class=""pill-btn green"" data-restore=""1"" data-source=""'+esc(state.sourceId)+'"" data-rel=""'+esc(it.rel_path)+'"">'+ic('restore')+'Restore</button>';
+      actions+='<a class=""pill-btn"" href=""/api/download?version='+it.version_id+'"" title=""Download the stored deleted file"">'+ic('download')+'Download</a>';
       if(Number(it.versions_count||0)>=1)actions+='<button class=""pill-btn blue"" data-versions=""1"" data-source=""'+esc(state.sourceId)+'"" data-rel=""'+esc(it.rel_path)+'"">'+ic('history')+'v'+Number(it.versions_count||0)+'</button>';
       actions+='<button class=""pill-btn red"" data-purge=""1"" data-source=""'+esc(state.sourceId)+'"" data-rel=""'+esc(it.rel_path)+'"" title=""Permanently delete this entry from the vault (cannot be undone)"">'+ic('trash')+'Delete forever</button>';
     }else{
@@ -5983,7 +6153,7 @@ function allFolderPaths(){
 function renderTree(){
   var wrap=$('treeWrap'),items=state.files||[];
   var q=state.query.trim().toLowerCase(),f=state.filter;
-  var delCount=0,restorableDel=0,fullCount=0,idxCount=0,pendCount=0;
+  var delCount=0,fullCount=0,idxCount=0,pendCount=0;
   var dirCounts={};
   items.forEach(function(it){
     if(it.is_dir){
@@ -5993,7 +6163,7 @@ function renderTree(){
       }
       return;
     }
-    if(it.deleted){delCount++;if(Number(it.version_id||0)>0)restorableDel++;return;}
+    if(it.deleted){delCount++;return;}
     if(it.mode==='full')fullCount++;else if(it.mode==='indexed')idxCount++;else if(it.mode==='pending')pendCount++;
     var p=String(it.rel_path||'').split('/'),acc='';
     for(var i=0;i<p.length-1;i++){acc=acc?acc+'/'+p[i]:p[i];dirCounts[acc]=(dirCounts[acc]||0)+1;}
@@ -6005,8 +6175,8 @@ function renderTree(){
   $('tabDeleted').innerHTML=ic('trash','xs')+'Deleted'+(delCount>0?' ('+delCount+')':'');
   $('restoreBtn').style.display=(f==='deleted')?'none':'';
   $('restoreDeletedBtn').style.display=(f==='deleted')?'':'none';
-  $('restoreDeletedBtn').disabled=(restorableDel===0);
-  $('restoreDeletedBtn').title=restorableDel+' deleted file(s) have stored content ready to restore'+(delCount>restorableDel?'; '+(delCount-restorableDel)+' have no stored content and will be skipped':'');
+  $('restoreDeletedBtn').disabled=(delCount===0);
+  $('restoreDeletedBtn').title=delCount+' deleted file'+(delCount===1?'':'s')+' ready to restore from stored vault content';
   $('purgeDeletedBtn').style.display=(f==='deleted')?'':'none';
   $('purgeDeletedBtn').disabled=(delCount===0);
   $('expandAllBtn').style.display=(f==='all'&&!q)?'':'none';
@@ -6024,9 +6194,6 @@ function renderTree(){
       wrap.innerHTML='<div class=""empty"">'+ic(f==='deleted'?'trash':'search')+esc(emptyMsg)+'</div>';updateFileBulk();return;
     }
     var banner='';
-    if(f==='deleted'&&delCount>restorableDel){
-      banner='<div class=""note"" style=""padding:9px 12px;border-bottom:1px solid var(--line);background:#FFFDF7;color:var(--ink2);font-size:11.5px""><b>Why do some rows say ""Not captured""?</b> Those files were 0 MB lazy-indexed when deleted and no content was found in the Recycle Bin or RAM safety buffer yet. The engine keeps checking the Recycle Bin automatically every 20s (for items deleted in the last 24 hours). Never-snapshotted files removed with Shift+Delete (or after emptying the Recycle Bin) that were too large for the RAM buffer cannot be brought back - only <b>Delete forever</b> applies to them.</div>';
-    }
     var shown=list.slice(0,800);
     state.visibleFiles=shown.map(function(x){return x.rel_path;});
     rowsHtml=shown.map(function(it){var picked=state.selectedFiles.has(it.rel_path);return '<tr'+(picked?' class=""picked""':'')+'>'+fileRowHtml(it,0,'',true)+'</tr>';}).join('');
@@ -6092,8 +6259,7 @@ $('restoreSelBtn').onclick=function(){
     var msg='Restored '+r.restored+' of '+rels.length+' selected file(s) ('+fmtBytes(r.restored_bytes)+')';
     if(r.fallback)msg+=' - '+r.fallback+' went to the restore folder (original root offline)';
     if(r.failed)msg+=' - '+r.failed+' failed';
-    if(r.skipped)msg+=' - '+r.skipped+' skipped (no stored content)';
-    $('restoreNote').textContent=msg;toast('Restored '+r.restored+' selected file(s)'+(r.skipped?' ('+r.skipped+' skipped)':''));
+    $('restoreNote').textContent=msg;toast('Restored '+r.restored+' selected file(s)');
     state.selectedFiles.clear();
     refreshAll(true);
   }).catch(function(e){toast('Restore selected failed: '+e.message,true);}).then(function(){btn.innerHTML=old;updateFileBulk();});
@@ -6131,13 +6297,13 @@ function restoreFile(source,rel){
 }
 $('restoreDeletedBtn').onclick=function(){
   if(!state.sourceId)return;
-  if(!confirm('Restore every deleted file that has stored content in this source? (Uncaptured 0 MB items are skipped safely.)'))return;
+  var n=(state.files||[]).filter(function(it){return !it.is_dir&&it.deleted===true;}).length;
+  if(!confirm('Restore all '+n+' deleted file'+(n===1?'':'s')+' in this source to their original paths?'))return;
   post('/api/restore-deleted',{source:state.sourceId}).then(function(r){
     var msg='Restored '+r.restored+' deleted file(s) ('+fmtBytes(r.restored_bytes)+')';
     if(r.fallback)msg+=' - '+r.fallback+' went to the restore folder (original root offline)';
     if(r.failed)msg+=' - '+r.failed+' failed';
-    if(r.skipped)msg+=' - '+r.skipped+' skipped (never captured, not in Recycle Bin/RAM)';
-    $('restoreNote').textContent=msg;toast('Restored '+r.restored+' deleted file(s)'+(r.skipped?' ('+r.skipped+' skipped)':''));
+    $('restoreNote').textContent=msg;toast('Restored '+r.restored+' deleted file(s)');
     refreshAll(true);
   }).catch(function(e){$('restoreNote').textContent='Restore deleted failed: '+e.message;toast(e.message,true);});
 };
@@ -6776,9 +6942,13 @@ Start-Sleep -Milliseconds 1300
 if (Test-Path $flag) {
     try {
         try {
+            $vxStopped = Join-Path $vxDir 'stopped.flag'
+            if (Test-Path -LiteralPath $vxStopped) { Remove-Item -LiteralPath $vxStopped -Force -ErrorAction SilentlyContinue }
+            $vxLaunch = Join-Path $vxDir 'watchdog.ps1'
+            if (-not (Test-Path -LiteralPath $vxLaunch)) { $vxLaunch = Join-Path $vxDir 'engine.ps1' }
             $vxPsi = New-Object System.Diagnostics.ProcessStartInfo
             $vxPsi.FileName = 'powershell.exe'
-            $vxPsi.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -File "' + (Join-Path $vxDir 'engine.ps1') + '"'
+            $vxPsi.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -File "' + $vxLaunch + '"'
             $vxPsi.UseShellExecute = $false
             $vxPsi.CreateNoWindow = $true
             $vxPsi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
@@ -6789,6 +6959,54 @@ if (Test-Path $flag) {
 }
 '@
     [IO.File]::WriteAllText($vxOpen, $vxOpenCode, $vxUtf8)
+
+    # Watchdog supervisor: single instance; keeps the hidden engine running until the user explicitly quits
+    # (portal Quit / VexelShadow.bat --stop). It clears a stale "user quit" marker on launch, and exits by itself
+    # when stopped.flag exists, so a normal restart of Windows starts everything fresh automatically.
+    $vxWatch = Join-Path $VxDir 'watchdog.ps1'
+    $vxWatchCode = @'
+$ErrorActionPreference = 'SilentlyContinue'
+$vxDir = $PSScriptRoot
+if (-not $vxDir) { $vxDir = Split-Path -Parent $MyInvocation.MyCommand.Path }
+$vxLog = Join-Path $vxDir 'launcher.log'
+function Write-VxWLog([string]$m) { try { [IO.File]::AppendAllText($vxLog, ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $m + [Environment]::NewLine)) } catch { } }
+$vxMutex = New-Object System.Threading.Mutex($false, 'Local\VexelShadowCore_Watchdog_v1')
+$vxOwned = $false
+try { $vxOwned = $vxMutex.WaitOne(3000) } catch [System.Threading.AbandonedMutexException] { $vxOwned = $true } catch { $vxOwned = $true }
+if (-not $vxOwned) { try { $vxMutex.Dispose() } catch { }; exit 0 }
+$vxStopped = Join-Path $vxDir 'stopped.flag'
+try { if (Test-Path -LiteralPath $vxStopped) { Remove-Item -LiteralPath $vxStopped -Force -ErrorAction SilentlyContinue } } catch { }
+$vxBoot = Join-Path $vxDir 'engine.ps1'
+$vxPs = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+if (-not (Test-Path -LiteralPath $vxPs)) { $vxPs = 'powershell.exe' }
+try {
+    while ($true) {
+        if (Test-Path -LiteralPath $vxStopped) { break }
+        $vxStart = Get-Date
+        try {
+            $vxPsi = New-Object System.Diagnostics.ProcessStartInfo
+            $vxPsi.FileName = $vxPs
+            $vxPsi.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -File "' + $vxBoot + '"'
+            $vxPsi.UseShellExecute = $false
+            $vxPsi.CreateNoWindow = $true
+            $vxPsi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+            $vxPsi.WorkingDirectory = $vxDir
+            [void]$vxPsi.EnvironmentVariables.Remove('VX_NO_BROWSER')
+            $vxProc = [System.Diagnostics.Process]::Start($vxPsi)
+            if ($vxProc) { $vxProc.WaitForExit() }
+        } catch { }
+        if (Test-Path -LiteralPath $vxStopped) { break }
+        $vxSecs = [int]((Get-Date) - $vxStart).TotalSeconds
+        Write-VxWLog ('watchdog: engine process exited unexpectedly after ' + $vxSecs + 's - restarting')
+        Start-Sleep -Seconds 2
+    }
+    Write-VxWLog 'watchdog: user stop requested - watchdog exiting'
+} finally {
+    try { $vxMutex.ReleaseMutex() } catch { }
+    try { $vxMutex.Dispose() } catch { }
+}
+'@
+    [IO.File]::WriteAllText($vxWatch, $vxWatchCode, $vxUtf8)
 
     $vxPs = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     if (-not (Test-Path $vxPs)) { $vxPs = 'powershell.exe' }
@@ -6804,10 +7022,10 @@ if (Test-Path $flag) {
                 [void][IO.Directory]::CreateDirectory($vxStartupDir)
                 $sc1 = $vxShell.CreateShortcut((Join-Path $vxStartupDir 'VexelShadowCore.lnk'))
                 $sc1.TargetPath = $vxPs
-                $sc1.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $vxBoot + '"'
+                $sc1.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $vxWatch + '"'
                 $sc1.WorkingDirectory = $VxDir
                 $sc1.WindowStyle = 7
-                $sc1.Description = 'VexelShadowCore lightweight shadow engine (starts with Windows)'
+                $sc1.Description = 'VexelShadowCore watchdog + shadow engine (starts with Windows and keeps running)'
                 $sc1.Save()
             }
             if ($vxProgramsDir) {
@@ -6821,6 +7039,16 @@ if (Test-Path $flag) {
                 $sc2.Save()
             }
         } catch { Write-VxLog ('shortcut install: ' + $_.Exception.Message) }
+    }
+
+    # Second auto-start path for this Windows user: HKCU Run entry -> watchdog (HKCU only, no admin; tests use VX_RUN_KEY).
+    if (-not ($env:VX_SHORTCUT_DIR -and -not $env:VX_RUN_KEY) -and $env:VX_NO_SHORTCUTS -ne '1') {
+        try {
+            $vxRunKey = if ($env:VX_RUN_KEY) { $env:VX_RUN_KEY } else { 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' }
+            if (-not (Test-Path $vxRunKey)) { [void](New-Item -Path $vxRunKey -Force) }
+            $vxRunVal = '"' + $vxPs + '" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $vxWatch + '"'
+            Set-ItemProperty -Path $vxRunKey -Name 'VexelShadowCore' -Value $vxRunVal
+        } catch { Write-VxLog ('startup registry: ' + $_.Exception.Message) }
     }
 
     # Register the vexelshadow:// portal opener for this Windows user (HKCU only, no admin; tests use VX_REG_BASE).
@@ -6837,31 +7065,52 @@ if (Test-Path $flag) {
         } catch { Write-VxLog ('protocol register: ' + $_.Exception.Message) }
     }
 
-    # If an OLDER engine instance from a previous install is still running, ask it to exit gracefully
-    # (stop.flag) and wait for its process(es) to actually exit so the fresh engine takes over cleanly.
+    # If an OLDER engine/watchdog instance from a previous install is still running, ask it to exit gracefully
+    # (stopped.flag + stop.flag), wait a bounded time for the processes to actually exit, force-kill leftovers,
+    # then clear every stop marker so this user-triggered launch always starts fresh and clean.
+    $vxStop = Join-Path $VxDir 'stop.flag'
+    $vxStoppedFlag = Join-Path $VxDir 'stopped.flag'
     try {
-        $vxStop = Join-Path $VxDir 'stop.flag'
-        [IO.File]::WriteAllText($vxStop, 'stop')
         $vxBootNorm = $vxBoot.ToLowerInvariant()
-        $vxWaited = 0
-        while ($vxWaited -lt 12000) {
-            $vxAlive = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object {
-                $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.ToLowerInvariant().Contains($vxBootNorm) -and -not $_.CommandLine.Contains('Get-CimInstance')
+        $vxWatchNorm = $vxWatch.ToLowerInvariant()
+        $vxOld = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object {
+            $_.ProcessId -ne $PID -and $_.CommandLine -and -not $_.CommandLine.Contains('Get-CimInstance') -and (
+                $_.CommandLine.ToLowerInvariant().Contains($vxBootNorm) -or $_.CommandLine.ToLowerInvariant().Contains($vxWatchNorm)
+            )
+        })
+        if ($vxOld.Count -gt 0) {
+            [IO.File]::WriteAllText($vxStoppedFlag, 'stop')
+            [IO.File]::WriteAllText($vxStop, 'stop')
+            $vxWaited = 0
+            while ($vxWaited -lt 10000) {
+                $vxAlive = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object {
+                    $_.ProcessId -ne $PID -and $_.CommandLine -and -not $_.CommandLine.Contains('Get-CimInstance') -and (
+                        $_.CommandLine.ToLowerInvariant().Contains($vxBootNorm) -or $_.CommandLine.ToLowerInvariant().Contains($vxWatchNorm)
+                    )
+                })
+                if ($vxAlive.Count -eq 0) { break }
+                Start-Sleep -Milliseconds 200
+                $vxWaited += 200
+            }
+            $vxLeft = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object {
+                $_.ProcessId -ne $PID -and $_.CommandLine -and -not $_.CommandLine.Contains('Get-CimInstance') -and (
+                    $_.CommandLine.ToLowerInvariant().Contains($vxBootNorm) -or $_.CommandLine.ToLowerInvariant().Contains($vxWatchNorm)
+                )
             })
-            if ($vxAlive.Count -eq 0 -and -not (Test-Path $vxStop)) { break }
-            Start-Sleep -Milliseconds 200
-            $vxWaited += 200
+            foreach ($vxP in $vxLeft) { try { Stop-Process -Id $vxP.ProcessId -Force -ErrorAction SilentlyContinue } catch { } }
+            if ($vxLeft.Count -gt 0) { Start-Sleep -Milliseconds 400 }
         }
-        if (Test-Path $vxStop) { Remove-Item $vxStop -Force -ErrorAction SilentlyContinue }
-        Start-Sleep -Milliseconds 400
     } catch { }
+    foreach ($vxF in @($vxStop, $vxStoppedFlag, (Join-Path $VxDir 'open.flag'))) {
+        try { if (Test-Path -LiteralPath $vxF) { Remove-Item -LiteralPath $vxF -Force -ErrorAction SilentlyContinue } } catch { }
+    }
 
-    # Always open the portal after a user-triggered launch (the Startup shortcut runs engine.ps1 directly, without this flag).
+    # Always open the portal after a user-triggered launch (the Startup shortcut runs watchdog.ps1 directly, without this flag).
     try { [IO.File]::WriteAllText((Join-Path $VxDir 'open.flag'), 'open') } catch { }
     try {
         $vxPsi2 = New-Object System.Diagnostics.ProcessStartInfo
-        $vxPsi2.FileName = 'powershell.exe'
-        $vxPsi2.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -File "' + $vxBoot + '"'
+        $vxPsi2.FileName = $vxPs
+        $vxPsi2.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $vxWatch + '"'
         $vxPsi2.UseShellExecute = $false
         $vxPsi2.CreateNoWindow = $true
         $vxPsi2.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden

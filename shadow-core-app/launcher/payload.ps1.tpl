@@ -3,7 +3,7 @@
 # Run directly (downloaded as VexelShadow.ps1, saved as .ps1, or pasted into PowerShell):
 # writes the local engine files, installs Windows startup + Start Menu shortcuts, then starts the hidden engine.
 $ErrorActionPreference = 'Stop'
-$VxPayloadVer = '2027-01-01.11'
+$VxPayloadVer = '2027-01-01.12'
 $VxSrc = @'
 {{ENGINE_CS}}
 '@
@@ -35,9 +35,13 @@ Start-Sleep -Milliseconds 1300
 if (Test-Path $flag) {
     try {
         try {
+            $vxStopped = Join-Path $vxDir 'stopped.flag'
+            if (Test-Path -LiteralPath $vxStopped) { Remove-Item -LiteralPath $vxStopped -Force -ErrorAction SilentlyContinue }
+            $vxLaunch = Join-Path $vxDir 'watchdog.ps1'
+            if (-not (Test-Path -LiteralPath $vxLaunch)) { $vxLaunch = Join-Path $vxDir 'engine.ps1' }
             $vxPsi = New-Object System.Diagnostics.ProcessStartInfo
             $vxPsi.FileName = 'powershell.exe'
-            $vxPsi.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -File "' + (Join-Path $vxDir 'engine.ps1') + '"'
+            $vxPsi.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -File "' + $vxLaunch + '"'
             $vxPsi.UseShellExecute = $false
             $vxPsi.CreateNoWindow = $true
             $vxPsi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
@@ -48,6 +52,54 @@ if (Test-Path $flag) {
 }
 '@
     [IO.File]::WriteAllText($vxOpen, $vxOpenCode, $vxUtf8)
+
+    # Watchdog supervisor: single instance; keeps the hidden engine running until the user explicitly quits
+    # (portal Quit / VexelShadow.bat --stop). It clears a stale "user quit" marker on launch, and exits by itself
+    # when stopped.flag exists, so a normal restart of Windows starts everything fresh automatically.
+    $vxWatch = Join-Path $VxDir 'watchdog.ps1'
+    $vxWatchCode = @'
+$ErrorActionPreference = 'SilentlyContinue'
+$vxDir = $PSScriptRoot
+if (-not $vxDir) { $vxDir = Split-Path -Parent $MyInvocation.MyCommand.Path }
+$vxLog = Join-Path $vxDir 'launcher.log'
+function Write-VxWLog([string]$m) { try { [IO.File]::AppendAllText($vxLog, ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $m + [Environment]::NewLine)) } catch { } }
+$vxMutex = New-Object System.Threading.Mutex($false, 'Local\VexelShadowCore_Watchdog_v1')
+$vxOwned = $false
+try { $vxOwned = $vxMutex.WaitOne(3000) } catch [System.Threading.AbandonedMutexException] { $vxOwned = $true } catch { $vxOwned = $true }
+if (-not $vxOwned) { try { $vxMutex.Dispose() } catch { }; exit 0 }
+$vxStopped = Join-Path $vxDir 'stopped.flag'
+try { if (Test-Path -LiteralPath $vxStopped) { Remove-Item -LiteralPath $vxStopped -Force -ErrorAction SilentlyContinue } } catch { }
+$vxBoot = Join-Path $vxDir 'engine.ps1'
+$vxPs = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+if (-not (Test-Path -LiteralPath $vxPs)) { $vxPs = 'powershell.exe' }
+try {
+    while ($true) {
+        if (Test-Path -LiteralPath $vxStopped) { break }
+        $vxStart = Get-Date
+        try {
+            $vxPsi = New-Object System.Diagnostics.ProcessStartInfo
+            $vxPsi.FileName = $vxPs
+            $vxPsi.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -File "' + $vxBoot + '"'
+            $vxPsi.UseShellExecute = $false
+            $vxPsi.CreateNoWindow = $true
+            $vxPsi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+            $vxPsi.WorkingDirectory = $vxDir
+            [void]$vxPsi.EnvironmentVariables.Remove('VX_NO_BROWSER')
+            $vxProc = [System.Diagnostics.Process]::Start($vxPsi)
+            if ($vxProc) { $vxProc.WaitForExit() }
+        } catch { }
+        if (Test-Path -LiteralPath $vxStopped) { break }
+        $vxSecs = [int]((Get-Date) - $vxStart).TotalSeconds
+        Write-VxWLog ('watchdog: engine process exited unexpectedly after ' + $vxSecs + 's - restarting')
+        Start-Sleep -Seconds 2
+    }
+    Write-VxWLog 'watchdog: user stop requested - watchdog exiting'
+} finally {
+    try { $vxMutex.ReleaseMutex() } catch { }
+    try { $vxMutex.Dispose() } catch { }
+}
+'@
+    [IO.File]::WriteAllText($vxWatch, $vxWatchCode, $vxUtf8)
 
     $vxPs = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     if (-not (Test-Path $vxPs)) { $vxPs = 'powershell.exe' }
@@ -63,10 +115,10 @@ if (Test-Path $flag) {
                 [void][IO.Directory]::CreateDirectory($vxStartupDir)
                 $sc1 = $vxShell.CreateShortcut((Join-Path $vxStartupDir 'VexelShadowCore.lnk'))
                 $sc1.TargetPath = $vxPs
-                $sc1.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $vxBoot + '"'
+                $sc1.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $vxWatch + '"'
                 $sc1.WorkingDirectory = $VxDir
                 $sc1.WindowStyle = 7
-                $sc1.Description = 'VexelShadowCore lightweight shadow engine (starts with Windows)'
+                $sc1.Description = 'VexelShadowCore watchdog + shadow engine (starts with Windows and keeps running)'
                 $sc1.Save()
             }
             if ($vxProgramsDir) {
@@ -80,6 +132,16 @@ if (Test-Path $flag) {
                 $sc2.Save()
             }
         } catch { Write-VxLog ('shortcut install: ' + $_.Exception.Message) }
+    }
+
+    # Second auto-start path for this Windows user: HKCU Run entry -> watchdog (HKCU only, no admin; tests use VX_RUN_KEY).
+    if (-not ($env:VX_SHORTCUT_DIR -and -not $env:VX_RUN_KEY) -and $env:VX_NO_SHORTCUTS -ne '1') {
+        try {
+            $vxRunKey = if ($env:VX_RUN_KEY) { $env:VX_RUN_KEY } else { 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' }
+            if (-not (Test-Path $vxRunKey)) { [void](New-Item -Path $vxRunKey -Force) }
+            $vxRunVal = '"' + $vxPs + '" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $vxWatch + '"'
+            Set-ItemProperty -Path $vxRunKey -Name 'VexelShadowCore' -Value $vxRunVal
+        } catch { Write-VxLog ('startup registry: ' + $_.Exception.Message) }
     }
 
     # Register the vexelshadow:// portal opener for this Windows user (HKCU only, no admin; tests use VX_REG_BASE).
@@ -96,31 +158,52 @@ if (Test-Path $flag) {
         } catch { Write-VxLog ('protocol register: ' + $_.Exception.Message) }
     }
 
-    # If an OLDER engine instance from a previous install is still running, ask it to exit gracefully
-    # (stop.flag) and wait for its process(es) to actually exit so the fresh engine takes over cleanly.
+    # If an OLDER engine/watchdog instance from a previous install is still running, ask it to exit gracefully
+    # (stopped.flag + stop.flag), wait a bounded time for the processes to actually exit, force-kill leftovers,
+    # then clear every stop marker so this user-triggered launch always starts fresh and clean.
+    $vxStop = Join-Path $VxDir 'stop.flag'
+    $vxStoppedFlag = Join-Path $VxDir 'stopped.flag'
     try {
-        $vxStop = Join-Path $VxDir 'stop.flag'
-        [IO.File]::WriteAllText($vxStop, 'stop')
         $vxBootNorm = $vxBoot.ToLowerInvariant()
-        $vxWaited = 0
-        while ($vxWaited -lt 12000) {
-            $vxAlive = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object {
-                $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.ToLowerInvariant().Contains($vxBootNorm) -and -not $_.CommandLine.Contains('Get-CimInstance')
+        $vxWatchNorm = $vxWatch.ToLowerInvariant()
+        $vxOld = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object {
+            $_.ProcessId -ne $PID -and $_.CommandLine -and -not $_.CommandLine.Contains('Get-CimInstance') -and (
+                $_.CommandLine.ToLowerInvariant().Contains($vxBootNorm) -or $_.CommandLine.ToLowerInvariant().Contains($vxWatchNorm)
+            )
+        })
+        if ($vxOld.Count -gt 0) {
+            [IO.File]::WriteAllText($vxStoppedFlag, 'stop')
+            [IO.File]::WriteAllText($vxStop, 'stop')
+            $vxWaited = 0
+            while ($vxWaited -lt 10000) {
+                $vxAlive = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object {
+                    $_.ProcessId -ne $PID -and $_.CommandLine -and -not $_.CommandLine.Contains('Get-CimInstance') -and (
+                        $_.CommandLine.ToLowerInvariant().Contains($vxBootNorm) -or $_.CommandLine.ToLowerInvariant().Contains($vxWatchNorm)
+                    )
+                })
+                if ($vxAlive.Count -eq 0) { break }
+                Start-Sleep -Milliseconds 200
+                $vxWaited += 200
+            }
+            $vxLeft = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object {
+                $_.ProcessId -ne $PID -and $_.CommandLine -and -not $_.CommandLine.Contains('Get-CimInstance') -and (
+                    $_.CommandLine.ToLowerInvariant().Contains($vxBootNorm) -or $_.CommandLine.ToLowerInvariant().Contains($vxWatchNorm)
+                )
             })
-            if ($vxAlive.Count -eq 0 -and -not (Test-Path $vxStop)) { break }
-            Start-Sleep -Milliseconds 200
-            $vxWaited += 200
+            foreach ($vxP in $vxLeft) { try { Stop-Process -Id $vxP.ProcessId -Force -ErrorAction SilentlyContinue } catch { } }
+            if ($vxLeft.Count -gt 0) { Start-Sleep -Milliseconds 400 }
         }
-        if (Test-Path $vxStop) { Remove-Item $vxStop -Force -ErrorAction SilentlyContinue }
-        Start-Sleep -Milliseconds 400
     } catch { }
+    foreach ($vxF in @($vxStop, $vxStoppedFlag, (Join-Path $VxDir 'open.flag'))) {
+        try { if (Test-Path -LiteralPath $vxF) { Remove-Item -LiteralPath $vxF -Force -ErrorAction SilentlyContinue } } catch { }
+    }
 
-    # Always open the portal after a user-triggered launch (the Startup shortcut runs engine.ps1 directly, without this flag).
+    # Always open the portal after a user-triggered launch (the Startup shortcut runs watchdog.ps1 directly, without this flag).
     try { [IO.File]::WriteAllText((Join-Path $VxDir 'open.flag'), 'open') } catch { }
     try {
         $vxPsi2 = New-Object System.Diagnostics.ProcessStartInfo
-        $vxPsi2.FileName = 'powershell.exe'
-        $vxPsi2.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -File "' + $vxBoot + '"'
+        $vxPsi2.FileName = $vxPs
+        $vxPsi2.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $vxWatch + '"'
         $vxPsi2.UseShellExecute = $false
         $vxPsi2.CreateNoWindow = $true
         $vxPsi2.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
